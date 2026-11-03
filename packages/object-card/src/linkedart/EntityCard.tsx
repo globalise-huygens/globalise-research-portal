@@ -41,6 +41,7 @@ import {
   ConversionOverview,
   getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
+import { getShipTitle, ShipCardBody } from './ShipCardBody.tsx';
 import './EntityCard.css';
 
 export function EntityCard() {
@@ -66,6 +67,9 @@ export function EntityCard() {
   } else if (entityType === 'conversion') {
     body = <ConversionCardBody entity={entity} />;
     title = getConversionTitle(entity);
+  } else if (entityType === 'ship') {
+    body = <ShipCardBody entity={entity} />;
+    title = getShipTitle(entity);
   }
   const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
   const showIdentifiers = !body && identifiers.length > 0;
