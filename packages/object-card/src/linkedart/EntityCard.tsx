@@ -41,7 +41,7 @@ import {
   ConversionOverview,
   getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
-import { getShipTitle, ShipCardBody } from './ShipCardBody.tsx';
+import { getShipTitle, ShipCardBody, ShipOverview } from './ShipCardBody.tsx';
 import './EntityCard.css';
 
 export function EntityCard() {
@@ -92,7 +92,8 @@ export function EntityCard() {
         {entityType === 'place' && <PlaceOverview entity={entity}/>}
         {entityType === 'occurrence' && <OccurrenceOverview entity={entity}/>}
         {entityType === 'conversion' && <ConversionOverview entity={entity}/>}
-        {showIdentifiers && (
+        {entityType === 'ship' && <ShipOverview entity={entity}/>}
+        {entityType !== 'person' && entityType !== 'ship' && entityType !== 'place' && entityType !== 'occurrence' && entityType !== 'conversion' && !!identifiers.length && (
           <ObjectCardStats>
             <ObjectCardStat>{identifiers.join(', ')}</ObjectCardStat>
           </ObjectCardStats>

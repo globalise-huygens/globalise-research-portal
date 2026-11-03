@@ -1,10 +1,4 @@
 import {
-  WrappingPreviewCard,
-  EntityTag,
-  type EntityTagType,
-  ObjectCardExternalLink,
-} from '@globalise/design';
-import {
   getLinkedArtEntityType,
   type LinkedArtEntityType,
   type LinkedArtNode,
@@ -16,8 +10,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getRelationValue, getResolvedRelationValue } from './RelationValueModel.ts';
 import { entityResourceQueryOptions } from './RelationValueResolver.ts';
 import { getResourcePreview } from './ResourcePreviewModel.ts';
-
-type RelationLinkProps = {
   node: LinkedArtNode;
   resolveExternal?: boolean;
 };

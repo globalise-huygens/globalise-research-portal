@@ -5,6 +5,7 @@ import {
   IconEntityPlace,
   IconEvents,
   IconToll,
+  IconEntityShip,
 } from '@globalise/design';
 import { LinkedArtEntityType } from '@globalise/common';
 
@@ -46,6 +47,8 @@ function getEntityTypeIcon(type: LinkedArtEntityType) {
       return <IconEntityPerson aria-hidden="true" />;
     case 'place':
       return <IconEntityPlace aria-hidden="true" />;
+    case 'ship':
+      return <IconEntityShip aria-hidden="true" />;
     case 'occurrence':
       return <IconEvents aria-hidden="true" />;
     case 'conversion':
