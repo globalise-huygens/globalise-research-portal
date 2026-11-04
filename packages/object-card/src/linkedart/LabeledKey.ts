@@ -119,3 +119,15 @@ export const occurrenceDetailGroups: LabeledKey[] = [
   { key: 'is_appellative_subject_of', label: 'Name' },
   { key: 'is_event_location_subject_of', label: 'Recorded location' },
 ];
+
+export const shipHistoryGroups: LabeledKey[] = [
+  { key: 'produced_by', label: 'Built' },
+  { key: 'transformed_by', label: 'Change' },
+  { key: 'taken_out_of_existence_by', label: 'End of service' },
+];
+
+export const shipNameLabels: Record<string, string> = {
+  'http://vocab.getty.edu/aat/300404670': 'Preferred name',
+  'http://vocab.getty.edu/aat/300264273': 'Alternative name',
+  'http://vocab.getty.edu/aat/300417226': 'Alternative name',
+};
