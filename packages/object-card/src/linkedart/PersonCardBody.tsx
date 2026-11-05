@@ -24,7 +24,6 @@ import { type ReactNode } from 'react';
 import { RelationLink, RelationValue } from './RelationLink.tsx';
 import { getNotes, isVisibleSource, SourceList } from './SourceList.tsx';
 import { TimespanValue } from './TimespanValue.tsx';
-import { RecordedDatesValue } from './RecordedDatesValue.tsx';
 import { personStatusGroups, getStatusProperties, type StatusProperty, type StatusGroup } from './LabeledKey.ts';
 import { EntityReferencePanel } from './EntityReferencePanel.tsx';
 import {
@@ -76,10 +75,10 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
     <ObjectCardBody>
       <ObjectCardPanel side="left">
         {occupationGroup && (
-          <PersonStatusGroup entity={entity} group={occupationGroup} />
+          <StatusGroupDisplay entity={entity} group={occupationGroup} />
         )}
         {locationGroup && (
-          <PersonStatusGroup
+          <StatusGroupDisplay
             entity={entity}
             group={locationGroup}
           />
@@ -98,7 +97,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
               title="Died"
             />
             {profileGroups.map((group) => (
-              <PersonStatusGroup
+              <StatusGroupDisplay
                 key={group.label}
                 entity={entity}
                 group={group}
@@ -138,7 +137,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
           <ObjectCardSection title="Relationships" collapsible>
             <div className="person-status-list">
               {relationshipGroups.map((group) => (
-                <PersonStatusGroup key={group.label} entity={entity} group={group} section={false} />
+                <StatusGroupDisplay key={group.label} entity={entity} group={group} section={false} />
               ))}
             </div>
           </ObjectCardSection>
@@ -387,17 +386,17 @@ function getPersonEvents(entity: LinkedArtNode, property: 'born' | 'died') {
     );
 }
 
-type PersonStatusGroupProps = {
+type StatusGroupDisplayProps = {
   entity: LinkedArtNode;
   group: StatusGroup;
   section?: boolean;
 };
 
-function PersonStatusGroup({
+export function StatusGroupDisplay({
   entity,
   group,
   section = true,
-}: PersonStatusGroupProps) {
+}: StatusGroupDisplayProps) {
   const statuses = getStatusNodes(entity, group)
     .filter((status) => hasStatusValues(status, group));
   const additionalNodes = getAdditionalStatusNodes(entity, group);
