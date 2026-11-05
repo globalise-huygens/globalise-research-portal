@@ -1,9 +1,5 @@
-import {
-  getLinkedArtEntityType, url as urlOf, useMetadataNodes,
-} from '@globalise/common';
-import { RelationLink } from '@globalise/object-card';
-import { isInternalUri } from '@globalise/common/uri';
-import { EmptyPair, Joined, Pair, PlaceTag } from '../common';
+import { useMetadataNodes } from '@globalise/common';
+import { EmptyPair, Joined, LinkedArtRelation, Pair, PlaceTag } from '../common';
 import type { FieldProps } from './FieldProps';
 
 export function PlacesField({
@@ -20,22 +16,13 @@ export function PlacesField({
   return (
     <Pair label={label}>
       <Joined>
-        {places.map((place, index) => {
-          const href = urlOf(place);
-          const placeLabel = place._label ?? '';
-          const key = `${href ?? placeLabel}-${index}`;
-          if (isInternalUri(href) && getLinkedArtEntityType(href) === 'place') {
-            return (
-              <RelationLink
-                key={key}
-                node={place}
-                label={placeLabel}
-                previewOnDemand
-              />
-            );
-          }
-          return <PlaceTag key={key} label={placeLabel} href={href}/>;
-        })}
+        {places.map((place, i) => (
+          <LinkedArtRelation
+            key={place.id ?? i}
+            node={place}
+            render={(placeLabel, href) => <PlaceTag label={placeLabel} href={href} />}
+          />
+        ))}
       </Joined>
     </Pair>
   );
