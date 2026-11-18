@@ -10,7 +10,7 @@ import { RecordedDatesValue } from './RecordedDatesValue.tsx';
 import { formatTimespanSummary } from './TimespanFormat.ts';
 import { relationKeys, personStatusGroups, statusKeys, shipHistoryGroups, shipNameLabels } from './LabeledKey.ts';
 import { StatusSection } from './StatusSection.tsx';
-import { StatusGroupDisplay } from './PersonCardBody.tsx';
+import { PersonStatusGroup } from './PersonCardBody.tsx';
 import { useQueries } from '@tanstack/react-query';
 import { entityResourceQueryOptions } from './RelationValueResolver.ts';
 import { buildVoyageHierarchy, type VoyageHierarchyNode } from './ShipVoyageModel';
@@ -119,7 +119,7 @@ export function ShipCardBody({ entity }: { entity: LinkedArtNode }) {
           {ownershipChanges.map((event, index) => <ShipEvent key={event.id ?? `change-${index}`} event={event} fallback="Ownership change" identifiers={identifiers} />)}
         </div>
       </ObjectCardSection>}
-      {classificationGroup && <StatusGroupDisplay
+      {classificationGroup && <PersonStatusGroup
         entity={entity}
         group={classificationGroup}
       >
@@ -138,7 +138,7 @@ export function ShipCardBody({ entity }: { entity: LinkedArtNode }) {
             </span>
           </span>
         } />}
-      </StatusGroupDisplay>}
+      </PersonStatusGroup>}
       {statusKeys.filter(({ key }) => key !== 'is_appellative_subject_of' && key !== 'is_ownership_subject_of' && key !== 'is_classificatory_subject_of').map((item) => (
         <StatusSection key={item.key} entity={entity} labeledKey={item} />
       ))}
@@ -146,7 +146,7 @@ export function ShipCardBody({ entity }: { entity: LinkedArtNode }) {
         <NodeList key={item.key} title={item.label} nodes={findByPath(entity, [item.key])} />
       ))}
     </ObjectCardPanel>
-    <PersonReferencePanel entity={entity} />
+    <EntityReferencePanel entity={entity} />
   </ObjectCardBody>;
 }
 

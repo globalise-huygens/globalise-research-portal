@@ -75,10 +75,10 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
     <ObjectCardBody>
       <ObjectCardPanel side="left">
         {occupationGroup && (
-          <StatusGroupDisplay entity={entity} group={occupationGroup} />
+          <PersonStatusGroup entity={entity} group={occupationGroup} />
         )}
         {locationGroup && (
-          <StatusGroupDisplay
+          <PersonStatusGroup
             entity={entity}
             group={locationGroup}
           />
@@ -97,7 +97,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
               title="Died"
             />
             {profileGroups.map((group) => (
-              <StatusGroupDisplay
+              <PersonStatusGroup
                 key={group.label}
                 entity={entity}
                 group={group}
@@ -137,7 +137,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
           <ObjectCardSection title="Relationships" collapsible>
             <div className="person-status-list">
               {relationshipGroups.map((group) => (
-                <StatusGroupDisplay key={group.label} entity={entity} group={group} section={false} />
+                <PersonStatusGroup key={group.label} entity={entity} group={group} section={false} />
               ))}
             </div>
           </ObjectCardSection>
@@ -207,7 +207,7 @@ function PersonOverviewFact({ label: factLabel, values }: PersonOverviewFactProp
         {values.map((value, index) => (
           <span key={index}>
             {index > 0 && ', '}
-            {isLinkedArtNode(value) ? <RelationLink node={value} /> : value}
+            {isLinkedArtNode(value) ? <RelationValue node={value} /> : value}
           </span>
         ))}
       </span>
@@ -243,7 +243,7 @@ function PersonOverviewEvents({ label: factLabel, events }: {
                 {places.map((place, placeIndex) => (
                   <span key={placeIndex}>
                     {placeIndex > 0 && ', '}
-                    {isLinkedArtNode(place) ? <RelationLink node={place} /> : place}
+                    {isLinkedArtNode(place) ? <RelationValue node={place} /> : place}
                   </span>
                 ))}
               </>
@@ -386,19 +386,19 @@ function getPersonEvents(entity: LinkedArtNode, property: 'born' | 'died') {
     );
 }
 
-type StatusGroupDisplayProps = {
+type PersonStatusGroupProps = {
+  children?: ReactNode;
   entity: LinkedArtNode;
   group: StatusGroup;
   section?: boolean;
-  children?: ReactNode;
 };
 
-export function StatusGroupDisplay({
+export function PersonStatusGroup({
   entity,
   group,
   section = true,
   children,
-}: StatusGroupDisplayProps) {
+}: PersonStatusGroupProps) {
   const statuses = getStatusNodes(entity, group)
     .filter((status) => hasStatusValues(status, group));
   const additionalNodes = getAdditionalStatusNodes(entity, group);
@@ -634,6 +634,7 @@ function StatusValuesProperty({
 
 function StatusValues({
   values,
+  linked = true,
   stacked,
 }: Pick<StatusValuesPropertyProps, 'values' | 'linked' | 'stacked'>) {
   return (
@@ -642,7 +643,9 @@ function StatusValues({
         <span key={index}>
           {!stacked && index > 0 && ', '}
           {isLinkedArtNode(value)
-            ? <RelationLink node={value} />
+            ? linked
+              ? <RelationLink node={value} />
+              : <RelationValue node={value} />
             : value}
         </span>
       ))}
