@@ -285,7 +285,7 @@ export function ManifestDiplomaticViewer({
               isVisible={visibleCanvases.has(i)}
               isCurrent={i === selectedIndex}
               isInRenderRange={isInRenderRange(i)}
-              showBlocks={isInReadingMode}
+              showBlocks={!isInReadingMode}
             />
           ))}
       </div>

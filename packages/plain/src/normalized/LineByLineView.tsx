@@ -11,7 +11,7 @@ export type LineByLineLayoutProps = {
 };
 
 export const LineByLineView = React.memo(function LineByLineView(
-  { canvasId, annotations, isInReadingMode = true }: LineByLineLayoutProps,
+  { canvasId, annotations, isInReadingMode = false }: LineByLineLayoutProps,
 ) {
   const lineSegments = useLineSegments(canvasId, annotations);
 

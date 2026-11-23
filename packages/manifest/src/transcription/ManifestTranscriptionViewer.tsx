@@ -24,7 +24,8 @@ export function ManifestTranscriptionViewer({
   onCanvasChange,
 }: Props) {
   const transcriptionMode = useTranscriptionMode();
-  const isInReadingMode = !useIsInReadingMode();
+  const isInReadingMode = useIsInReadingMode();
+
 
   return (
     <div className="transcription-viewer">

@@ -39,7 +39,7 @@ export const NormalizedLayout = React.memo(function NormalizedLayout(
   return (
     <div
       className="normalized-view highlight-layers"
-      data-layout-elements-visible={isInReadingMode ? 'true' : 'false'}
+      data-layout-elements-visible={isInReadingMode ? 'false' : 'true'}
     >
       <div className="text">
         {blockEntries.map(([blockId, lineIds], i) => (
