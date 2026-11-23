@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { HtrHit, SearchHitRef } from '@globalise/common/document';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
-import { getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { checkFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { type AnnotatedSegment, isHit, parseAnnotatedText } from './parseAnnotatedText';
 import { getSnippetOffsets } from './getSnippetOffsets';
 import { calculateHtrOffsets } from './calculateHtrOffsets';
@@ -12,6 +12,7 @@ import { mergeContinuousOffsets } from './mergeContinuousOffsets.ts';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
+import documents from '../indices/documents/index.ts';
 
 export type DocumentHighlights = {
   hits: HtrHit[];
@@ -25,7 +26,8 @@ const HighlightDocumentRequestSchema = GlobaliseSearchStateSchema
       z.object({ snippet: z.string() }),
       z.object({ hitIndex: z.number().int().min(0) }),
     ]),
-  });
+    // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
+  }).superRefine((data, ctx) => checkFacets({ ...data, index: 'documents' }, ctx));
 
 const highlightDocument = createServerFn({ method: 'POST' })
   .validator(HighlightDocumentRequestSchema)
@@ -66,8 +68,9 @@ function locateHitIndex(
 
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
   const { docDbId } = request;
-  const query = getSearchQuery(request.query, { selected: request.facets, documentName: docDbId });
+  const query = getSearchQuery(documents, request.query, { selected: request.facets, documentName: docDbId });
   const result = await elastic.search({
+    // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
     index: 'documents',
     size: 1,
     _source: false,
