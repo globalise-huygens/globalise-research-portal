@@ -4,7 +4,7 @@ import {
   loadCanvasAnnotationPages,
   useActiveCanvasSearchHits,
   useAnnotationsWithSearchHits,
-  useIsLayoutElementsVisible,
+  useIsInReadingMode,
   useIsSelectedCanvas,
   usePages,
   useWordClassifications,
@@ -45,7 +45,7 @@ export const HighlightsOverlay = memo(function HighlightsOverlay({
   const isTileLoaded = lazyCollectionViewerStore((s) =>
     s.loaded.has(lazyCanvas.canvasId),
   );
-  const showLayoutElements = useIsLayoutElementsVisible();
+  const isInReadingMode = useIsInReadingMode();
 
   const annotationPages = useMemo(() => {
     if (!vault) {
@@ -61,10 +61,7 @@ export const HighlightsOverlay = memo(function HighlightsOverlay({
     }
   }, [isTileLoaded, lazyCanvas.canvasId, annotationPages]);
 
-  return (
-    isTileLoaded &&
-    showLayoutElements && <ScanAnnotations lazyCanvas={lazyCanvas} />
-  );
+  return isTileLoaded && !isInReadingMode && <ScanAnnotations lazyCanvas={lazyCanvas}/>;
 });
 
 function ScanAnnotations({ lazyCanvas }: HighlightsOverlayProps) {
