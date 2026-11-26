@@ -1,4 +1,3 @@
-import { StatusValues } from './StatusValues.tsx';
 import { RecordedDatesValue } from './RecordedDatesValue.tsx';
 import {
   findByPath,
@@ -395,10 +394,10 @@ type PersonStatusGroupProps = {
 };
 
 export function PersonStatusGroup({
+  children,
   entity,
   group,
   section = true,
-  children,
 }: PersonStatusGroupProps) {
   const statuses = getStatusNodes(entity, group)
     .filter((status) => hasStatusValues(status, group));
@@ -630,6 +629,27 @@ function StatusValuesProperty({
       label={propertyLabel}
       value={<StatusValues values={values} linked={linked} stacked={stacked} />}
     />
+  );
+}
+
+export function StatusValues({
+  values,
+  linked = true,
+  stacked,
+}: Pick<StatusValuesPropertyProps, 'values' | 'linked' | 'stacked'>) {
+  return (
+    <span className={`person-status-values${stacked ? ' stacked' : ''}`}>
+      {values.map((value, index) => (
+        <span key={index}>
+          {!stacked && index > 0 && ', '}
+          {isLinkedArtNode(value)
+            ? linked
+              ? <RelationLink node={value} />
+              : <RelationValue node={value} />
+            : value}
+        </span>
+      ))}
+    </span>
   );
 }
 
