@@ -74,26 +74,41 @@ export function EntityCard() {
   const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
   const showIdentifiers = !body && identifiers.length > 0;
 
+  let cardClass = 'entity-card';
+  let title = getEntityTitle(entity);
+  let body;
+  if (entityType === 'person') {
+    cardClass += ' person-card';
+    title = getPersonTitle(entity);
+    body = <PersonCardBody entity={entity} />;
+  } else if (entityType === 'ship') {
+    cardClass += ' ship-card';
+    title = getShipTitle(entity);
+    body = <ShipCardBody entity={entity} />;
+  } else if (entityType === 'place') {
+    cardClass += ' place-card';
+    body = <PlaceCardBody entity={entity} />;
+  }
+  const showIdentifiers = !body && identifiers.length > 0;
+
   return (
     <ObjectCard className={cardClass}>
       <ObjectCardHeader
         actions={
           <>
-            <CardCopyAction uri={uri} label="Copy entity URI"/>
-            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD"/>
+            <CardCopyAction uri={uri} label="Copy entity URI" />
+            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD" />
           </>
         }
       >
-        <EntityTypeBadge type={entityType}/>
-        <ObjectCardTitle>
-          {title}
-        </ObjectCardTitle>
-        {entityType === 'person' && <PersonOverview entity={entity}/>}
-        {entityType === 'place' && <PlaceOverview entity={entity}/>}
-        {entityType === 'occurrence' && <OccurrenceOverview entity={entity}/>}
-        {entityType === 'conversion' && <ConversionOverview entity={entity}/>}
-        {entityType === 'ship' && <ShipOverview entity={entity}/>}
-        {entityType !== 'person' && entityType !== 'ship' && entityType !== 'place' && entityType !== 'occurrence' && entityType !== 'conversion' && !!identifiers.length && (
+        <EntityTypeBadge type={entityType} />
+        <ObjectCardTitle>{title}</ObjectCardTitle>
+        {entityType === 'person' && <PersonOverview entity={entity} />}
+        {entityType === 'ship' && <ShipOverview entity={entity} />}
+        {entityType === 'place' && <PlaceOverview entity={entity} />}
+        {entityType === 'occurrence' && <OccurrenceOverview entity={entity} />}
+        {entityType === 'conversion' && <ConversionOverview entity={entity} />}
+        {showIdentifiers && (
           <ObjectCardStats>
             <ObjectCardStat>{identifiers.join(', ')}</ObjectCardStat>
           </ObjectCardStats>
@@ -102,7 +117,7 @@ export function EntityCard() {
       {body ?? (
         <ObjectCardBody>
           <ObjectCardPanel side="left">
-            <EntitySummary entity={entity}/>
+            <EntitySummary entity={entity} />
             {eventKeys.map((labeledKey) => (
               <EventSection
                 key={labeledKey.key}
@@ -110,7 +125,7 @@ export function EntityCard() {
                 labeledKey={labeledKey}
               />
             ))}
-            {!!sources.length && <SourceList sources={sources}/>}
+            {!!sources.length && <SourceList sources={sources} />}
           </ObjectCardPanel>
           <ObjectCardPanel side="right">
             {statusKeys.map((labeledKey) => (
