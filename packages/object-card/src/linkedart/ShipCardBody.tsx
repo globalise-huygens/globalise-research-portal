@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { CardCopyAction } from '../CardCopyAction.tsx';
 import { CardOpenAction } from '../CardOpenAction.tsx';
 import {
@@ -41,12 +40,7 @@ import {
   shipNameLabels,
 } from './LabeledKey.ts';
 import { StatusSection } from './StatusSection.tsx';
-import { useQueries } from '@tanstack/react-query';
-import { entityResourceQueryOptions } from './RelationValueResolver.ts';
-import {
-  buildVoyageHierarchy,
-  type VoyageHierarchyNode,
-} from './ShipVoyageModel';
+import { RecordHierarchy } from './RecordHierarchy.tsx';
 
 export function getShipTitle(entity: LinkedArtNode): string {
   const preferred = findByPath(entity, [
@@ -594,74 +588,18 @@ function ShipVoyageList({
   identifiers: string[];
   voyage?: string;
 }) {
-  const results = useQueries({
-    queries: voyages.map((voyage) =>
-      entityResourceQueryOptions(url(voyage) ?? ''),
-    ),
-  });
-  if (results.some((result) => result.isPending)) {
-    return null;
-  }
-  const hierarchy = buildVoyageHierarchy(
-    voyages.map((voyage, index) => results[index].data ?? voyage),
-  );
   return (
-    <ol className="person-status-list ship-voyage-hierarchy">
-      {hierarchy.map((node) => (
-        <ShipVoyageNode
-          key={node.key}
-          node={node}
+    <RecordHierarchy
+      records={voyages}
+      focused={voyage}
+      renderRecord={(record, defaultExpanded) => (
+        <ShipVoyage
+          voyage={record}
           identifiers={identifiers}
-          voyage={voyage}
+          defaultExpanded={defaultExpanded}
         />
-      ))}
-    </ol>
-  );
-}
-
-function ShipVoyageNode({
-  node,
-  identifiers,
-  voyage,
-}: {
-  node: VoyageHierarchyNode;
-  identifiers: string[];
-  voyage?: string;
-}) {
-  const item = useRef<HTMLLIElement>(null);
-  const isFocused = !!voyage && node.voyage.id === voyage;
-  useEffect(() => {
-    if (isFocused) {
-      item.current?.scrollIntoView({ block: 'center' });
-    }
-  }, [isFocused]);
-  return (
-    <li ref={item}>
-      <ShipVoyage
-        voyage={node.voyage}
-        identifiers={identifiers}
-        defaultExpanded={containsVoyage(node, voyage)}
-      />
-      {!!node.children.length && (
-        <ol className="ship-voyage-nested-list">
-          {node.children.map((child) => (
-            <ShipVoyageNode
-              key={child.key}
-              node={child}
-              identifiers={identifiers}
-              voyage={voyage}
-            />
-          ))}
-        </ol>
       )}
-    </li>
-  );
-}
-
-function containsVoyage(node: VoyageHierarchyNode, uri?: string): boolean {
-  return !!uri && (
-    node.voyage.id === uri
-    || node.children.some((child) => containsVoyage(child, uri))
+    />
   );
 }
 
@@ -709,7 +647,7 @@ function ShipVoyage({
         <ObjectCardProperty
           label="Voyage ID"
           value={
-            <span className="voyage-identifier">
+            <span className="record-identifier">
               <RelationValue node={voyage} />
               {voyageUri && (
                 <>
