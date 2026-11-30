@@ -24,11 +24,11 @@ export async function buildPage(source: VFile): Promise<PageBuild> {
   const { meta, issues: fieldIssues } = validateFrontMatter(frontMatter, source.path);
   const tree = await convertToHtml(markdown, source);
   const linkIssues = validateLocalLinks(tree, source);
-  await addImageSizes(tree, source);
+  const imageIssues = await addImageSizes(tree, source);
   removePosition(tree, { force: true });
   return {
     source,
     page: meta && { meta, tree },
-    issues: [...fieldIssues, ...linkIssues],
+    issues: [...fieldIssues, ...linkIssues, ...imageIssues],
   };
 }

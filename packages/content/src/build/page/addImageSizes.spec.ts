@@ -13,8 +13,9 @@ describe(addImageSizes.name, () => {
     const contentDir = mkdtempSync(join(tmpdir(), 'content-'));
     writeFileSync(
       join(contentDir, 'foo.svg'),
-      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>'
+      '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>',
     );
+    writeFileSync(join(contentDir, 'baz.png'), 'qux');
     source = new VFile({ cwd: contentDir, path: join(contentDir, 'bar.md') });
   });
 
@@ -32,10 +33,17 @@ describe(addImageSizes.name, () => {
 
   it('skips external and missing images', async () => {
     const external = createImage({ src: 'https://foo.bar/baz.png' });
-    const missing = createImage({ src: '/baz.png' });
+    const missing = createImage({ src: '/qux.png' });
     await addImageSizes(createTree(external, missing), source);
     expect(external.properties).toEqual({ src: 'https://foo.bar/baz.png' });
-    expect(missing.properties).toEqual({ src: '/baz.png' });
+    expect(missing.properties).toEqual({ src: '/qux.png' });
+  });
+
+  it('reports unreadable images as warnings', async () => {
+    const image = createImage({ src: '/baz.png' });
+    const issues = await addImageSizes(createTree(image), source);
+    expect(image.properties).toEqual({ src: '/baz.png' });
+    expect(issues).toMatchObject([{ ruleId: 'unreadable-image', level: 'warning' }]);
   });
 });
 
