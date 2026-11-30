@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
-import type { IndexForQuery } from '../indices/indexTypes';
+import type { SearchIndexQuery } from '../indices/indexTypes';
 import { type IndexKey, indices } from '../indices';
 
 const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
@@ -33,7 +33,7 @@ export type SearchQueryOptions = {
 };
 
 export function getSearchQuery(
-  index: IndexForQuery,
+  index: SearchIndexQuery,
   query?: TreeQuery,
   { selected, documentName }: SearchQueryOptions = {},
 ): QueryDslQueryContainer | null {
