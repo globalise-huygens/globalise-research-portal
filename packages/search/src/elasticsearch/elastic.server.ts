@@ -11,7 +11,7 @@ export const GlobaliseSearchStateSchema = z.object({
   facets: z.record(z.string(), z.array(z.string())).optional(),
 });
 
-export function checkFacets(
+export function validateFacets(
   data: { index: IndexKey; facets?: Record<string, string[]> },
   ctx: z.RefinementCtx,
 ) {

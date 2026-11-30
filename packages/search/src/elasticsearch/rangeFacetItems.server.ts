@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
-import { checkFacets, GlobaliseSearchStateSchema } from './elastic.server';
+import { validateFacets, GlobaliseSearchStateSchema } from './elastic.server';
 import { indexKeys, indices } from '../indices';
 
 export type Term = {
@@ -13,7 +13,7 @@ const RangeFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
   key: z.string(),
 }).superRefine((data, ctx) => {
-  checkFacets(data, ctx);
+  validateFacets(data, ctx);
   if (!Object.hasOwn(indices[data.index].rangeFacets, data.key)) {
     ctx.addIssue({ code: 'custom', path: ['key'], message: `Unknown range facet '${data.key}' for index '${data.index}'` });
   }

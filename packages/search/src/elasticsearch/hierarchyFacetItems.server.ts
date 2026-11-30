@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
 import { getLabel } from './labels.server';
-import { checkFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { indexKeys, indices } from '../indices';
 
 type HierarchyFacetItemsRequest = z.infer<typeof HierarchyFacetItemsRequestSchema>;
@@ -19,7 +19,7 @@ const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
   key: z.string(),
 }).superRefine((data, ctx) => {
-  checkFacets(data, ctx);
+  validateFacets(data, ctx);
   if (!Object.hasOwn(indices[data.index].hierarchyFacets, data.key)) {
     ctx.addIssue({ code: 'custom', path: ['key'], message: `Unknown hierarchy facet '${data.key}' for index '${data.index}'` });
   }
