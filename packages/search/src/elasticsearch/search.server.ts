@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
-import { checkFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 
 import type { IndexForSearch, DocumentIndexModel } from '../indices/indexTypes';
 import { indices, indexKeys } from '../indices';
@@ -10,7 +10,7 @@ const SearchRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
   offset: z.number().min(0).optional(),
   limit: z.number().min(1).optional(),
-}).superRefine(checkFacets);
+}).superRefine(validateFacets);
 
 const search = createServerFn({ method: 'POST' })
   .validator(SearchRequestSchema)

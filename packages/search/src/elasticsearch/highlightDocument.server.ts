@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { HtrHit, SearchHitRef } from '@globalise/common/document';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
-import { checkFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { type AnnotatedSegment, isHit, parseAnnotatedText } from './parseAnnotatedText';
 import { getSnippetOffsets } from './getSnippetOffsets';
 import { calculateHtrOffsets } from './calculateHtrOffsets';
@@ -27,7 +27,7 @@ const HighlightDocumentRequestSchema = GlobaliseSearchStateSchema
       z.object({ hitIndex: z.number().int().min(0) }),
     ]),
     // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
-  }).superRefine((data, ctx) => checkFacets({ ...data, index: 'documents' }, ctx));
+  }).superRefine((data, ctx) => validateFacets({ ...data, index: 'documents' }, ctx));
 
 const highlightDocument = createServerFn({ method: 'POST' })
   .validator(HighlightDocumentRequestSchema)

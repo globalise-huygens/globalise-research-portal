@@ -16,7 +16,7 @@ export type SearchQueryOptions = {
   documentName?: string;
 };
 
-export function checkFacets(
+export function validateFacets(
   data: { index: IndexKey; facets?: Record<string, string[]> },
   ctx: z.RefinementCtx,
 ) {
