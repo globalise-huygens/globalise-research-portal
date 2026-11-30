@@ -5,12 +5,12 @@ import searchQueryOptions from './queries/searchQueryOptions';
 import getSearchState from './utils/getSearchState';
 import Result from './Result';
 import classes from './Results.module.css';
-import type { SearchResult } from './indices/indexTypes';
+import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
 import { useActiveIndex } from './utils/useActiveIndex';
 
-const isDocument = (result: SearchResult): result is DocumentSearchResult => result.type === 'document';
+const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
   return (
@@ -60,7 +60,7 @@ function ResultPages() {
   );
 }
 
-function ResultItems({ items }: { items: SearchResult[] }) {
+function ResultItems({ items }: { items: DocumentIndexModel[] }) {
   return (
     <>
       {items.map((result) => (

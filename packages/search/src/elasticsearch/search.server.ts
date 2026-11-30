@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
 import { checkFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 
-import type { IndexForSearch, SearchResult } from '../indices/indexTypes';
+import type { IndexForSearch, DocumentIndexModel } from '../indices/indexTypes';
 import { indices, indexKeys } from '../indices';
 
 const SearchRequestSchema = GlobaliseSearchStateSchema.extend({
@@ -14,7 +14,7 @@ const SearchRequestSchema = GlobaliseSearchStateSchema.extend({
 
 const search = createServerFn({ method: 'POST' })
   .validator(SearchRequestSchema)
-  .handler(async ({ data }): Promise<SearchResult[]> => {
+  .handler(async ({ data }): Promise<DocumentIndexModel[]> => {
     const index: IndexForSearch = indices[data.index];
 
     const result = await elastic.search({
