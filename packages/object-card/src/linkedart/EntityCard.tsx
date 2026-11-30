@@ -29,11 +29,21 @@ import {
 import { SourceList } from './SourceList.tsx';
 import { StatusSection } from './StatusSection.tsx';
 import { useEntity } from './EntitySlice.ts';
+import { PlaceCardBody } from './place/PlaceCardBody.tsx';
+import { PlaceOverview } from './place/PlaceOverview.tsx';
+import {
+  OccurrenceCardBody,
+  OccurrenceOverview,
+  getOccurrenceTitle,
+} from './occurrence/OccurrenceCardBody.tsx';
+import {
+  ConversionCardBody,
+  ConversionOverview,
+  getConversionTitle,
+} from './conversion/ConversionCardBody.tsx';
 import { ShipCardBody } from './ship/ShipCardBody.tsx';
 import { ShipOverview } from './ship/ShipOverview.tsx';
 import { getShipTitle } from './ship/ShipModel.ts';
-import { PlaceCardBody } from './place/PlaceCardBody.tsx';
-import { PlaceOverview } from './place/PlaceOverview.tsx';
 import { getPlaceTitle } from './place/PlaceModel.ts';
 import './EntityCard.css';
 
@@ -47,23 +57,25 @@ export function EntityCard() {
   const identifiers = getEntityIdentifiers(entity);
   const sources = findByPath(entity, ['referred_to_by']);
   const entityType = getLinkedArtEntityType(uri);
-
-  let cardClass = 'entity-card';
-  let title = getEntityTitle(entity);
   let body;
+  let title = getEntityTitle(entity);
   if (entityType === 'person') {
-    cardClass += ' person-card';
-    title = getPersonTitle(entity);
     body = <PersonCardBody entity={entity} />;
+    title = getPersonTitle(entity);
   } else if (entityType === 'ship') {
-    cardClass += ' ship-card';
-    title = getShipTitle(entity);
     body = <ShipCardBody entity={entity} />;
+    title = getShipTitle(entity);
   } else if (entityType === 'place') {
-    cardClass += ' place-card';
     title = getPlaceTitle(entity);
     body = <PlaceCardBody entity={entity} />;
+  } else if (entityType === 'occurrence') {
+    body = <OccurrenceCardBody entity={entity} />;
+    title = getOccurrenceTitle(entity);
+  } else if (entityType === 'conversion') {
+    body = <ConversionCardBody entity={entity} />;
+    title = getConversionTitle(entity);
   }
+  const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
   const showIdentifiers = !body && identifiers.length > 0;
 
   return (
@@ -71,16 +83,20 @@ export function EntityCard() {
       <ObjectCardHeader
         actions={
           <>
-            <CardCopyAction uri={uri} label="Copy entity URI" />
-            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD" />
+            <CardCopyAction uri={uri} label="Copy entity URI"/>
+            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD"/>
           </>
         }
       >
-        <EntityTypeBadge type={entityType} />
-        <ObjectCardTitle>{title}</ObjectCardTitle>
-        {entityType === 'person' && <PersonOverview entity={entity} />}
+        <EntityTypeBadge type={entityType}/>
+        <ObjectCardTitle>
+          {title}
+        </ObjectCardTitle>
+        {entityType === 'person' && <PersonOverview entity={entity}/>}
         {entityType === 'ship' && <ShipOverview entity={entity} />}
-        {entityType === 'place' && <PlaceOverview entity={entity} />}
+        {entityType === 'place' && <PlaceOverview entity={entity}/>}
+        {entityType === 'occurrence' && <OccurrenceOverview entity={entity}/>}
+        {entityType === 'conversion' && <ConversionOverview entity={entity}/>}
         {showIdentifiers && (
           <ObjectCardStats>
             <ObjectCardStat>{identifiers.join(', ')}</ObjectCardStat>
@@ -90,7 +106,7 @@ export function EntityCard() {
       {body ?? (
         <ObjectCardBody>
           <ObjectCardPanel side="left">
-            <EntitySummary entity={entity} />
+            <EntitySummary entity={entity}/>
             {eventKeys.map((labeledKey) => (
               <EventSection
                 key={labeledKey.key}
@@ -98,7 +114,7 @@ export function EntityCard() {
                 labeledKey={labeledKey}
               />
             ))}
-            {!!sources.length && <SourceList sources={sources} />}
+            {!!sources.length && <SourceList sources={sources}/>}
           </ObjectCardPanel>
           <ObjectCardPanel side="right">
             {statusKeys.map((labeledKey) => (
