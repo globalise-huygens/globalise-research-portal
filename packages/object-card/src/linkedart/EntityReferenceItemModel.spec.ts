@@ -12,7 +12,7 @@ describe('reference row data', () => {
     const item = getEntityReferenceItem(pointer);
     expect(item.title).toBe('p.260');
     expect(item.metadata).toBe('NL-HaNA 1.04.02 · 10071 · 0260');
-    expect(item.href).toBe('/hdl:20.500.14722/inventory:10071/0260');
+    expect(item.href.split('?')[0]).toBe('/hdl:20.500.14722/inventory:10071/0260');
     expect(item.internal).toBe(true);
     expect(item.thumbnail).toBeUndefined();
   });
@@ -32,7 +32,7 @@ describe('reference row data', () => {
     });
     expect(item.quote).toEqual({ prefix: 'met het schip ', exact: "'s heeren arends kerke", suffix: ', ingevolge de' });
     expect(item.thumbnail).toBe('https://service.archief.nl/iipsrv?IIIF=/scan.jp2/full/320,/0/default.jpg');
-    expect(new URL(item.href, 'https://example.org').searchParams.get('q')).toBe("'s heeren arends kerke");
+    expect(new URL(item.href, 'https://example.org').searchParams.get('annotation')).toBe(pointer.id);
   });
 
   it('preserves an annotation link when there is no known canvas', () => {

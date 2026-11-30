@@ -62,7 +62,7 @@ describe('reference collection loading', () => {
   it('shares one canonical annotation page across fragments and hosts', async () => {
     const id = 'https://id.globalise.nl/hdl:20.500.14722/annotations:entities:NL-HaNA_1.04.02_10071_0260#annotation:190';
     expect(annotationPageUrl(id)).toBe(annotationPageUrl(id.replace('#annotation:190', '#annotation:191').replace('id.globalise.nl', 'data.globalise.huygens.knaw.nl')));
-    mockFetch([{ items: [{ id, type: 'Annotation', body: [] }] }]);
+    mockFetch([{ items: [{ id: 'https://bad url' }, { id, type: 'Annotation', body: [] }] }]);
     expect((await loadAnnotationPage(annotationPageUrl(id))).get('#annotation:190')?.id).toBe(id);
   });
 });

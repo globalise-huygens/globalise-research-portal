@@ -1,6 +1,7 @@
+import { Link } from 'react-aria-components';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ReferencePanelItem, ScanThumbnail } from '@globalise/design';
+import { MarkedText, ReferencePanelItem, ScanThumbnail } from '@globalise/design';
 import { annotationPageUrl, loadAnnotationPage, type ReferenceResource } from './EntityReferenceModel.ts';
 import { getEntityReferenceItem } from './EntityReferenceItemModel.ts';
 
@@ -44,9 +45,10 @@ export function EntityReferenceItem({ pointer }: { pointer: ReferenceResource })
         src={item.thumbnail}
         fallbackSrc={item.thumbnail.replace('/full/320,/', '/full/!320,240/')}
       /></a>}
-      snippet={item.quote && <>
-        {item.quote.prefix}<mark>{item.quote.exact}</mark>{item.quote.suffix}
-      </>}
+      snippet={item.quote && <Link href={item.href} className="reference-excerpt-link">
+        <MarkedText text={item.quote.prefix + item.quote.exact + item.quote.suffix}
+          ranges={[{ start: item.quote.prefix.length, end: item.quote.prefix.length + item.quote.exact.length }]} />
+      </Link>}
       href={item.href}
       hrefType={item.internal ? 'internal' : 'external'}
       hrefLabel={`Open source scan: ${item.metadata ?? item.title}`}

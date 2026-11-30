@@ -66,17 +66,7 @@ export async function loadEntityReferencePage(uri: string, signal?: AbortSignal)
   return { items, total, next: referenceUri(page.next), visited: [uri] };
 }
 
-/** Cache by page, not annotation fragment, so mentions on the same scan share a request. */
-export function annotationPageUrl(uri: string): string {
-  const url = new URL(uri);
-  url.hash = '';
-  return url.toString().replace('https://id.globalise.nl/', 'https://data.globalise.huygens.knaw.nl/');
-}
-
-export async function loadAnnotationPage(uri: string, signal?: AbortSignal): Promise<Map<string, ReferenceResource>> {
-  const page = await fetchReferenceResource(uri, signal);
-  return new Map(pageItems(page).map((item) => [new URL(String(item.id)).hash, item]));
-}
+export { annotationPageUrl, loadAnnotationPage } from '@globalise/common/annotation';
 
 export function nextEntityReferencePage(lastPage: EntityReferencePage, pages: EntityReferencePage[]): string | undefined {
   const next = lastPage.next;

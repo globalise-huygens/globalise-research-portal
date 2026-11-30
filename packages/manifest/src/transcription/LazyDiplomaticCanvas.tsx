@@ -7,7 +7,7 @@ import {
   useSelectedAnnotationsInDiplomatic,
 } from '@globalise/common/document';
 import { DiplomaticView } from '@globalise/diplomatic';
-import { memo, useEffect, useEffectEvent, useMemo, useRef } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { canvasIndexAttribute } from './canvasIndexAttribute.ts';
 import type { CanvasDocuments } from '@globalise/metadata';
 import { CanvasHeaderLabel } from '../CanvasHeaderLabel.tsx';
@@ -55,13 +55,13 @@ export const LazyDiplomaticCanvas = memo(function LazyDiplomaticCanvas({
   const { isReady: isCanvasReady, error, hasAnnotations } = usePages(canvasId);
   const canvasRef = useRef<HTMLDivElement>(null);
 
-  const scrollToActiveHit = useEffectEvent(() => {
+  const scrollToActiveHit = useCallback(() => {
     if (isCurrent) {
       canvasRef.current?.querySelector('.active-hit')?.scrollIntoView({ block: 'nearest' });
     }
-  });
+  }, [isCurrent]);
 
-  useEffect(() => scrollToActiveHit(), [activeHits]);
+  useEffect(() => scrollToActiveHit(), [activeHits, isCanvasReady, hasAnnotations, isInRenderRange, containerWidth, scrollToActiveHit]);
 
   useEffect(() => {
     if (isVisible && annotationPages.length) {
@@ -135,6 +135,7 @@ export const LazyDiplomaticCanvas = memo(function LazyDiplomaticCanvas({
               fit="width"
               showBlocks={showBlocks}
               showScanMargin={true}
+              onRender={scrollToActiveHit}
             />
           </div>
         )}

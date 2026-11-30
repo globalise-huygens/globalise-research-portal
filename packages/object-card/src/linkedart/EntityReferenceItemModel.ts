@@ -36,7 +36,7 @@ export function getEntityReferenceItem(pointer: ReferenceResource, annotation = 
   // Only request a small full-page IIIF derivative, never the full-resolution scan.
   const thumbnail = imageUri && /\/full\/(?:max|full)\/0\/default\.jpg$/u.test(imageUri)
     ? imageUri.replace(/\/full\/(?:max|full)\/0\/default\.jpg$/u, '/full/320,/0/default.jpg') : undefined;
-  const href = canvasUri ? toCanvasHref(canvasUri, exact ? { q: exact } : {}) : undefined;
+  const href = canvasUri ? toCanvasHref(canvasUri, { annotation: uri }) : undefined;
   return {
     uri,
     title: scan ? `p.${scan.page.replace(/^0+(?=\d)/u, '')}` : 'Corpus mention',
