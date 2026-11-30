@@ -39,7 +39,7 @@ function QueryExpansionInner() {
 
   return (
     <DialogTrigger>
-      <Button className={classes.queryExpansion}>
+      <Button data-test="query-expansion" className={classes.queryExpansion}>
         There are applied synonyms for the search term(s):
         <span className={classes.terms}> {terms.join(', ')}</span>
         <IconExpandSection className={classes.icon}/>

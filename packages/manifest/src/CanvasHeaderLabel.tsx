@@ -18,6 +18,7 @@ export function CanvasHeaderLabel({ canvasId, canvasDocuments, isCurrent = false
     <span className="canvas-header">
       <span
         aria-current={isCurrent ? 'true' : undefined}
+        data-test="scan-label"
         className="canvas-label"
       >
         <DocumentsLabel boundaries={starting} others={continuing}/>
