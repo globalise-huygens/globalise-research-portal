@@ -29,9 +29,12 @@ import {
 import { SourceList } from './SourceList.tsx';
 import { StatusSection } from './StatusSection.tsx';
 import { useEntity } from './EntitySlice.ts';
-import { getShipTitle, ShipCardBody, ShipOverview } from './ShipCardBody.tsx';
+import { ShipCardBody } from './ship/ShipCardBody.tsx';
+import { ShipOverview } from './ship/ShipOverview.tsx';
+import { getShipTitle } from './ship/ShipModel.ts';
 import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
+import { getPlaceTitle } from './place/PlaceModel.ts';
 import './EntityCard.css';
 
 export function EntityCard() {
@@ -58,6 +61,7 @@ export function EntityCard() {
     body = <ShipCardBody entity={entity} />;
   } else if (entityType === 'place') {
     cardClass += ' place-card';
+    title = getPlaceTitle(entity);
     body = <PlaceCardBody entity={entity} />;
   }
   const showIdentifiers = !body && identifiers.length > 0;

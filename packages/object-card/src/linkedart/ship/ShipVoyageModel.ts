@@ -6,10 +6,25 @@ export type VoyageHierarchyNode = {
   children: VoyageHierarchyNode[];
 };
 
+/** Keep repeated references from producing duplicate rows and query observers. */
+export function uniqueVoyages(voyages: LinkedArtNode[]): LinkedArtNode[] {
+  const seen = new Set<string>();
+  return voyages.filter((voyage) => {
+    if (!voyage.id) {
+      return true;
+    }
+    if (seen.has(voyage.id)) {
+      return false;
+    }
+    seen.add(voyage.id);
+    return true;
+  });
+}
+
 export function buildVoyageHierarchy(
   voyages: LinkedArtNode[],
 ): VoyageHierarchyNode[] {
-  const nodes = voyages.map((voyage, index): VoyageHierarchyNode => ({
+  const nodes = uniqueVoyages(voyages).map((voyage, index): VoyageHierarchyNode => ({
     key: voyage.id ?? `voyage-${index}`,
     voyage,
     children: [],
@@ -31,16 +46,20 @@ export function buildVoyageHierarchy(
     }
   }
 
+  const checked = new Set<VoyageHierarchyNode>();
   for (const [node, parent] of parentByNode) {
     const ancestors = new Set([node]);
     let current: VoyageHierarchyNode | undefined = parent;
-    while (current) {
+    while (current && !checked.has(current)) {
       if (ancestors.has(current)) {
-        parentByNode.delete(node);
+        parentByNode.delete(current);
         break;
       }
       ancestors.add(current);
       current = parentByNode.get(current);
+    }
+    for (const ancestor of ancestors) {
+      checked.add(ancestor);
     }
   }
 

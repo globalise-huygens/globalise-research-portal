@@ -1,13 +1,13 @@
+import { getPlaceTitle } from './PlaceModel.ts';
 import {
   findByPath,
-  getEntityTitle,
   type LinkedArtNode,
 } from '@globalise/common';
 import { getPersonNameRecords } from '../PersonStatusModel.ts';
 import { PlaceValues } from './PlaceValues.tsx';
 
 export function PlaceOverview({ entity }: { entity: LinkedArtNode }) {
-  const title = getEntityTitle(entity);
+  const title = getPlaceTitle(entity);
   const recordedNames = getPersonNameRecords(entity).map(({ name }) => name);
   const names = [...new Set(recordedNames)].filter((name) => name !== title);
   const certainty = findByPath(entity, [
