@@ -1,125 +1,84 @@
 import { asArray, fetchJson, findByPath, getJsonUrl, isUrl, type LinkedArtNode } from '@globalise/common';
-import type { ReferencePanelItemData } from '@globalise/design';
-import { toCanvasHref } from '@globalise/router';
 import { isInternalUri } from '@globalise/common/uri';
-import { type QueryClient } from '@tanstack/react-query';
 
-export function getEntityReferenceLinks(entity: LinkedArtNode): ReferencePanelItemData[] {
-  return findByPath(entity, ['subject_of']).flatMap((reference) => {
-    const uri = resourceUri(reference);
-    if (!uri) {
-      return [];
-    }
-    return [{
-      id: uri,
-      title: hasType(reference, 'AnnotationCollection') ? 'Corpus mentions' : 'Reference',
-      href: jsonUri(uri),
-      hrefLabel: `Open reference data: ${uri}`,
-      copyLabel: `Copy reference URI: ${uri}`,
-      hrefType: 'external' as const,
-      uri,
-    }];
-  });
-}
+export type ReferenceResource = Record<string, unknown>;
+export type EntityReference = { uri: string; collection: boolean };
+export type EntityReferencePage = {
+  items: ReferenceResource[];
+  total?: number;
+  next?: string;
+  /** Both the collection and first-page URL count as visited. */
+  visited: string[];
+};
 
-/**
- * Keep the original reference for empty or unavailable collections so the
- * source remains accessible even when individual scan links cannot be shown.
- */
-export async function loadEntityReferences(entity: LinkedArtNode, queryClient: QueryClient): Promise<ReferencePanelItemData[]> {
-  const links = getEntityReferenceLinks(entity);
-  const collections = findByPath(entity, ['subject_of'])
-    .filter((reference) => hasType(reference, 'AnnotationCollection'));
-  const groups = await Promise.all(links.map(async (link) => {
-    const uri = link.id;
-    if (!uri || !collections.some((reference) => reference.id === uri)) {
-      return [link];
-    }
-    try {
-      const items = await queryClient.query({
-        queryKey: ['entity-reference-collection', uri],
-        queryFn: ({ signal }) => loadCollection(uri, signal),
-        staleTime: Infinity,
-        retry: false,
-      });
-      return items.length ? items : [link];
-    } catch {
-      return [link];
-    }
-  }));
-  return [...new Map(groups.flat().map((item) => [item.id, item])).values()];
-}
-
-function resource(value: unknown): Record<string, unknown> | undefined {
+export function referenceResource(value: unknown): ReferenceResource | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown> : undefined;
+    ? value as ReferenceResource : undefined;
 }
 
-function resourceUri(value: unknown): string | undefined {
-  const uri = typeof value === 'string' ? value : resource(value)?.id;
-  return typeof uri === 'string' && isUrl(uri) ? uri : undefined;
+export function referenceUri(value: unknown): string | undefined {
+  const uri = typeof value === 'string' ? value : referenceResource(value)?.id;
+  return typeof uri === 'string' && /^https?:\/\//u.test(uri) && isUrl(uri) ? uri : undefined;
 }
 
-function jsonUri(uri: string): string {
-  return isInternalUri(uri) ? getJsonUrl(uri) : uri;
-}
-
-function hasType(value: Record<string, unknown>, type: string): boolean {
+export function referenceHasType(value: ReferenceResource, type: string): boolean {
   return asArray(value.type).includes(type);
 }
 
-function annotationReference(value: unknown): ReferencePanelItemData | undefined {
-  const annotation = resource(value);
-  const uri = resourceUri(annotation);
-  if (!annotation || !uri) {
-    return undefined;
-  }
-  const canvas = asArray(annotation.partOf).map(resource)
-    .find((node) => node && hasType(node, 'Canvas'));
-  const canvasUri = resourceUri(canvas);
-  const scanIdentifier = canvasUri?.split('/canvas:')[1];
-  const scanHref = canvasUri ? toCanvasHref(canvasUri, {}) : undefined;
-  return {
-    id: uri,
-    title: scanIdentifier ?? 'Corpus mention',
-    metadata: 'Corpus mention',
-    href: scanHref ?? uri,
-    hrefType: scanHref ? 'internal' : 'external',
-    hrefLabel: scanHref ? `Open source scan: ${scanIdentifier ?? canvasUri}` : `Open corpus mention: ${uri}`,
-    copyLabel: `Copy corpus mention URI: ${uri}`,
-    uri,
-  };
+export function getEntityReferences(entity: LinkedArtNode): EntityReference[] {
+  return [...new Map(findByPath(entity, ['subject_of']).flatMap((reference) => {
+    const uri = referenceUri(reference);
+    return uri ? [[uri, { uri, collection: referenceHasType(reference, 'AnnotationCollection') }] as const] : [];
+  })).values()];
 }
 
-async function loadCollection(uri: string, signal?: AbortSignal): Promise<ReferencePanelItemData[]> {
-  const collection = resource(await fetchJson<unknown>(jsonUri(uri), { signal }));
-  if (!collection) {
-    throw new Error('Invalid annotation collection');
+// Entity collections use .json; annotation pages use their canonical URLs.
+export function referenceCollectionUrl(uri: string): string {
+  return isInternalUri(uri) ? getJsonUrl(uri) : uri;
+}
+
+function pageItems(page: ReferenceResource): ReferenceResource[] {
+  return asArray(page.items).flatMap((item) => {
+    const value = referenceResource(item);
+    return value && referenceUri(value) ? [value] : [];
+  });
+}
+
+async function fetchReferenceResource(uri: string, signal?: AbortSignal): Promise<ReferenceResource> {
+  const value = referenceResource(await fetchJson<unknown>(uri, { signal }));
+  if (!value) {
+    throw new Error('Invalid reference data');
   }
-  const items = new Map<string, ReferencePanelItemData>();
-  const addItems = (page: Record<string, unknown>) => {
-    for (const annotation of asArray(page.items)) {
-      const item = annotationReference(annotation);
-      if (item?.id) {
-        items.set(item.id, item);
-      }
-    }
-  };
-  addItems(collection);
-  let next = resourceUri(collection.first);
-  const visited = new Set<string>();
-  while (next) {
-    const pageUri = jsonUri(next);
-    if (visited.has(pageUri)) {
-      throw new Error('Repeated annotation page');
-    }
-    visited.add(pageUri);
-    const page = resource(await fetchJson<unknown>(pageUri, { signal }));
-    if (!page) {
-      throw new Error('Invalid annotation page');
-    }
-    addItems(page);
-    next = resourceUri(page.next);
+  return value;
+}
+
+/** Fetch one server page, never crawl an entire annotation collection. */
+export async function loadEntityReferencePage(uri: string, signal?: AbortSignal): Promise<EntityReferencePage> {
+  const page = await fetchReferenceResource(uri, signal);
+  const total = typeof page.total === 'number' && Number.isSafeInteger(page.total) && page.total >= 0
+    ? page.total : undefined;
+  const items = pageItems(page);
+  const first = referenceUri(page.first);
+  if (referenceHasType(page, 'AnnotationCollection') && first && !items.length && first !== uri) {
+    const firstPage = await fetchReferenceResource(first, signal);
+    return { items: pageItems(firstPage), total, next: referenceUri(firstPage.next), visited: [uri, first] };
   }
-  return [...items.values()];
+  return { items, total, next: referenceUri(page.next), visited: [uri] };
+}
+
+/** Cache by page, not annotation fragment, so mentions on the same scan share a request. */
+export function annotationPageUrl(uri: string): string {
+  const url = new URL(uri);
+  url.hash = '';
+  return url.toString().replace('https://id.globalise.nl/', 'https://data.globalise.huygens.knaw.nl/');
+}
+
+export async function loadAnnotationPage(uri: string, signal?: AbortSignal): Promise<Map<string, ReferenceResource>> {
+  const page = await fetchReferenceResource(uri, signal);
+  return new Map(pageItems(page).map((item) => [new URL(String(item.id)).hash, item]));
+}
+
+export function nextEntityReferencePage(lastPage: EntityReferencePage, pages: EntityReferencePage[]): string | undefined {
+  const next = lastPage.next;
+  return next && !pages.some((page) => page.visited.includes(next)) ? next : undefined;
 }
