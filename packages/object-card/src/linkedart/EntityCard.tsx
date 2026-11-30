@@ -34,7 +34,7 @@ import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
 import './EntityCard.css';
 
-export function EntityCard() {
+export function EntityCard({ voyage }: { voyage?: string }) {
   const { uri, entity } = useEntity();
 
   if (!uri || !entity) {
@@ -55,7 +55,7 @@ export function EntityCard() {
   } else if (entityType === 'ship') {
     cardClass += ' ship-card';
     title = getShipTitle(entity);
-    body = <ShipCardBody entity={entity} />;
+    body = <ShipCardBody entity={entity} voyage={voyage} />;
   } else if (entityType === 'place') {
     cardClass += ' place-card';
     body = <PlaceCardBody entity={entity} />;
