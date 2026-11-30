@@ -1,5 +1,5 @@
 import { CardHero } from '@globalise/design';
-import { toHref, useRouter } from '@globalise/router';
+import { toContentHref, toHref } from '@globalise/router';
 import type { PageMeta } from '@globalise/content';
 import { landingPageContent } from './landingPageContent';
 import './HomeHeroCards.css';
@@ -9,7 +9,6 @@ export function HomeHeroCards({
 }: {
   featuredPosts: PageMeta[];
 }) {
-  const router = useRouter();
   const { archive, blog, featuredPostLabel } = landingPageContent.cards;
 
   return (
@@ -38,10 +37,7 @@ export function HomeHeroCards({
             <CardHero
               label={featuredPostLabel}
               title={title}
-              href={router.buildLocation({
-                to: '/content/$slug',
-                params: { slug },
-              }).href}
+              href={toContentHref(slug)}
             >
               {hero
                 ? <img src={hero.src} alt="" loading="lazy"/>

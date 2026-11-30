@@ -1,6 +1,6 @@
 import { ContentSearchIcon } from './ContentSearchIcon.tsx';
 import { IconArrowLeftAlt, IconArrowTopRight } from '@globalise/design';
-import { getRouteApi, toHref, useRouter } from '@globalise/router';
+import { getRouteApi, toContentHref, toHref } from '@globalise/router';
 import { Button, Link } from 'react-aria-components';
 import type { ContentIndex, PageMeta } from '@globalise/content';
 import type { SubmitEvent } from 'react';
@@ -88,21 +88,19 @@ function ResultList({
   results: ContentResult[];
   query?: string;
 }) {
-  const router = useRouter();
   const countLabel = results.length === 1 ? 'result' : 'results';
+  const heading = query
+    ? `${results.length} ${countLabel} for “${query}”`
+    : 'Browse website content';
 
   return (
     <section aria-labelledby="content-results">
-      <h2 id="content-results" role="status">
-        {query ? `${results.length} ${countLabel} for “${query}”` : 'Browse website content'}
+      <h2 id="content-results">
+        <span role="status">{heading}</span>
       </h2>
       <ul className="results">
         {results.map(({ slug, title, type, snippet, terms }) => {
-          const { href } = router.buildLocation({
-            to: '/content/$slug',
-            params: { slug },
-            search: { q: query },
-          });
+          const href = toContentHref(slug, { q: query });
           return (
             <li key={slug}>
               <aside className="result-meta">

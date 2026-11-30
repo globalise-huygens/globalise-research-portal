@@ -1,5 +1,4 @@
 import { ContentSearchIcon } from './ContentSearchIcon.tsx';
-import { useLocation } from '@tanstack/react-router';
 import {
   LogoNavbar,
   Navbar,
@@ -15,11 +14,6 @@ import '@globalise/design/styles.css';
 import './SiteNavbar.css';
 
 export function SiteNavbar() {
-  const isContentPage = useLocation({
-    select: ({ pathname }) =>
-      pathname === '/content' || pathname.startsWith('/content/'),
-  });
-
   return (
     <header className="site-header">
       <Navbar
@@ -40,17 +34,13 @@ export function SiteNavbar() {
           <NavLink href={toHref({ to: '/catalog' })}>Catalog</NavLink>
           <NavLink href={toHref({ to: '/object-card' })}>Object Card</NavLink>
           <NavLink href={toHref({ to: '/map' })}>World map</NavLink>
-          <NavLink href={toHref({ to: '/content' })}>Content</NavLink>
-          <NavLink href={toHref({ to: '/content/blog' })}>Blog</NavLink>
-          {isContentPage && (
-            <NavLink
-              className="content-search-link"
-              href={toHref({ to: '/content' })}
-              aria-label="Search website content"
-            >
-              <ContentSearchIcon/>
-            </NavLink>
-          )}
+          <NavLink
+            className="content-search-link"
+            href={toHref({ to: '/content' })}
+            aria-label="Search website content"
+          >
+            <ContentSearchIcon/>
+          </NavLink>
         </NavLinks>
       </Navbar>
     </header>
