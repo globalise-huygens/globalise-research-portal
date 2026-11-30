@@ -1,4 +1,4 @@
-import { useRouter } from '@globalise/router';
+import { toContentHref } from '@globalise/router';
 import { IconArrowTopRight } from '@globalise/design';
 import { Link } from 'react-aria-components';
 import type { BlogPostMeta } from './blogPost.ts';
@@ -11,16 +11,11 @@ export function BlogCards({
   posts: BlogPostMeta[];
   heading?: 'h2' | 'h3';
 }) {
-  const router = useRouter();
-
   return (
     <ul className="blog-cards">
       {posts.map(({ slug, title, hero }) => (
         <li key={slug}>
-          <Link href={router.buildLocation({
-            to: '/content/$slug',
-            params: { slug },
-          }).href}>
+          <Link href={toContentHref(slug)}>
             {hero && <img src={hero.src} alt="" loading="lazy"/>}
             <div className="details">
               <span className="label">Blog post</span>
