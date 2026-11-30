@@ -632,7 +632,7 @@ function ShipVoyageNode({
   const isFocused = !!voyage && node.voyage.id === voyage;
   useEffect(() => {
     if (isFocused) {
-      item.current?.scrollIntoView({ block: 'center' });
+      item.current?.scrollIntoView({ block: 'start' });
     }
   }, [isFocused]);
   return (
