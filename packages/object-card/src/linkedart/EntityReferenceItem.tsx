@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ReferencePanelItem } from '@globalise/design';
+import { ReferencePanelItem, ScanThumbnail } from '@globalise/design';
 import { annotationPageUrl, loadAnnotationPage, type ReferenceResource } from './EntityReferenceModel.ts';
 import { getEntityReferenceItem } from './EntityReferenceItemModel.ts';
 
 export function EntityReferenceItem({ pointer }: { pointer: ReferenceResource }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [imageState, setImageState] = useState<'default' | 'fallback' | 'failed'>('default');
   const [visible, setVisible] = useState(false);
   const fallback = getEntityReferenceItem(pointer);
   const pageUrl = annotationPageUrl(fallback.uri);
@@ -37,14 +36,14 @@ export function EntityReferenceItem({ pointer }: { pointer: ReferenceResource })
   });
   const annotation = data?.get(new URL(fallback.uri).hash);
   const item = getEntityReferenceItem(pointer, annotation ?? pointer);
-  return <div ref={ref}>
+  return <div ref={ref} className="scan-thumbnail-row">
     <ReferencePanelItem
       title={item.title}
       metadata={item.metadata}
-      thumbnail={item.thumbnail && imageState !== 'failed' && <img
-        src={imageState === 'fallback' ? item.thumbnail.replace('/full/320,/', '/full/!320,240/') : item.thumbnail} alt="" loading="lazy" decoding="async" width={160} height={120}
-        onError={() => setImageState((current) => current === 'default' ? 'fallback' : 'failed')}
-      />}
+      thumbnail={item.thumbnail && <a href={item.href} aria-label={`Open source scan: ${item.metadata ?? item.title}`}><ScanThumbnail
+        src={item.thumbnail}
+        fallbackSrc={item.thumbnail.replace('/full/320,/', '/full/!320,240/')}
+      /></a>}
       snippet={item.quote && <>
         {item.quote.prefix}<mark>{item.quote.exact}</mark>{item.quote.suffix}
       </>}

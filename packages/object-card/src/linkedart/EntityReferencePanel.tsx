@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useMemo } from 'react';
 import type { LinkedArtNode } from '@globalise/common';
-import { ObjectCardPanel, ReferencePanelHeader, ReferencePanelItem, ReferencePanelList } from '@globalise/design';
+import { ObjectCardPanel, ReferencePanelHeader, ReferencePanelItem } from '@globalise/design';
 import { Button } from 'react-aria-components';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
@@ -10,10 +10,8 @@ import {
   referenceCollectionUrl,
   referenceUri,
 } from './EntityReferenceModel.ts';
-import { EntityReferenceItem } from './EntityReferenceItem.tsx';
+import { EntityReferenceList } from './EntityReferenceList.tsx';
 import './EntityReferencePanel.css';
-
-const batchSize = 12;
 
 export function EntityReferencePanel({ entity }: { entity: LinkedArtNode }) {
   const references = getEntityReferences(entity);
@@ -34,7 +32,6 @@ export function EntityReferencePanel({ entity }: { entity: LinkedArtNode }) {
 
 function EntityReferenceCollection({ uri }: { uri: string }) {
   const headingId = useId();
-  const [visibleCount, setVisibleCount] = useState(batchSize);
   const query = useInfiniteQuery({
     queryKey: ['entity-reference-pages', uri],
     initialPageParam: referenceCollectionUrl(uri),
@@ -43,22 +40,14 @@ function EntityReferenceCollection({ uri }: { uri: string }) {
     staleTime: Infinity,
     retry: false,
   });
-  const items = [...new Map(query.data?.pages.flatMap((page) =>
-    page.items.map((item) => [referenceUri(item), item] as const)) ?? []).values()];
+  const items = useMemo(() => [...new Map(query.data?.pages.flatMap((page) =>
+    page.items.map((item) => [referenceUri(item), item] as const)) ?? []).values()], [query.data]);
   const total = query.data?.pages[0].total;
   const count = total ?? (!query.hasNextPage && query.data ? items.length : undefined);
-  const canShowMore = visibleCount < items.length;
-  const canLoadMore = canShowMore || query.hasNextPage;
-  const visible = items.slice(0, visibleCount);
-
-  async function loadMore() {
-    if (!canShowMore && query.hasNextPage) {
-      const result = await query.fetchNextPage();
-      if (result.isError) {
-        return;
-      }
+  function loadNextPage() {
+    if (query.hasNextPage && !query.isFetching && !query.isError) {
+      void query.fetchNextPage();
     }
-    setVisibleCount((current) => current + batchSize);
   }
 
   return <section className="reference-panel" aria-labelledby={headingId} aria-busy={query.isFetching}>
@@ -68,7 +57,7 @@ function EntityReferenceCollection({ uri }: { uri: string }) {
       <p>Could not load {items.length ? 'more references' : 'references'}.</p>
       <Button className="load-more" onPress={() => {
         if (items.length) {
-          void loadMore();
+          void query.fetchNextPage();
         } else {
           void query.refetch();
         }
@@ -78,16 +67,7 @@ function EntityReferenceCollection({ uri }: { uri: string }) {
     {!query.isPending && !query.isError && !items.length && <p className="reference-state">
       No corpus mentions found. <a href={referenceCollectionUrl(uri)}>Open reference data</a>
     </p>}
-    <ReferencePanelList>
-      {visible.map((pointer) => <EntityReferenceItem key={referenceUri(pointer)} pointer={pointer} />)}
-    </ReferencePanelList>
-    {canLoadMore && <div className="reference-load-more">
-      <Button className="load-more" isDisabled={query.isFetchingNextPage} onPress={() => { void loadMore(); }}>
-        {query.isFetchingNextPage ? 'Loading…' : 'Load more references'}
-      </Button>
-      <span className="load-more-count" role="status">
-        {visible.length} shown{count === undefined ? '' : ` of ${count.toLocaleString('en-GB')}`}
-      </span>
-    </div>}
+    <EntityReferenceList items={items} loadNextPage={loadNextPage} />
+    {query.isFetchingNextPage && <p className="reference-state" role="status">Loading more references…</p>}
   </section>;
 }
