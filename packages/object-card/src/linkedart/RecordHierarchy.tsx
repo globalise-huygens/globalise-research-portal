@@ -5,6 +5,7 @@ import { entityResourceQueryOptions } from './RelationValueResolver.ts';
 import {
   buildRecordHierarchy,
   containsRecord,
+  uniqueRecords,
   type RecordHierarchyNode,
 } from './RecordHierarchyModel.ts';
 
@@ -19,28 +20,33 @@ export function RecordHierarchy({
   focused,
   renderRecord,
 }: RecordHierarchyProps) {
+  const unique = uniqueRecords(records);
+  const uris = [...new Set(unique.flatMap((record) => {
+    const uri = url(record);
+    return uri ? [uri] : [];
+  }))];
   const results = useQueries({
-    queries: records.map((record) =>
-      entityResourceQueryOptions(url(record) ?? ''),
-    ),
+    queries: uris.map(entityResourceQueryOptions),
   });
-  if (results.some((result) => result.isPending)) {
-    return null;
-  }
+  const resolved = new Map(uris.map((uri, index) => [uri, results[index].data]));
   const hierarchy = buildRecordHierarchy(
-    records.map((record, index) => results[index].data ?? record),
+    unique.map((record) => resolved.get(url(record) ?? '') ?? record),
   );
   return (
-    <ol className="person-status-list record-hierarchy">
-      {hierarchy.map((node) => (
-        <RecordNode
-          key={node.key}
-          node={node}
-          focused={focused}
-          renderRecord={renderRecord}
-        />
-      ))}
-    </ol>
+    <>
+      {results.some((result) => result.isFetching) && <p role="status">Loading record details…</p>}
+      {results.some((result) => result.isError) && <p role="status">Some record details are unavailable.</p>}
+      <ol className="person-status-list record-hierarchy">
+        {hierarchy.map((node) => (
+          <RecordNode
+            key={node.key}
+            node={node}
+            focused={focused}
+            renderRecord={renderRecord}
+          />
+        ))}
+      </ol>
+    </>
   );
 }
 

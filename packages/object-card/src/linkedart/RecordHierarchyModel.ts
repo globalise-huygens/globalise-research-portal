@@ -6,10 +6,24 @@ export type RecordHierarchyNode = {
   children: RecordHierarchyNode[];
 };
 
+export function uniqueRecords(records: LinkedArtNode[]): LinkedArtNode[] {
+  const seen = new Set<string>();
+  return records.filter((record) => {
+    if (!record.id) {
+      return true;
+    }
+    if (seen.has(record.id)) {
+      return false;
+    }
+    seen.add(record.id);
+    return true;
+  });
+}
+
 export function buildRecordHierarchy(
   records: LinkedArtNode[],
 ): RecordHierarchyNode[] {
-  const nodes = records.map((record, index): RecordHierarchyNode => ({
+  const nodes = uniqueRecords(records).map((record, index): RecordHierarchyNode => ({
     key: record.id ?? `record-${index}`,
     record,
     children: [],
@@ -22,25 +36,28 @@ export function buildRecordHierarchy(
   const parentByNode = new Map<RecordHierarchyNode, RecordHierarchyNode>();
 
   for (const node of nodes) {
-    const parentId = findByPath(node.record, ['part_of']).find(
-      (parent) => parent.id,
-    )?.id;
-    const parent = parentId ? nodesById.get(parentId) : undefined;
+    const parent = findByPath(node.record, ['part_of'])
+      .map((parent) => parent.id ? nodesById.get(parent.id) : undefined)
+      .find((parent) => parent && parent !== node);
     if (parent && parent !== node) {
       parentByNode.set(node, parent);
     }
   }
 
+  const checked = new Set<RecordHierarchyNode>();
   for (const [node, parent] of parentByNode) {
     const ancestors = new Set([node]);
     let current: RecordHierarchyNode | undefined = parent;
-    while (current) {
+    while (current && !checked.has(current)) {
       if (ancestors.has(current)) {
-        parentByNode.delete(node);
+        parentByNode.delete(current);
         break;
       }
       ancestors.add(current);
       current = parentByNode.get(current);
+    }
+    for (const ancestor of ancestors) {
+      checked.add(ancestor);
     }
   }
 

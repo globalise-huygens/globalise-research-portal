@@ -318,6 +318,13 @@
     }
   }
 
+  @media (max-width: 1023px) {
+    .entity-card.polity-card > .body {
+      grid-auto-rows: max-content;
+      align-content: start;
+    }
+  }
+
   @media (max-width: 479px) {
     .entity-card:is(.person-card, .place-card, .ship-card, .polity-card) .property {
       grid-template-columns: minmax(0, 1fr);

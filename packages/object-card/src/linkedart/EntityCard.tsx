@@ -32,7 +32,8 @@ import { useEntity } from './EntitySlice.ts';
 import { getShipTitle, ShipCardBody, ShipOverview } from './ShipCardBody.tsx';
 import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
-import { PolityCardBody, getPolityTitle } from './polity/PolityCardBody.tsx';
+import { PolityCardBody } from './polity/PolityCardBody.tsx';
+import { getPolityTitle } from './polity/PolityModel.ts';
 import './EntityCard.css';
 
 export function EntityCard({ voyage }: { voyage?: string }) {

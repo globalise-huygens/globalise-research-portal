@@ -205,9 +205,10 @@ export type ObjectCardDisclosureProps = {
   children?: React.ReactNode;
   className?: string;
   defaultExpanded?: boolean;
+  lazy?: boolean;
 };
 
-function ObjectCardDisclosure({ summary, children, className, defaultExpanded = false }: ObjectCardDisclosureProps) {
+function ObjectCardDisclosure({ summary, children, className, defaultExpanded = false, lazy = false }: ObjectCardDisclosureProps) {
   const [isExpanded, setIsExpanded] = React.useState(defaultExpanded);
   const contentId = React.useId();
   const summaryId = React.useId();
@@ -230,7 +231,7 @@ function ObjectCardDisclosure({ summary, children, className, defaultExpanded = 
           onPress={() => setIsExpanded((expanded) => !expanded)}
         />
       </div>
-      <div id={contentId} hidden={!isExpanded} className="disclosure-content">{children}</div>
+      <div id={contentId} hidden={!isExpanded} className="disclosure-content">{(!lazy || isExpanded) && children}</div>
     </div>
   );
 }

@@ -54,3 +54,33 @@ describe(containsRecord.name, () => {
     expect(containsRecord(parent.children[0], 'parent')).toBe(false);
   });
 });
+
+describe('record hierarchy safeguards', () => {
+  it('deduplicates IDs without dropping anonymous records', () => {
+    const dynasty = { type: 'Sovereignty', id: 'dynasty' };
+    expect(buildRecordHierarchy([dynasty, dynasty, { type: 'Sovereignty' }, { type: 'Sovereignty' }])).toHaveLength(3);
+  });
+
+  it('chooses a parent in the displayed hierarchy over an unrelated part_of link', () => {
+    const dynasty = { type: 'Sovereignty', id: 'dynasty' };
+    const reign = { type: 'Sovereignty', id: 'reign', part_of: [{ type: 'Group', id: 'elsewhere' }, dynasty] };
+    expect(buildRecordHierarchy([reign, dynasty])[0].children[0].record.id).toBe('reign');
+  });
+
+  it('retains every record when a branch enters an ancestor cycle', () => {
+    const records = [
+      { type: 'Sovereignty', id: 'reign', part_of: [{ type: 'Sovereignty', id: 'dynasty-1' }] },
+      { type: 'Sovereignty', id: 'dynasty-1', part_of: [{ type: 'Sovereignty', id: 'dynasty-2' }] },
+      { type: 'Sovereignty', id: 'dynasty-2', part_of: [{ type: 'Sovereignty', id: 'dynasty-1' }] },
+    ];
+    const pending = [...buildRecordHierarchy(records)];
+    const ids: string[] = [];
+    while (pending.length) {
+      const node = pending.pop()!;
+      ids.push(node.key);
+      pending.push(...node.children);
+      expect(ids.length).toBeLessThanOrEqual(3);
+    }
+    expect(ids.sort()).toEqual(['dynasty-1', 'dynasty-2', 'reign']);
+  });
+});
