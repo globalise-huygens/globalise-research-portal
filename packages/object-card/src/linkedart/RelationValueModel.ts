@@ -1,3 +1,4 @@
+import { getPreferredEntityLabel } from './PreferredEntityLabel.ts';
 import {
   findByPath,
   getContent,
@@ -29,7 +30,7 @@ export function getRelationValue(node: LinkedArtNode): string {
     ? undefined
     : getValue(node._label);
   return [
-    getValue(node.prefLabel),
+    getPreferredEntityLabel(node),
     getValue(node.label),
     preferredName && getContent(preferredName),
     getContent(node),

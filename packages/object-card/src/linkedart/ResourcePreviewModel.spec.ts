@@ -34,6 +34,26 @@ vi.mock('./place/PlaceValues.tsx', () => ({
 }));
 
 describe('getResourcePreview', () => {
+  it('uses the resolved preferred place name and excludes it from alternatives', () => {
+    const place: LinkedArtNode = {
+      type: 'Place',
+      is_appellative_subject_of: [
+        {
+          type: 'AppellativeStatus',
+          ascribes_appellation: { type: 'Name', content: 'Middelburgh' },
+        },
+        {
+          type: 'AppellativeStatus',
+          classified_as: [{ type: 'Type', id: 'http://vocab.getty.edu/aat/300404670' }],
+          ascribes_appellation: { type: 'Name', content: 'Middelburg (Netherlands)' },
+        },
+      ],
+    };
+    const preview = getResourcePreview(place, `${idBase}/place:GLOB2_1912`);
+    expect(preview.title).toBe('Middelburg (Netherlands)');
+    expect(preview.properties).toEqual([{ label: 'Alt label', value: 'Middelburgh' }]);
+  });
+
   it('previews a person with names and a birth date, linking to the object card', () => {
     const person = {
       type: 'Person',
