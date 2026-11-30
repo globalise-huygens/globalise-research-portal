@@ -153,7 +153,7 @@
       border-right: 0;
     }
 
-    &:is(.person-card, .place-card, .ship-card, .polity-card) {
+    &:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) {
       width: 100%;
       max-width: none;
       height: 100%;
@@ -301,7 +301,7 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card) {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) {
       height: auto;
       max-height: none;
       overflow: visible;
@@ -319,26 +319,26 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card.polity-card > .body {
+    .entity-card:is(.polity-card, .organisation-card) > .body {
       grid-auto-rows: max-content;
       align-content: start;
     }
   }
 
   @media (max-width: 479px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card) .property {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .property {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--s4);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card) .section-toggle-icon,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card) .external-link,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .section-toggle-icon,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .external-link,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card)
       .reference-panel
       .load-more,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card)
       .reference-panel-item
       .reference-action {
       transition: none;

@@ -5,6 +5,7 @@ import {
   IconEntityShip,
   IconEntityPlace,
   IconEntityPolity,
+  IconEntityOrganisation,
 } from '@globalise/design';
 import { LinkedArtEntityType } from '@globalise/common';
 
@@ -38,11 +39,12 @@ export function EntityTypeBadge({ type }: EntityTypeBadgeProps) {
     ship: IconEntityShip,
     place: IconEntityPlace,
     polity: IconEntityPolity,
+    organization: IconEntityOrganisation,
   };
   const Icon = icons[type as keyof typeof icons];
   return (
     <EntityBadge type={badgeType} icon={Icon && <Icon aria-hidden="true" />}>
-      {type}
+      {type === 'organization' ? 'organisation' : type}
     </EntityBadge>
   );
 }

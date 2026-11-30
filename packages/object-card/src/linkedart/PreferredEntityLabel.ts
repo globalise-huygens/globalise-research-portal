@@ -1,25 +1,48 @@
 import { findByPath, getContent, getValue, type LinkedArtNode } from '@globalise/common';
 import { getPersonNameRecords, isPreferredPersonName } from './PersonStatusModel.ts';
 
-/** Prefer an explicit preferred label or name over the order of name records. */
+const preferredNameType = 'http://vocab.getty.edu/aat/300404670';
+const languageIds = [
+  ['/en', '/300388277'],
+  ['/nl', '/300388256'],
+];
+
+function preferredLanguageName(names: LinkedArtNode[]): LinkedArtNode | undefined {
+  const readableNames = names.filter((name) => !!getContent(name).trim());
+  return languageIds.map((ids) => readableNames.find((name) =>
+    findByPath(name, ['language']).some((language) =>
+      ids.some((id) => language.id?.endsWith(id))),
+  )).find(Boolean) ?? readableNames[0];
+}
+
+function preferredStatus(status: LinkedArtNode): boolean {
+  return isPreferredPersonName(status) || findByPath(status, ['classified_as'])
+    .some((type) => type.id === preferredNameType);
+}
+
+/** Prefer explicit labels and preferred names, using English then Dutch when available. */
 export function getPreferredEntityLabel(entity: LinkedArtNode): string | undefined {
   const names = [
     ...findByPath(entity, ['identified_by']),
     ...findByPath(entity, ['is_appellative_subject_of', 'ascribes_appellation']),
-  ];
-  const preferredNames = names.filter((name) =>
-    findByPath(name, ['classified_as']).some((type) =>
-      type.id === 'http://vocab.getty.edu/aat/300404670'));
-  const preferredName = ['en', 'nl'].map((language) => preferredNames.find((name) =>
-    findByPath(name, ['language']).some((value) => value.id?.endsWith(`/${language}`)),
-  )).find(Boolean) ?? preferredNames[0];
+  ].filter((name) => findByPath(name, ['classified_as'])
+    .some((type) => type.id === preferredNameType));
+  const statusNames = findByPath(entity, ['is_appellative_subject_of'])
+    .filter(preferredStatus)
+    .flatMap((status) => findByPath(status, ['ascribes_appellation']));
+  const preferred = preferredLanguageName(names);
+  const preferredAppellation = preferredLanguageName(statusNames);
   return [
     getValue(entity.prefLabel),
-    preferredName ? getContent(preferredName) : '',
-    ...getPersonNameRecords(entity)
-      .filter(({ status }) => isPreferredPersonName(status)
-        || findByPath(status, ['classified_as']).some((type) =>
-          type.id === 'http://vocab.getty.edu/aat/300404670'))
-      .map(({ name }) => name),
-  ].find((value) => !!value.trim())?.trim();
+    preferred && getContent(preferred),
+    preferredAppellation && getContent(preferredAppellation),
+    ...getPersonNameRecords(entity).filter(({ status }) => preferredStatus(status)).map(({ name }) => name),
+  ].find((value) => !!value?.trim())?.trim();
+}
+
+export function getNamedEntityTitle(entity: LinkedArtNode): string {
+  return getPreferredEntityLabel(entity)
+    ?? findByPath(entity, ['identified_by']).filter((node) => node.type === 'Name').map((node) => getContent(node).trim()).find(Boolean)
+    ?? getPersonNameRecords(entity)[0]?.name
+    ?? 'Name not recorded';
 }

@@ -34,6 +34,9 @@ import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
 import { PolityCardBody } from './polity/PolityCardBody.tsx';
 import { getPolityTitle } from './polity/PolityModel.ts';
+import { OrganisationCardBody } from './organisation/OrganisationCardBody.tsx';
+import { OrganisationOverview } from './organisation/OrganisationOverview.tsx';
+import { getOrganisationTitle } from './organisation/OrganisationModel.ts';
 import './EntityCard.css';
 
 export function EntityCard({ voyage }: { voyage?: string }) {
@@ -62,6 +65,10 @@ export function EntityCard({ voyage }: { voyage?: string }) {
     cardClass += ' polity-card';
     title = getPolityTitle(entity);
     body = <PolityCardBody entity={entity} />;
+  } else if (entityType === 'organization') {
+    cardClass += ' organisation-card';
+    title = getOrganisationTitle(entity);
+    body = <OrganisationCardBody entity={entity} />;
   } else if (entityType === 'place') {
     cardClass += ' place-card';
     body = <PlaceCardBody entity={entity} />;
@@ -82,6 +89,7 @@ export function EntityCard({ voyage }: { voyage?: string }) {
         <ObjectCardTitle>{title}</ObjectCardTitle>
         {entityType === 'person' && <PersonOverview entity={entity} />}
         {entityType === 'ship' && <ShipOverview entity={entity} />}
+        {entityType === 'organization' && <OrganisationOverview entity={entity} />}
         {entityType === 'place' && <PlaceOverview entity={entity} />}
         {showIdentifiers && (
           <ObjectCardStats>
