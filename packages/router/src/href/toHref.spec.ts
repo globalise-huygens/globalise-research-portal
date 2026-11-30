@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { toContentHref } from './toContentHref.ts';
 import { toHref } from './toHref.ts';
 
 describe(toHref.name, () => {
@@ -41,5 +42,21 @@ describe(`${toHref.name} types`, () => {
     toHref({ to: '..' });
     // @ts-expect-error keeping params needs the current page
     toHref({ to: '/search', search: true });
+  });
+});
+
+describe(toContentHref.name, () => {
+  it('encodes the slug as one path segment', () => {
+    expect(toContentHref('a/b & c')).toBe('/content/a%2Fb%20%26%20c');
+  });
+
+  it('preserves the content search query', () => {
+    expect(toContentHref('ambitions', { q: 'Dutch East India' }))
+      .toBe('/content/ambitions?q=Dutch+East+India');
+  });
+
+  it('omits an undefined query', () => {
+    expect(toContentHref('ambitions', { q: undefined }))
+      .toBe('/content/ambitions');
   });
 });

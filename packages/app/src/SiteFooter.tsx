@@ -1,5 +1,5 @@
 import './SiteFooter.css';
-import { toHref, useRouter } from '@globalise/router';
+import { toContentHref, toHref } from '@globalise/router';
 import { useQuery } from '@tanstack/react-query';
 import { contentIndexOptions } from './contentIndexOptions.ts';
 import { Link } from 'react-aria-components';
@@ -15,7 +15,6 @@ type SiteMapPage = {
 };
 
 export function SiteFooter() {
-  const router = useRouter();
   const { data: contentIndex = [] } = useQuery(contentIndexOptions);
   const pagesBySource = new Map(contentIndex.map((page) => [page.path, page]));
   const footer = landingPageContent.footer;
@@ -32,14 +31,12 @@ export function SiteFooter() {
                   const page = entry.source
                     ? pagesBySource.get(entry.source)
                     : undefined;
-                  const href = entry.to
-                    ? toHref({ to: entry.to })
-                    : page && isPublished(page.status)
-                      ? router.buildLocation({
-                        to: '/content/$slug',
-                        params: { slug: page.slug },
-                      }).href
-                      : undefined;
+                  let href: string | undefined;
+                  if (entry.to) {
+                    href = toHref({ to: entry.to });
+                  } else if (page && isPublished(page.status)) {
+                    href = toContentHref(page.slug);
+                  }
 
                   return (
                     <li key={entry.title}>

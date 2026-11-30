@@ -15,8 +15,11 @@ import {
 } from '@globalise/router';
 import type { ContentPageLoaderData } from './routeLoaders.ts';
 import { isBlogPost } from './blogPost.ts';
+import { handle } from '@globalise/common/uri';
 import '@globalise/design/styles.css';
 import './SiteNavbar.css';
+
+const defaultObjectCardPath = `/${handle}/thesaurus:00caf575-0d33-49f0-83d7-3f550c681355`;
 
 export function SiteNavbar() {
   const router = useRouter();
@@ -62,7 +65,7 @@ export function SiteNavbar() {
           <NavLink href={toHref({ to: '/search' })}>Search</NavLink>
           <NavLink href={toViewerHref(defaultInventory, {})}>Manifest Viewer</NavLink>
           <NavLink href={toHref({ to: '/catalog' })}>Catalog</NavLink>
-          <NavLink href={toHref({ to: '/object-card' })}>Object Card</NavLink>
+          <NavLink href={defaultObjectCardPath}>Object Card</NavLink>
           <NavLink href={toHref({ to: '/map' })}>World map</NavLink>
           <NavLink href={toHref({ to: '/content' })}>Content</NavLink>
           <NavLink href={toHref({ to: '/content/blog' })}>Blog</NavLink>

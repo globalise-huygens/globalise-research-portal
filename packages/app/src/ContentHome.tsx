@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-aria-components';
 import debounce from 'lodash/debounce';
-import { getRouteApi, toHref, useRouter } from '@globalise/router';
+import { getRouteApi, toContentHref, toHref } from '@globalise/router';
 import { Highlight } from './Highlight.tsx';
 import { createSnippet } from './highlightTerms.ts';
 import { useContentSearchIndex } from './useContentSearchIndex.ts';
@@ -19,7 +19,6 @@ type ContentHomeRow = Pick<PageMeta, 'slug' | 'title' | 'type' | 'status'> & {
 export function ContentHome() {
   const pages: ContentIndex = route.useLoaderData();
   const { q } = route.useSearch();
-  const router = useRouter();
   const navigate = route.useNavigate();
   const searchDebounced = useMemo(
     () => debounce((query: string) => void navigate({ search: { q: query || undefined }, replace: true }), 300),
@@ -62,7 +61,7 @@ export function ContentHome() {
           {rows.map((row) => (
             <tr key={row.slug}>
               <td>
-                <Link href={router.buildLocation({ to: '/content/$slug', params: { slug: row.slug }, search: { q } }).href}>
+                <Link href={toContentHref(row.slug, { q })}>
                   <Highlight text={row.title} terms={row.terms}/>
                 </Link>
               </td>
