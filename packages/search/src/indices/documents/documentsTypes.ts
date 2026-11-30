@@ -1,6 +1,6 @@
-import type { SearchResult } from '../indexTypes';
+import type { DocumentIndexModel } from '../indexTypes';
 
-export type DocumentSearchResult = SearchResult & {
+export type DocumentSearchResult = DocumentIndexModel & {
   type: 'document';
   archive: string[];
   name: string;

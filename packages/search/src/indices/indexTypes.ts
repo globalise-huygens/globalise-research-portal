@@ -3,7 +3,7 @@ import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { ComponentType } from 'react';
 
-export type SearchIndex<Hit, Result extends SearchResult> = {
+export type SearchIndex<Hit, Result extends DocumentIndexModel> = {
   key: string;
   label: string;
   icon: EntityTagType;
@@ -22,10 +22,10 @@ export type SearchIndex<Hit, Result extends SearchResult> = {
 // These types pick only the fields that code needs and leave ResultComponent out, so every index fits.
 
 // The fields needed to build an Elasticsearch query for an index.
-export type IndexForQuery = Pick<SearchIndex<unknown, SearchResult>, 'compile' | 'hierarchyFacets' | 'rangeFacets'>;
+export type IndexForQuery = Pick<SearchIndex<unknown, DocumentIndexModel>, 'compile' | 'hierarchyFacets' | 'rangeFacets'>;
 
 // The fields needed to run a search on an index and turn the hits into results.
-export type IndexForSearch = IndexForQuery & Pick<SearchIndex<unknown, SearchResult>, 'esIndex' | 'source' | 'highlight' | 'toResult'>;
+export type IndexForSearch = IndexForQuery & Pick<SearchIndex<unknown, DocumentIndexModel>, 'esIndex' | 'source' | 'highlight' | 'toResult'>;
 
 export type HierarchyFacet = {
   tree: string;
@@ -37,7 +37,7 @@ export type RangeFacet = {
   end: string;
 };
 
-export type SearchResult = {
+export type DocumentIndexModel = {
   id: string;
   type: EntityTagType;
   title: string;
