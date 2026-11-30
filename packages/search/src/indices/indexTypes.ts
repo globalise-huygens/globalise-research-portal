@@ -3,10 +3,13 @@ import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { ComponentType } from 'react';
 
-export type SearchIndex<Hit, Result extends DocumentIndexModel> = {
-  key: string;
-  label: string;
-  icon: EntityTagType;
+export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView<Result>;
+
+// Code that works for every index (like getSearchQuery) can't use SearchIndex<unknown, DocumentIndexModel>:
+// an index such as documents doesn't fit it, because its ResultComponent only accepts document results.
+
+// What the server needs to search an index. Has no `ResultComponent`, so every index fits `SearchIndexQuery` with its defaults
+export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = DocumentIndexModel> = {
   esIndex: string;
   compile(query: TreeQuery): QueryDslQueryContainer | null;
   hierarchyFacets: Record<string, HierarchyFacet>;
@@ -14,18 +17,14 @@ export type SearchIndex<Hit, Result extends DocumentIndexModel> = {
   source: string[];
   highlight?: SearchHighlight;
   toResult(hit: SearchHit<Hit>): Result;
-  ResultComponent: ComponentType<{ result: Result }>;
 };
 
-// Code that works for every index (like getSearchQuery) can't use SearchIndex<unknown, SearchResult>:
-// an index such as documents doesn't fit it, because its ResultComponent only accepts document results.
-// These types pick only the fields that code needs and leave ResultComponent out, so every index fits.
-
-// The fields needed to build an Elasticsearch query for an index.
-export type IndexForQuery = Pick<SearchIndex<unknown, DocumentIndexModel>, 'compile' | 'hierarchyFacets' | 'rangeFacets'>;
-
-// The fields needed to run a search on an index and turn the hits into results.
-export type IndexForSearch = IndexForQuery & Pick<SearchIndex<unknown, DocumentIndexModel>, 'esIndex' | 'source' | 'highlight' | 'toResult'>;
+// What the browser needs to show an index: tab label, icon and result card.
+export type SearchIndexView<Result extends DocumentIndexModel = DocumentIndexModel> = {
+  label: string;
+  icon: EntityTagType;
+  ResultComponent: ComponentType<{ result: Result }>;
+};
 
 export type HierarchyFacet = {
   tree: string;
