@@ -9,7 +9,7 @@ import './Home.css';
 const route = getRouteApi('/');
 
 export function Home() {
-  const featuredPosts: PageMeta[] = route.useLoaderData();
+  const featuredPages: PageMeta[] = route.useLoaderData();
 
   return (
     <div className="home-page">
@@ -30,7 +30,7 @@ export function Home() {
             <IconArrowRight aria-hidden="true" />
           </Link>
         </Container>
-        <HomeHeroCards featuredPosts={featuredPosts} />
+        <HomeHeroCards featuredPages={featuredPages} />
       </main>
     </div>
   );

@@ -1,6 +1,6 @@
-import type { RouteId } from './router.ts';
-import type { ContentUrlParams } from './params/contentUrlParams.ts';
-import { stringifyUrlParams } from './params/urlParams.ts';
+import type { RouteId } from '../router.ts';
+import type { ContentUrlParams } from '../params/contentUrlParams.ts';
+import { stringifyUrlParams } from '../params/urlParams.ts';
 
 export function toContentHref(
   slug: string,

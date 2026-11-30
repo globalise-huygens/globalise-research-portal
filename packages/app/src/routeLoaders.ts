@@ -15,11 +15,10 @@ export type ContentPageLoaderData = {
 export const routeLoaders: RouteLoaders = {
   '/': async () => {
     const pages = await getContentIndexServer();
-    const featuredPosts = pages.filter(isBlogPost).filter((page) =>
+    return pages.filter((page) =>
       page.featured &&
       (page.status === 'approved' || page.status === 'published'),
     );
-    return sortBlogPosts(featuredPosts).slice(0, 3);
   },
   '/content/blog': async () => {
     const pages = await getContentIndexServer();
