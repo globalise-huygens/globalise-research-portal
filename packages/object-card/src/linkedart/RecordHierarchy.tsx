@@ -53,7 +53,7 @@ function RecordNode({
   const isFocused = !!focused && node.record.id === focused;
   useEffect(() => {
     if (isFocused) {
-      item.current?.scrollIntoView({ block: 'center' });
+      item.current?.scrollIntoView({ block: 'start' });
     }
   }, [isFocused]);
   return (
