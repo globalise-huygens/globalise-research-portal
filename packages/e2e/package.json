@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test --project e2e",
-    "record": "playwright test --project record"
+    "har:record": "playwright test --project har",
+    "har:replay": "playwright test --project replay"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1"
+    "@playwright/test": "1.61.1",
+    "@types/node": "^26.6.5"
   }
 }

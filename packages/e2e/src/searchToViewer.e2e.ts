@@ -3,7 +3,7 @@ import { expect, type Page, test as it } from '@playwright/test';
 const describe = it.describe;
 
 describe('search to viewer', () => {
-  it('opens the first snippet on scan with hit highlighted', { tag: '@record' }, async ({ page }) => {
+  it('opens the first snippet on scan with hit highlighted', { tag: '@har' }, async ({ page }) => {
     const activeHit = page.locator('span.active-hit').first();
 
     await openFirstSnippetOfPaard(page);

@@ -16,14 +16,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'e2e' },
+    { name: 'e2e', testIgnore: 'runHar.e2e.ts' },
+    { name: 'replay', testMatch: 'runHar.e2e.ts' },
     {
-      name: 'record',
-      grep: /@record/,
+      name: 'har',
+      grep: /@har/,
       use: {
         contextOptions: {
           recordHar: {
-            path: 'recordings/e2e.har',
+            path: 'har/e2e.har',
             urlFilter: `${baseURL}/**`,
             content: 'embed',
           },
