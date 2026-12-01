@@ -81,6 +81,7 @@ export function ManifestTranscriptionControls() {
         <Tooltip label="Diplomatic transcription">
           <Toggle
             id="diplomatic"
+            data-test="show-diplomatic-view"
             aria-label="Diplomatic transcription"
             className="transcription-mode-item"
             icon={

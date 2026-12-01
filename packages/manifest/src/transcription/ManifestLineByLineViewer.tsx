@@ -17,6 +17,7 @@ import {
   getCanvasIndex,
 } from './canvasIndexAttribute.ts';
 import { LazyLineByLineCanvas } from './LazyLineByLineCanvas.tsx';
+import { useScrollToActiveHit } from './useScrollToActiveHit.ts';
 
 type CanvasInfo = {
   canvasId: string;
@@ -63,6 +64,7 @@ export function ManifestLineByLineViewer({
   const lastSelectedCanvasId = useRef(selectedCanvasId);
 
   useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
+  useScrollToActiveHit(virtuosoRef, scrollerRef);
 
   function scrollToSelectedCanvas() {
     if (selectedCanvasId === lastSelectedCanvasId.current) {

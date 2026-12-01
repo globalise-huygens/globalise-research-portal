@@ -14,7 +14,7 @@ export type PrevNextInputBrowserProps = {
 };
 
 export function PrevNextInputBrowser(
-  { label, name, index, total, onSelect, onClose }: PrevNextInputBrowserProps
+  { label, name, index, total, onSelect, onClose }: PrevNextInputBrowserProps,
 ) {
   const [input, setInput] = useState<string | null>(null);
 
