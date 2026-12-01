@@ -161,7 +161,7 @@
       }
     }
 
-    &:is(.person-card, .ship-card) {
+    &:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card) {
       width: 100%;
       max-width: none;
       height: 100%;
@@ -313,7 +313,7 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.person-card, .place-card, .occurrence-card, .conversion-card, .ship-card) {
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card) {
       height: auto;
       max-height: none;
       overflow: visible;
@@ -331,19 +331,19 @@
   }
 
   @media (max-width: 479px) {
-    .entity-card:is(.person-card, .place-card, .occurrence-card, .conversion-card, .ship-card) .property {
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card) .property {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--s4);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entity-card:is(.person-card, .place-card, .ship-card) .section-toggle-icon,
-    .entity-card:is(.person-card, .place-card, .ship-card) .external-link,
-    .entity-card:is(.person-card, .place-card, .ship-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card) .section-toggle-icon,
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card) .external-link,
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card)
       .reference-panel
       .load-more,
-    .entity-card:is(.person-card, .place-card, .ship-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .occurrence-card, .conversion-card)
       .reference-panel-item
       .reference-action {
       transition: none;

@@ -41,7 +41,10 @@ import {
   ConversionOverview,
   getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
-import { getShipTitle, ShipCardBody, ShipOverview } from './ShipCardBody.tsx';
+import { ShipCardBody } from './ship/ShipCardBody.tsx';
+import { ShipOverview } from './ship/ShipOverview.tsx';
+import { getShipTitle } from './ship/ShipModel.ts';
+import { getPlaceTitle } from './place/PlaceModel.ts';
 import './EntityCard.css';
 
 export function EntityCard() {
@@ -61,6 +64,7 @@ export function EntityCard() {
     title = getPersonTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;
+    title = getPlaceTitle(entity);
   } else if (entityType === 'occurrence') {
     body = <OccurrenceCardBody entity={entity} />;
     title = getOccurrenceTitle(entity);
@@ -72,23 +76,6 @@ export function EntityCard() {
     title = getShipTitle(entity);
   }
   const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
-  const showIdentifiers = !body && identifiers.length > 0;
-
-  let cardClass = 'entity-card';
-  let title = getEntityTitle(entity);
-  let body;
-  if (entityType === 'person') {
-    cardClass += ' person-card';
-    title = getPersonTitle(entity);
-    body = <PersonCardBody entity={entity} />;
-  } else if (entityType === 'ship') {
-    cardClass += ' ship-card';
-    title = getShipTitle(entity);
-    body = <ShipCardBody entity={entity} />;
-  } else if (entityType === 'place') {
-    cardClass += ' place-card';
-    body = <PlaceCardBody entity={entity} />;
-  }
   const showIdentifiers = !body && identifiers.length > 0;
 
   return (
