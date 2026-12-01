@@ -28,7 +28,7 @@ export const CanvasLabelsOverlay = memo(function CanvasLabelsOverlay(
 
   return (
     <Overlay location={location}>
-      <div className="canvas-labels-overlay">
+      <div data-test="facsimile-labels" className="canvas-labels-overlay">
         {hasLabel && (
           <CanvasHeaderLabel
             canvasId={lazyCanvas.canvasId}
