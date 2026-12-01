@@ -268,8 +268,12 @@ export function ManifestDiplomaticViewer({
   };
 
   return (
-    <div ref={scrollRef} className="transcription-scroll"
-      style={{ overflow: 'auto', height: '100%' }}>
+    <div
+      ref={scrollRef}
+      data-test="diplomatic-view"
+      className="transcription-scroll"
+      style={{ overflow: 'auto', height: '100%' }}
+    >
       <div ref={canvasListRef} style={{ ...containerStyle }}>
         {containerWidth &&
           canvasInfos.map((info, i) => (
