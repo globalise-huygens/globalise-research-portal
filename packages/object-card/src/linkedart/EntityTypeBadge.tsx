@@ -3,6 +3,7 @@ import {
   EntityBadgeType,
   IconEntityPerson,
   IconEntityShip,
+  IconEntityPolity,
   IconEntityPlace,
   IconEvents,
   IconToll,
@@ -43,6 +44,8 @@ export function EntityTypeBadge({ type }: EntityTypeBadgeProps) {
 
 function getEntityTypeIcon(type: LinkedArtEntityType) {
   switch (type) {
+    case 'polity':
+      return <IconEntityPolity aria-hidden="true" />;
     case 'ship':
       return <IconEntityShip aria-hidden="true" />;
     case 'person':

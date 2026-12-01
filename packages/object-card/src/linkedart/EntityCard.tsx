@@ -45,6 +45,8 @@ import { ShipCardBody } from './ship/ShipCardBody.tsx';
 import { ShipOverview } from './ship/ShipOverview.tsx';
 import { getShipTitle } from './ship/ShipModel.ts';
 import { getPlaceTitle } from './place/PlaceModel.ts';
+import { PolityCardBody } from './polity/PolityCardBody.tsx';
+import { getPolityTitle } from './polity/PolityModel.ts';
 import './EntityCard.css';
 
 export function EntityCard({ voyage }: { voyage?: string }) {
@@ -71,6 +73,9 @@ export function EntityCard({ voyage }: { voyage?: string }) {
   } else if (entityType === 'conversion') {
     body = <ConversionCardBody entity={entity} />;
     title = getConversionTitle(entity);
+  } else if (entityType === 'polity') {
+    body = <PolityCardBody entity={entity} />;
+    title = getPolityTitle(entity);
   } else if (entityType === 'ship') {
     body = <ShipCardBody entity={entity} voyage={voyage} />;
     title = getShipTitle(entity);
