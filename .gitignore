@@ -9,3 +9,4 @@ dist/
 /data/
 test-results/
 playwright-report/
+packages/e2e/recordings/
