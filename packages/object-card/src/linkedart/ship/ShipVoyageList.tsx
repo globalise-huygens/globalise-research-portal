@@ -12,16 +12,16 @@ import { RecordHierarchy } from '../RecordHierarchy.tsx';
 export function ShipVoyageList({
   voyages,
   identifiers,
-  voyage,
+  focused,
 }: {
   voyages: LinkedArtNode[];
   identifiers: string[];
-  voyage?: string;
+  focused?: string;
 }) {
   return (
     <RecordHierarchy
       records={voyages}
-      focused={voyage}
+      focused={focused}
       renderRecord={(record, defaultExpanded) => (
         <ShipVoyage
           voyage={record}

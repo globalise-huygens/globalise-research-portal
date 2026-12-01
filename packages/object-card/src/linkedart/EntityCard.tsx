@@ -49,7 +49,7 @@ import { PolityCardBody } from './polity/PolityCardBody.tsx';
 import { getPolityTitle } from './polity/PolityModel.ts';
 import './EntityCard.css';
 
-export function EntityCard({ voyage }: { voyage?: string }) {
+export function EntityCard({ focused }: { focused?: string }) {
   const { uri, entity } = useEntity();
 
   if (!uri || !entity) {
@@ -74,10 +74,10 @@ export function EntityCard({ voyage }: { voyage?: string }) {
     body = <ConversionCardBody entity={entity} />;
     title = getConversionTitle(entity);
   } else if (entityType === 'polity') {
-    body = <PolityCardBody entity={entity} />;
+    body = <PolityCardBody entity={entity} focused={focused} />;
     title = getPolityTitle(entity);
   } else if (entityType === 'ship') {
-    body = <ShipCardBody entity={entity} voyage={voyage} />;
+    body = <ShipCardBody entity={entity} focused={focused} />;
     title = getShipTitle(entity);
   }
   const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';

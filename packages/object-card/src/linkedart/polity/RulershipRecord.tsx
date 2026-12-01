@@ -10,7 +10,13 @@ import { getPlaceEvidence } from '../place/PlaceEvidence.ts';
 import { PlaceRecord } from '../place/PlaceRecord.tsx';
 import { PlaceValues } from '../place/PlaceValues.tsx';
 
-export function RulershipRecord({ record }: { record: LinkedArtNode }) {
+export function RulershipRecord({
+  record,
+  defaultExpanded,
+}: {
+  record: LinkedArtNode;
+  defaultExpanded: boolean;
+}) {
   const timespan = findTimespan(record);
   const dates = timespan ? null : getRecordedDates(record);
   const rulers = findByPath(record, ['had_sovereign']);
@@ -19,6 +25,7 @@ export function RulershipRecord({ record }: { record: LinkedArtNode }) {
   const classifications = getStatusValues(record, ['classified_as']);
   return (
     <ObjectCardDisclosure
+      defaultExpanded={defaultExpanded}
       lazy
       summary={
         <span className="person-status-summary-content">
