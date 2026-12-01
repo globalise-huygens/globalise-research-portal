@@ -19,6 +19,7 @@ import { toHref } from '@globalise/router';
 export function getResourcePreview(resource: LinkedArtNode, uri: string, renderRelations?: (nodes: LinkedArtNode[]) => ReactNode): EntityPreviewCardData {
   const title = getResolvedRelationValue(resource) ?? getRelationValue(resource);
   const type = previewType(resource, uri);
+  const internal = isInternalUri(uri);
   const properties: EntityPreviewCardProperty[] = [];
   const definition = getValue(resource.definition).trim();
   if (definition) {
@@ -49,8 +50,9 @@ export function getResourcePreview(resource: LinkedArtNode, uri: string, renderR
   }
   return {
     type, title, properties, icon: createElement(EntityIcon, { type }),
-    openFullCardHref: isInternalUri(uri) ? toHref({ to: '/object-card', search: { uri } }) : uri,
-    openFullCardLabel: isInternalUri(uri) ? `Open ${title} in a full object card` : `Open ${title}`,
+    openFullCardHref: internal ? toHref({ to: '/object-card', search: { uri } }) : uri,
+    openFullCardLabel: internal ? `Open ${title} in a full object card` : `Open ${title}`,
+    openFullCardExternal: !internal,
   };
 }
 

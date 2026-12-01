@@ -6,6 +6,7 @@ import { Tooltip } from './Tooltip';
 import { EntityBadge, type EntityBadgeType } from './EntityBadge';
 import { getEntityTypeLabel, type EntityType } from './EntityIcon';
 import { getPresentationFamily } from '@globalise/common';
+import { ObjectCardExternalLink } from './ObjectCard';
 
 export type EntityPreviewCardAutomationBadge = 'ner' | 'lin';
 
@@ -19,6 +20,7 @@ export type EntityPreviewCardData = {
   icon?: React.ReactNode;
   openFullCardLabel?: string;
   openFullCardHref?: string;
+  openFullCardExternal?: boolean;
 };
 
 export type EntityPreviewCardProps = {
@@ -111,7 +113,9 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
             ))}
           </div>
           <div className="title preview-card-title">
-            {data.openFullCardHref ? (
+            {data.openFullCardHref && data.openFullCardExternal ? (
+              <ObjectCardExternalLink href={data.openFullCardHref}>{data.title}</ObjectCardExternalLink>
+            ) : data.openFullCardHref ? (
               <a href={data.openFullCardHref}>{data.title}</a>
             ) : data.title}
           </div>
@@ -123,6 +127,8 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
               href={data.openFullCardHref}
               aria-label={openFullCardLabel}
               className="icon-action"
+              target={data.openFullCardExternal ? '_blank' : undefined}
+              rel={data.openFullCardExternal ? 'noopener noreferrer' : undefined}
             >
               <IconArrowTopRight aria-hidden="true" className="icon-action-icon" />
             </a>

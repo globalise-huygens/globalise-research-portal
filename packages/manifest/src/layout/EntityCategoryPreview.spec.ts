@@ -18,7 +18,7 @@ describe('EntityCategoryPreview', () => {
   it('links the NER card and appellative subject concept using resolved labels', () => {
     const uri = 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:loc_adj';
     const conceptUri = 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:179d998f-e0aa-41b7-ac8b-437c21d2d6de';
-    const nerUri = 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:ner';
+    const nerUri = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:ner';
     const client = new QueryClient();
     client.setQueryData(['entity-resource', uri], {
       id: uri,
