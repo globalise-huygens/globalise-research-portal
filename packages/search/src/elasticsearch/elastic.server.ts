@@ -58,15 +58,19 @@ export const GlobaliseSearchStateSchema = z.object({
   queryExpansions: z.record(z.string(), z.array(z.string())).optional(),
 });
 
+export type SearchQueryOptions = {
+  selected?: Record<string, string[]>;
+  documentName?: string;
+};
+
 export function getSearchQuery(
   query?: TreeQuery,
-  selected?: Record<string, string[]>,
+  { selected, documentName }: SearchQueryOptions = {},
   queryExpansions?: Record<string, string[]>,
-  documentId?: string,
 ): QueryDslQueryContainer | null {
   const selectedHierarchies = getSelectedForFacet(selected, hierarchyFacets);
   const selectedRanges = getSelectedForFacet(selected, rangeFacets);
-  if (!query && !selectedHierarchies && !selectedRanges && !documentId) {
+  if (!query && !selectedHierarchies && !selectedRanges && !documentName) {
     return null;
   }
 
@@ -91,7 +95,7 @@ export function getSearchQuery(
   //   },
   // }]) : [];
   const rangeFilters: object[] = [];
-  const documentFilters = documentId ? [{ ids: { values: [documentId] } }] : [];
+  const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
   const filters = [...hierarchyFilters, ...rangeFilters, ...documentFilters];
 
   return {

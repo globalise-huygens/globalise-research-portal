@@ -6,39 +6,44 @@ import type {
 } from 'react';
 import {
   Annotation,
+  ClassifiedCategory,
+  findClassifiedTarget,
   Id,
   isClassified,
-  isEvent,
-  isHighlighted,
-  isWord,
+  isHiddenClassified,
 } from '@globalise/common/annotation';
 import {
   removeHoverAttribute,
   setHoverAttribute,
   setHovered,
   toggleClicked,
-  useHighlightCategories,
 } from '@globalise/common/document';
-import { AnnotationSegment } from './AnnotationSegment';
-import { NestedSegment } from './NestedSegment';
+import { cn } from '@globalise/design';
+import { getAnnotationClassNames } from './getAnnotationClassNames';
 
 type TextProps = {
-  canvasId: string;
   blockId: Id | null;
   segments: TextSegment<Annotation>[];
+  highlightCategories: Set<ClassifiedCategory>;
+  classifiedToWords: Record<Id, Id[]>;
+  selectedIds: Id[];
+  activeHitIds: Id[];
 };
 
 export function SegmentedText(
-  { canvasId, blockId, segments }: TextProps,
+  {
+    blockId, segments, highlightCategories, classifiedToWords, selectedIds, activeHitIds,
+  }: TextProps,
 ) {
-  const highlightCategories = useHighlightCategories();
-
   return <>
     {segments.map((segment) => {
       const body = segment.value;
-      const hoveredAnnotation = segment.annotations.find(
-        (annotation) => isHighlighted(annotation, highlightCategories),
-      ) ?? segment.annotations.find(isWord);
+      const shownClassified = segment.annotations
+        .filter((annotation) => !isHiddenClassified(annotation, highlightCategories));
+      const hoveredAnnotation = findClassifiedTarget(
+        shownClassified,
+        classifiedToWords,
+      );
       const hoverId = hoveredAnnotation?.id
         ?? blockId
         ?? null;
@@ -109,29 +114,18 @@ export function SegmentedText(
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
           onClick={handleClick}
+          className={cn([
+            ...getAnnotationClassNames(segment.annotations, highlightCategories, selectedIds),
+            hasAnnotation(segment, activeHitIds) && 'active-hit',
+          ])}
         >
-          <NestedSegment
-            annotations={withEventsInnermost(segment.annotations)}
-            annotation={(annotation, children) => (
-              <AnnotationSegment
-                canvasId={canvasId}
-                annotation={annotation}
-              >
-                {children}
-              </AnnotationSegment>
-            )}
-          >
-            {body}
-          </NestedSegment>
+          {body}
         </span>
       );
     })}
   </>;
 }
 
-function withEventsInnermost(annotations: Annotation[]): Annotation[] {
-  return [
-    ...annotations.filter(isEvent),
-    ...annotations.filter((annotation) => !isEvent(annotation)),
-  ];
+function hasAnnotation(segment: TextSegment<Annotation>, ids: Id[]): boolean {
+  return segment.annotations.some((annotation) => ids.includes(annotation.id));
 }

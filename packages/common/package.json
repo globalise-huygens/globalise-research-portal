@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./annotation": "./src/annotation/index.ts",
     "./document": "./src/document/index.ts",
+    "./uri": "./src/uri/index.ts",
     "./document/browser": "./src/document/index.browser.ts"
   },
   "scripts": {
@@ -15,7 +16,8 @@
   },
   "dependencies": {
     "@iiif/helpers": "^4.0.0",
-    "@iiif/parser": "^4.0.3"
+    "@iiif/parser": "^4.0.3",
+    "@knaw-huc/osd-iiif-viewer": "^0.7.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

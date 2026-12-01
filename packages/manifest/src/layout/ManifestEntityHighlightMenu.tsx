@@ -1,7 +1,8 @@
 import {
   cidocEntityClassificationIds,
-  getCidocClassNameByClassificationId,
+  getEntityPresentationFamilyByClassificationId,
   getEntityClassificationDefinition,
+  getEntityClassificationUri,
   isCidocEntityClassificationId,
   type CidocEntityClassificationId,
   type ClassifiedCategory,
@@ -18,8 +19,10 @@ import {
   EntityHighlightMenu,
   type EntityHighlightCategory,
 } from './EntityHighlightMenu';
+import type { EntityCategoryPreviewData } from './EntityCategoryPreview';
 import * as React from 'react';
 import { TOP_BAR_BUTTON } from './buttonClasses';
+import { getEntityCategoryConceptUri } from './entityCategoryConcepts';
 
 const iconClassName = 'toolbar-icon';
 
@@ -77,29 +80,41 @@ const entityCategories: EntityHighlightCategory[] =
   entityCategoryConfigs.map((category) => {
     const subcategories = category.subcategories?.map((subcategory) => ({
       ...subcategory,
-      tone: getCidocClassNameByClassificationId(subcategory.id),
+      family: getEntityPresentationFamilyByClassificationId(subcategory.id),
+      preview: {
+        uri: getEntityClassificationUri(subcategory.id),
+        conceptUri: getEntityCategoryConceptUri(subcategory.id),
+        isAppellativeSubject: subcategory.id === 'ner:loc_adj',
+      },
     }));
+    const classificationId = isCidocEntityClassificationId(category.id)
+      ? category.id
+      : undefined;
 
     return {
       ...category,
-      tone: isCidocEntityClassificationId(category.id)
-        ? getCidocClassNameByClassificationId(category.id)
-        : subcategories?.[0]?.tone,
+      family: classificationId
+        ? getEntityPresentationFamilyByClassificationId(classificationId)
+        : subcategories?.[0]?.family,
       subcategories,
+      preview: getCategoryPreview(category, classificationId),
     };
   });
 
 export function ManifestEntityHighlightMenu() {
   const selectedCategories = useHighlightCategories();
   const selectedKeys = React.useMemo(
-    () => new Set<string>(selectedCategories),
+    () => new Set<string>(
+      [...selectedCategories].filter(isCidocEntityClassificationId),
+    ),
     [selectedCategories],
   );
 
   const handleSelectedKeysChange = React.useCallback(
     (update: React.SetStateAction<Set<string>>) => {
-      const current = new Set<string>(selectedCategories);
-      const updated = typeof update === 'function' ? update(current) : update;
+      const updated = typeof update === 'function'
+        ? update(new Set(selectedKeys))
+        : update;
       const next = new Set<ClassifiedCategory>(
         [...selectedCategories].filter((category) => !isCidocEntityClassificationId(category)),
       );
@@ -112,7 +127,7 @@ export function ManifestEntityHighlightMenu() {
 
       setHighlightCategories(next);
     },
-    [selectedCategories],
+    [selectedCategories, selectedKeys],
   );
 
   return (
@@ -126,4 +141,27 @@ export function ManifestEntityHighlightMenu() {
       allLabel="Show all"
     />
   );
+}
+
+function getCategoryPreview(
+  category: EntityHighlightCategoryConfig,
+  classificationId?: CidocEntityClassificationId,
+): EntityCategoryPreviewData | undefined {
+  if (classificationId) {
+    return {
+      uri: getEntityClassificationUri(classificationId),
+      conceptUri: getEntityCategoryConceptUri(classificationId),
+    };
+  }
+
+  const subcategories = category.subcategories ?? [];
+  const [firstSubcategory] = subcategories;
+  if (!firstSubcategory) {
+    return;
+  }
+  // The first subcategory's linked concept supplies the group overview.
+  return {
+    uri: getEntityCategoryConceptUri(firstSubcategory.id),
+    classificationIds: subcategories.map(({ id }) => id),
+  };
 }

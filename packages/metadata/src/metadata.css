@@ -151,7 +151,7 @@
     min-width: 0;
     align-items: center;
     gap: var(--s4);
-    color: var(--color-brand-white);
+    color: var(--brand-turquoise);
     text-decoration-line: underline;
     text-underline-offset: 0.18em;
   }
@@ -281,12 +281,6 @@
   .toc-document .disclosure-icon {
     width: var(--s20);
     height: var(--s20);
-    transform: rotate(-90deg);
-    transition: transform 120ms ease-out;
-  }
-
-  .toc-document > .header[aria-expanded="true"] .disclosure-icon {
-    transform: rotate(0deg);
   }
 
   .toc-document-metadata {

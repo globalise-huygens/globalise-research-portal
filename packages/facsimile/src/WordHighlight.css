@@ -5,18 +5,16 @@
 }
 
 .selected-word-highlight {
+    fill: var(--annotation-family-scan-fill, var(--viewer-word-fill));
     mix-blend-mode: multiply;
     pointer-events: none;
 }
 
 .search-hit-word-highlight {
-    fill: var(--color-yellow-100);
+    fill: color-mix(in srgb, var(--search-hit) 45%, transparent);
+    mix-blend-mode: multiply;
 
     &.active-hit {
-        fill: var(--color-yellow-300);
+        fill: color-mix(in srgb, var(--search-hit-active) 45%, transparent);
     }
-}
-
-.word-highlight.event {
-    fill: rgb(255 140 0 / 20%);
 }

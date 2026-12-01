@@ -5,7 +5,7 @@ import {
   useIsTocDocumentExpanded,
   useSelectedCanvas,
 } from '@globalise/common/document';
-import { IconEntityDocument, IconExpandSection } from '@globalise/design';
+import { ExpandCollapseIcon, IconEntityDocument } from '@globalise/design';
 import type { ManifestDocument } from './toToc';
 import { TocDocumentMetadata } from './TocDocumentMetadata.tsx';
 import { TocScan } from './TocScan.tsx';
@@ -15,12 +15,11 @@ import { useSyncSelectedScanInToc } from './useSyncSelectedScanInToc.ts';
 export type TocDocumentProps = {
   document: ManifestDocument;
   isCurrent: boolean;
-  onSelect: () => void;
   listRef: RefObject<HTMLDivElement | null>;
 };
 
 export function TocDocument(
-  { document, isCurrent, onSelect, listRef }: TocDocumentProps,
+  { document, isCurrent, listRef }: TocDocumentProps,
 ) {
   const isExpanded = useIsTocDocumentExpanded(document.id);
   const { id: selectedCanvasId } = useSelectedCanvas();
@@ -49,7 +48,7 @@ export function TocDocument(
       >
         <IconEntityDocument className="document-icon" aria-hidden="true"/>
         <span className="document-title">{document.label}</span>
-        <IconExpandSection className="disclosure-icon" aria-hidden="true"/>
+        <ExpandCollapseIcon isExpanded={isExpanded} className="disclosure-icon"/>
         <small>
           {isCurrent && 'Current document · '}
           {document.scans.length} scan{document.scans.length === 1 ? '' : 's'}:
@@ -68,8 +67,8 @@ export function TocDocument(
                 <TocScan
                   key={scan.canvasId}
                   scan={scan}
+                  documentId={document.id}
                   isSelected={isSelected}
-                  onSelect={onSelect}
                   scanRef={isSelected ? scanRef : undefined}
                 />
               );
