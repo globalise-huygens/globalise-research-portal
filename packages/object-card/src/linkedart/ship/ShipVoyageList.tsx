@@ -1,6 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from '@globalise/router';
-import { createObjectCardSplat } from '@globalise/common/uri';
 import { CardCopyAction } from '../../CardCopyAction.tsx';
 import { CardOpenAction } from '../../CardOpenAction.tsx';
 import { findByPath, findTimespan, getJsonUrl, getRecordedDates, url, type LinkedArtNode } from '@globalise/common';
@@ -17,9 +15,11 @@ import { buildVoyageHierarchy, uniqueVoyages, type VoyageHierarchyNode } from '.
 export function ShipVoyageList({
   voyages,
   identifiers,
+  voyage,
 }: {
   voyages: LinkedArtNode[];
   identifiers: string[];
+  voyage?: string;
 }) {
   const unique = uniqueVoyages(voyages);
   const results = useQueries({
@@ -27,34 +27,21 @@ export function ShipVoyageList({
       entityResourceQueryOptions(url(voyage) ?? ''),
     ),
   });
-  const list = useRef<HTMLOListElement>(null);
-  const hash = useLocation({ select: (location) => location.hash });
-  const pending = results.some((result) => result.isPending);
-  useEffect(() => {
-    if (!hash || pending) {return;}
-    const anchor = decodeURIComponent(hash.replace(/^#/, ''));
-    const target = document.getElementById(anchor);
-    if (!target || !list.current?.contains(target)) {return;}
-    let ancestor: HTMLElement | null = target;
-    while (ancestor && list.current.contains(ancestor)) {
-      const toggle = ancestor.querySelector<HTMLButtonElement>(
-        ':scope > .disclosure > .disclosure-header .disclosure-toggle[aria-expanded="false"]',
-      );
-      toggle?.click();
-      ancestor = ancestor.parentElement;
-    }
-    const frame = requestAnimationFrame(() =>
-      target.scrollIntoView({ block: 'center' }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [hash, pending]);
+  if (results.some((result) => result.isPending)) {
+    return null;
+  }
   const hierarchy = buildVoyageHierarchy(
     unique.map((voyage, index) => results[index].data ?? voyage),
   );
   return (
-    <ol ref={list} className="person-status-list ship-voyage-hierarchy">
+    <ol className="person-status-list ship-voyage-hierarchy">
       {hierarchy.map((node) => (
-        <ShipVoyageNode key={node.key} node={node} identifiers={identifiers} />
+        <ShipVoyageNode
+          key={node.key}
+          node={node}
+          identifiers={identifiers}
+          voyage={voyage}
+        />
       ))}
     </ol>
   );
@@ -63,14 +50,26 @@ export function ShipVoyageList({
 function ShipVoyageNode({
   node,
   identifiers,
+  voyage,
 }: {
   node: VoyageHierarchyNode;
   identifiers: string[];
+  voyage?: string;
 }) {
-  const anchor = node.voyage.id && createObjectCardSplat(node.voyage.id);
+  const item = useRef<HTMLLIElement>(null);
+  const isFocused = !!voyage && node.voyage.id === voyage;
+  useEffect(() => {
+    if (isFocused) {
+      item.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [isFocused]);
   return (
-    <li id={anchor ?? undefined}>
-      <ShipVoyage voyage={node.voyage} identifiers={identifiers} />
+    <li ref={item}>
+      <ShipVoyage
+        voyage={node.voyage}
+        identifiers={identifiers}
+        defaultExpanded={containsVoyage(node, voyage)}
+      />
       {!!node.children.length && (
         <ol className="ship-voyage-nested-list">
           {node.children.map((child) => (
@@ -78,6 +77,7 @@ function ShipVoyageNode({
               key={child.key}
               node={child}
               identifiers={identifiers}
+              voyage={voyage}
             />
           ))}
         </ol>
@@ -86,12 +86,21 @@ function ShipVoyageNode({
   );
 }
 
+function containsVoyage(node: VoyageHierarchyNode, uri?: string): boolean {
+  return !!uri && (
+    node.voyage.id === uri
+    || node.children.some((child) => containsVoyage(child, uri))
+  );
+}
+
 function ShipVoyage({
   voyage,
   identifiers,
+  defaultExpanded,
 }: {
   voyage: LinkedArtNode;
   identifiers: string[];
+  defaultExpanded: boolean;
 }) {
   const voyageUri = url(voyage);
   const timespan = findTimespan(voyage);
@@ -101,6 +110,7 @@ function ShipVoyage({
   const to = findByPath(voyage, ['moved_to']);
   return (
     <ObjectCardDisclosure
+      defaultExpanded={defaultExpanded}
       summary={
         <div className="person-status-summary-content">
           <span className="person-status-summary-value">
