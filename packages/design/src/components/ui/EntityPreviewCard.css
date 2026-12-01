@@ -92,10 +92,14 @@
 
     .leading-row {
       display: flex;
-      min-width: 0;
+      min-width: min-content;
       flex-wrap: wrap;
       align-items: center;
       gap: var(--s4);
+    }
+
+    .title {
+      flex: 1 1 0;
     }
 
     .category-trigger {
