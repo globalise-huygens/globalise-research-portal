@@ -47,7 +47,7 @@ import { getShipTitle } from './ship/ShipModel.ts';
 import { getPlaceTitle } from './place/PlaceModel.ts';
 import './EntityCard.css';
 
-export function EntityCard() {
+export function EntityCard({ voyage }: { voyage?: string }) {
   const { uri, entity } = useEntity();
 
   if (!uri || !entity) {
@@ -72,7 +72,7 @@ export function EntityCard() {
     body = <ConversionCardBody entity={entity} />;
     title = getConversionTitle(entity);
   } else if (entityType === 'ship') {
-    body = <ShipCardBody entity={entity} />;
+    body = <ShipCardBody entity={entity} voyage={voyage} />;
     title = getShipTitle(entity);
   }
   const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
