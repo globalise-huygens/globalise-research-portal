@@ -6,6 +6,7 @@ import { Link } from 'react-aria-components';
 import { Container } from '@globalise/design';
 import { landingPageContent } from './landingPageContent';
 import { siteMap } from './siteMap';
+import type { PageMeta } from '@globalise/content';
 
 type SiteMapPage = {
   readonly title?: string;
@@ -23,29 +24,20 @@ export function SiteFooter() {
     <footer className="site-footer" aria-label={footer.label}>
       <Container>
         <div className="footer-groups">
-          {siteMap.sections.map(({ title, pages }) => (
-            <section key={title}>
-              <h2>{title}</h2>
+          {siteMap.sections.map((section) => (
+            <section key={section.title}>
+              <h2>
+                <FooterLink
+                  entry={section}
+                  pagesBySource={pagesBySource}
+                />
+              </h2>
               <ul>
-                {footerPages(pages).map((entry) => {
-                  const page = entry.source
-                    ? pagesBySource.get(entry.source)
-                    : undefined;
-                  let href: string | undefined;
-                  if (entry.to) {
-                    href = toHref({ to: entry.to });
-                  } else if (page && isPublished(page.status)) {
-                    href = toContentHref(page.slug);
-                  }
-
-                  return (
-                    <li key={entry.title}>
-                      {href
-                        ? <Link href={href}>{entry.title}</Link>
-                        : entry.title}
-                    </li>
-                  );
-                })}
+                {footerPages(section.pages).map((entry) => (
+                  <li key={entry.title}>
+                    <FooterLink entry={entry} pagesBySource={pagesBySource}/>
+                  </li>
+                ))}
               </ul>
             </section>
           ))}
@@ -54,7 +46,9 @@ export function SiteFooter() {
           <span>{footer.copyright}</span>
           <ul aria-label={footer.informationLabel}>
             {siteMap.footer.map((page) => (
-              <li key={page.title}>{page.title}</li>
+              <li key={page.title}>
+                <FooterLink entry={page} pagesBySource={pagesBySource}/>
+              </li>
             ))}
           </ul>
           <span>v{__APP_VERSION__}</span>
@@ -74,6 +68,16 @@ function footerPages(pages: readonly SiteMapPage[]): SiteMapPage[] {
   });
 }
 
-function isPublished(status: string): boolean {
-  return status === 'approved' || status === 'published';
+function FooterLink({ entry, pagesBySource }: {
+  entry: SiteMapPage;
+  pagesBySource: ReadonlyMap<string, PageMeta>;
+}) {
+  const page = entry.source ? pagesBySource.get(entry.source) : undefined;
+  let href: string | undefined;
+  if (entry.to) {
+    href = toHref({ to: entry.to });
+  } else if (page) {
+    href = toContentHref(page.slug);
+  }
+  return href ? <Link href={href}>{entry.title}</Link> : <>{entry.title}</>;
 }
