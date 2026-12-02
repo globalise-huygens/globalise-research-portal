@@ -34,6 +34,22 @@ describe(getQueryMessages.name, () => {
     expect(messages('batavia NOT IN concept').errors).toEqual(['“concept:*” can’t be searched. Give “concept:” a value, as in concept:koopman.']);
   });
 
+  it('names the polity as it was written, with its wildcard', () => {
+    expect(messages('polity:Mat*').notices).toEqual(['Polities aren’t tagged in the text; showing place mentions matching the names of Mat*.']);
+  });
+
+  it('says which value a field can’t take', () => {
+    expect(messages('settlement:Ternate~1').errors).toEqual(['“settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”.']);
+    expect(messages('profession:/koop.*/').errors).toHaveLength(1);
+    expect(messages('settlement:(Ternate OR java*) title:missive~1 person:adriaan~1').errors).toEqual([]);
+  });
+
+  it('says that NOT has no meaning inside a pill that is one place in the text', () => {
+    expect(messages('polity:(siam NOT mataram)').errors).toEqual(['NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b.']);
+    expect(messages('person:(jan NOT coen)').errors).toHaveLength(1);
+    expect(messages('settlement:(java* NOT Ternate)').errors).toEqual([]);
+  });
+
   it('says which type is no annotation type', () => {
     expect(messages('type:constructor').errors).toEqual(['“constructor” is not an annotation type.']);
     expect(messages('type:place').errors).toEqual([]);

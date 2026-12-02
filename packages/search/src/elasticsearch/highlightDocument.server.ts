@@ -13,6 +13,8 @@ import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
 import documents from '../indices/documents/index.ts';
+import type { QueryExpansions } from '../indices/indexTypes';
+import { cachePromise } from './cachePromise';
 import fetchQueryExpansion, { toAllExpansions } from '../queryExpansion/fetchQueryExpansion';
 import getExpandableTerms from '../queryExpansion/getExpandableTerms';
 
@@ -68,12 +70,27 @@ function locateHitIndex(
   return hits[target.hitIndex] ? target.hitIndex : null;
 }
 
+// The variants of the words of a query, kept so that the hits of a search don't each ask kweepeer.
+// Without an answer of kweepeer the words are searched as written; that is not kept
+const allExpansions = new Map<string, Promise<QueryExpansions>>();
+const maxKept = 1000;
+
+async function fetchAllExpansions(terms: string[]): Promise<QueryExpansions> {
+  if (allExpansions.size >= maxKept) {
+    allExpansions.clear();
+  }
+  try {
+    return await cachePromise(allExpansions, terms.join('|'), async () => toAllExpansions(await fetchQueryExpansion(terms)));
+  } catch {
+    return {};
+  }
+}
+
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
   const { docDbId } = request;
   // The viewer only knows the query. It searches every spelling variant, as the search page does
   // as long as none is deselected, so that a hit on a variant is a hit in the viewer too
-  const expansions = request.queryExpansions
-    ?? toAllExpansions(await fetchQueryExpansion([...getExpandableTerms(request.query)]));
+  const expansions = request.queryExpansions ?? await fetchAllExpansions([...getExpandableTerms(request.query)]);
   const query = await getSearchQuery(elastic, documents, request.query, {
     selected: request.facets, documentName: docDbId, expansions,
   });

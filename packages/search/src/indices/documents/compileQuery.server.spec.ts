@@ -94,6 +94,8 @@ describe('words', () => {
 
   it('leaves out a term of only punctuation, which is no word in the index', () => {
     expect(compile('peper - nagelen')).toEqual(compile('peper nagelen'));
+    expect(compile('(peper - nagelen)~5')).toEqual(compile('(peper nagelen)~5'));
+    expect(compile('(peper -)~5')).toEqual(inText({ match: { query: 'peper' } }));
   });
 });
 
@@ -254,6 +256,24 @@ describe('pills', () => {
     expect(compile('concept:*')).toEqual({ match_none: {} });
   });
 
+  it('finds an id in the text by a wildcard, as it is written', () => {
+    expect(compile('placeId:GLOB2_89*')).toEqual(inText({ wildcard: { pattern: 'placeId:GLOB2_89*', analyzer: 'keyword' } }));
+  });
+
+  it('keeps the boost of a pill, whatever the pill is searched as', () => {
+    expect(compile('ship:*^2')).toEqual({ bool: { must: [compile('ship:*')], boost: 2 } });
+    expect(compile('profession:koopman^3')).toEqual({ bool: { must: [compile('profession:koopman')], boost: 3 } });
+    expect(compile('place:Batavia^3')).toEqual({ bool: { must: [compile('place:Batavia')], boost: 3 } });
+  });
+
+  it('finds nothing, without failing, for what the page says can’t be searched', () => {
+    const nowhere = { match: { query: 'type:', analyzer: 'keyword' } };
+    expect(compile('batavia NOT IN concept')).toEqual(inText({
+      all_of: { intervals: [{ match: { query: 'batavia' } }], filter: { not_overlapping: nowhere } },
+    }));
+    expect(compile('batavia NOT IN polity:*')).toEqual(compile('batavia NOT IN concept'));
+  });
+
   it('finds nothing for an event that is no event type or category', () => {
     expect(compile('event:feest')).toEqual({ match_none: {} });
   });
@@ -274,8 +294,14 @@ describe('the earlier query language', () => {
     expect(compile('notcontaining(type:place, batavia)')).toEqual(compile('batavia NOT IN place:*'));
   });
 
-  it('finds a term in a field of the index with containing( … )', () => {
+  it('finds a term in a metadata field with containing( … )', () => {
     expect(compile('containing(title, missive)')).toEqual({ match: { title: { query: 'missive' } } });
     expect(compile('notcontaining(title, missive)')).toEqual({ bool: { must_not: [{ match: { title: { query: 'missive' } } }] } });
+    expect(compile('containing(inventoryNumber, 1053)')).toEqual(compile('inventory:1053'));
+  });
+
+  it('searches no field of the index that is not a metadata field of the registry', () => {
+    expect(compile('containing(annotatedText, missive)')).toEqual({ match_none: {} });
+    expect(compile('containing(secret, missive)')).toEqual({ match_none: {} });
   });
 });

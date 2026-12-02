@@ -21,7 +21,7 @@ import {
 } from 'react-aria-components';
 import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
-import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
+import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './HierarchyFacet.module.css';
 
@@ -53,8 +53,9 @@ export default function HierarchyFacet({ facetKey }: { facetKey: string }) {
 }
 
 function HierarchyFacetItems({ facetKey }: { facetKey: string }) {
-  const searchState = useGlobaliseSearchState();
-  // Waits for the spelling variants of the query, which are part of the search
+  // The spelling variants of the query are part of the search. While they load, the tree of the
+  // search before stays, as it does while the new values load
+  const searchState = useLatestGlobaliseSearchState();
   return searchState ? <HierarchyFacetTree facetKey={facetKey} searchState={searchState}/> : null;
 }
 

@@ -26,33 +26,28 @@ export type SourceExpansion = {
   source_name: string;
 };
 
-const noExpansion = (query: string): QueryExpansion =>
-  ({ original_query: query, query, query_expansion_template: query, terms: {} });
+/** No variants: for a query without words, and when kweepeer does not answer */
+export const noExpansion: QueryExpansion = { original_query: '', query: '', query_expansion_template: '', terms: {} };
 
 /**
  * The spelling variants of words and phrases, from kweepeer. Kweepeer reads a query in its own way,
  * and takes `person:coen` for two words, so it gets the words and phrases only, never the query as
- * written. Without the service the words have no variants, and are searched as written.
+ * written. Fails when kweepeer does not answer in time, so that no answer is not taken for
+ * "no variants" and kept.
  */
 export default async function fetchQueryExpansion(terms: string[]): Promise<QueryExpansion> {
   const query = terms.map((term) => (/\s/.test(term) ? `"${term.replaceAll('"', '')}"` : term)).join(' ');
   if (!query) {
-    return noExpansion(query);
+    return noExpansion;
   }
 
-  try {
-    const result = await fetch(`${url}?q=${encodeURIComponent(query)}&include=${INCLUDED_MODULES}`, {
-      signal: AbortSignal.timeout(timeout),
-    });
-    if (!result.ok) {
-      throw new Error(`Failed to obtain query expansions for: ${query}`);
-    }
-    return keepVariants(await result.json() as QueryExpansion, terms);
+  const result = await fetch(`${url}?q=${encodeURIComponent(query)}&include=${INCLUDED_MODULES}`, {
+    signal: AbortSignal.timeout(timeout),
+  });
+  if (!result.ok) {
+    throw new Error(`Failed to obtain query expansions for: ${query}`);
   }
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  catch (e: unknown) {
-    return noExpansion(query);
-  }
+  return keepVariants(await result.json() as QueryExpansion, terms);
 }
 
 // Kweepeer may answer with more than was asked. Keeps the terms that were asked, and of those the

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchState } from '@knaw-huc/faceted-search-react';
 import { useTermSelection } from '../queryExpansion/TermSelectionProvider';
 import getSearchState, { type GlobaliseSearchState } from './getSearchState';
@@ -15,4 +15,18 @@ export function useGlobaliseSearchState(): GlobaliseSearchState | undefined {
     () => (selectedExpansions ? getSearchState(state, selectedExpansions) : undefined),
     [state, selectedExpansions],
   );
+}
+
+/**
+ * The search as the server gets it, and while the variants of a new query are loading the search
+ * before it. For what should stay as it is until the new search can run, such as an opened facet.
+ * Undefined until the first search can run.
+ */
+export function useLatestGlobaliseSearchState(): GlobaliseSearchState | undefined {
+  const searchState = useGlobaliseSearchState();
+  const [latest, setLatest] = useState(searchState);
+  if (searchState && searchState !== latest) {
+    setLatest(searchState);
+  }
+  return searchState ?? latest;
 }

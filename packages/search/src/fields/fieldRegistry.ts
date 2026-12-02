@@ -199,3 +199,11 @@ const fieldsByName = new Map(fieldRegistry.map((field) => [field.name, field]));
 export function findField(name: string): FieldDefinition | undefined {
   return fieldsByName.get(name);
 }
+
+/** The name of the field with this name or alias, regardless of case: `inventoryNumber` is `inventory` */
+export function toFieldName(nameOrAlias: string): string | undefined {
+  const wanted = nameOrAlias.toLowerCase();
+  return fieldRegistry
+    .find(({ name, aliases = [] }) => [name, ...aliases].some((known) => known.toLowerCase() === wanted))
+    ?.name;
+}

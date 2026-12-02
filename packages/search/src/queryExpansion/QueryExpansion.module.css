@@ -99,3 +99,14 @@ button.queryExpansion, .termsSelection button {
         margin: 1rem 0 1rem 3rem;
     }
 }
+
+.variantsFailed {
+    margin: 0;
+    padding-inline: 1rem;
+    color: #99a1af;
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-sm, 0.875rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.25rem;
+}

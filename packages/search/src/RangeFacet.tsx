@@ -4,11 +4,15 @@ import { Slider, SliderTrack, SliderThumb, Group, Button, NumberField, Input, La
 import { useFacet, useNumericRangeFacet } from '@knaw-huc/faceted-search-react';
 import { cn, IconExpandSection } from '@globalise/design';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
-import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
+import type { GlobaliseSearchState } from './utils/getSearchState';
+import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
+
+// Before the first search can run: its spelling variants are loading
+const noSearch: GlobaliseSearchState = {};
 
 export default function RangeFacet({ facetKey }: { facetKey: string }) {
   const { label } = useFacet(facetKey, '');
@@ -24,8 +28,7 @@ export default function RangeFacet({ facetKey }: { facetKey: string }) {
 
 function RangeSlider({ facetKey }: { facetKey: string }) {
   const activeIndex = useActiveIndex();
-  // The histogram does not depend on the query yet (task 7), so it needs no spelling variants
-  const searchState = useGlobaliseSearchState() ?? {};
+  const searchState = useLatestGlobaliseSearchState() ?? noSearch;
   const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
 
   const min = terms[0].start;

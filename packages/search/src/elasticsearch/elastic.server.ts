@@ -8,11 +8,18 @@ import { type IndexKey, indices } from '../indices';
 
 const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
 
+// More than a query and its variants ever are; a request with more is not a search
+const maxTermLength = 200;
+const maxVariants = 200;
+const maxExpandedTerms = 50;
+
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
   facets: z.record(z.string(), z.array(z.string())).optional(),
   // The selected spelling variants per word or phrase of the query
-  queryExpansions: z.record(z.string(), z.array(z.string())).optional(),
+  queryExpansions: z.record(z.string().max(maxTermLength), z.array(z.string().max(maxTermLength)).max(maxVariants))
+    .refine((expansions) => Object.keys(expansions).length <= maxExpandedTerms, 'Too many terms with variants')
+    .optional(),
 });
 
 export type SearchQueryOptions = {
@@ -28,8 +35,9 @@ export function validateFacets(
   const { hierarchyFacets, rangeFacets } = indices[data.index];
   for (const [key, values] of Object.entries(data.facets ?? {})) {
     if (Object.hasOwn(rangeFacets, key)) {
-      if (values.length !== 1 || !/^\d+:\d+$/.test(values[0])) {
-        ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end"` });
+      // Years: a date filter is built from them (overlapsYears)
+      if (values.length !== 1 || !/^\d{1,4}:\d{1,4}$/.test(values[0])) {
+        ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end", in years` });
       }
     } else if (!Object.hasOwn(hierarchyFacets, key)) {
       ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Invalid facet key '${key}' for index '${data.index}'` });

@@ -1,7 +1,7 @@
 import type { AnyQuery, EntityQuery, FieldQuery, TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elastic/elasticsearch/api/types';
 import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
-import { type DocumentsSearch, type FieldDefinition, findField } from '../../fields/fieldRegistry';
+import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
 import { canSearchAny, escapePattern, toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from './resolvedQuery';
@@ -81,11 +81,11 @@ class Compiler {
       case 'fuzzy':
         return { fuzzy: { [field]: { value: lower(query.value), fuzziness: query.distance, boost: query.boost } } };
       case 'field':
-        return this.fieldQuery(query, scope);
+        return boosted(this.fieldQuery(query, scope), query.boost);
       case 'entity':
-        return this.pickedQuery(query);
+        return boosted(this.pickedQuery(query), query.boost);
       case 'any':
-        return this.anyQuery(query);
+        return boosted(this.anyQuery(query), query.boost);
       case 'year': {
         const search = this.searchOf(query.field);
         return search?.by === 'years' ? overlapsYears(search.start, search.end, query.from, query.to) : noMatch;
@@ -97,9 +97,9 @@ class Compiler {
         return { intervals: { [annotatedText]: { ...this.interval(query, scope), boost: query.boost } } };
       case 'containing':
       case 'notcontaining':
-        // The earlier `containing(title, missive)`: the first argument is a field of the index
+        // The earlier `containing(title, missive)`: the first argument is a metadata field
         if (query.container.type === 'term') {
-          const inField = this.query(query.clause, { field: query.container.value, expand: false });
+          const inField = this.metadataQuery(query.container.value, query.clause);
           return query.type === 'containing' ? inField : { bool: { must_not: [inField] } };
         }
         return { intervals: { [annotatedText]: { ...this.interval(query, scope), boost: query.boost } } };
@@ -140,14 +140,12 @@ class Compiler {
           : nowhere;
       }
       case 'proximity':
-      case 'near':
-        return {
-          all_of: {
-            intervals: query.clauses.map((clause) => this.interval(clause, scope)),
-            max_gaps: query.distance,
-            ordered: false,
-          },
-        };
+      case 'near': {
+        const clauses = query.clauses.filter(hasWords).map((clause) => this.interval(clause, scope));
+        return clauses.length > 1
+          ? { all_of: { intervals: clauses, max_gaps: query.distance, ordered: false } }
+          : anyOf(clauses);
+      }
       case 'field':
         return this.fieldInterval(query);
       case 'entity':
@@ -189,19 +187,31 @@ class Compiler {
       case 'names':
       case 'annotationType':
       case 'token':
-        return { intervals: { [annotatedText]: { ...this.fieldInterval(query), boost: query.boost } } };
+        return { intervals: { [annotatedText]: this.fieldInterval(query) } };
       case 'concept':
         return distribute(clause, (value) => this.conceptQuery(query.field, search, value));
       case 'event':
         return distribute(clause, (value) => oneOf(eventTypesOf(value).map(typeTerm)));
       case 'text':
-        return this.query(clause, { field: search.field, expand: false });
       case 'keyword':
-        return distribute(clause, (value) => keywordQuery(search.field, search.match, value));
+        return this.metadataQuery(query.field, clause);
       case 'translation':
         return search.available ? this.query(clause, { field: search.field, expand: false }) : noMatch;
       // `year:` is a query node of its own
       case 'years':
+        return noMatch;
+    }
+  }
+
+  // The value in a metadata field of the registry: a text or a keyword field of the index
+  private metadataQuery(field: string, clause: TreeQuery): Query {
+    const search = this.searchOf(toFieldName(field) ?? field);
+    switch (search?.by) {
+      case 'text':
+        return this.query(clause, { field: search.field, expand: false });
+      case 'keyword':
+        return distribute(clause, (value) => keywordQuery(search.field, search.match, value));
+      default:
         return noMatch;
     }
   }
@@ -222,7 +232,12 @@ class Compiler {
       case 'annotationType':
         return anyOf(leaves(clause).flatMap((value) => findAnnotationType(textOf(value)) ?? []).map(typeToken));
       case 'token':
-        return anyOf(leaves(clause).map((value) => token(`${search.key}:${textOf(value)}`)));
+        return anyOf(leaves(clause).map((value) => (value.kind === 'text' && value.pattern
+          ? { wildcard: { pattern: `${search.key}:${value.pattern}`, analyzer: 'keyword' } }
+          : token(`${search.key}:${textOf(value)}`))));
+      // The page says that translations can't be searched yet (queryMessages.ts)
+      case 'translation':
+        return nowhere;
       default:
         throw new Error(`'${field}:' is not in the text, so it is not supported inside ( … )~N or after NOT IN`);
     }
@@ -238,7 +253,7 @@ class Compiler {
     if (search.by === 'concept') {
       return this.conceptQuery(query.field, search, toPillValue(query)!);
     }
-    return { intervals: { [annotatedText]: { ...this.pickedInterval(query), boost: query.boost } } };
+    return { intervals: { [annotatedText]: this.pickedInterval(query) } };
   }
 
   private pickedInterval(query: EntityQuery): Interval {
@@ -314,7 +329,11 @@ class Compiler {
 
   private anyInterval(query: AnyQuery): Interval {
     const search = this.searchOf(query.field);
-    const types = search && canSearchAny(search) ? this.anyTypes(search) : [];
+    // The page says which "any" can't be searched, and that translations can't yet (queryMessages.ts)
+    if (!search || !canSearchAny(search) || search.by === 'translation') {
+      return nowhere;
+    }
+    const types = this.anyTypes(search);
     if (types.length === 0) {
       throw new Error(`'${query.field}:*' is not in the text, so it is not supported inside ( … )~N or after NOT IN`);
     }
@@ -390,6 +409,11 @@ const lower = (value: string) => value.toLowerCase();
 // A term of only punctuation (`peper - nagelen`) is no word in the index, so it would match nothing
 function hasWords(query: TreeQuery): boolean {
   return query.type !== 'term' || /[\p{L}\p{N}]/u.test(query.value);
+}
+
+// A boost on a pill, whatever the pill is compiled to
+function boosted(query: Query, boost: number | undefined): Query {
+  return boost === undefined ? query : { bool: { must: [query], boost } };
 }
 
 function oneOf(queries: Query[]): Query {

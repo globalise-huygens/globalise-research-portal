@@ -42,10 +42,12 @@ describe(fetchQueryExpansion.name, () => {
     expect(Object.keys((await fetchQueryExpansion(['qqq', 'paard'])).terms)).toEqual(['Paard']);
   });
 
-  it('has no variants when the service fails', async () => {
+  it('fails when the service fails, so that no answer is not taken for "no variants"', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+    await expect(fetchQueryExpansion(['paard'])).rejects.toThrow('offline');
 
-    expect((await fetchQueryExpansion(['paard'])).terms).toEqual({});
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('', { status: 503 }))));
+    await expect(fetchQueryExpansion(['paard'])).rejects.toThrow('Failed to obtain query expansions');
   });
 });
 

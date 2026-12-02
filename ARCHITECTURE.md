@@ -26,7 +26,9 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    of the plain words and phrases of the query (`getExpandableTerms`, `fetchQueryExpansion`), and
    keeps which of them are selected. The components get the query, the facets and the selected
    variants together from `utils/useGlobaliseSearchState.ts`, which is undefined until the variants
-   are there, so that a search runs once.
+   are there, so that a search runs once. The facets keep the search before in the meantime
+   (`useLatestGlobaliseSearchState`). When kweepeer does not answer, the words are searched as
+   written and the page says so; that answer is not kept.
 5. **Messages.** `indices/documents/queryMessages.ts` reads from the registry what can't be
    searched (shown in place of the results, without a request) and what is searched in another way
    than it reads (a notice above the results).

@@ -37,13 +37,14 @@ describe('search page', () => {
     await expect(expansions.getByRole('checkbox', { name: 'paerd', exact: true })).toBeChecked();
   });
 
-  it('searches without query expansion when its service is unavailable', async ({ page }) => {
+  it('searches the words as written when the service for spelling variants is unavailable, and says so', async ({ page }) => {
     await page.route(queryExpansionService, (route) => route.fulfill({ status: 403 }));
 
     await page.goto('/search?q=paard');
 
     await expect(results(page)).toHaveCount(10);
     await expect(page.getByText(/applied synonyms/)).toHaveCount(0);
+    await expect(page.getByRole('status')).toHaveText('The spelling variants could not be loaded. The words are searched as written.');
   });
 
   it('focuses the search bar when opened by a link to the search bar', async ({ page }) => {

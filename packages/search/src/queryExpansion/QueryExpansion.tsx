@@ -13,7 +13,15 @@ import { useTermSelection } from './TermSelectionProvider';
 import classes from './QueryExpansion.module.css';
 
 export default function QueryExpansion() {
-  const { queryExpansion } = useTermSelection();
+  const { queryExpansion, variantsFailed } = useTermSelection();
+
+  if (variantsFailed) {
+    return (
+      <p role="status" className={classes.variantsFailed}>
+        The spelling variants could not be loaded. The words are searched as written.
+      </p>
+    );
+  }
 
   const terms = Object.keys(queryExpansion?.terms ?? {});
   if (!queryExpansion || terms.length === 0) {

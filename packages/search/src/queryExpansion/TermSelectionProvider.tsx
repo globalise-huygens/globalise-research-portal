@@ -5,6 +5,7 @@ import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../fields/fieldRegistry';
 import type { QueryExpansions } from '../indices/indexTypes';
 import getExpandableTerms from './getExpandableTerms';
+import { noExpansion } from './fetchQueryExpansion';
 import getQueryExpansionQueryOptions, { QueryExpansion } from './getQueryExpansionQueryOptions';
 
 type Selected = 'all' | 'some' | 'none';
@@ -12,6 +13,8 @@ type Selection = Record<string, Record<string, Set<string>>>;
 
 type TermSelection = {
   queryExpansion: QueryExpansion | undefined;
+  // Kweepeer did not answer, so the query is searched without spelling variants
+  variantsFailed: boolean;
   isSelected: (term: string, sourceId: string, expansion: string) => boolean;
   sourceIsSelected: (term: string, sourceId: string) => Selected;
   termIsSelected: (term: string) => Selected;
@@ -44,7 +47,9 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
     [query],
   );
 
-  const { data: queryExpansion } = useQuery(getQueryExpansionQueryOptions(expandableTerms));
+  // Without an answer of kweepeer the words are searched as written, and the page says so
+  const { data, isError: variantsFailed } = useQuery(getQueryExpansionQueryOptions(expandableTerms));
+  const queryExpansion = variantsFailed ? noExpansion : data;
 
   const [selectedFor, setSelectedFor] = useState<QueryExpansion | undefined>(undefined);
   const [selectedTerms, setSelectedTerms] = useState<Selection>({});
@@ -162,8 +167,8 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
     }), [queryExpansion, setSelectedTerms]);
 
   const termSelection = useMemo(() => ({
-    queryExpansion, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions,
-  }), [queryExpansion, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions]);
+    queryExpansion, variantsFailed, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions,
+  }), [queryExpansion, variantsFailed, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions]);
 
   return (
     <SelectionContext.Provider value={termSelection}>

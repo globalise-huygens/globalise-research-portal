@@ -89,6 +89,15 @@ describe('documents query', () => {
     await expect(page.getByRole('alert')).toHaveText('“constructor” is not an annotation type.');
   });
 
+  it('says which value a pill can’t take, and finds a pill with a wildcard', async ({ page }) => {
+    await searchFor(page, 'settlement:Ternate~1');
+    await expect(page.getByRole('alert')).toHaveText('“settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”.');
+
+    await searchFor(page, 'polity:Matar*');
+    await expect(page.getByRole('status').filter({ hasText: 'Polities' })).toContainText('the names of Matar*.');
+    await expect(marks(page).first()).toHaveText(/mataram/i);
+  });
+
   it('narrows the results and the facets to the years of the date filter', async ({ page }) => {
     const zeeland = facetValue(page, 'Archive', 'Deel II Kamer Zeeland');
     await searchFor(page, 'peper*');

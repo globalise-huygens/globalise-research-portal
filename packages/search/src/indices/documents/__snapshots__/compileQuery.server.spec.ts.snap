@@ -203,7 +203,6 @@ exports[`the queries of task 2 > compiles @{person|Person_100901|Hendrick%20Swaa
           },
         ],
       },
-      "boost": undefined,
     },
   },
 }
@@ -464,7 +463,6 @@ exports[`the queries of task 2 > compiles person:"Hendrick Swaardecroon" 1`] = `
           },
         ],
       },
-      "boost": undefined,
     },
   },
 }
@@ -491,7 +489,6 @@ exports[`the queries of task 2 > compiles person:adriaan 1`] = `
           },
         ],
       },
-      "boost": undefined,
     },
   },
 }
@@ -588,7 +585,6 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
                 },
               ],
             },
-            "boost": undefined,
           },
         },
       },

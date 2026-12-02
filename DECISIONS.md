@@ -626,3 +626,65 @@ language.
   the scan of the hit.
 - **A query with an error from the parser is still searched** (task 4 holds it back). `(a NOT
   b)~5` fails on the server with the general message.
+
+### 40. Code review of task 3
+
+A fresh session ran `/code-review` on the branch: 17 findings. Each is fixed or answered here.
+
+Fixed, each with a test that failed before:
+
+1. **A term of only punctuation inside `( … )~N` emptied the result** (`(peper - nagelen)~5`
+   found nothing). It is left out there too.
+2. **A wildcard in `polity:`, `placeId:` or `personId:` was dropped** (`polity:Mat*` searched the
+   name "Mat"). The records are now looked up by the wildcard, and an id in the text is searched
+   by it. The notice names the polity as it was written.
+3. **When kweepeer did not answer, that was taken for "no variants" and kept for five minutes**,
+   without a word to the user; and a new answer when the window got the focus reset what was
+   unticked. Now a failed request is a failure: the words are searched as written, a line says
+   "The spelling variants could not be loaded. The words are searched as written.", the next search
+   asks again, and the variants are not asked again on focus. This corrects "searched as written"
+   in decision 36, which did not say that the failure was kept.
+4. **A value that a pill can't take found nothing without a word** (`settlement:Ternate~1`,
+   `profession:/koop.*/`). The page now says which values the field takes.
+5. **Decision 35 said the facets don't fail on what the page explains; they did** for those parts
+   inside `( … )~N` or after NOT IN (`batavia NOT IN concept`). They now compile to "nowhere".
+6. **The viewer asked kweepeer for every hit, and a failure there was kept.** The variants of a
+   query are kept on the server, and a failure is not. The viewer still shows a hit on a variant
+   without a highlight when kweepeer does not answer it; the proper fix is to give the viewer the
+   selected variants in its link (task 8).
+7. **A facet tree closed and went blank while the variants of the next query loaded.** The facets
+   now keep the search before until the new one can run.
+8. **`date=1700:99999` failed every request**: the filter made it a date that Elasticsearch can't
+   read. A range must be two years of at most four digits.
+9. **The date facet asked its numbers without the query while variants loaded.** Solved with 7.
+10. **A boost on a pill was dropped** unless the pill was an annotation (`profession:koopman^3`).
+11. **NOT inside the value of a pill**: `polity:(siam NOT mataram)` was searched as
+    `polity:siam`, and `person:(jan NOT coen)` failed with the general message. The page now says
+    that NOT has no meaning there. And the parser now reports a field that is not in the text
+    before NOT IN (`doctype:letter NOT IN place`), as it did after NOT IN.
+12. **No limits on what a request can ask.** A query can have at most 50 pills that are looked up;
+    a request at most 50 words with 200 variants each; what was looked up is kept for an hour
+    (so a concept that the thesaurus gets later is found), not for long keys, and a failed lookup
+    is not kept.
+13. **`containing(field, x)` searched any field name the browser sent**, as the earlier compiler
+    did. It now takes the metadata fields of the registry only.
+14–16. **Tests that could not fail.** The check of `inventory:` compared with a count of 0; both
+    checks of the date filter compared it with `year:`, which shares its code; one check passed on
+    an empty list. They now check the dates and the inventory of the documents themselves. New:
+    a check that kweepeer answers a phrase under its text and leaves out a made-up word, and unit
+    tests of the lookups with a made-up Elasticsearch.
+17. **Docs that did not match the code** are corrected here (3, 5) and in MANUAL.md.
+
+Corrected without a change in the code:
+
+- **Decision 34 said every search gets a time limit of ten seconds.** Only the result list has
+  it. The facets and the viewer have none: a facet that is cut off would show counts that are too
+  low without saying so.
+
+Answered, not changed:
+
+- **`polity:(siam mataram)` is either polity**, not both: a place mention is one polity.
+- **The checks on the live index don't run in `pnpm test`** (decision 39). They were run for this
+  task: 21 pass.
+- **`searchToViewer` no longer checks which scan the viewer opens**, only that the hit is in view:
+  which scan holds the first hit depends on the index and on the variants.

@@ -54,8 +54,10 @@ a whole term to search without it. The results and the numbers of the facets fol
 - The variants come from the kweepeer service (`https://kweepeer.globalise.nl`): a historical
   lexicon, and words that are used like the word in these archives. A variant that is not much like
   the word is left out. When the service does not answer within five seconds, the words are
-  searched as written.
-- The viewer highlights every variant, also the ones that were unticked on the search page.
+  searched as written, and a line says so: "The spelling variants could not be loaded. The words
+  are searched as written." The next search asks again.
+- The viewer highlights every variant, also the ones that were unticked on the search page. When
+  the service does not answer the viewer, it highlights the words as written only.
 
 ## The url
 
@@ -194,8 +196,8 @@ These still work, so old links keep working.
 
 The search reads every query, also one with a mistake, and finds what each mistake is. Task 4
 shows these messages under the search bar; for now the page searches the part of the query that can
-be read. The four messages about translations, events, `polity:*` and `type:` are shown already, in
-place of the results. A search that takes longer than ten seconds stops with "This wildcard is too
+be read. The messages about translations, events, `polity:*`, `type:` and the value of a pill are
+shown already, in place of the results. A search that takes longer than ten seconds stops with "This wildcard is too
 broad to search quickly; add more letters." (or, without a wildcard, "This search takes too long.
 …").
 
@@ -218,13 +220,17 @@ broad to search quickly; add more letters." (or, without a wildcard, "This searc
 | `event:feest` | “feest” is not an event type or an event category. |
 | `polity:*` | “polity:*” can’t be searched. Give “polity:” a value, as in polity:Mataram. |
 | `type:constructor` | “constructor” is not an annotation type. |
+| `settlement:Ternate~1` | “settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”. The same for occupations, concepts, events and polities |
+| `polity:(siam NOT mataram)` | NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b. The same for persons, places, ships and organisations |
+| `doctype:letter NOT IN place` | “doctype:” is not marked in the text, so it can’t be before NOT IN. |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
 
 Good to know:
 
 - Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`:
   `Slav*` finds what `slav*` finds.
-- A word of only punctuation (`peper - nagelen`) is left out.
+- A word of only punctuation (`peper - nagelen`) is left out, also inside `( … )~N`.
+- A pill can have a wildcard: `polity:Matar*`, `settlement:java*`, `profession:koop*`.
 - `ship:` is every object that people made, not only ships: the index has one kind of annotation
   for both.
 - A word with a `*` at the start (`*javaans*`) is slower to search than other words: about half a

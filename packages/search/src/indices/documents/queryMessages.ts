@@ -1,6 +1,6 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import { findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
-import { findField } from '../../fields/fieldRegistry';
+import { type DocumentsSearch, findField } from '../../fields/fieldRegistry';
 import { canSearchAny, toPillValue, type PillValue } from './pills';
 
 export type QueryMessages = {
@@ -24,7 +24,7 @@ export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
     const search = findField(field)?.search.documents;
     const text = value.kind === 'record' ? value.label : value.text;
     if (search?.by === 'names') {
-      notices.add(search.notice(text));
+      notices.add(search.notice(value.kind === 'text' && value.pattern ? value.pattern : text));
     } else if (search?.by === 'event' && !findEventTypes(text)) {
       errors.add(`“${text}” is not an event type or an event category.`);
     } else if (search?.by === 'annotationType' && !findAnnotationType(text)) {
@@ -34,14 +34,21 @@ export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
 
   // The values of a pill, through the brackets of `event:(Payment OR Purchase)`
   const visitValues = (field: string, clause: TreeQuery) => {
+    const search = findField(field)?.search.documents;
     if (clause.type === 'and' || clause.type === 'or') {
       clause.clauses.forEach((part) => visitValues(field, part));
     } else if (clause.type === 'not') {
+      // These are found as one place in the text, where "not" has no meaning
+      if (search && ['annotation', 'names', 'annotationType', 'token'].includes(search.by)) {
+        errors.add(`NOT can’t be used inside “${field}:( … )”. Put it outside the brackets, as in ${field}:a NOT ${field}:b.`);
+      }
       visitValues(field, clause.clause);
     } else {
       const value = toPillValue(clause);
       if (value) {
         visitValue(field, value);
+      } else if (search && takesValuesOnly(search)) {
+        errors.add(`“${field}:” takes a word, a phrase or a word with a wildcard, not “${clause.raw ?? clause.type}”.`);
       }
     }
   };
@@ -95,6 +102,11 @@ export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
     visit(query);
   }
   return { errors: [...errors], notices: [...notices] };
+}
+
+// The fields whose value is looked up or compared as a whole, so a `~` or a regular expression has no meaning
+function takesValuesOnly(search: DocumentsSearch): boolean {
+  return ['concept', 'event', 'keyword', 'names', 'annotationType', 'token'].includes(search.by);
 }
 
 const examples: Record<string, string> = {

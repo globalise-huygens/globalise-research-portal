@@ -1,7 +1,8 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { Client } from '@elastic/elasticsearch';
-import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
-import { cachePromise } from '../../elasticsearch/cachePromise';
+import type {
+  AggregationsStringTermsAggregate, AggregationsStringTermsBucket, QueryDslQueryContainer,
+} from '@elastic/elasticsearch/lib/api/types';
 import { type ConceptPaths, type DocumentsSearch, findField, type RecordIndex } from '../../fields/fieldRegistry';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
@@ -12,6 +13,8 @@ type ConceptSearch = Extract<DocumentsSearch, { by: 'concept' }>;
 const maxConcepts = 20;
 const maxRecords = 20;
 const maxNames = 200;
+// More pills than anyone writes; a request with more is not a search
+const maxLookups = 50;
 
 const thesaurus = 'thesaurus-objects';
 const pathSeparator = '|';
@@ -23,6 +26,9 @@ const pathSeparator = '|';
  */
 export default async function resolveQuery(elastic: Client, query: TreeQuery): Promise<ResolvedQuery> {
   const lookups = collectLookups(query);
+  if (lookups.concepts.length + lookups.names.length > maxLookups) {
+    throw new Error(`A query can have at most ${maxLookups} pills that are looked up`);
+  }
   const [concepts, names] = await Promise.all([
     Promise.all(lookups.concepts.map(async ({ key, search, value }) =>
       [key, await cached(`concept|${key}`, () => findConcepts(elastic, search, value))] as const)),
@@ -106,9 +112,7 @@ async function findConceptIds(elastic: Client, value: Extract<PillValue, { kind:
     index: thesaurus,
     size: 100,
     _source: ['title'],
-    query: value.pattern
-      ? { wildcard: { title: { value: value.pattern.toLowerCase() } } }
-      : { match_phrase: { title: value.text } },
+    query: toTitleQuery(value),
   });
   const concepts = result.hits.hits.map((hit) => ({
     id: toRecordId(hit._id!).localId,
@@ -141,7 +145,7 @@ async function findNames(elastic: Client, index: RecordIndex, value: PillValue):
     _source: ['title', 'label'],
     query: value.kind === 'record'
       ? { ids: { values: [toRecordId(value.id).documentId] } }
-      : { match_phrase: { title: value.text } },
+      : toTitleQuery(value),
   });
   const names = result.hits.hits.flatMap((hit) => hit._source?.title ?? []);
   // A record that is not in the index is searched by the name it was picked or written with
@@ -149,17 +153,37 @@ async function findNames(elastic: Client, index: RecordIndex, value: PillValue):
   return names.length > 0 ? [...new Set(names)].slice(0, maxNames) : [fallback];
 }
 
+// The records or concepts with the text in a label, or with a label that fits the wildcard pattern
+function toTitleQuery(value: Extract<PillValue, { kind: 'text' }>): QueryDslQueryContainer {
+  return value.pattern
+    ? { wildcard: { title: { value: value.pattern.toLowerCase() } } }
+    : { match_phrase: { title: value.text } };
+}
+
 const normalize = (text: string) => text.trim().toLowerCase();
 
 const escapeRegex = (text: string) => text.replace(/[.?+*|{}[\]()"\\#@&<>~]/g, '\\$&');
 
-// What was looked up stays the same until the indexes change, so it is kept while the server runs
-const cache = new Map<string, Promise<unknown>>();
+// What was looked up is kept for an hour: the indexes change, but not often
+const cache = new Map<string, { answer: Promise<unknown>; at: number }>();
 const maxCached = 2000;
+const maxAge = 60 * 60 * 1000;
+const maxKeyLength = 200;
 
 function cached<T>(key: string, lookup: () => Promise<T>): Promise<T> {
-  if (cache.size >= maxCached) {
-    cache.clear();
+  const kept = cache.get(key);
+  if (kept && Date.now() - kept.at < maxAge) {
+    return kept.answer as Promise<T>;
   }
-  return cachePromise(cache as Map<string, Promise<T>>, key, lookup);
+  const answer = lookup();
+  // A text that long is no label or name that is asked for twice
+  if (key.length <= maxKeyLength) {
+    if (cache.size >= maxCached) {
+      cache.clear();
+    }
+    cache.set(key, { answer, at: Date.now() });
+    // A failed lookup is tried again the next time
+    void answer.catch(() => cache.delete(key));
+  }
+  return answer;
 }
