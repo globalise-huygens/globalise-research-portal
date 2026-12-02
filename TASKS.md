@@ -3,16 +3,22 @@
 2 December 2026. Status: **approved by Lodewijk**, with his answers in "Decisions" at the end.
 **Deadline: Monday 7 December 2026, end of business**: the last PR is merged by then.
 
-This is the work list for building the portal search in `packages/search-vibe`, following
+This is the work list for building the portal search, following
 [glob-portal-infomodel#122](https://github.com/globalise-huygens/glob-portal-infomodel/issues/122)
 (the proposal in its comments is the spec) and the issues it links to. The tasks are done one at a
 time, in order, by Claude. Lodewijk does not review code; he approves the acceptance criteria below
 and tries each result in the browser.
 
+**Setup change, 2 December (afternoon).** The dev team revised upstream PR #296: there is no
+separate `search-vibe` package any more. The search is built directly in `packages/search` (and
+wherever else a change belongs: `packages/searchfield`, `packages/router`, `packages/app`, …),
+following the root `CLAUDE.md`. Task 1 was done in the old package and has been moved into
+`packages/search` (see Task 1).
+
 ## How to work through this list
 
-**Read before every task:** `packages/search-vibe/CLAUDE.md` (the rules; it takes precedence over
-this file), this file, the issue(s) named in the task, and the code the task touches. The prototype in
+**Read before every task:** `CLAUDE.md` (the rules; it takes precedence over this file), this
+file, `ARCHITECTURE.md` and `DECISIONS.md`, the issue(s) named in the task, and the code the task touches. The prototype in
 `../globalise-search-prototype/unified/` (`proposal/`, `proposal2/`, `proposal3/`) is
 *inspiration*, not the spec: it is neither perfect nor up to date. Where it and #122 differ, #122
 wins. Take its behaviour and lessons (see its READMEs), not its code: code follows this repo.
@@ -33,16 +39,25 @@ Snapshot of 2 December 2026 (non-empty indexes): `documents` (alias of
 organisation indexes is current, and whether to use `persons` or `person-objects`. Find out from
 the data and mappings, and log the choice.
 
-**One task = one branch = one pull request.** Branch `search-vibe/<task-id>-<short-name>` from
+**One task = one branch = one pull request.** Branch `search-vibe-<task-number>-<short-name>` from
 `search-vibe`, small commits that each pass `pnpm build`, PR into `search-vibe`. Never merge.
+Lodewijk merges `search-vibe` into `main` (which builds the image for the website) when a set of
+tasks works together.
+
+**Check open upstream PRs before every task.** The dev team works on the same code in
+`globalise-huygens/globalise-research-portal`. Before a task, list the open PRs there that touch
+the code the task changes (`gh pr list --repo globalise-huygens/globalise-research-portal`), read
+the relevant ones, and build on them rather than duplicating them. On 2 December these were:
+#281 and #282 (Jona: search query guide and inserting examples from it, relevant to task 9), #289
+(Sebastiaan: applying selected query expansions to the query, tasks 3 and 4), #324 (translation
+view, task 8), #327 (scrolling to a search hit, task 8). Log what was found in `DECISIONS.md`.
 
 **Definition of done, for every task:**
 
 1. All acceptance criteria of the task are met, and each one is covered by a test:
    - unit tests (Vitest, `*.spec.ts`) for parsing, compiling and other pure logic;
-   - end-to-end tests (Playwright, `packages/search-vibe/e2e/*.e2e.ts`, same setup as
-     `packages/e2e`) for everything a user sees, run against the local dev server with
-     `VITE_SEARCH_VIBE=true` and the live index.
+   - end-to-end tests (Playwright, in `packages/e2e`) for everything a user sees, run against
+     the local dev server and the live index.
 2. `pnpm build` passes (tests, typecheck, lint, app build), and the end-to-end tests pass.
 3. Earlier tasks' end-to-end tests still pass. The search never shows a blank page or an
    uncaught error: errors in a query or a request are shown as a message.
@@ -54,9 +69,9 @@ the data and mappings, and log the choice.
    screenshots of what changed, and a short "How to try it" with 2–3 queries for Lodewijk.
 
 **When something is unclear or blocked:** pick the simplest option that fits the spec, log it in
-`DECISIONS.md` and in the PR, and go on. If it needs a change outside `packages/search-vibe`, do
-not make it: describe it under "Needed outside this package" in the PR. The one exception is the
-router change in P4.
+`DECISIONS.md` and in the PR, and go on. Changes in any package are allowed now, but keep each one
+as small as the task needs, because the same code is changing upstream: every change there is a
+possible merge conflict later.
 
 **Where the task says "ask Lodewijk"**, stop and ask before building that part. Don't guess.
 
@@ -69,16 +84,16 @@ object index fields). Code must not assume a field exists: when a field is missi
 feature hides itself (no empty facet, no broken card) and the gap is logged. When a needed field
 appears, using it should be a change in one place (the field registry, task 3).
 
-## Prerequisites (outside this package: Lodewijk or the dev team)
+## Prerequisites
 
 | # | What | Why |
 | --- | --- | --- |
 | P1 | ✅ `gh repo set-default globalise-huygens/globalise-research-portal-experimental` (done 2 Dec) | Otherwise PRs can end up in the upstream repo |
-| P2 | ✅ Bring PR #296 (vibe setup) into the fork's `main` (its workflow already builds this repo's image), create branch `search-vibe` | The package, rules and image build |
+| P2 | ✅ Bring PR #296 (vibe setup) into the fork's `main`, create branch `search-vibe`. Revised version (no separate package, rules at the root) brought in on 2 Dec | The rules and the working branch |
 | P3 | ✅ Bring PR #265 (indices untangled) into the fork's `main`, conflicts resolved (its 4 own commits cherry-picked onto current main) | `@globalise/search` gets an index abstraction (`indices/`) to build tabs on |
-| P4 | In `@globalise/router`: allow a `tab` URL parameter, and facet keys per tab (`facetDefinitions.ts` now allows only `date`, `ead`, `profession`, `document_type`; other parameters are dropped). **Claude may make this change** (Lodewijk, 2 Dec), as its own small PR into the fork's `main` (not into `search-vibe`, whose build rejects changes outside the package), before task 6 | Tabs and per-tab facets must be in the URL (tasks 6, 7) |
-| P5 | ✅ Adjust `CLAUDE.md` rule "Only push to branch search-vibe" to allow `search-vibe/*` task branches with PRs into `search-vibe`, and mention the P4 exception | Matches the one-PR-per-task workflow |
-| P6 | `data/globalise.db` available locally (offset database) | Snippets and viewer highlights need it in local dev and the end-to-end tests |
+| P4 | Moved into task 6: in `@globalise/router`, allow a `tab` URL parameter, and facet keys per tab (`facetDefinitions.ts` now allows only `date`, `ead`, `profession`, `document_type`; other parameters are dropped) | Tabs and per-tab facets must be in the URL (tasks 6, 7) |
+| P5 | ✅ Workflow rules for this fork added to the root `CLAUDE.md` | One PR per task, merges instead of rebases |
+| P6 | ✅ `data/globalise.db` available locally (offset database); see `DECISIONS.md` (task 1) | Snippets and viewer highlights |
 
 ## Out of scope for launch
 
@@ -89,7 +104,13 @@ appears, using it should be a change in one place (the field registry, task 3).
 
 ---
 
-## Task 1 [L] Baseline: the vibe page does what the current search does
+## Task 1 [L] Baseline: the vibe page does what the current search does ✅
+
+**Done** in PR #2 (merged 2 December), in the old `packages/search-vibe` package: error and empty
+messages with "Try again", a fix for failed facet requests being cached, named facet buttons, the
+kweepeer address, end-to-end tests and docs. After the setup change these improvements were moved
+into `packages/search`, the tests into `packages/e2e` and the docs to the root, and the package
+was removed (PR "Move task 1 into packages/search"). The text below is the original task.
 
 Inputs: `packages/search` (all of it), `packages/app/src/SearchPage.tsx`, `packages/e2e`,
 PR #265's `indices/` structure.
@@ -117,8 +138,8 @@ Inputs: #122 proposal sections 1.1–1.5 and 2.3, #62, `packages/searchfield/src
 and AST), prototype `proposal/query.js` (tokens, `field:*`, `IN`/`NOT IN`, `diagnose`, `readBack`).
 
 A parser for the full syntax, producing an AST, with no UI and no Elasticsearch. Extend the
-existing Lezer grammar and AST from `@knaw-huc/searchfield` (copied into this package; it is
-generated with `@lezer/generator`, already a dependency) so syntax highlighting can use the same
+existing Lezer grammar and AST in `packages/searchfield` (generated with `@lezer/generator`,
+already a dependency) so syntax highlighting can use the same
 grammar in task 4. Keep the existing syntax working (`near(…)`, `containing(…)`,
 `notcontaining(…)`, `@{type|id|label}` tokens), so old links keep working.
 
@@ -211,7 +232,7 @@ Inputs: #122 section 2.3, #62, `packages/searchfield` (CodeMirror setup, entity 
 `packages/search/src/SearchField.tsx`, prototype `proposal/editor.js`.
 
 A CodeMirror bar built on the same CodeMirror and Lezer packages that are already dependencies.
-Reuse `@knaw-huc/searchfield` where it fits; otherwise build in this package. No new dependencies.
+Extend `packages/searchfield` and `packages/search/src/SearchField.tsx`. No new dependencies.
 
 Acceptance criteria:
 - [ ] Syntax highlighting: words, operators, phrases, fields, pills, wildcards and fuzzy/proximity
@@ -271,7 +292,16 @@ Acceptance criteria:
 
 Inputs: #141, #158 (design: segmented buttons, result lists in the screenshots of 30 Nov), #159
 (what each result shows), #160, #122 section 3, PR #265's `indices/`,
-`packages/object-card` (`CatalogView.tsx`). Depends on P4.
+`packages/object-card` (`CatalogView.tsx`). Also read the dev team's draft plan for multiple
+indexes: `git show cf62fbd1:multi-index-search-plan.md` (committed to #296 and removed again; a
+draft, but it has useful findings: the person ids in `annotatedText` (`personId:<uuid>`) don't
+match the Persons index (`Person_100901`); `titles` in Persons is a `keyword` field, so names need
+a case-insensitive wildcard query; one `_msearch` for all counts; a `tab` URL parameter; facet
+parameters prefixed per tab, e.g. `persons.profession`, with `date` shared). Where it and this task
+differ, this task wins; log the differences.
+
+First make the router change (P4): allow `tab` and the per-tab facet parameters in
+`@globalise/router`, keeping the current parameters working.
 
 **Ask Lodewijk** for the list of fields per result type (#159) at the start of this task. He will
 supply it. Build the tabs, counts and URL handling first, and the result lists once the list is in.
@@ -301,7 +331,7 @@ Acceptance criteria:
 ## Task 7 [L] Facets per tab
 
 Inputs: #148 (facets and fields per tab), #122 section 3, #66 (date histogram), #156, the existing
-`Facets.tsx`, `HierarchyFacet.tsx`, `RangeFacet.tsx`. Depends on P4.
+`Facets.tsx`, `HierarchyFacet.tsx`, `RangeFacet.tsx`. 
 
 Acceptance criteria:
 - [ ] Each tab shows the facets from #148 whose fields are filled in the live index; the rest are
@@ -321,8 +351,10 @@ Acceptance criteria:
 Inputs: #93, #117, `packages/search/src/elasticsearch/highlightDocument.server.ts` and the offset
 helpers, `packages/app/src/ManifestPage.tsx`, `getManifestSearchState`.
 
-The viewer (`ManifestPage`, outside this package) parses `q` with the *current* parser. Queries
-with the new syntax may fail there.
+The viewer (`ManifestPage`) highlights hits with `getManifestSearchState` and the documents query
+from `packages/search`. Make sure it uses the new parser and compiler from tasks 2 and 3, so every
+query that works in the search also highlights in the viewer. Check upstream PRs #324 (translation
+view) and #327 (scrolling to a hit) first.
 
 Acceptance criteria:
 - [ ] Document results show snippets with all matching words marked, also for pills,
@@ -332,9 +364,7 @@ Acceptance criteria:
       `translation:` part (#122 section 1.6, "Which snippets a result shows"). Clicking one opens
       the viewer at that scan with the translation pane open.
 - [ ] Clicking a snippet opens the viewer at that scan with the hit highlighted, for every query
-      in the task 2 table. If the viewer can't parse a query, the link passes a version it can
-      (for example, the matched words). Log the approach, and describe the proper fix under
-      "Needed outside this package".
+      in the task 2 table.
 - [ ] The viewer never shows an error page because of a query coming from the search.
 
 ## Task 9 [L] The `+` menu: query builder and search help
@@ -401,16 +431,15 @@ Acceptance criteria:
 ## Decisions (Lodewijk, 2 December 2026)
 
 1. **Result fields per object type (#159):** Lodewijk supplies the list when task 6 needs it. Ask.
-2. **Router change (P4):** Claude may make it, as its own PR into the fork's `main`.
+2. **Router change (P4):** Claude may make it; since the setup change it is part of task 6.
 3. **Translations:** will be in the index. In scope (tasks 2, 3, 8, 9).
 4. **Tab label:** "Polities & rulers".
 5. **Deadline:** last PR merged on **Monday 7 December 2026, end of business**. Work in task
    order; when time runs short, finish the current [L] task properly rather than starting the
    next one.
-6. **Merging back into `@globalise/search`:** not for now; maybe later, after a thorough code
-   review. So prefer copying from `@globalise/search` into this package over working around it
-   when that is simpler, but log every copy in `ARCHITECTURE.md` so a later merge knows what came
-   from where.
+6. **Merging back upstream:** not for now; maybe later, after a thorough code review. Since the
+   setup change (afternoon of 2 December) the work happens in `packages/search` itself, so a later
+   merge is a normal merge. Keep changes to shared code small and well described.
 7. **Query builder:** the interactive `+` menu is in scope and launch-critical (task 9).
 8. **The prototype** is inspiration, not the spec; the live indexes are checked at the start of
    every task.
