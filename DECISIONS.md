@@ -1044,3 +1044,79 @@ knows nothing of fields, counts or concepts. `createEntityCompletionSource` is g
   (#122 section 2.1, last point), is not in the criteria of this task.
 - **The `+` menu** (#122 section 2.2) is task 9.
 
+### 72. Code review of task 5
+
+A fresh session ran `/code-review` on the branch and checked its findings in the browser and on
+the live indexes: 15 findings. Each is fixed or answered here.
+
+Fixed, each with a test that fails on the code before:
+
+1. **The wait after the last key, and the cancelling, did nothing while typing.** The editor only
+   stops a lookup on a key when it is asked to, and it was not. Every pause of 0.1 s cost a full
+   lookup, and the list for `swaard` waited for the answer for `swaa`. Now typing on stops the wait
+   and cancels the request in the browser. This makes "a request that is no longer wanted is
+   cancelled" of decision 69 true, which it was not.
+2. **Picking from an opened level replaced more than the list was for**: in `peper koopman`, with
+   the list for *koopman*, opening *merchant* and picking it removed *peper* too. An opened list
+   now replaces what the list it was opened from replaced.
+3. **No suggestions for the rest of a query after a wildcard, a field with a value or a `~`**:
+   after the bar's own "Any ship" (`ship:* `), `batav` had no list. The words now start again after
+   anything that is no word.
+4. **Escape emptied the bar while the list was being refreshed** for the last key. A list that is
+   shown is now always closed first.
+5. **A count that failed inside Elasticsearch was shown, and kept for an hour, as 0.** One request
+   counts many pills, and a search in it that fails gets an error in its place, which was read as
+   "nothing found": a concept would be left out as unused. That is a failure now, and not kept.
+   The same for the paths of the concepts.
+6. **A pill could be written inside an open phrase or in the middle of a quoted value**
+   (`"generale batav` gave `"generale @{…}`). There are no suggestions inside a phrase or in the
+   middle of a word; a value in quotes is replaced up to its closing quote.
+7. **What a request can open was not checked**, and the id went into the address of the record of
+   the concept before it was known to exist. It is now checked to be the id of a concept, an event
+   category or an event type, and the record is only asked for concepts that the thesaurus index
+   has. A first lookup of a word also took 143 requests to Elasticsearch; it takes 44 now: the
+   names of the records are handed to the counting, in place of being looked up again per pill,
+   and fewer candidates are counted when three are shown.
+8. **A record of a concept that could not be read left the concept without a Dutch label for a
+   day**, and a server that was down was asked again by every request. A failure is now
+   remembered for ten minutes, and only an answer is kept for a day.
+9. **Enter after a field without a value wrote something else in the bar**: `person:` + Enter
+   became `profession:`, and `year:` offered "Any year". The first line is now always the query as
+   it is typed, and "any" is only offered for a field that has suggestions. This makes decisions 58
+   ("a field without it has none") and 66 ("Enter still searches") true in these cases.
+10. **A short text only saw the first names of the alphabet**: `wil` reached 54 of the 20,551
+    persons called Willem, because the query looked at the first 200 words that start with the
+    text. One word is now a prefix query, which sees every name; more words get room for 10,000.
+    This replaces "`match_phrase_prefix` on `title`" in decision 56.
+11. **What was opened stayed opened after the list closed**: after Escape the next list was the
+    hierarchy again. It is forgotten when the list closes.
+12. **Tests that could not fail or tested less than their name**: the test of the half second
+    says in its name that it is for a text that was asked before; the test of a late answer now
+    checks that the list does not wait for it; a test of typing without a pause checks that one
+    request is sent; the check that could not fail is gone. New unit tests, with a made-up
+    Elasticsearch, for the concepts and their hierarchy, the Dutch labels, and which lookups a
+    request needs. The test of the kinds of suggestions no longer depends on one polity.
+13. **Docs that did not match the code** are corrected here and in ARCHITECTURE.md and MANUAL.md.
+    Also: the paths of concepts are not kept for an hour, as ARCHITECTURE.md said; counts and
+    labels are.
+14. **Code that was written twice**: a pill is written by the function of the editor package
+    (`encodeEntityToken`), so that what is counted and what is written can't differ;
+    `escapeRegex` and the shortest text to look up are in one place; the language of a label is
+    read with `isLanguageValue` of `@globalise/common`.
+
+Numbers of earlier decisions that changed with this: the records that are counted are 12 for
+words and 30 after a field (decision 60 said 30), and the concepts 10 and 20 (decision 64 said 20).
+
+Answered, not changed:
+
+- **Records with "0 documents" are listed** when few others match (15). They are in the reference
+  data, and the Persons and Places tabs of task 6 will show them. Asked Lodewijk in PR #10 whether
+  to leave them out until then. A concept that only persons have is listed too; the criterion asks
+  for that.
+- **The server finishes a lookup that the browser no longer wants**, and there is no limit on how
+  often one visitor can ask (7). With finding 1 fixed the bar asks once per pause, and what was
+  counted is kept. A limit per visitor belongs to the server as a whole, not to this function.
+- **The half second is not met for every first lookup** (12): 0.3 to 0.7 s after the last key was
+  measured, 0.3 s for a text that was asked before. Decision 69 says so; no test can show a first
+  lookup, because the server keeps what it counted.
+

@@ -90,7 +90,13 @@ plain words; so does typing on when nothing matches.
 by status and by ethno-religious appellation.
 
 **After a field**, such as `person:`, `profession:`, `concept:`, `event:` or `settlement:`, only
-the suggestions of that field are listed.
+the suggestions of that field are listed. Before you type a value the first line says "Type a
+value for “person:”": Enter never writes something you did not choose. A field without suggestions,
+such as `year:`, has no list.
+
+**Where there are no suggestions**: inside a phrase in quotes, in the middle of a word, and for a
+word with a wildcard or a `~`. After such a part of the query the suggestions go on:
+`ship:* batav` suggests for *batav*.
 
 **Concepts and events have a hierarchy**, and the list shows it:
 
@@ -116,7 +122,7 @@ the suggestions of that field are listed.
 | Enter, Tab, or a click | Pick the selected suggestion. On the first line: search |
 | → | Open what is below the selected concept or event |
 | ← | Go a level up |
-| Escape | Close the list |
+| Escape | Close the list. A second Escape clears the bar |
 
 Good to know:
 
@@ -124,7 +130,10 @@ Good to know:
   searches, so it is what you get.
 - Of the many persons with a common name such as *jan*, the list picks the ones that the reference
   data knows most about, and of those the ones that are found most. A person who is often
-  mentioned but has a bare record can be missing; type more of the name.
+  mentioned but has a bare record can be missing; type more of the name, or type `person:` first,
+  which looks at more of them.
+- A record can be listed with "0 documents": it is in the reference data, and no document mentions
+  it by a name the search knows.
 - Type accented letters as they are written: `perzië` finds *Perzië*, `perzie` does not.
 - Words in the text itself (not names) have no suggestions.
 

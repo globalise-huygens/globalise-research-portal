@@ -1,6 +1,7 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import countDocuments from './countDocuments.server';
+import { toNameQuery } from './nameQuery';
 import { toFieldText } from './pillText';
 import type { FoundSuggestion } from './suggestionTypes';
 
@@ -12,7 +13,7 @@ export async function findTitles(elastic: Client, field: string, text: string, s
     index: documents,
     size: size * 4,
     _source: ['title'],
-    query: { match_phrase_prefix: { title: { query: text, max_expansions: 200 } } },
+    query: toNameQuery(text),
   });
   const titles = [...new Set(result.hits.hits.flatMap((hit) => hit._source?.title ?? []))].slice(0, size);
   const counts = await countDocuments(elastic, titles.map((title) => toFieldText(field, title)));

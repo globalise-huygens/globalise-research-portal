@@ -6,11 +6,9 @@ import { findTitles, findValues } from './documentSuggestions.server';
 import { findEvents, getEventHierarchy } from './eventSuggestions';
 import { toFieldText } from './pillText';
 import findRecords from './recordSuggestions.server';
-import { noSuggestions } from './suggestionTypes';
+import { minimumLength, noSuggestions } from './suggestionTypes';
 import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse, SuggestionGroup } from './suggestionTypes';
 
-// A text of one letter matches too much to be of help
-const minimumLength = 2;
 // Per group when every kind of suggestion is shown, and when a field is given
 const sizeAmongOthers = 3;
 const sizeForField = 10;

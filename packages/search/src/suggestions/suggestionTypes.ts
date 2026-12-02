@@ -56,3 +56,6 @@ export type SuggestResponse = {
 };
 
 export const noSuggestions = (text: string): SuggestResponse => ({ text, groups: [] });
+
+// A text of one letter matches too much to be of help
+export const minimumLength = 2;

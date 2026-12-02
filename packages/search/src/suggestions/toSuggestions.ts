@@ -2,10 +2,9 @@ import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
 import { type FieldDefinition, fieldRegistry, findField } from '../fields/fieldRegistry';
 import { canSearchAny } from '../indices/documents/pills';
 import { toFieldText } from './pillText';
+import { minimumLength } from './suggestionTypes';
 import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse } from './suggestionTypes';
 
-// A text of one letter matches too much to be of help
-const minimumLength = 2;
 // A concept can sit in many places; more than this does not fit under its name
 const maxPaths = 2;
 
@@ -65,16 +64,21 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
   const section = field.suggest?.heading ?? field.label;
   const { hierarchy } = response ?? {};
 
+  // The first line is selected when the list opens, and Enter picks it: it is always the query as
+  // it is typed, also when the value is still to come, so that Enter never writes something else
+  const asTyped: Suggestion = text
+    ? {
+      label: !text.includes(' ') && field.suggest?.from === 'records'
+        ? `Any ${field.label.toLowerCase()} whose name contains “${text}”`
+        : 'Search as typed',
+      detail: `${field.name}:${text}`,
+      pick: { do: 'search' },
+    }
+    : { label: `Type a value for “${field.name}:”`, detail: 'or pick one', pick: { do: 'search' } };
+
   const options: Suggestion[] = [
-    ...(text
-      ? [{
-        label: !text.includes(' ') && field.suggest?.from === 'records'
-          ? `Any ${field.label.toLowerCase()} whose name contains “${text}”`
-          : 'Search as typed',
-        detail: `${field.name}:${text}`,
-        pick: { do: 'search' as const },
-      }]
-      : toFieldOptions(field, { isWritten: true })),
+    asTyped,
+    ...(text ? [] : toFieldOptions(field, { isWritten: true })),
     ...(response?.groups ?? []).flatMap(({ suggestions }) => suggestions.map((suggestion) => ({ ...toOption(suggestion), section }))),
     ...(hierarchy ? toRelatedOptions(hierarchy) : []),
   ];
@@ -167,7 +171,8 @@ function toFieldOptions(field: FieldDefinition, { isWritten = false } = {}): Sug
       section: fieldsSection,
       pick: write(`${property.name}:`, true),
     })),
-    ...(canSearchAny(field.search.documents) ? [{
+    // Only for a field that has suggestions: `year:*` and `translation:*` are no help
+    ...(field.suggest && canSearchAny(field.search.documents) ? [{
       label: `Any ${name}`,
       detail: `${field.name}:*`,
       section: fieldsSection,

@@ -35,6 +35,26 @@ describe(countDocuments.name, () => {
     expect(msearch).not.toHaveBeenCalled();
   });
 
+  it('fails, and keeps nothing, when Elasticsearch could not run one of the searches', async () => {
+    const failing = { msearch: vi.fn(() => Promise.resolve({ responses: [{ hits: { total: { value: 7 } } }, { error: { reason: 'too many requests' }, status: 429 }] })) } as unknown as Client;
+    await expect(countDocuments(failing, ['event:Destruction', 'event:Move'])).rejects.toThrow('too many requests');
+
+    // Not kept as 0: the next time it is counted
+    expect(await countDocuments(fakeElastic([8, 2]).elastic, ['event:Destruction', 'event:Move'])).toEqual([8, 2]);
+  });
+
+  it('uses what the caller knows of the pills, without looking it up', async () => {
+    const search = vi.fn();
+    const { msearch } = fakeElastic([3]);
+    const pill = '@{person|person%3APerson_1|Jan%20Coen}';
+
+    const [count] = await countDocuments({ msearch, search } as unknown as Client, [pill], { concepts: {}, names: { 'person|record|person:Person_1': ['Jan Coen', 'Jan Koen'] } });
+
+    expect(count).toBe(3);
+    expect(search).not.toHaveBeenCalled();
+    expect(JSON.stringify(msearch.mock.calls[0][0])).toContain('Jan Koen');
+  });
+
   it('does not keep a count that failed', async () => {
     const failing = { msearch: vi.fn(() => Promise.reject(new Error('down'))) } as unknown as Client;
     await expect(countDocuments(failing, ['event:Production'])).rejects.toThrow('down');

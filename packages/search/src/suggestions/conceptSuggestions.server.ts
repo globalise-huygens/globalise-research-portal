@@ -1,10 +1,12 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import { escapeRegex } from '../elasticsearch/escapeRegex';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import type { ConceptPaths } from '../fields/fieldRegistry';
 import countDocuments, { toTotal } from './countDocuments.server';
 import { findDutchLabels } from './dutchLabels.server';
 import { findMatchingName, matchScore } from './matchScore';
+import { toNameQuery } from './nameQuery';
 import { toPill } from './pillText';
 import type { FoundSuggestion, Hierarchy, HierarchyNode } from './suggestionTypes';
 
@@ -17,7 +19,10 @@ const pathSeparator = '|';
 // the text: the ones whose label fits the text best are counted, and of those the ones that a
 // document or person has are shown
 const found = 50;
-const candidates = 20;
+const minimumCandidates = 10;
+const candidatesPerShown = 2;
+// As many concepts as fit in the pattern of one aggregation: Elasticsearch takes 1,000 characters
+const conceptsPerPattern = 20;
 // How long the suggestions wait for the Dutch labels, in milliseconds
 const patienceForDutch = 200;
 const maxUnused = 3;
@@ -65,13 +70,13 @@ export async function findConcepts(
     index: thesaurus,
     size: found,
     _source: ['title', 'label'],
-    query: { match_phrase_prefix: { title: { query: text, max_expansions: 200 } } },
+    query: toNameQuery(text),
   });
   const scored = result.hits.hits
     .map((hit) => toConcept(hit._id!, hit._source ?? {}))
     .map((concept) => ({ concept, score: matchScore([concept.label, ...concept.names], text) }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, candidates);
+    .slice(0, Math.max(minimumCandidates, size * candidatesPerShown));
   const concepts = scored.map(({ concept }) => concept);
   const uuids = concepts.map(({ uuid }) => uuid);
   // The Dutch labels are asked for at once, so that they are there when the counts are
@@ -106,16 +111,21 @@ export async function getConceptHierarchy(elastic: Client, field: ConceptField, 
   const broaderIds = [...new Set(place.paths.flat())];
   const narrowerIds = [...place.children].sort(([, a], [, b]) => b - a).slice(0, maxNarrower).map(([child]) => child);
 
-  const related = [uuid, ...broaderIds, ...narrowerIds];
-  const dutchLabels = findDutchLabels(related, patienceForDutch);
-  const [labels, placesBelow] = await Promise.all([findLabels(elastic, related), findPlaces(elastic, field, narrowerIds)]);
+  const [labels, placesBelow] = await Promise.all([
+    findLabels(elastic, [uuid, ...broaderIds, ...narrowerIds]),
+    findPlaces(elastic, field, narrowerIds),
+  ]);
   const self = labels.get(uuid);
   if (!self) {
     return undefined;
   }
   const toConcepts = (uuids: string[]) => uuids.flatMap((known) => labels.get(known) ?? []);
   const concepts = [self, ...toConcepts(broaderIds), ...toConcepts(narrowerIds)];
-  const [counted, dutch] = await Promise.all([countConcepts(elastic, field, concepts), dutchLabels]);
+  // Only for concepts that the thesaurus index has: an id from a request is not fetched unseen
+  const [counted, dutch] = await Promise.all([
+    countConcepts(elastic, field, concepts),
+    findDutchLabels(concepts.map((concept) => concept.uuid), patienceForDutch),
+  ]);
   const counts = new Map(concepts.map((concept, position) => [concept.uuid, counted[position]]));
 
   const suggest = (concept: Concept, paths: string[][], hasNarrower: boolean) =>
@@ -228,7 +238,9 @@ async function findPlaces(elastic: Client, field: ConceptField, uuids: string[])
     return places;
   }
   // A path that ends in one of the concepts, or one step below it
-  const buckets = await aggregatePaths(elastic, field, `(.*\\|)?(${uuids.map(escapeRegex).join('|')})(\\|[^|/]+)?`);
+  const patterns = toChunks(uuids, conceptsPerPattern)
+    .map((chunk) => `(.*\\|)?(${chunk.map(escapeRegex).join('|')})(\\|[^|/]+)?`);
+  const buckets = (await Promise.all(patterns.map((pattern) => aggregatePaths(elastic, field, pattern)))).flat();
   buckets.forEach(({ key, count }) => {
     const path = key.split(pathSeparator);
     const last = path[path.length - 1];
@@ -256,6 +268,10 @@ async function aggregatePaths(elastic: Client, field: ConceptField, include: str
     }]),
   });
   return responses.flatMap((response) => {
+    // A search that failed is a failure, not a concept without a place
+    if ('error' in response) {
+      throw new Error(`The paths of the concepts could not be read: ${response.error.reason ?? 'unknown reason'}`);
+    }
     const aggregations = 'aggregations' in response ? response.aggregations : undefined;
     const buckets = (aggregations?.paths as AggregationsStringTermsAggregate | undefined)?.buckets as AggregationsStringTermsBucket[] | undefined;
     return (buckets ?? []).map((bucket) => ({ key: bucket.key as string, count: bucket.doc_count }));
@@ -302,4 +318,6 @@ const toTextField = (treeField: string) => treeField.replace(/\.tree$/, '');
 
 const total = ({ documents, persons = 0 }: Counts) => documents + persons;
 
-const escapeRegex = (text: string) => text.replace(/[.?+*|{}[\]()"\\#@&<>~]/g, '\\$&');
+function toChunks<T>(items: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(items.length / size) }, (_, chunk) => items.slice(chunk * size, (chunk + 1) * size));
+}

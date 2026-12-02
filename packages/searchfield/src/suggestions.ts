@@ -14,7 +14,6 @@ import type { Completion, CompletionContext, CompletionResult } from '@codemirro
 import type { EditorState, Extension } from '@codemirror/state';
 import type { QueryField } from './lucene/ast/types';
 import type { AutocompleteConfig, Suggestion, Suggestions } from './SearchFieldConfig';
-import type { Typing } from './typing';
 
 type SuggestionsConfig = {
   autocomplete: AutocompleteConfig;
@@ -24,9 +23,15 @@ type SuggestionsConfig = {
   iconClassName?: string;
 };
 
-type SuggestionCompletion = Completion & { suggestion: Suggestion };
+// A suggestion in the list, with where the text starts that picking from its list replaces
+type SuggestionCompletion = Completion & { suggestion: Suggestion; from: number };
+
+// The suggestion that was opened, by its key, and the start of the text that its list was for
+type Opened = { key: string; from: number };
 
 const defaultDebounceMs = 150;
+// How much of the text after the cursor is looked at: enough for the end of a word or a closing quote
+const maxLookAhead = 200;
 
 /**
  * The suggestions of the search bar: a list under what is being typed, from `autocomplete.suggest`.
@@ -34,43 +39,52 @@ const defaultDebounceMs = 150;
  * shows what is below it, ← what is above it, in place of the list.
  */
 export default function createSuggestions({ autocomplete, fields, search, iconClassName }: SuggestionsConfig): Extension {
-  // The suggestion that was opened, by its key
-  const open = StateEffect.define<string | null>();
-  const opened = StateField.define<string | null>({
+  const open = StateEffect.define<Opened | null>();
+  const opened = StateField.define<Opened | null>({
     create: () => null,
-    update(key, transaction) {
+    update(value, transaction) {
       const effect = transaction.effects.find((candidate) => candidate.is(open));
-      // Typing on leaves what was opened
-      return effect ? effect.value : transaction.docChanged ? null : key;
+      if (effect) {
+        return effect.value;
+      }
+      // Typing on leaves what was opened, and so does a list that closes: after Escape, a pick or a
+      // search, the next list is for the text again
+      return transaction.docChanged || completionStatus(transaction.state) === null ? null : value;
     },
   });
 
-  const openSuggestion = (view: EditorView, key: string) => {
-    view.dispatch({ effects: open.of(key || null) });
+  // An empty key goes back to the list for what is typed
+  const openSuggestion = (view: EditorView, key: string, from: number) => {
+    view.dispatch({ effects: open.of(key ? { key, from } : null) });
     startCompletion(view);
   };
 
   const source = async (context: CompletionContext): Promise<CompletionResult | null> => {
-    const typing = getTyping(context.state.sliceDoc(0, context.pos), fields);
+    const { state, pos } = context;
+    const typing = getTyping(state.sliceDoc(0, pos), fields, state.sliceDoc(pos, Math.min(pos + maxLookAhead, state.doc.length)));
     if (!typing) {
       return null;
     }
-    const openedKey = context.state.field(opened);
-    // What was opened is asked for at once; what is typed, when the typing stops
-    if (!openedKey && !(await pause(autocomplete.debounceMs ?? defaultDebounceMs, context))) {
-      return null;
-    }
+    // Typing on stops this lookup: the editor only does so when it is asked to
     const controller = new AbortController();
-    context.addEventListener('abort', () => controller.abort());
+    context.addEventListener('abort', () => controller.abort(), { onDocChange: true });
 
     try {
+      const wasOpened = state.field(opened);
+      if (wasOpened) {
+        // What was opened is asked for at once, and replaces what the list it was opened from replaced
+        const suggestions = await autocomplete.suggest({ typing, open: wasOpened.key }, controller.signal);
+        return toCompletionResult(context, suggestions, wasOpened.from, typing.to);
+      }
+      // What is typed is asked for when the typing stops
+      if (!(await pause(autocomplete.debounceMs ?? defaultDebounceMs, context))) {
+        return null;
+      }
       for (const attempt of [typing, getWordsAfterValue(typing)]) {
-        const suggestions = attempt && await autocomplete.suggest({ typing: attempt, open: openedKey ?? undefined }, controller.signal);
-        if (context.aborted) {
-          return null;
-        }
-        if (suggestions && suggestions.options.length > 0) {
-          return toCompletionResult(attempt, suggestions, context.pos);
+        const suggestions = attempt && await autocomplete.suggest({ typing: attempt }, controller.signal);
+        const result = attempt && toCompletionResult(context, suggestions, suggestions?.from ?? attempt.from, attempt.to);
+        if (result || context.aborted) {
+          return result;
         }
       }
     } catch {
@@ -79,18 +93,24 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     return null;
   };
 
-  const toCompletionResult = (typing: Typing, { from, options }: Suggestions, to: number): CompletionResult => {
-    const sections = [...new Set(options.map(({ section }) => section))];
+  const toCompletionResult = (
+    context: CompletionContext, suggestions: Suggestions | null, from: number, to: number,
+  ): CompletionResult | null => {
+    if (context.aborted || !suggestions || suggestions.options.length === 0) {
+      return null;
+    }
+    const sections = [...new Set(suggestions.options.map(({ section }) => section))];
     return {
-      from: from ?? typing.from,
+      from,
       to,
       filter: false,
-      options: options.map((suggestion): SuggestionCompletion => ({
+      options: suggestions.options.map((suggestion): SuggestionCompletion => ({
         label: suggestion.label,
         detail: suggestion.detail,
         section: suggestion.section ? { name: suggestion.section, rank: sections.indexOf(suggestion.section) } : undefined,
         apply: (view, _completion, start, end) => pick(view, suggestion, start, end),
         suggestion,
+        from,
       })),
     };
   };
@@ -120,11 +140,12 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
 
   // → and ← on a suggestion that can be opened; on other suggestions they move the cursor, as always
   const openWith = (direction: 'opens' | 'parent') => (view: EditorView) => {
-    const key = getSelectedSuggestion(view.state)?.[direction];
-    if (key === undefined) {
+    const selected = getSelectedSuggestion(view.state);
+    const key = selected?.suggestion[direction];
+    if (!selected || key === undefined) {
       return false;
     }
-    openSuggestion(view, key);
+    openSuggestion(view, key, selected.from);
     return true;
   };
 
@@ -152,7 +173,7 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     return note;
   };
 
-  const renderOpenButton = ({ suggestion }: SuggestionCompletion, _state: EditorState, view: EditorView) => {
+  const renderOpenButton = ({ suggestion, from }: SuggestionCompletion, _state: EditorState, view: EditorView) => {
     if (suggestion.opens === undefined) {
       return null;
     }
@@ -165,7 +186,7 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     button.addEventListener('mousedown', (event) => {
       event.preventDefault();
       event.stopPropagation();
-      openSuggestion(view, suggestion.opens!);
+      openSuggestion(view, suggestion.opens!, from);
     });
     return button;
   };
@@ -180,8 +201,6 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     autocompletion({
       icons: false,
       override: [source],
-      // A click in the list would otherwise take the focus from the bar
-      closeOnBlur: true,
       addToOptions: [
         { render: render(renderIcon), position: 20 },
         { render: render(renderNote), position: 90 },
@@ -191,9 +210,9 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
   ];
 }
 
-function getSelectedSuggestion(state: EditorState): Suggestion | undefined {
+function getSelectedSuggestion(state: EditorState): SuggestionCompletion | undefined {
   const completion = completionStatus(state) === 'active' ? selectedCompletion(state) : null;
-  return completion && 'suggestion' in completion ? (completion as SuggestionCompletion).suggestion : undefined;
+  return completion && 'suggestion' in completion ? completion as SuggestionCompletion : undefined;
 }
 
 // Waits until the typing has stopped for a moment. False when more was typed in the meantime

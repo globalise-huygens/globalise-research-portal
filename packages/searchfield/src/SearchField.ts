@@ -8,7 +8,7 @@ import {
   historyKeymap,
 } from '@codemirror/commands';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { closeCompletion, completionStatus } from '@codemirror/autocomplete';
+import { closeCompletion } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -394,14 +394,17 @@ export default class SearchField {
     ]);
   }
 
-  // Escape clears the bar. Open suggestions are closed by the same key first; suggestions that are
-  // still being looked up are dropped, so that the key does not seem to do nothing. This goes before
-  // the keys of the autocompletion, which would take the key in that case.
+  // Escape clears the bar. Suggestions that are shown are closed by the same key first; suggestions
+  // that are being looked up for the first time are dropped, so that the key does not seem to do
+  // nothing. This goes before the keys of the autocompletion, which would take the key in that case.
   private createClearKey(): Extension {
     return Prec.highest(keymap.of([{
       key: 'Escape',
       run: (view) => {
-        if (completionStatus(view.state) === 'active' || view.state.doc.length === 0) {return false;}
+        // A list that is shown is closed first, also while it is being refreshed for the last key.
+        // The editor does not say that it shows a list in that state, so the page is asked
+        const showsList = view.dom.querySelector('.cm-tooltip-autocomplete') !== null;
+        if (showsList || view.state.doc.length === 0) {return false;}
         closeCompletion(view);
         this.clear();
         return true;

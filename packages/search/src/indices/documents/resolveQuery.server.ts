@@ -3,6 +3,7 @@ import type { Client } from '@elastic/elasticsearch';
 import type {
   AggregationsStringTermsAggregate, AggregationsStringTermsBucket, QueryDslQueryContainer,
 } from '@elastic/elasticsearch/lib/api/types';
+import { escapeRegex } from '../../elasticsearch/escapeRegex';
 import { createTimedCache, oneHour } from '../../elasticsearch/timedCache';
 import { type ConceptPaths, type DocumentsSearch, findField, type RecordIndex } from '../../fields/fieldRegistry';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
@@ -162,8 +163,6 @@ function toTitleQuery(value: Extract<PillValue, { kind: 'text' }>): QueryDslQuer
 }
 
 const normalize = (text: string) => text.trim().toLowerCase();
-
-const escapeRegex = (text: string) => text.replace(/[.?+*|{}[\]()"\\#@&<>~]/g, '\\$&');
 
 // What was looked up is kept for an hour: the indexes change, but not often
 const cached = createTimedCache({ maxAge: oneHour, maxEntries: 2000, maxKeyLength: 200 });

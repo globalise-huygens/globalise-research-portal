@@ -1,6 +1,7 @@
 import { expect, test as it } from '@playwright/test';
 import {
-  expectUrlParams, pills, results, searchField, suggestionHeadings, suggestionList, suggestions, typeForSuggestions,
+  expectUrlParams, pills, queryProblems, results, searchField, suggestionHeadings, suggestionList, suggestions,
+  typeForSuggestions,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -36,7 +37,38 @@ describe('suggestions', () => {
     it('offers persons, places, ships, organisations, polities and document titles', async ({ page }) => {
       await typeForSuggestions(page, 'batav');
 
-      await expect(suggestionHeadings(page)).toHaveText(['Persons', 'Places', 'Ships', 'Organisations', 'Polities', 'Document titles']);
+      // Polities too, when one is called so; which ones are depends on the reference data
+      const headings = await suggestionHeadings(page).allInnerTexts();
+      expect(headings.map((heading) => heading.toLowerCase()))
+        .toEqual(expect.arrayContaining(['persons', 'places', 'ships', 'organisations', 'document titles']));
+    });
+
+    it('offers polities', async ({ page }) => {
+      await typeForSuggestions(page, 'mataram');
+
+      await expect(suggestionHeadings(page).filter({ hasText: 'Polities' })).toBeVisible();
+      await expect(suggestions(page, 'Mataram').first()).toContainText(/[\d,]+ documents/);
+    });
+
+    it('goes on after a part of the query that is no word, such as "any ship"', async ({ page }) => {
+      await typeForSuggestions(page, 'ship');
+      await suggestions(page, 'Any ship').click();
+      await expect(searchField(page)).toHaveText(/^ship:\*\s*$/);
+
+      await page.keyboard.type('batav');
+
+      await expect(suggestions(page, 'Jakarta')).toBeVisible();
+      await suggestions(page, 'Jakarta').click();
+      await expect(searchField(page)).toContainText('ship:*');
+      await expect(pills(page)).toHaveText(/Jakarta/);
+    });
+
+    it('offers nothing inside a phrase', async ({ page }) => {
+      await searchField(page).click();
+      await page.keyboard.type('"generale batav');
+      await page.waitForTimeout(1200);
+
+      await expect(suggestionList(page)).toHaveCount(0);
     });
 
     it('offers concepts of the thesaurus and events', async ({ page }) => {
@@ -114,6 +146,24 @@ describe('suggestions', () => {
       await expect(merchant).toContainText(/[\d,]+ documents · [\d,]+ persons/);
     });
 
+    it('searches with Enter after a field without a value, and writes nothing else in the bar', async ({ page }) => {
+      await typeForSuggestions(page, 'person:');
+      await expect(suggestions(page, 'Person by occupation')).toBeVisible();
+
+      await page.keyboard.press('Enter');
+
+      await expect(searchField(page)).toHaveText('person:');
+      await expect(queryProblems(page)).toContainText('Put a value after “person:”');
+    });
+
+    it('has no list after a field without suggestions', async ({ page }) => {
+      await searchField(page).click();
+      await page.keyboard.type('year:');
+      await page.waitForTimeout(1200);
+
+      await expect(suggestionList(page)).toHaveCount(0);
+    });
+
     it('leaves out a concept that no document or person has, except after concept:, where it is marked', async ({ page }) => {
       await typeForSuggestions(page, 'concept:binna');
       await expect(suggestions(page, 'binna')).toContainText('thesaurus only');
@@ -185,6 +235,30 @@ describe('suggestions', () => {
 
       await expect(pills(page)).toContainText('merchant (voc)');
       await expect(searchField(page)).not.toContainText('koopman');
+    });
+
+    it('replaces only the word that the list was for, when a level is opened and picked', async ({ page }) => {
+      await typeForSuggestions(page, 'peper koopman');
+
+      await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
+      await suggestions(page, 'All of “merchant”').click();
+
+      await expect(pills(page)).toHaveText(/merchant/);
+      await expect(searchField(page)).toContainText('peper');
+      await expect(searchField(page)).not.toContainText('koopman');
+    });
+
+    it('goes back to the list for the text when what was opened is closed', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopma');
+      await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
+      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
+
+      await page.keyboard.press('Escape');
+      await expect(suggestionList(page)).toHaveCount(0);
+      await page.keyboard.type('n');
+
+      await expect(suggestionHeadings(page).first()).toHaveText('Occupations');
+      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toHaveCount(0);
     });
 
     it('offers an event with its category, and the event types of a category', async ({ page }) => {
@@ -261,16 +335,26 @@ describe('suggestions', () => {
       await expect(searchField(page)).toHaveText(/^hendrick\s*and\s*swaa$/);
     });
 
+    it('closes the list, and keeps the text, with Escape while the list is being refreshed', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+
+      await page.keyboard.type('r');
+      await page.keyboard.press('Escape');
+
+      await expect(suggestionList(page)).toHaveCount(0);
+      await expect(searchField(page)).toHaveText(/^hendrick\s*and\s*swaar$/);
+    });
+
     it('ends a name with a space when nothing matches any more', async ({ page }) => {
       await typeForSuggestions(page, 'hendrick swaa');
 
+      // No name has "hendrick swaaxq", and nothing is called "swaaxq"
       await page.keyboard.type('xq ');
 
       await expect(suggestionList(page)).toHaveCount(0);
-      await page.keyboard.type('pe');
-      await page.waitForTimeout(1500);
-      // "hendrick swaaxq pe" is no name; the last word has no suggestions of two letters either way
-      await expect(pills(page)).toHaveCount(0);
+      await page.waitForTimeout(1200);
+      await expect(suggestionList(page)).toHaveCount(0);
+      await expect(searchField(page)).toHaveText(/^hendrick\s*and\s*swaaxq\s*$/);
     });
 
     it('suggests for the last word when the words together are no name', async ({ page }) => {
@@ -285,8 +369,9 @@ describe('suggestions', () => {
   });
 
   describe('speed and order', () => {
-    it('shows the suggestions within half a second after the typing stops', async ({ page }) => {
-      // Once before, as a first search for a name is slower: the server keeps what it counted
+    it('shows the suggestions within half a second after the typing stops, for a text that was asked before', async ({ page }) => {
+      // A first lookup of a name can take longer than half a second on the server (DECISIONS.md,
+      // decision 69). This measures the wait after the last key and the list itself
       await typeForSuggestions(page, 'swaard');
       await searchField(page).fill('');
       await expect(suggestionList(page)).toHaveCount(0);
@@ -299,23 +384,44 @@ describe('suggestions', () => {
       expect(Date.now() - typed).toBeLessThan(500);
     });
 
-    it('does not show the answer for an earlier text after the answer for a later one', async ({ page }) => {
-      // The answer for "swaa" takes two seconds; the one for "swaard" comes at once
+    it('asks once for a word that is typed without a pause, not for each letter', async ({ page }) => {
+      const asked: string[] = [];
+      page.on('request', (request) => {
+        const body = request.postData() ?? '';
+        if (request.url().includes('_serverFn') && body.includes('"zeel')) {
+          asked.push(body);
+        }
+      });
+
+      await searchField(page).click();
+      await page.keyboard.type('zeelandia', { delay: 40 });
+      await expect(suggestionList(page)).toBeVisible();
+
+      expect(asked).toHaveLength(1);
+      expect(asked[0]).toContain('"zeelandia"');
+    });
+
+    it('drops a slow answer for an earlier text, and does not wait for it', async ({ page }) => {
+      // The answer for "swaa" takes three seconds
       await page.route(serverFunctions, async (route) => {
-        const body = route.request().postData() ?? '';
-        if (body.includes('"swaa"')) {
-          await new Promise((resolve) => { setTimeout(resolve, 2000); });
+        if ((route.request().postData() ?? '').includes('"swaa"')) {
+          await new Promise((resolve) => { setTimeout(resolve, 3000); });
         }
         await route.fallback().catch(() => undefined);
       });
 
       await searchField(page).click();
       await page.keyboard.type('swaa');
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(500);
       await page.keyboard.type('rd');
+      const typed = Date.now();
 
+      // The list for "swaard" does not wait for the answer for "swaa"
       await expect(suggestions(page).first()).toContainText('Search for the word “swaard”');
-      await page.waitForTimeout(2500);
+      expect(Date.now() - typed).toBeLessThan(2000);
+
+      // And the late answer does not replace it
+      await page.waitForTimeout(3500);
       await expect(suggestions(page).first()).toContainText('Search for the word “swaard”');
       await expect(suggestions(page, 'Hendrick Swaardecroon')).toBeVisible();
     });

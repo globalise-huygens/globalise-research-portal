@@ -187,21 +187,26 @@ packages/search/src/suggestions/
                             document titles, and values of a field of the documents
   countDocuments.server.ts  how many documents a pill finds, many pills in one request
   dutchLabels.server.ts     the Dutch label of a concept, from its record
-  matchScore.ts, pillText.ts
-                            how well a name fits the text; a pill or field as query text
+  nameQuery.ts, matchScore.ts, pillText.ts
+                            the query for a name; how well a name fits the text; a pill or field
+                            as query text
 ```
 
 - **Where the suggestions of a field come from** is in the field registry (`suggest`): the records
   of a reference index, thesaurus concepts with the path fields they sit in, the events, the
   titles, or the values of a field. A field without `suggest` has none. For words without a field
   the server asks every field that suggests records, events or titles, and the `concept` field.
-- **Names** are found with `match_phrase_prefix` on `title`, which holds every spelling: the text
-  can start any word of a name, and more words must follow each other. The index has no number of
-  documents per record, so the 30 records that the reference data knows most about are counted,
-  and the most found of those are shown.
+- **Names** are found on `title`, which holds every spelling: the text can start any word of a
+  name (a `prefix` query), and more words must follow each other (`match_phrase_prefix`, with room
+  for 10,000 words that start with the last one; with its usual 50 it only sees the first words of
+  the alphabet). The index has no number of documents per record, so the records that the
+  reference data knows most about are counted (12 for words, 30 after a field), and the most found
+  of those are shown.
 - **Counts** are real: `countDocuments` writes each candidate as a pill, compiles it with the
-  compiler of the search and counts all of them in one `_msearch`. Counts, labels and paths are
-  kept for an hour (`elasticsearch/timedCache.ts`).
+  compiler of the search and counts all of them in one `_msearch`. The names of a record are
+  handed to it, so that they are not looked up again per pill. Counts and labels are kept for an
+  hour (`elasticsearch/timedCache.ts`); a search that failed inside the `_msearch` is a failure,
+  not a count of 0.
 - **The hierarchy of concepts** is read from the paths of concept ids in the documents and persons
   indexes (`professionIdPaths.tree`, `statusIdPaths.tree`, …), with a terms aggregation that
   includes the paths ending in a concept or one step below it. The thesaurus index has no broader
@@ -212,9 +217,13 @@ packages/search/src/suggestions/
   was opened, and gets `Suggestion`s back, each with a label, a detail, a note, a section, what
   picking it does (search, write a text, write a pill) and the keys to open what is below and
   above it.
-- **Enter still searches**: the first suggestion is the text as it is typed, and picking it runs
-  the search. A request that is no longer wanted is cancelled, and the editor drops an answer
-  that comes after a later one.
+- **Enter still searches**: the first suggestion is always the query as it is typed, also after a
+  field without a value yet, and picking it runs the search.
+- **Typing on** stops the wait for a lookup and cancels its request in the browser; the editor
+  never shows an answer for an earlier text. The server finishes a lookup that it started, and
+  keeps the counts.
+- **What can be opened** is checked: the id of a concept, an event category or an event type. A
+  picked suggestion of an opened list replaces the text that the list it was opened from was for.
 
 ## The documents query
 

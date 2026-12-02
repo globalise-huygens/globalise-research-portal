@@ -4,7 +4,8 @@ import { fromOpenKey, toOpenKey, toOpenedSuggestions, toSuggestRequest, toSugges
 import type { FoundSuggestion, Hierarchy, SuggestResponse } from './suggestionTypes';
 
 const words = (text: string, from = 0): Typing => ({ kind: 'words', text, from, to: from + text.length });
-const value = (field: string, text: string): Typing => ({ kind: 'value', field, text, from: 0, to: field.length + 1 + text.length });
+const value = (field: string, text: string): Typing =>
+  ({ kind: 'value', field, text, from: 0, to: field.length + 1 + text.length, quoted: false });
 
 const swaardecroon: FoundSuggestion = { field: 'person', id: 'person:Person_26454', label: 'Hendrick Swaardecroon', documents: 266 };
 const merchant: FoundSuggestion = {
@@ -152,8 +153,22 @@ describe(toSuggestions.name, () => {
 
     it('offers the ways to search for persons after `person:`, without the one that is written', () => {
       expect(labels(value('person', ''))).toEqual([
+        'Type a value for “person:”',
         'Person by occupation', 'Person by status', 'Person by ethno-religious appellation', 'Any person',
       ]);
+    });
+
+    it('keeps the query as it is typed on the first line, so that Enter writes nothing else', () => {
+      for (const typing of [value('person', ''), value('person', 'swaa'), value('event', ''), words('person')]) {
+        expect(toSuggestions(typing, { text: typing.text, groups: [{ field: 'person', suggestions: [swaardecroon] }] }).options[0].pick)
+          .toEqual({ do: 'search' });
+      }
+    });
+
+    it('has no list after a field without suggestions, and no "any" of it', () => {
+      expect(toSuggestions(value('year', '')).options).toEqual([]);
+      expect(toSuggestions(value('translation', '')).options).toEqual([]);
+      expect(toSuggestions(value('inventory', '12')).options).toEqual([]);
     });
 
     it('marks a concept that only the thesaurus has, and shows only persons when no document has it', () => {

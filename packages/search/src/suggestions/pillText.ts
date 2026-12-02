@@ -1,6 +1,8 @@
-/** A picked record or concept as it is written in a query: `@{person|person%3APerson_1|Jan%20Coen}` */
+import { encodeEntityToken } from '@knaw-huc/searchfield';
+
+/** A picked record or concept as the search bar writes it: `@{person|person%3APerson_1|Jan%20Coen}` */
 export function toPill(field: string, id: string, label: string): string {
-  return `@{${[field, id, label].map(encodeURIComponent).join('|')}}`;
+  return encodeEntityToken({ type: field, id, label });
 }
 
 /** A field with a value as it is written in a query: `event:Payment`, `title:"Generale missive"` */
