@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Popover, ToolButton } from '@globalise/design';
+import { ManifestViewerComponentsContext } from './ManifestViewerComponentsContext.ts';
 
 export type ErrorMessage = {
   message: string;
 };
 
-export function ManifestError({ error }: { error: ErrorMessage }) {
+export function ManifestError() {
+  const { error } = useContext(ManifestViewerComponentsContext);
   const [isDismissed, setIsDismissed] = useState(false);
 
-  if (isDismissed) {
+  if (!error || isDismissed) {
     return null;
   }
 
