@@ -9,9 +9,7 @@ export const landingPageContent = {
     searchLabel: 'Search the archive',
   },
   cards: {
-    archive: { label: 'Archive', title: 'Search the VOC archives' },
-    blog: { label: 'Blog', title: 'Explore the Globalise blog' },
-    featuredPostLabel: 'Featured blog post',
+    featuredLabel: 'Featured',
   },
   footer: {
     label: 'Website information',
