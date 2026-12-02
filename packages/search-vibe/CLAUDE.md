@@ -15,10 +15,10 @@ See `./README.md` for docs.
 - Prefer existing dependencies.
 - Keep the existing `/search` URL params: other parts of the app also depend on them.
 - Follow the existing architecture, code style and conventions of this repo. Write clean, simple and human-readable code. Take time to refactor.
-- Tests, lint and build pass on every commit and rebase.
+- Tests, lint and build pass on every commit and merge.
 - Commit regularly with messages explaining what feature or fix is added, and why. Document plans, status, todos after a newline.
 - Document features and example queries for users in markdown in this package. see package README.md for overview.
-- When main changes, rebase onto main, (and `push --force-with-lease`).
+- When main changes, merge main into search-vibe (via a PR, like a task). Never rebase or force-push search-vibe or a task branch that has a PR: the dev team reviews the history later, and commits must keep their ids. Merge PRs with a merge commit only (squash and rebase are disabled in this repo).
 - Before every session, collect all relevant docs and code.
 - After every coding session, update the docs.
 - After every coding session, clean up touched code, and spend ~10-20% on your effort of cleaning up and refactoring.
