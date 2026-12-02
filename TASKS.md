@@ -98,7 +98,8 @@ appears, using it should be a change in one place (the field registry, task 3).
 ## Out of scope for launch
 
 - Searching headers and margins separately (`header:( )`, `margin:( )`, `text:( )`): out of scope
-  since the 24 Nov meeting. The parser may recognise them to give a clear message.
+  since the 24 Nov meeting, and not part of the search in any form (Lodewijk, 2 Dec): no fields, no
+  message. `header:` is an unknown field like any other.
 - Autocomplete on lexical terms.
 - The inventory object card with static search (#156, first half).
 
@@ -167,8 +168,9 @@ Acceptance criteria. Each query parses to the described structure (one unit test
 - [ ] Diagnostics with a position and a short message, never a silent fallback to plain text:
       unclosed bracket, unclosed quote, `NOT` inside `( … )~N`, `~N` on a group with nothing to
       be near, an unknown field (searched as plain text, with a notice: "`foo:` is not a field;
-      searched as text"), regions (with "not available"), and pills, "any …" or `NOT IN` inside
-      `translation:( … )` (the translation isn't annotated).
+      searched as text"), and pills, "any …" or `NOT IN` inside `translation:( … )` (the
+      translation isn't annotated). A comma or a single slash between words is ignored, with a
+      notice (Lodewijk, 2 Dec).
 - [ ] A query string survives parse → print → parse unchanged (round trip), so the URL `q` stays
       stable.
 

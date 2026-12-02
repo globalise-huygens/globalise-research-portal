@@ -148,11 +148,17 @@ be read.
 | `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
 | `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
 | `*` | Add letters to the wildcard, as in slav*. |
+| `paard ()` | Put a term between the brackets. |
+| `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
+| `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
+| `1/2` or `/pa+rd` | This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \/. This is a notice: the query is searched as `1 2` or `pa+rd` |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
 
 Good to know:
 
-- Words are matched as whole words, without regard to capitals.
+- Words are matched as whole words, without regard to capitals. A word with a wildcard or a `~`
+  is the exception for now: write it in small letters. `slav*` finds 42,440 documents and `Slav*`
+  none; task 3 solves this.
 - A place or person picked from the suggestions is searched by its name as plain words, not by
   its id.
 - `type:` with a name that is not an annotation type (for example `type:constructor`) cannot be

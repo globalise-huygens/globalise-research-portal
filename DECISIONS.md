@@ -404,3 +404,54 @@ A fresh session ran `/code-review` on the branch. Eight findings:
 8. **A boost on the distance of `near(a, b, 5^2)` was dropped.** Now an error. A boost on the
    field after NOT IN is kept in the query; the compiler of task 3 decides what it means.
 
+### 27. Second review of task 2, and Lodewijk's answers (2 December 2026)
+
+Task 2 was built by another model than task 1, so Lodewijk asked for a second review, by the
+session that built task 1. It ran about 170 queries of its own through the parser and the printer,
+regenerated the parser from the grammar (identical to the committed one), and ran the build and the
+end-to-end tests. Verdict: sound; every query of the table parses as described. Five small faults,
+all fixed with tests:
+
+1. **A mistake inside `( … )~N` was reported twice** (`(year:abc a)~5`): a group that could not be
+   a proximity group was read a second time. Each term is now read once.
+2. **`()` and `person:()` gave no message**, and `peper person:()` dropped the field without a
+   word. Now: "Put a term between the brackets."
+3. **Two queries did not survive printing.** `near((a b), c, 5)` printed as `near(a b, c, 5)`, which
+   can't be read; an argument of `near`, `containing` and `notcontaining` now keeps its brackets.
+   `person:(jan^2)` printed as `person:jan^2`, which boosts the field and not the word; a boosted
+   word in a field keeps its brackets.
+4. **`near(a NOT b, c, 5)` said "The query ends too early."** Terms without a comma inside
+   `near( … )` now say: "The terms of near( … ) are separated by commas. Put a comma before “NOT”,
+   or brackets around terms that belong together." An empty place between commas says which term
+   is missing.
+5. **Decision 26, point 8, did not hold for the short form:** `batavia NOT IN place^2` was an
+   error, while `batavia NOT IN place:*^2` kept its boost. Both keep it now.
+
+Decided by Lodewijk:
+
+- **A comma or a single slash between words is a notice, not an error.** `Batavia, 1680` and `1/2`
+  are what people paste. An error would hold the search back once task 4 does that. The words are
+  searched as if the character wasn't there. The price: `/pa+rd` without its closing slash is
+  searched as the word `pa+rd`, with the notice, instead of being stopped. Inside `near( … )` a
+  comma separates the terms, so a comma in the wrong place there stays an error.
+- **Text regions are no part of the search, in any form.** This confirms decision 25. TASKS.md
+  still asked for a "not available" message in task 2 and said the parser may recognise them; both
+  are corrected.
+
+Found in the review, for later tasks:
+
+- **Task 3: capitals in a word with a wildcard or `~`.** The index stores words in small letters,
+  and Elasticsearch does not lower the case of a prefix, wildcard or fuzzy term for this field.
+  On the live index `*paard*` finds 29,989 documents and `*Paard*` none, `slav*` 42,440 and `Slav*`
+  none, `paerd~1` 13,565 and `Paerd~1` 6,021. Prefix and fuzzy did this before task 2; the new
+  wildcard does it too. The compiler of task 3 should lower the case of these terms.
+- **Task 3: `title:*` and `year:*`** are read as "any title", "any year", and then fail on the
+  server. The compiler or the registry should say which fields can be "any".
+- **Task 3: a word that is only punctuation** (`peper - nagelen`, `a && b`) is a term that matches
+  nothing, so the whole query finds nothing. The compiler should leave such terms out.
+- **Task 4: wildcards have no node in the grammar.** `*` and `?` are part of the word token, so the
+  bar can't colour them from the grammar; it has to use the place of the `wildcard` and
+  `prefix-wildcard` nodes of the query tree. The bar lost the colour of the `*` in `slav*` with
+  task 2.
+- **Task 4: the bar does not get the field list yet.** `SearchField.tsx` has to pass the registry
+  (`fields`) to the editor, or its diagnostics will not know the fields.
