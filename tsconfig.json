@@ -15,6 +15,7 @@
     { "path": "packages/object-card" },
     { "path": "packages/router" },
     { "path": "packages/search" },
+    { "path": "packages/search-vibe" },
     { "path": "packages/searchfield" }
   ]
 }
