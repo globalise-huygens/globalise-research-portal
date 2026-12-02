@@ -72,3 +72,52 @@
     outline-offset: 4px;
   }
 }
+
+.home-sections {
+  padding-inline: var(--shell-margin);
+
+  h2 {
+    margin: 0 0 var(--s24);
+    font: 500 1rem / 1.5 var(--font-sans);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    min-width: 0;
+  }
+
+  .gds-card-glance {
+    min-height: 18rem;
+    text-decoration: none;
+  }
+
+  .gds-card-glance:is(:hover, :focus-visible) .gds-card-glance__cta {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .gds-card-glance__body {
+    display: flex;
+    align-items: flex-end;
+  }
+
+  @media (max-width: 64rem) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 40rem) {
+    ul {
+      grid-template-columns: 1fr;
+    }
+  }
+}

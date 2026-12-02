@@ -13,13 +13,7 @@ export type ContentPageLoaderData = {
 };
 
 export const routeLoaders: RouteLoaders = {
-  '/': async () => {
-    const pages = await getContentIndexServer();
-    return pages.filter((page) =>
-      page.featured &&
-      (page.status === 'approved' || page.status === 'published'),
-    );
-  },
+  '/': () => getContentIndexServer(),
   '/content/blog': async () => {
     const pages = await getContentIndexServer();
     return sortBlogPosts(pages.filter(isBlogPost));
