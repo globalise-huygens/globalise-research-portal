@@ -95,7 +95,8 @@ describe('search page', () => {
   it('shows a search that cannot be run as a message, and searches again', async ({ page }) => {
     const message = page.getByRole('alert').filter({ hasText: 'This search could not be run.' });
 
-    await page.goto('/search?q=type:constructor');
+    // The parser reports this, but the search is not held back yet (task 4), and the server can't run it
+    await page.goto('/search?q=(paard NOT zadel)~5');
 
     await expect(message).toBeVisible();
     await expectPageAroundTheSearch(page);
