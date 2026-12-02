@@ -1,4 +1,8 @@
 .request-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s8, 8px);
     margin: 0;
     padding-block: var(--s8, 8px);
     color: var(--color-brand-white, #fff);
@@ -8,9 +12,14 @@
     letter-spacing: -0.02em;
     line-height: 1.25rem;
 
-    .reason {
-        display: block;
-        color: #99a1af;
-        overflow-wrap: anywhere;
+    .retry {
+        border-bottom: 1px solid currentColor;
+        background: transparent;
+        color: var(--color-brand-turquoise, #29bfcc);
+
+        &:hover,
+        &[data-hovered] {
+            opacity: 0.75;
+        }
     }
 }

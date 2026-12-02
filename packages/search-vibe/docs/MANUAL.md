@@ -18,7 +18,8 @@ language below is the current one; task 2 extends it.
    persons, places, ships, concepts and more. Pick one to add it to the query as a token.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
-shows "This search could not be run." with the reason. Change the query to search again.
+says "This search could not be run. Check the query, or try again." Change the query, or use
+"Try again" to send the same search again. A facet that cannot be loaded says so in the same way.
 
 ## Filters
 
@@ -90,6 +91,6 @@ Good to know:
 - A place or person picked from the suggestions is searched by its name as plain words, not by
   its id.
 - `type:` with a name that is not an annotation type (for example `type:constructor`) cannot be
-  run, and says so.
+  run. The list says so, without naming the mistake yet.
 - A query with a mistake, such as a bracket that is not closed, is searched as well as possible
   without a warning. Task 2 adds messages for this.

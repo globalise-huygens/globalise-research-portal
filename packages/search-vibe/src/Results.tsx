@@ -15,7 +15,7 @@ const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult 
 
 export default function Results() {
   return (
-    <RequestErrorBoundary message="This search could not be run." showReason>
+    <RequestErrorBoundary message="This search could not be run. Check the query, or try again.">
       <Suspense fallback={'Loading...'}>
         <ResultPages/>
       </Suspense>
@@ -49,16 +49,14 @@ function ResultPages() {
     return () => observer.disconnect();
   }, [observerCallback]);
 
-  if (pages[0].length === 0) {
-    return <p className={classes.noResults}>No documents found.</p>;
-  }
-
   return (
     <div className={classes.results}>
-      <ul>
-        {pages.map((pageItems, idx) =>
-          <ResultItems key={idx} items={pageItems}/>)}
-      </ul>
+      {pages[0].length === 0
+        ? <p className={classes.noResults}>No documents found.</p>
+        : <ul>
+          {pages.map((pageItems, idx) =>
+            <ResultItems key={idx} items={pageItems}/>)}
+        </ul>}
 
       <div className={classes.loadingResults} ref={loadingResultsRef}>
         {isFetchingNextPage && 'Loading...'}

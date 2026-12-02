@@ -1,30 +1,39 @@
 import { type ReactNode, useCallback } from 'react';
+import { Button } from 'react-aria-components';
+import { useQueryClient } from '@tanstack/react-query';
 import { CatchBoundary } from '@tanstack/react-router';
 import { useSearchState } from '@knaw-huc/faceted-search-react';
 import classes from './RequestErrorBoundary.module.css';
 
 type RequestErrorBoundaryProps = {
   message: string;
-  showReason?: boolean;
   children: ReactNode;
 };
 
 /**
  * Shows a failed request as a message in place, so the rest of the search stays usable.
  * Without it, the error replaces the whole page with the error page of the route.
- * The next search tries again.
+ * "Try again" sends the request again, and so does every later search.
  */
-export default function RequestErrorBoundary({ message, showReason = false, children }: RequestErrorBoundaryProps) {
+export default function RequestErrorBoundary({ message, children }: RequestErrorBoundaryProps) {
+  const queryClient = useQueryClient();
   const searchState = JSON.stringify(useSearchState());
-  const errorComponent = useCallback(({ error }: { error: unknown }) => (
+
+  // A failed request that is kept is shown again as failed, without asking the server:
+  const forgetFailedRequests = useCallback(() => queryClient.removeQueries({
+    type: 'inactive',
+    predicate: (query) => query.state.status === 'error',
+  }), [queryClient]);
+
+  const errorComponent = useCallback(({ reset }: { reset: () => void }) => (
     <p role="alert" className={classes.requestError}>
       {message}
-      {showReason && error instanceof Error && <span className={classes.reason}>{error.message}</span>}
+      <Button className={classes.retry} onPress={reset}>Try again</Button>
     </p>
-  ), [message, showReason]);
+  ), [message]);
 
   return (
-    <CatchBoundary getResetKey={() => searchState} errorComponent={errorComponent}>
+    <CatchBoundary getResetKey={() => searchState} errorComponent={errorComponent} onCatch={forgetFailedRequests}>
       {children}
     </CatchBoundary>
   );
