@@ -24,6 +24,29 @@ describe(keepShown.name, () => {
     expect(keepShown(shown, current)).toEqual([current[0]]);
     expect(keepShown([], current)).toEqual([]);
   });
+
+  it('keeps a problem at the same place when its message changes with the text', () => {
+    // event:feest, and an "e" typed after it
+    const shown = [error('“feest” is not an event type or an event category.', 6, 11)];
+    const current = [error('“feeste” is not an event type or an event category.', 6, 12)];
+
+    expect(keepShown(shown, current)).toEqual(current);
+  });
+
+  it('follows the place of a shown problem through the edit', () => {
+    // "peper " typed before event:feest, which was then changed
+    const shown = [error('“feest” is not an event type or an event category.', 6, 11)];
+    const current = [error('“fees” is not an event type or an event category.', 12, 16)];
+
+    expect(keepShown(shown, current, (position) => position + 6)).toEqual(current);
+    expect(keepShown(shown, current)).toEqual([]);
+  });
+
+  it('does not take a warning at the place of an error for the error', () => {
+    const shown = [error('a', 0, 5)];
+
+    expect(keepShown(shown, [warning('b', 0, 5)])).toEqual([]);
+  });
 });
 
 describe(toUnderlines.name, () => {

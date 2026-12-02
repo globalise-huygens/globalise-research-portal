@@ -7,8 +7,8 @@ import {
   standardKeymap,
   historyKeymap,
 } from '@codemirror/commands';
-import { EditorState, Compartment } from '@codemirror/state';
-import { autocompletion } from '@codemirror/autocomplete';
+import { EditorState, Compartment, Prec } from '@codemirror/state';
+import { autocompletion, closeCompletion, completionStatus } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -84,14 +84,15 @@ export default class SearchField<E extends object = object> {
   // Follows the query of the page when it changes outside the bar, for example when the user goes
   // back to an earlier search. The query that the bar searched itself comes back here too: that one
   // is left alone, because the user may have typed on since.
+  // The page may trim the query, so a space around it is no difference.
   public setQuery(query: string) {
-    if (query === this.pageQuery) {return;}
+    if (query.trim() === this.pageQuery.trim()) {return;}
 
     this.pageQuery = query;
-    this.view.dispatch({
-      changes: { from: 0, to: this.view.state.doc.length, insert: query },
-      selection: { anchor: query.length },
-    });
+    // The cursor goes to the end of the new text, which can be shorter than the query: the editor
+    // reads `\r\n` as one line break
+    const changes = this.view.state.changes({ from: 0, to: this.view.state.doc.length, insert: query });
+    this.view.dispatch({ changes, selection: { anchor: changes.newLength } });
     this.diagnostics?.showDiagnostics(this.view);
   }
 
@@ -142,8 +143,11 @@ export default class SearchField<E extends object = object> {
 
   // The query with all its problems: those of the parser and those of `validate`
   private getQuery(state: EditorState = this.view.state): Query {
+    // The editor reads a long query in steps; a tree that does not cover the whole query yet is
+    // not used, so the query is read again from its text
+    const tree = syntaxTree(state);
     const query = getQuery(state.doc.toString(), {
-      tree: syntaxTree(state),
+      tree: tree.length === state.doc.length ? tree : undefined,
       defaultOperator: this.config.defaultOperator,
       fields: this.config.fields,
     });
@@ -228,6 +232,7 @@ export default class SearchField<E extends object = object> {
         ...this.config.contentAttributes,
       }),
       EditorView.updateListener.of(this.onUpdate.bind(this)),
+      this.createClearKey(),
       this.createKeymap(),
       this.config.enableHistory ? [history()] : [],
       this.config.autocomplete
@@ -293,7 +298,7 @@ export default class SearchField<E extends object = object> {
           ...config?.cross?.style,
         },
         '.cm-implicit-operator': {
-          margin: '0 0 0 0.35em',
+          margin: '0 0.35em 0 0',
           fontSize: '0.8em',
           fontStyle: 'italic',
           opacity: '0.6',
@@ -367,18 +372,24 @@ export default class SearchField<E extends object = object> {
           return true;
         },
       },
-      {
-        // Clears the bar; the suggestions, when they are open, are closed by the same key first
-        key: 'Escape',
-        run: () => {
-          if (this.view.state.doc.length === 0) {return false;}
-          this.clear();
-          return true;
-        },
-      },
       ...standardKeymap,
       ...(this.config.enableHistory ? historyKeymap : []),
     ]);
+  }
+
+  // Escape clears the bar. Open suggestions are closed by the same key first; suggestions that are
+  // still being looked up are dropped, so that the key does not seem to do nothing. This goes before
+  // the keys of the autocompletion, which would take the key in that case.
+  private createClearKey(): Extension {
+    return Prec.highest(keymap.of([{
+      key: 'Escape',
+      run: (view) => {
+        if (completionStatus(view.state) === 'active' || view.state.doc.length === 0) {return false;}
+        closeCompletion(view);
+        this.clear();
+        return true;
+      },
+    }]));
   }
 
   private createAutocompletion(): Extension {

@@ -32,6 +32,17 @@ describe('search bar', () => {
       expect(new Set(icons).size).toBe(3);
     });
 
+    it('keeps the bar as high with a pill as without', async ({ page }) => {
+      await page.goto(searchUrl('peper'));
+      const height = async () => (await page.getByTestId('search-field').boundingBox())?.height;
+      const withoutPill = await height();
+
+      await page.goto(searchUrl(`peper ${swaardecroon}`));
+      await expect(pills(page)).toHaveCount(1);
+
+      expect(await height()).toBe(withoutPill);
+    });
+
     it('removes a whole pill with Backspace', async ({ page }) => {
       await page.goto(searchUrl(`peper ${swaardecroon} nagelen`));
       await expect(pills(page)).toHaveCount(1);
@@ -79,6 +90,8 @@ describe('search bar', () => {
 
       await expect(implicitOperators(page).first()).toHaveCSS('user-select', 'none');
       expect(await textOf(page)).toBe(query);
+      // textOf selected everything: the selection of the browser has the query without the faint words
+      expect(await page.evaluate(() => getSelection()?.toString())).toBe(query);
 
       // Delete at the end of "peper" removes the space after it, not the "and"
       await moveLeftFromEnd(page, ' nagelen (paard zadel)~5'.length);
@@ -87,6 +100,12 @@ describe('search bar', () => {
 
       await page.keyboard.press('Enter');
       await expectUrlParams(page, { q: 'pepernagelen (paard zadel)~5' });
+    });
+
+    it('puts the faint word after a comma that is skipped, not before it', async ({ page }) => {
+      await page.goto(searchUrl('peper, nagelen'));
+
+      await expect(searchField(page)).toHaveText(/^peper,\s*and\s*nagelen$/);
     });
 
     it('shows how a pill with two words is split', async ({ page }) => {
@@ -124,10 +143,47 @@ describe('search bar', () => {
     it('shows an error when the typing stops, and removes it when it is fixed', async ({ page }) => {
       await page.goto('/search');
 
-      await searchField(page).fill('"prins eug');
+      // Not while typing: three keys, each within the pause, and no message yet
+      await searchField(page).pressSequentially('"pr', { delay: 100 });
+      expect(await queryProblems(page).count()).toBe(0);
+
+      await page.keyboard.type('ins eug');
       await expect(queryProblems(page)).toContainText('This quote is not closed.');
 
       await page.keyboard.type('enius"');
+      await expect(queryProblems(page)).toHaveCount(0);
+    });
+
+    it('keeps an error in view while the text it quotes is changed', async ({ page }) => {
+      await page.goto('/search');
+      await search(page, 'event:feest');
+      await expect(queryProblems(page)).toContainText('“feest” is not an event type or an event category.');
+
+      await page.keyboard.type('e');
+
+      // At once, not after the pause of the typing
+      expect(await queryProblems(page).innerText()).toContain('“feeste” is not an event type or an event category.');
+    });
+
+    it('reads the problems to a screen reader as the description of the bar', async ({ page }) => {
+      await page.goto('/search');
+
+      await search(page, '(peper');
+
+      await expect(page.getByRole('alert').filter({ has: queryProblems(page) })).toContainText('This bracket is not closed.');
+      await expect(searchField(page)).toHaveAccessibleDescription(/This bracket is not closed\./);
+    });
+
+    it('has no problems with a correct query that is too long to read in one go', async ({ page }) => {
+      // The words are not searched: this is about what the bar says
+      await page.route('https://kweepeer.globalise.nl/**', (route) => route.abort());
+      await page.route('**/_serverFn/**', (route) => route.abort());
+      const words = Array.from({ length: 400 }, (_, index) => `woord${index}`);
+
+      await page.goto(searchUrl(`(${words.join(' OR ')}) peper`));
+
+      await expect(searchField(page)).toContainText('woord399');
+      await page.waitForTimeout(1500);
       await expect(queryProblems(page)).toHaveCount(0);
     });
 
@@ -174,6 +230,30 @@ describe('search bar', () => {
       await expect(searchField(page)).toHaveText('zadel');
     });
 
+    it('keeps what is typed right after Enter, also after a space at the end', async ({ page }) => {
+      await page.goto(searchUrl('paard'));
+      await expect(results(page)).toHaveCount(10);
+
+      await searchField(page).fill('peper ');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('nagelen');
+      await expectUrlParams(page, { q: 'peper' });
+      await expect(results(page)).toHaveCount(10);
+
+      expect(await textOf(page)).toBe('peper nagelen');
+    });
+
+    it('goes back to a query with a line break from the address without failing', async ({ page }) => {
+      await page.goto('/search?q=paard%0D%0Azadel');
+      await search(page, 'peper');
+      await expectUrlParams(page, { q: 'peper' });
+
+      await page.goBack();
+
+      await expect(searchField(page)).toContainText('zadel');
+      await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    });
+
     it('undoes, redoes and clears with the buttons', async ({ page }) => {
       await page.goto('/search');
       await expect(button(page, 'Undo search edit')).toBeDisabled();
@@ -207,6 +287,30 @@ describe('search bar', () => {
 
       await page.keyboard.press('Escape');
       await expect(searchField(page)).toHaveText('');
+    });
+
+    it('clears with one Escape right after typing, while suggestions are still looked up', async ({ page }) => {
+      await page.goto('/search');
+
+      await searchField(page).pressSequentially('swaard');
+      await page.keyboard.press('Escape');
+
+      // If the key did nothing the text would stay, however long the test waits
+      await expect(searchField(page)).toHaveText('');
+    });
+
+    it('has the buttons in one menu on a narrow screen', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 760 });
+      await page.goto(searchUrl('paard'));
+      await expect(searchField(page)).toHaveText('paard');
+
+      await page.getByRole('button', { name: 'Search actions' }).click();
+      await page.getByRole('menuitem', { name: 'Clear search' }).click();
+      await expect(searchField(page)).toHaveText('');
+
+      await page.getByRole('button', { name: 'Search actions' }).click();
+      await page.getByRole('menuitem', { name: 'Undo search edit' }).click();
+      await expect(searchField(page)).toHaveText('paard');
     });
   });
 

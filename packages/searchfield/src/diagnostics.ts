@@ -25,7 +25,9 @@ export default function createDiagnostics({ getDiagnostics, delayMs, classNames 
       if (transaction.effects.some((effect) => effect.is(show))) {
         return getDiagnostics(transaction.state);
       }
-      return transaction.docChanged ? keepShown(diagnostics, getDiagnostics(transaction.state)) : diagnostics;
+      return transaction.docChanged
+        ? keepShown(diagnostics, getDiagnostics(transaction.state), (position) => transaction.changes.mapPos(position))
+        : diagnostics;
     },
     provide: (field) => EditorView.decorations.compute([field], (state) =>
       Decoration.set(toUnderlines(state.field(field), state.doc.length).map(({ from, to, severity, message }) =>
@@ -62,10 +64,22 @@ export default function createDiagnostics({ getDiagnostics, delayMs, classNames 
   };
 }
 
-// The problems that were shown and are still there. A problem keeps its message when the text
-// around it changes
-export function keepShown(shown: QueryDiagnostic[], current: QueryDiagnostic[]): QueryDiagnostic[] {
-  return current.filter(({ message }) => shown.some((diagnostic) => diagnostic.message === message));
+/**
+ * The problems that were shown and are still there after an edit: those with the same message, and
+ * those at the same place, since a message can quote the text that is being typed (“feest” is not
+ * an event type). `mapPosition` gives the place of a shown problem after the edit.
+ */
+export function keepShown(
+  shown: QueryDiagnostic[],
+  current: QueryDiagnostic[],
+  mapPosition: (position: number) => number = (position) => position,
+): QueryDiagnostic[] {
+  const places = shown.map(({ from, to, severity }) => ({ from: mapPosition(from), to: mapPosition(to), severity }));
+
+  return current.filter((diagnostic) =>
+    shown.some(({ message }) => message === diagnostic.message) ||
+    places.some((place) =>
+      place.severity === diagnostic.severity && place.from <= diagnostic.to && diagnostic.from <= place.to));
 }
 
 // The part of the text to underline for each problem: at least one character, inside the text

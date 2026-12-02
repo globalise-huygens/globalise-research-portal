@@ -21,9 +21,13 @@ export default function Results() {
   const searchState = useGlobaliseSearchState();
   const canBeSearched = useMemo(() => getQueryErrors(query ?? '').length === 0, [query]);
 
-  // The search bar says what is wrong with the query
+  // The search bar says what is wrong with the query that is in it
   if (!canBeSearched) {
-    return <p className={classes.messages}>This query can’t be searched. See the message under the search bar.</p>;
+    return (
+      <p className={classes.messages}>
+        This query has an error, so it is not searched. Correct it in the search bar and press Enter.
+      </p>
+    );
   }
 
   // Waits for the spelling variants of the query, which are part of the search

@@ -14,19 +14,22 @@ export default function QueryProblems({ id, problems, className = '' }: {
 }) {
   // The same message once, also when it applies to more than one place in the query
   const messages = new Map(problems.map(({ message, severity }) => [message, severity]));
-  if (messages.size === 0) {
-    return null;
-  }
 
+  // The alert is always there, so that the search bar can refer to it and a screen reader reads out
+  // what appears in it
   return (
-    <ul id={id} role="alert" data-test="query-problems" className={`${classes.queryProblems} ${className}`}>
-      {[...messages].map(([message, severity]) => (
-        <li key={message} className={classes[severity]} data-severity={severity}>
-          <span className={classes.label}>{labels[severity]}</span>
-          {' '}
-          {message}
-        </li>
-      ))}
-    </ul>
+    <div id={id} role="alert" className={`${classes.queryProblems} ${className}`}>
+      {messages.size > 0 && (
+        <ul data-test="query-problems">
+          {[...messages].map(([message, severity]) => (
+            <li key={message} className={classes[severity]} data-severity={severity}>
+              <span className={classes.label}>{labels[severity]}</span>
+              {' '}
+              {message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

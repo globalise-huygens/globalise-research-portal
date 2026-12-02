@@ -97,13 +97,14 @@ describe('search page', () => {
     await page.goto('/search?q=(paard NOT zadel)~5');
 
     await expect(queryProblems(page)).toContainText('NOT can’t be used inside ( … )~N.');
-    await expect(page.getByText('This query can’t be searched.')).toBeVisible();
+    await expect(page.getByText('This query has an error, so it is not searched.')).toBeVisible();
     await expectPageAroundTheSearch(page);
 
     await search(page, 'paard');
 
     await expect(results(page)).toHaveCount(10);
-    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(queryProblems(page)).toHaveCount(0);
+    await expect(page.getByText('This query has an error')).toHaveCount(0);
   });
 
   it('sends a failed search again with "Try again"', async ({ page }) => {

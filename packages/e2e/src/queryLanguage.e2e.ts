@@ -32,7 +32,7 @@ describe('query language', () => {
     await page.goto(`/search?q=${encodeURIComponent('(paard zadel')}`);
 
     await expect(queryProblems(page)).toContainText('This bracket is not closed.');
-    await expect(page.getByText('This query can’t be searched. See the message under the search bar.')).toBeVisible();
+    await expect(page.getByText('This query has an error, so it is not searched.')).toBeVisible();
     await expect(results(page)).toHaveCount(0);
   });
 });

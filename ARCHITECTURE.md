@@ -146,17 +146,20 @@ packages/searchfield/src/
   shown (`shownAs`, an entity type of `@globalise/design`); `fields/pillPresentation.ts` turns that
   into an icon and a colour. A typed `person:adriaan` stays text.
 - **The faint operators** are read from the syntax tree: wherever a `Query` or a `Group` has two
-  expressions after each other. A group with a proximity gets "near", the rest the default
+  expressions after each other, before the second of them. A group with a proximity gets "near", the rest the default
   operator. They are widgets, so they are not in the text.
 - **Problems.** `getQuery` gives the diagnostics of the parser; `validate` adds the errors of the
   registry. A state field holds the ones that are shown: all of them at the start, on Enter and
-  600 ms after the last key; in between only those that were shown already, so a solved problem
-  goes at once and a new one waits. They are underlined in the bar and reported with `onUpdate`,
+  600 ms after the last key; in between only those that were shown already (the same message, or
+  the same place in the text), so a solved problem goes at once and a new one waits. A long query
+  is read by the editor in steps; until its syntax tree is whole, the query is read from its text. They are underlined in the bar and reported with `onUpdate`,
   which `Layout.tsx` shows in `QueryProblems`. `search()` does not call `onSearch` when there is an
   error.
 - **The page and the bar.** The bar follows the `query` of the page (`setQuery`), for the back
   button. The query that the bar searched itself is left alone when it comes back from the page,
-  because the user may have typed on.
+  because the user may have typed on. A space around the query is no difference: the page trims.
+- **Escape** has a key binding before those of the autocompletion, which would take the key while
+  suggestions are being looked up.
 
 ## The documents query
 

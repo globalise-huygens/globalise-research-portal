@@ -53,7 +53,7 @@ The bar shows how it reads your query while you type.
 | Enter, or the search button | Search |
 | Ctrl+Z (⌘Z on a Mac), or the undo button | Undo the last edit |
 | Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
-| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions are open, Escape closes them first |
+| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions are open, Escape closes them first, and a second Escape clears the bar |
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
@@ -70,7 +70,7 @@ The facets next to the results narrow the search:
 - **Date** is a range of years, set with the slider or the two fields.
 
 The selected filters are shown as chips above the results. Remove one with its ×, or all with
-"Clear … filters". On a small screen the facets open with the filter button next to the search bar.
+"Clear … filters"; the query stays. On a small screen the facets open with the filter button next to the search bar.
 
 The date range keeps the documents whose dates overlap those years, in the results and in the
 numbers of the other facets. `year:1700-1710` in the query does the same.
@@ -236,7 +236,8 @@ These still work, so old links keep working.
 The search bar reads every query, also one with a mistake, and says what each mistake is, under the
 bar (see "The search bar"). A query with an error is not searched. That also holds for a query with
 an error in the address of the page: the bar shows the message and the result list says "This query
-can’t be searched. See the message under the search bar." A search that takes longer than ten
+has an error, so it is not searched. Correct it in the search bar and press Enter." A search that
+takes longer than ten
 seconds stops with "This wildcard is too broad to search quickly; add more letters." (or, without a
 wildcard, "This search takes too long. …"), in the result list.
 

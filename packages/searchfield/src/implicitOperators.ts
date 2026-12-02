@@ -4,7 +4,7 @@ import type { DecorationSet } from '@codemirror/view';
 import type { Tree } from '@lezer/common';
 
 export type ImplicitOperator = {
-  // Where the operator is shown: at the end of the term before it
+  // Where the operator is shown: at the start of the term after it
   at: number;
   word: 'and' | 'or' | 'near';
 };
@@ -23,8 +23,10 @@ export function findImplicitOperators(tree: Tree, defaultOperator: 'and' | 'or')
       if (node.name !== 'Query' && node.name !== 'Group') {return;}
 
       const word = node.getChild('Proximity') ? 'near' : defaultOperator;
+      // Before the second term and every term after it. What the parser skips between two terms, a
+      // loose comma or quote, stays with the term before it
       const terms = node.getChildren('Expression');
-      terms.slice(0, -1).forEach((term) => operators.push({ at: term.to, word }));
+      terms.slice(1).forEach((term) => operators.push({ at: term.from, word }));
     },
   });
 
@@ -60,7 +62,7 @@ export default function createImplicitOperatorsPlugin(defaultOperator: 'and' | '
 
   const createDecorations = (view: EditorView): DecorationSet =>
     Decoration.set(findImplicitOperators(syntaxTree(view.state), defaultOperator).map(({ at, word }) =>
-      Decoration.widget({ widget: new ImplicitOperatorWidget(word, classNames), side: 1 }).range(at)));
+      Decoration.widget({ widget: new ImplicitOperatorWidget(word, classNames), side: -1 }).range(at)));
 
   return ViewPlugin.fromClass(class {
     decorations: DecorationSet;

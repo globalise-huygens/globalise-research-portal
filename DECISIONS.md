@@ -810,3 +810,64 @@ phone or with a few pills, was cut off. The height is now a minimum.
   has to add a way to reconfigure.
 - **The one-line reading of the query** (#122 section 2.3, last point) is task 10.
 
+### 53. Lodewijk's answers: Escape and the copied pill (2 December 2026)
+
+Asked in PR #7, answered the same day: "escape is fine; and copy as @{…} text is also fine". So
+Escape stays the key that clears the bar (decision 49), and a pill is copied as its `@{…}` text
+(decision 48).
+
+### 54. Code review of task 4
+
+A fresh session ran `/code-review` on the branch and checked what it found in the browser: 12
+findings. Each is fixed or answered here.
+
+Fixed, each with a test that failed before:
+
+1. **Going back to a query with `\r\n` in it broke the page** ("Something went wrong!"). The bar
+   put the cursor at the length of the query, and the editor reads `\r\n` as one line break, so
+   the cursor was past the end. It only happens with an address made by hand. The cursor now goes
+   to the end of the text as the editor has it.
+2. **A space at the end of a query, then Enter, then typing on: the bar was rewritten**
+   (`peper ` + Enter + `nagelen` gave `pepernagelen`). The page trims the query, so it came back
+   as another text than the bar had searched, and the bar took it for a new query. A space around
+   a query is no difference now. This is what decision 47 promised and did not keep.
+3. **A query longer than about 3,000 characters showed problems it did not have**, or hid one it
+   had. The editor reads a long text in steps, and the problems were read from the unfinished
+   syntax tree and never again. Until the tree is whole, the query is now read from its text.
+4. **"Clear … filters" also emptied the query**: the url lost its `q`. That was so before this
+   task, when the bar kept its text; now that the bar follows the page, it emptied the bar as
+   well, also of text that was not searched yet. The button now removes the filters only.
+5. **An error that quotes the text flickered while it was corrected** (“feest” is not an event
+   type … went away for 0.6 s with every key). A shown problem was known by its message. It is
+   now also known by its place in the text, followed through the edit.
+6. **The result list pointed to a message that could be gone.** For a query with an error in the
+   url it said "See the message under the search bar", which is not there once the bar is
+   corrected without Enter. It now says "This query has an error, so it is not searched. Correct
+   it in the search bar and press Enter." This replaces the sentence in decision 46.
+7. **Escape did nothing on the first press right after typing**: the autocompletion took the key
+   while it was still looking up suggestions. Escape now drops that lookup and clears the bar.
+   Open suggestions are still closed first.
+8. **The list of problems had no list role, and the bar referred to an element that was not
+   always there.** The alert is now an element that is always on the page, with the list in it.
+9. **The faint *and* stood before a comma that the parser skips** ("peper *and*, nagelen"). It
+   now stands before the term after it. This replaces "after the term before them" in decision 45.
+10. **A pill made the bar three pixels higher**, so the page moved when a suggestion was picked.
+    A pill now fits in the line.
+11. **Missing tests** are added: what is typed after Enter is kept; a problem does not show
+    while typing (the test passed if it did); the browser's own selection leaves the faint words
+    out; the buttons in the menu of a narrow screen; the alert and the description of the bar.
+12. **The document icon was given a raw form that nothing uses.** It is a component again, as it
+    was. This corrects decision 50, which lists it: four icons were changed, not five.
+
+Found on the way, not changed:
+
+- **The parser can't read more than about 460 terms joined by OR in one group**: it reports a
+  bracket that is not closed. This is a limit of the Lezer parser on how deep a query can be
+  (task 2). A query of that size is not typed by hand; the spelling variants are not part of the
+  query text. Left as it is.
+
+Answered, not changed:
+
+- **The facets count the part that can be read of a query with an error in the url** (decision
+  46). The reviewer found no crash and no failed request there.
+

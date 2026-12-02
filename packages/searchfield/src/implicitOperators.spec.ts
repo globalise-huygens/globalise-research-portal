@@ -5,7 +5,7 @@ import { findImplicitOperators } from './implicitOperators';
 // The query with each implicit operator written out in square brackets, where the bar shows it
 function withOperators(source: string, defaultOperator: 'and' | 'or' = 'and'): string {
   return findImplicitOperators(parser.parse(source), defaultOperator)
-    .reduceRight((text, { at, word }) => `${text.slice(0, at)} [${word}]${text.slice(at)}`, source);
+    .reduceRight((text, { at, word }) => `${text.slice(0, at)}[${word}] ${text.slice(at)}`, source);
 }
 
 describe(findImplicitOperators.name, () => {
@@ -41,6 +41,11 @@ describe(findImplicitOperators.name, () => {
 
   it('finds one next to a picked suggestion', () => {
     expect(withOperators('peper @{person|1|Jan} nagelen')).toBe('peper [and] @{person|1|Jan} [and] nagelen');
+  });
+
+  it('stands after what the parser skips: a loose comma, quote or slash', () => {
+    expect(withOperators('peper, nagelen')).toBe('peper, [and] nagelen');
+    expect(withOperators('a /b c')).toBe('a /[and] b [and] c');
   });
 
   it('has none between the arguments of a function, and reads a query that is not finished', () => {
