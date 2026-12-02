@@ -10,6 +10,10 @@ export type LabeledKey = {
   label: string;
 };
 
+export const organisationLabels = {
+  linkedRecords: 'Linked records in other sources',
+};
+
 /**
  * Globalise status properties, holding ascribed values
  * together with the source they were ascribed by.

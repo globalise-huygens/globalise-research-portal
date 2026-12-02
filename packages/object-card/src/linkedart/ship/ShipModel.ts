@@ -1,6 +1,6 @@
 import { getPreferredEntityLabel } from '../PreferredEntityLabel.ts';
 import { findByPath, findTimespan, getContent, getRecordedDates, type LinkedArtNode } from '@globalise/common';
-import { getPersonNameRecords, sortPersonNames } from '../PersonStatusModel.ts';
+import { getEntityNameRecords, sortPersonNames } from '../PersonStatusModel.ts';
 import { getNotes } from '../SourceList.tsx';
 import { shipHistoryGroups, shipNameLabels } from '../LabeledKey.ts';
 
@@ -8,7 +8,7 @@ export function getShipTitle(entity: LinkedArtNode): string {
   return (
     [
       getPreferredEntityLabel(entity),
-      sortPersonNames(getPersonNameRecords(entity))[0]?.name,
+      sortPersonNames(getEntityNameRecords(entity))[0]?.name,
     ].find((value) => !!value) ?? 'Name not recorded'
   );
 }

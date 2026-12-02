@@ -178,7 +178,7 @@
       border-right: 0;
     }
 
-    &:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card) {
+    &:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) {
       width: 100%;
       max-width: none;
       height: 100%;
@@ -330,7 +330,7 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card) {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) {
       height: auto;
       max-height: none;
       overflow: visible;
@@ -348,26 +348,26 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card.polity-card > .body {
+    .entity-card:is(.polity-card, .organisation-card) > .body {
       grid-auto-rows: max-content;
       align-content: start;
     }
   }
 
   @media (max-width: 479px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card) .property {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .property {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--s4);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card) .section-toggle-icon,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card) .external-link,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .section-toggle-icon,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .external-link,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card)
       .reference-panel
       .load-more,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .occurrence-card, .conversion-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card)
       .reference-panel-item
       .reference-action {
       transition: none;
