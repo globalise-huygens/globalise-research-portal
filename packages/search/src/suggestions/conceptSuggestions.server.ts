@@ -19,7 +19,7 @@ const pathSeparator = '|';
 const found = 50;
 const candidates = 20;
 // How long the suggestions wait for the Dutch labels, in milliseconds
-const patienceForDutch = 250;
+const patienceForDutch = 200;
 const maxUnused = 3;
 const maxNarrower = 8;
 
@@ -73,9 +73,12 @@ export async function findConcepts(
     .sort((a, b) => b.score - a.score)
     .slice(0, candidates);
   const concepts = scored.map(({ concept }) => concept);
-  const [counts, places] = await Promise.all([
+  const uuids = concepts.map(({ uuid }) => uuid);
+  // The Dutch labels are asked for at once, so that they are there when the counts are
+  const [counts, places, dutch] = await Promise.all([
     countConcepts(elastic, field, concepts),
-    findPlaces(elastic, field, concepts.map(({ uuid }) => uuid)),
+    findPlaces(elastic, field, uuids),
+    findDutchLabels(uuids, patienceForDutch),
   ]);
 
   const counted = scored
@@ -85,10 +88,7 @@ export async function findConcepts(
   const unused = keepUnused ? counted.filter((candidate) => total(candidate.counts) === 0).slice(0, maxUnused) : [];
   const shown = [...used, ...unused];
 
-  const [labels, dutch] = await Promise.all([
-    findLabels(elastic, shown.flatMap(({ concept }) => places.get(concept.uuid)!.paths.flat())),
-    findDutchLabels(shown.map(({ concept }) => concept.uuid), patienceForDutch),
-  ]);
+  const labels = await findLabels(elastic, shown.flatMap(({ concept }) => places.get(concept.uuid)!.paths.flat()));
   return shown.map(({ concept, counts }) => {
     const { paths, children } = places.get(concept.uuid)!;
     return toSuggestion(field, concept, counts, labels, { paths, hasNarrower: children.size > 0, text, dutch });
@@ -106,20 +106,16 @@ export async function getConceptHierarchy(elastic: Client, field: ConceptField, 
   const broaderIds = [...new Set(place.paths.flat())];
   const narrowerIds = [...place.children].sort(([, a], [, b]) => b - a).slice(0, maxNarrower).map(([child]) => child);
 
-  const [labels, placesBelow] = await Promise.all([
-    findLabels(elastic, [uuid, ...broaderIds, ...narrowerIds]),
-    findPlaces(elastic, field, narrowerIds),
-  ]);
+  const related = [uuid, ...broaderIds, ...narrowerIds];
+  const dutchLabels = findDutchLabels(related, patienceForDutch);
+  const [labels, placesBelow] = await Promise.all([findLabels(elastic, related), findPlaces(elastic, field, narrowerIds)]);
   const self = labels.get(uuid);
   if (!self) {
     return undefined;
   }
   const toConcepts = (uuids: string[]) => uuids.flatMap((known) => labels.get(known) ?? []);
   const concepts = [self, ...toConcepts(broaderIds), ...toConcepts(narrowerIds)];
-  const [counted, dutch] = await Promise.all([
-    countConcepts(elastic, field, concepts),
-    findDutchLabels(concepts.map((concept) => concept.uuid), patienceForDutch),
-  ]);
+  const [counted, dutch] = await Promise.all([countConcepts(elastic, field, concepts), dutchLabels]);
   const counts = new Map(concepts.map((concept, position) => [concept.uuid, counted[position]]));
 
   const suggest = (concept: Concept, paths: string[][], hasNarrower: boolean) =>

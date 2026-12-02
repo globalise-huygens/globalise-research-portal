@@ -326,6 +326,16 @@ export default class SearchField {
             fontFamily: config?.fontFamilyAutocomplete ?? 'sans-serif',
           },
         },
+        '.cm-suggestion-note': {
+          display: 'block',
+          fontSize: '0.9em',
+          opacity: '0.7',
+        },
+        '.cm-suggestion-open': {
+          float: 'right',
+          padding: '0 0.5em',
+          cursor: 'pointer',
+        },
         '.cm-completionDetail': {
           display: 'block',
           fontSize: '0.9em',
