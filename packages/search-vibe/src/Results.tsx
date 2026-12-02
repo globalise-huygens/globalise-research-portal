@@ -9,14 +9,17 @@ import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
 import { useActiveIndex } from './utils/useActiveIndex';
+import RequestErrorBoundary from './RequestErrorBoundary';
 
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
   return (
-    <Suspense fallback={'Loading...'}>
-      <ResultPages/>
-    </Suspense>
+    <RequestErrorBoundary message="This search could not be run." showReason>
+      <Suspense fallback={'Loading...'}>
+        <ResultPages/>
+      </Suspense>
+    </RequestErrorBoundary>
   );
 }
 
@@ -45,6 +48,10 @@ function ResultPages() {
     }
     return () => observer.disconnect();
   }, [observerCallback]);
+
+  if (pages[0].length === 0) {
+    return <p className={classes.noResults}>No documents found.</p>;
+  }
 
   return (
     <div className={classes.results}>
