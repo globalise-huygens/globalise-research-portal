@@ -32,6 +32,7 @@ type PlaceRecordProps = {
   classificationLabel?: string;
   relationship?: PlaceRelationship;
   lazy?: boolean;
+  summary?: ReactNode;
 };
 
 export function PlaceRecord({
@@ -41,6 +42,7 @@ export function PlaceRecord({
   classificationLabel = 'Classification',
   relationship: providedRelationship,
   lazy = false,
+  summary,
 }: PlaceRecordProps) {
   const properties = getStatusProperties(record);
   const timespan = findTimespan(record);
@@ -64,13 +66,13 @@ export function PlaceRecord({
         <TimespanValue timespan={timespan} mode="summary" />
       </span>}
       {dates && <RecordedDatesValue dates={dates} />}
-      <PlaceRecordSummary
+      {summary ?? <PlaceRecordSummary
         record={record}
         title={title}
         relationship={relationship}
         primaryProperty={properties[0]}
         classifications={classifications}
-      />
+      />}
     </span>
   }>
     <ObjectCardPropertyList className="person-status-details">

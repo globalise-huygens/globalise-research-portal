@@ -3,6 +3,7 @@ import type { LinkedArtNode } from '@globalise/common';
 import { getLinkedArtEntityType } from '@globalise/common';
 import {
   getOrganisationAlternativeNames, getOrganisationRelationship, getOrganisationSections, getOrganisationTitle,
+  getOrganisationLinkedRecords,
 } from './OrganisationModel.ts';
 
 const preferred = { type: 'Type', id: 'http://vocab.getty.edu/aat/300404670' };
@@ -53,6 +54,47 @@ describe('organisation titles', () => {
 });
 
 describe('organisation recorded sections', () => {
+  it('groups external matches separately while retaining their recorded relation', () => {
+    const match = {
+      type: 'SimilarityStatus',
+      ascribes_similarity_target: [{
+        type: 'Group', id: 'https://www.wikidata.org/entity/Q170073',
+        _label: 'Dutch East India Company',
+      }],
+      ascribes_similarity_relation: [{
+        type: 'Type', id: 'http://www.w3.org/2004/02/skos/core#exactMatch',
+        _label: 'has exact match',
+      }],
+    };
+    const sections = getOrganisationSections({
+      type: 'Group', is_similarity_subject_of: [match],
+    });
+    expect(sections.map(({ title }) => title))
+      .toEqual(['Linked records in other sources']);
+    expect(sections[0].records[0].record).toBe(match);
+    expect(getOrganisationLinkedRecords(match)[0].source).toBe('Wikidata');
+  });
+
+  it('keeps internal and mixed-target matches in relationships', () => {
+    const internal = {
+      type: 'Group',
+      id: 'https://id.globalise.nl/hdl:20.500.14722/group:ORG_1',
+    };
+    const external = { type: 'Group', id: 'https://example.org/organisation' };
+    const internalMatch = {
+      type: 'SimilarityStatus', ascribes_similarity_target: [internal],
+    };
+    const mixedMatch = {
+      type: 'SimilarityStatus', ascribes_similarity_target: [external, internal],
+    };
+    const sections = getOrganisationSections({
+      type: 'Group', is_similarity_subject_of: [internalMatch, mixedMatch],
+    });
+    expect(sections.map(({ title }) => title)).toEqual(['Relationships']);
+    expect(sections[0].records.map(({ record }) => record))
+      .toEqual([internalMatch, mixedMatch]);
+  });
+
   it('covers locations, relationships, memberships, types, and history without repeating records', () => {
     const location = { type: 'LocativeStatus' };
     const membership = { type: 'MembershipStatus' };

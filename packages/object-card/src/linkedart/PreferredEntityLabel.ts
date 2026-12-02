@@ -1,5 +1,5 @@
 import { findByPath, getContent, getValue, type LinkedArtNode } from '@globalise/common';
-import { getPersonNameRecords, isPreferredPersonName } from './PersonStatusModel.ts';
+import { getEntityNameRecords, isPreferredPersonName } from './PersonStatusModel.ts';
 
 const preferredNameType = 'http://vocab.getty.edu/aat/300404670';
 const languageIds = [
@@ -36,13 +36,13 @@ export function getPreferredEntityLabel(entity: LinkedArtNode): string | undefin
     getValue(entity.prefLabel),
     preferred && getContent(preferred),
     preferredAppellation && getContent(preferredAppellation),
-    ...getPersonNameRecords(entity).filter(({ status }) => preferredStatus(status)).map(({ name }) => name),
+    ...getEntityNameRecords(entity).filter(({ status }) => preferredStatus(status)).map(({ name }) => name),
   ].find((value) => !!value?.trim())?.trim();
 }
 
 export function getNamedEntityTitle(entity: LinkedArtNode): string {
   return getPreferredEntityLabel(entity)
     ?? findByPath(entity, ['identified_by']).filter((node) => node.type === 'Name').map((node) => getContent(node).trim()).find(Boolean)
-    ?? getPersonNameRecords(entity)[0]?.name
+    ?? getEntityNameRecords(entity)[0]?.name
     ?? 'Name not recorded';
 }

@@ -15,7 +15,7 @@ import { thesaurusBase } from '@globalise/common/uri';
 /**
  * Keep each name's status record so its dates, notes and sources remain available.
  */
-export function getPersonNameRecords(entity: LinkedArtNode) {
+export function getEntityNameRecords(entity: LinkedArtNode) {
   return findByPath(entity, ['is_appellative_subject_of'])
     .filter((status) => status.type === 'AppellativeStatus')
     .flatMap((status, statusIndex) =>
