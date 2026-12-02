@@ -36,4 +36,3 @@ export { canvasName } from './canvasName';
 export * from './SearchHitModel';
 export { findClassifiedTarget } from './findClassifiedTarget.ts';
 export { findWordsByOffsets, type Offsets, type WordOffsets } from './findWordsByOffsets.ts';
-export { annotationPageUrl, loadAnnotationPage, type AnnotationResource } from './loadAnnotationPage.ts';

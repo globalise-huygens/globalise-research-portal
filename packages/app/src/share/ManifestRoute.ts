@@ -13,7 +13,7 @@ import { type ManifestUrlParams, validateFacets } from '@globalise/router';
  */
 export type ManifestRoute =
   | { type: 'inventory'; ref: InventoryRef; searchHitQuery?: SearchHitQuery }
-  | { type: 'scan'; ref: PageRef; searchHitQuery?: SearchHitQuery; annotation?: string }
+  | { type: 'scan'; ref: PageRef; searchHitQuery?: SearchHitQuery }
   | { type: 'document'; ref: DocumentRef }
   | { type: 'hit'; searchHit: SearchHitRequest; searchHitQuery?: SearchHitQuery };
 
@@ -28,8 +28,7 @@ export function parseManifestRoute(
   if (isDocumentRef(ref) && hit) {
     return { type: 'hit', searchHit: { document: ref, hit }, searchHitQuery };
   }
-  const route = toViewerRoute(ref, searchHitQuery);
-  return route.type === 'scan' && search.annotation ? { ...route, annotation: search.annotation } : route;
+  return toViewerRoute(ref, searchHitQuery);
 }
 
 export function toViewerRoute(

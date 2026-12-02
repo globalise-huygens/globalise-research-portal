@@ -70,7 +70,7 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
     }
   });
 
-  useEffect(() => scrollToActiveHit(), [activeHits, isTileLoaded, isReady, hasAnnotations, isSelectedCanvas]);
+  useEffect(() => scrollToActiveHit(), [activeHits]);
 
   let canvasSize: { width: number; height: number } | null = null;
   if (vault) {

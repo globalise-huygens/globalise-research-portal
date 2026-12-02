@@ -3,7 +3,6 @@ import { type SearchUrlParams, validateSearchUrlParams } from './searchUrlParams
 
 export type ManifestUrlParams = SearchUrlParams & {
   snippet?: string;
-  annotation?: string;
   'hit-index'?: number;
 };
 
@@ -11,7 +10,6 @@ export function validateManifestUrlParams(params: Record<string, unknown>): Mani
   return {
     ...validateSearchUrlParams(params),
     snippet: asString(params.snippet),
-    annotation: asString(params.annotation),
     'hit-index': asIndex(params['hit-index']),
   };
 }

@@ -25,7 +25,6 @@ export type DiplomaticViewProps = {
   selected?: Id[];
   activeHits?: Id[];
   style?: React.CSSProperties;
-  onRender?: () => void;
 };
 
 
@@ -39,7 +38,6 @@ export function DiplomaticView(props: DiplomaticViewProps) {
     selected = [],
     activeHits = [],
     style,
-    onRender,
   } = props;
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -73,7 +71,6 @@ export function DiplomaticView(props: DiplomaticViewProps) {
     showBlocks,
     showScanMargin,
     width,
-    onRender,
   ]);
   function createDiplomaticView() {
     const $view = containerRef.current;
@@ -92,7 +89,6 @@ export function DiplomaticView(props: DiplomaticViewProps) {
     view.setSelected(...selected);
     view.setActiveHits(...activeHits);
     viewRef.current = view;
-    onRender?.();
   }
 
   useEffect(() => {

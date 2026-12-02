@@ -27,12 +27,6 @@ describe(createSharableHref.name, () => {
     expect(createSharableHref(routes.scan)).toBe(`${inventoryPath}/0004`);
   });
 
-  it('preserves the exact corpus mention when sharing and reopening a scan', () => {
-    const route: ManifestRoute = { type: 'scan', ref: page,
-      annotation: 'https://id.globalise.nl/hdl:20.500.14722/annotations:entities:NL-HaNA_1.04.02_1053_0004#annotation:190' };
-    expect(parseHref(createSharableHref(route))).toEqual(route);
-  });
-
   it('shares a document', () => {
     expect(createSharableHref(routes.document)).toBe(`${inventoryPath}/0003-0071`);
   });
