@@ -12,7 +12,13 @@ import { ShipNames } from './ShipNames.tsx';
 import { ShipEvent } from './ShipEvent.tsx';
 import { ShipOwnership } from './ShipOwnership.tsx';
 import { ShipVoyageList } from './ShipVoyageList.tsx';
-export function ShipCardBody({ entity }: { entity: LinkedArtNode }) {
+export function ShipCardBody({
+  entity,
+  voyage,
+}: {
+  entity: LinkedArtNode;
+  voyage?: string;
+}) {
   const title = getShipTitle(entity);
   const records = sortPersonNames(getPersonNameRecords(entity)).sort(
     (left, right) => Number(right.name === title) - Number(left.name === title),
@@ -70,7 +76,11 @@ export function ShipCardBody({ entity }: { entity: LinkedArtNode }) {
         )}
         {!!voyages.length && (
           <ObjectCardSection title="Voyages" collapsible>
-            <ShipVoyageList voyages={voyages} identifiers={identifiers} />
+            <ShipVoyageList
+              voyages={voyages}
+              identifiers={identifiers}
+              voyage={voyage}
+            />
           </ObjectCardSection>
         )}
         {!!(ownership.length || ownershipChanges.length) && (
