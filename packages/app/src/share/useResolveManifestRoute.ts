@@ -21,7 +21,7 @@ export function useResolveManifestRoute(viewer: ViewerRef): boolean {
   const isResolved = createViewerPath(viewer) === resolvedRoute.canvasPath
     && !hasParams(search);
 
-  useEffect(storeResolvedRoute, [navigate, resolvedRoute, isResolved]);
+  useEffect(storeResolvedRoute, [navigate, resolvedRoute, isResolved, search.annotation]);
 
   function storeResolvedRoute() {
     if (isResolved) {
@@ -32,12 +32,15 @@ export function useResolveManifestRoute(viewer: ViewerRef): boolean {
     }
     setSearchHitRequest(resolvedRoute.searchHit);
     setSearchHitQuery(resolvedRoute.searchHitQuery);
-    void navigate({ href: resolvedRoute.canvasPath, replace: true });
+    const href = search.annotation
+      ? `${resolvedRoute.canvasPath}?annotation=${encodeURIComponent(search.annotation)}`
+      : resolvedRoute.canvasPath;
+    void navigate({ href, replace: true });
   }
 
   return isResolved;
 }
 
 function hasParams(search: ManifestUrlParams): boolean {
-  return Object.values(search).some((value) => value !== undefined);
+  return Object.entries(search).some(([key, value]) => key !== 'annotation' && value !== undefined);
 }
