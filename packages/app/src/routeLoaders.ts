@@ -3,7 +3,7 @@ import {
   getContentIndexServer,
   getContentPageServer,
 } from '@globalise/content/serve';
-import { blogPostDate, isBlogPost } from './blogPost.ts';
+import { isBlogPost, recentBlogPosts, sortBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import type { RouteLoaders } from '@globalise/router';
 
@@ -13,7 +13,13 @@ export type ContentPageLoaderData = {
 };
 
 export const routeLoaders: RouteLoaders = {
-  '/': () => getContentIndexServer(),
+  '/': async () => {
+    const pages = await getContentIndexServer();
+    return {
+      pages,
+      recentPosts: recentBlogPosts(pages),
+    };
+  },
   '/content/blog': async () => {
     const pages = await getContentIndexServer();
     return sortBlogPosts(pages.filter(isBlogPost));
@@ -25,12 +31,6 @@ export const routeLoaders: RouteLoaders = {
     return { page, relatedPosts };
   },
 };
-
-function sortBlogPosts(pages: BlogPostMeta[]): BlogPostMeta[] {
-  return pages.sort((a, b) =>
-    (blogPostDate(b) ?? '').localeCompare(blogPostDate(a) ?? ''),
-  );
-}
 
 async function getRelatedBlogPosts(meta: PageMeta): Promise<BlogPostMeta[]> {
   if (!isBlogPost(meta)) {
