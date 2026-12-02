@@ -196,7 +196,9 @@
             max-width: var(--content-width);
         }
 
-        .heading, .guide-overview .introduction {
+        .heading,
+        .guide-overview > .introduction,
+        .guide-overview > .section-overview {
             max-width: 45rem;
             margin-inline: auto;
         }
