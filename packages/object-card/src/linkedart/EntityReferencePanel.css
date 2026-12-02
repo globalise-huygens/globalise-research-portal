@@ -69,13 +69,15 @@
 
       .reference-snippet-text {
         display: block;
-        overflow: hidden;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
         font-family: var(--font-sans);
         font-size: var(--text-sm);
         font-style: normal;
         line-height: 1.5;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
+        white-space: normal;
 
         mark {
           background: transparent;
