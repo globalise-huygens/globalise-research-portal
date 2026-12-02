@@ -18,7 +18,8 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
 1. **Url.** The route `/search` (in `@globalise/router`) validates the url parameters: `q`, `sort`,
    `page` and the facet keys `date`, `ead`, `profession` and `document_type`.
 2. **State.** `Search` gives these to `FacetedSearch` (`@knaw-huc/faceted-search-react`) as the
-   search state (`url/searchUrlParams.ts`), and writes every change of the state back to the url.
+   search state (`url/searchUrlParams.ts`), and writes every change of the state back to the url:
+   a new query as a new entry in the browser history, anything else in place of the current entry.
 3. **Query.** `utils/getSearchState.ts` parses `q` into a query tree with the parser of
    `@knaw-huc/searchfield` (`packages/searchfield`), with the fields of the field registry
    (`fields/fieldRegistry.ts`). See "The query language" below.
@@ -30,8 +31,10 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    (`useLatestGlobaliseSearchState`). When kweepeer does not answer, the words are searched as
    written and the page says so; that answer is not kept.
 5. **Messages.** `indices/documents/queryMessages.ts` reads from the registry what can't be
-   searched (shown in place of the results, without a request) and what is searched in another way
-   than it reads (a notice above the results).
+   searched (an error, with its place in the query) and what is searched in another way than it
+   reads (a notice above the results). The search bar shows these errors with those of the parser
+   and holds the search back (see "The search bar"). A query with an error that comes from the url
+   is not searched either (`utils/getQueryErrors.ts`, in `Results.tsx`).
 6. **Requests.** `queries/*` are the TanStack Query options, one per request. They call the server
    functions in `elasticsearch/*.server.ts` (`createServerFn`), which run on the server.
 7. **Elasticsearch.** A server function looks up the index in `indices/`. The index compiles the
@@ -51,7 +54,9 @@ packages/search/src/
                             highlightDocumentQueryOptions
   Search.tsx                url ↔ search state, wraps the page in FacetedSearch
   Layout.tsx                the page: search bar, selected filters, facets, results
-  SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons
+  SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
+                            gives the bar the registry, the colours and the pill icons
+  QueryProblems.tsx         the problems of the query in the bar, under the bar
   Selection.tsx             chips of the selected filters
   Facets.tsx                the facets of the router's facet definitions
     Facet.tsx               the collapsible frame of a facet, with an error message
@@ -71,17 +76,18 @@ packages/search/src/
                             for the viewer (highlightDocument.server.ts and its offset helpers)
   indices/                  per index: Elasticsearch index, query compiler, facets, result
     documents/              compileQuery, resolveQuery, queryMessages (see "The documents query")
-  fields/                   the field registry: the fields of the query language and how each index
-                            searches them; the annotation types, event types and categories
+  fields/                   the field registry: the fields of the query language, how each index
+                            searches them and how their pills look (pillPresentation.ts); the
+                            annotation types, event types and categories
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
-                            useActiveIndex
+                            getQueryErrors, useActiveIndex
 ```
 
 ## The query language
 
-The parser is in `packages/searchfield/src/lucene/` (task 2), so the search bar can highlight with
-the same grammar (task 4).
+The parser is in `packages/searchfield/src/lucene/` (task 2), so the search bar highlights with the
+same grammar (task 4, see "The search bar").
 
 ```text
 packages/searchfield/src/
@@ -111,6 +117,46 @@ packages/searchfield/src/
   `notcontaining` of the earlier syntax. Each node has its `span` in the source.
 - **Diagnostics** have a position, a severity (`error`: can't be searched as written; `warning`:
   searched, but maybe not as meant) and a message. The query tree leaves out what can't be read.
+
+## The search bar
+
+The bar is the CodeMirror editor of `packages/searchfield` (task 4). `packages/search/src/SearchField.tsx`
+configures it: the field registry as `fields`, the errors of the registry as `validate`, class names
+with the colours of `@globalise/design`, and the icon and colour of a pill.
+
+```text
+packages/searchfield/src/
+  SearchField.ts            the editor: extensions, keys, theme; search(), setQuery(), undo(), …
+  SearchFieldConfig.ts      its options
+  react.tsx                 the React component; follows the `query` it is given
+  lucene/LuceneLanguageSupport.ts
+                            the grammar as a CodeMirror language, with a highlight tag per node;
+                            marks escapes and wildcards, which are inside a token
+  createEntitiesPlugin.ts   pills: a picked suggestion `@{type|id|label}` as one atomic widget
+  implicitOperators.ts      the faint "and" and "near": widgets where two terms follow each other
+  diagnostics.ts            the problems of the query: underlines, and when a problem is shown
+```
+
+- **Highlighting** comes from the syntax tree of the grammar: a word is `literal`, a phrase
+  `string`, operators `operatorKeyword`, a field name `propertyName`, `~N` and `^N` `modifier`.
+  Wildcards are part of the word token, so `LuceneLanguageSupport` marks them inside the word, as
+  it does escapes. The class per tag comes from the theme that `SearchField.tsx` passes.
+- **Pills** are the `@{…}` tokens in the text, each replaced by a widget and an atomic range, so
+  the cursor and Backspace treat a pill as one character. The field registry says how a field is
+  shown (`shownAs`, an entity type of `@globalise/design`); `fields/pillPresentation.ts` turns that
+  into an icon and a colour. A typed `person:adriaan` stays text.
+- **The faint operators** are read from the syntax tree: wherever a `Query` or a `Group` has two
+  expressions after each other. A group with a proximity gets "near", the rest the default
+  operator. They are widgets, so they are not in the text.
+- **Problems.** `getQuery` gives the diagnostics of the parser; `validate` adds the errors of the
+  registry. A state field holds the ones that are shown: all of them at the start, on Enter and
+  600 ms after the last key; in between only those that were shown already, so a solved problem
+  goes at once and a new one waits. They are underlined in the bar and reported with `onUpdate`,
+  which `Layout.tsx` shows in `QueryProblems`. `search()` does not call `onSearch` when there is an
+  error.
+- **The page and the bar.** The bar follows the `query` of the page (`setQuery`), for the back
+  button. The query that the bar searched itself is left alone when it comes back from the page,
+  because the user may have typed on.
 
 ## The documents query
 
@@ -186,6 +232,8 @@ packages/search/src/
   - `searchPage`: what the page shows. `searchUrl`: the url parameters. `searchToViewer`: from a
     snippet to the highlighted hit in the viewer (retried: the viewer doesn't always scroll to the
     hit, see DECISIONS.md, decision 10). `queryLanguage`: the syntax of task 2 reaches the index.
+  - `searchBar`: the bar of task 4: colours, pills, the faint operators, problems, undo and redo,
+    the history and the keyboard. It reads the text of the bar by copying it.
   - `documentsQuery`: what the pills find, the messages, the date filter and the spelling variants.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
@@ -200,14 +248,13 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for tasks 4–8
+## Plan for tasks 5–8
 
-Tasks 2 (the parser) and 3 (the registry and the documents query) are done: see "The query
-language" and "The documents query".
+Tasks 2 (the parser), 3 (the registry and the documents query) and 4 (the search bar) are done: see
+"The query language", "The search bar" and "The documents query".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 4 | Search bar | `SearchField.tsx` and `packages/searchfield`, with highlighting, pills and the diagnostics of `getQuery`. The bar gets the registry as `fields` |
 | 5 | Autocomplete | `elasticsearch/autocomplete.server.ts` and the autocomplete of the search bar, with sources from the registry |
 | 6 | Tabs per object type | The `tab` url parameter and per-tab facet keys in `@globalise/router`; `indices/` gets an index per tab, and each field of the registry a `search.<tab>` next to `search.documents`; `utils/useActiveIndex.ts` reads the tab from the url, `Layout.tsx` gets the tabs, `Results.tsx` and `Result.tsx` a result per type |
 | 7 | Facets per tab | `Facets.tsx` and `indices/*/facets.ts` instead of the router's one list of facets; `elasticsearch/rangeFacetItems.server.ts` gets real counts |

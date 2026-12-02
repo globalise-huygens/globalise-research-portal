@@ -2,15 +2,15 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 3 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
+Status: task 4 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more, and the date filter. The search bar itself (suggestions per field, messages under the bar) and
-the other result tabs come with tasks 4 to 6.
+more, and the date filter. The search bar shows how it reads a query and what is wrong with it.
+Suggestions per field and the other result tabs come with tasks 5 and 6.
 
 ## Searching
 
-1. Type a query in the search bar and press Enter, or use the search button. The buttons next to
-   the bar undo and redo an edit, and clear the bar.
+1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
+   below for what the bar shows and does.
 2. The result list shows the documents that match. Each result has snippets of the text with the
    matching words in bold. More results load when you scroll to the end of the list.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
@@ -22,6 +22,43 @@ When nothing is found, the list says "No documents found." When a search cannot 
 says "This search could not be run. Check the query, or try again." Change the query, or use
 "Try again" to send the same search again. A facet that cannot be loaded, and more results that
 cannot be loaded at the end of the list, say so in the same way.
+
+## The search bar
+
+The bar shows how it reads your query while you type.
+
+- **Colours.** Each part of a query has its own look: words are white, `"phrases"` green,
+  `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
+  wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
+- **Pills.** A suggestion that you picked is a pill: one token with the icon and the colour of its
+  type (person, place, ship, organisation, polity, concept, event). The cursor steps over a pill,
+  never into it. Backspace removes the whole pill, and so does its ✕. Point at a pill to see its
+  type.
+- **A faint *and*.** Terms next to each other must all be found. The bar shows this with a faint
+  *and* between them, and a faint *near* inside `( … )~N`. These words are not part of your query:
+  you can't select or delete them, and they are not copied. They show how the bar split the query:
+  in `person:jan pietersz` the *and* stands after *jan*, so only *jan* belongs to `person:`. Write
+  `person:"jan pietersz"` for both.
+- **Problems.** What is wrong with a query is underlined in the bar, with the message under the
+  bar: red for an error, orange for a note. A message appears when you stop typing or press Enter,
+  and disappears as soon as the problem is solved. With an **error** the search is not run: the
+  results of your search before stay where they are until the error is fixed. With a **note** the
+  query is searched, in the way the note says. The messages are listed under "Mistakes in a query".
+- **Copy and paste.** A copied query is the query as it is written. A pill is copied as its text,
+  `@{person|…|Hendrick Swaardecroon}`; paste that text into the bar and it is the pill again.
+- **A long query** runs on to the next line, and the bar grows with it.
+
+| Key or button | What it does |
+| --- | --- |
+| Enter, or the search button | Search |
+| Ctrl+Z (⌘Z on a Mac), or the undo button | Undo the last edit |
+| Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
+| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions are open, Escape closes them first |
+| Tab, Shift+Tab | To the buttons after the bar, and back |
+| The back button of the browser | The query before, with its results |
+
+On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
+text box "Search the archives", and the messages under it are read out when they appear.
 
 ## Filters
 
@@ -61,7 +98,9 @@ a whole term to search without it. The results and the numbers of the facets fol
 
 ## The url
 
-A search can be shared or bookmarked: the url holds everything.
+A search can be shared or bookmarked: the url holds everything. Every new query is a step in the
+history of the browser, so the back button returns to the query before; changing a filter is not a
+step.
 
 | Parameter | Meaning | Example |
 | --- | --- | --- |
@@ -194,12 +233,14 @@ These still work, so old links keep working.
 
 ### Mistakes in a query
 
-The search reads every query, also one with a mistake, and finds what each mistake is. Task 4
-shows these messages under the search bar; for now the page searches the part of the query that can
-be read. The messages about translations, events, `polity:*`, `type:` and the value of a pill are
-shown already, in place of the results. A search that takes longer than ten seconds stops with "This wildcard is too
-broad to search quickly; add more letters." (or, without a wildcard, "This search takes too long.
-…").
+The search bar reads every query, also one with a mistake, and says what each mistake is, under the
+bar (see "The search bar"). A query with an error is not searched. That also holds for a query with
+an error in the address of the page: the bar shows the message and the result list says "This query
+can’t be searched. See the message under the search bar." A search that takes longer than ten
+seconds stops with "This wildcard is too broad to search quickly; add more letters." (or, without a
+wildcard, "This search takes too long. …"), in the result list.
+
+The messages marked as a notice are notes: the query is searched.
 
 | You write | The message |
 | --- | --- |

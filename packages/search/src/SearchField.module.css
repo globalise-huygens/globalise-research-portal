@@ -2,7 +2,8 @@
     display: flex;
     min-width: 0;
     width: 100%;
-    height: var(--s48, 48px);
+    /* Grows with a query of more than one line */
+    min-height: var(--s48, 48px);
     align-items: stretch;
     border-bottom: 1px solid rgb(255 255 255 / 0.5);
 
@@ -30,10 +31,9 @@
             align-items: center;
         }
 
+        /* One line is centred in the bar; with more lines the bar grows, with the same space around them */
         :global(.cm-content) {
-            min-height: 100%;
-            align-content: center;
-            padding-block: 0;
+            padding-block: calc((var(--s48, 48px) - 1lh) / 2);
             padding-inline: var(--s4, 4px);
         }
 
@@ -180,7 +180,6 @@
 
     .buttons {
         display: flex;
-        height: 100%;
         padding: var(--s4, 4px);
         align-items: center;
         gap: var(--s4, 4px);

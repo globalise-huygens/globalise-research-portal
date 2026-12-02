@@ -688,3 +688,125 @@ Answered, not changed:
   task: 21 pass.
 - **`searchToViewer` no longer checks which scan the viewer opens**, only that the hit is in view:
   which scan holds the first hit depends on the index and on the variants.
+
+## Task 4: the search bar (2 December 2026)
+
+### 41. Live indexes: unchanged
+
+`/_cat/indices` and `/_cat/aliases` are as in decisions 1 and 28: the same indexes, counts and
+aliases. The search bar asks nothing of the indexes that the earlier tasks did not.
+
+### 42. Upstream pull requests that touch the bar
+
+- **#282** (Jona, insert examples from the query guide) adds `insertQuery` to
+  `packages/searchfield/src/SearchField.ts` and `react.tsx`, the files this task changes most. It
+  adds a method and a ref entry; nothing here is in its way. It is for task 9.
+- **#281** (the query guide) changes `SearchField.module.css` and `Layout.tsx`: a button next to
+  the bar. Also task 9.
+- **#289** (query expansion) is what task 3 followed (decision 29). **#304** (dependabot) bumps
+  the CodeMirror packages of `packages/searchfield` by a patch or minor version.
+- No open pull request highlights the query, shows diagnostics or changes the history. Nothing to
+  build on, nothing duplicated.
+
+### 43. What a pill is in the bar
+
+#122 calls everything of the form `field:value` a pill. In the bar two things look different:
+
+- **A picked suggestion**, `@{type|id|label}` in the text, is an atomic token with an icon: the
+  cursor steps over it and Backspace removes it whole. This is what the task asks of pills, "as
+  entity tokens are now", and what "pasting a query with pills (`@{…}` text)" refers to.
+- **A typed `person:adriaan`** stays text, with the field name in its own colour. It has to be
+  typed letter by letter, so it can't be atomic while it is typed. Turning it into a token when it
+  is finished, and editing a token, belongs with the suggestions per field (task 5) and the pill
+  options of #122 section 2.1.
+
+### 44. Colours of the parts of a query
+
+The grammar gives each node a highlight tag; the theme of `SearchField.tsx` gives each tag a class
+with a colour of `@globalise/design`: words white, phrases mint, operators parchment and bold,
+field names turquoise, wildcards vermilion and bold, `~N` and `^N` the olive of the polity
+annotations, brackets grey. Words and phrases had one tag (`string`); a word is now `literal`.
+Wildcards have no node in the grammar (decision 27), so they are marked inside the word token, in
+the same pass as the escapes. The colours are a first choice from the design tokens: how the bar
+looks is Jona's to decide (#122: "the visual design is up to Jona"), and it is one class per part
+in `SearchField.module.css`.
+
+### 45. The faint operators come from the syntax tree
+
+The prototype found the gaps between terms by reading the text again with its own rules. Here they
+are read from the syntax tree of the parser: two expressions after each other in the query or in a
+group. So the bar can't show another split than the one that is searched. They are widgets with
+`aria-hidden`, after the term before them; the text of the bar, what is copied and what is searched
+don't contain them.
+
+### 46. Problems: when they show, and what holds the search back
+
+- **When.** A problem that is solved goes at once. A new problem shows when the typing stops
+  (600 ms) or on Enter. Without the pause, every `(` and `"` would be an error while the rest is
+  still being typed.
+- **Where.** Under the bar, as a list with "Error" or "Note" before each message, and underlined
+  in the bar (red or orange, wavy). The list is an `alert` for screen readers, and the text box
+  refers to it.
+- **Errors of the registry are shown here too.** "Translations are not searchable yet." and the
+  other messages of decision 35 were shown in place of the results. They are errors like the
+  others, so they are under the bar now, with their place in the query, and they hold the search
+  back in the same way. This replaces "in place of the results" in decision 35. The notice about
+  polities stays above the results: it is about what was searched.
+- **With an error the search is not run.** Enter leaves the url and the results as they are. This
+  replaces "queries with errors are still searched" of decisions 20, 23, 27 and 39.
+- **A query with an error in the url** (typed, or a link from before this task) is not searched
+  either: the bar shows the messages, and the result list says "This query can’t be searched. See
+  the message under the search bar." The facets still count the part of such a query that can be
+  read. That only shows for a url made by hand, and is left as it is.
+
+### 47. The history, and the bar following the page
+
+- A new query is a new entry in the browser history (`navigate` without `replace`); a filter, the
+  sort or the page replaces the entry, as before. So the back button goes to the query before, not
+  through every tick of a facet.
+- The bar took its query once, when it was made. It now follows the query of the page
+  (`setQuery`), or the back button would change the results and not the bar.
+- The query that the bar searched itself also comes back from the page, a moment later. The bar
+  leaves that one alone: it only takes a query that differs from the last one it knew the page to
+  have. Otherwise what the user typed right after Enter would be lost.
+
+### 48. A copied pill keeps its text
+
+The bar copied a pill as its label only, so cutting a pill and pasting it elsewhere in the query
+turned a specific person into loose words, without a sign. A pill is now copied as it is written
+(`@{person|…|Hendrick Swaardecroon}`), and pasting that text gives the pill back: a query can be
+copied whole, to another tab or into a message. The text is less readable outside the bar. This
+changes what the dev team built on purpose; if they want the label for other programs, the fix is
+to put both on the clipboard (the label as plain text, the token as a second type).
+
+### 49. Escape clears the bar
+
+The task asks for keyboard shortcuts for undo, redo and clear. Undo and redo have the usual keys.
+Clear had none; it is Escape, as in a search box of the browser. While suggestions are open,
+Escape closes them first. Clearing is an edit, so undo brings the query back. The clear button now
+also puts the cursor in the bar.
+
+### 50. Icons and colours of pills come from the registry
+
+A field in the registry says which entity type its pill is shown as (`shownAs`): `voyage` as a
+ship, the properties of persons that are concepts as a concept, `role` as a person. The icon and
+the annotation colour follow from that (`fields/pillPresentation.ts`), so a new field needs no
+change in the bar. The widget is drawn outside React and needs the icon as an SVG element. Person
+and place had a raw SVG next to their component for that; ship, organisation, document, concept
+and event now have the same (`packages/design/src/components/icons`), with unchanged names and
+props. A polity had the person icon in the bar; it has the organisation icon now, as in
+`EntityIcon`.
+
+### 51. The bar grows with the query
+
+The bar was 48 pixels high, whatever the query. A query of three lines, which is soon reached on a
+phone or with a few pills, was cut off. The height is now a minimum.
+
+### 52. Left as it is
+
+- **The React component of the bar keeps the options of its first render** (`react.tsx` makes the
+  editor once). The callbacks that `SearchField.tsx` passes are stable, so this does not show. A
+  later task that wants to change an option after the start (another field list per tab, task 6)
+  has to add a way to reconfigure.
+- **The one-line reading of the query** (#122 section 2.3, last point) is task 10.
+
