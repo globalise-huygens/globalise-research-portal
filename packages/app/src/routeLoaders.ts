@@ -6,19 +6,25 @@ import {
 import { blogPostDate, isBlogPost } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import type { RouteLoaders } from '@globalise/router';
+import { isResearchGuide } from './researchGuide.ts';
+import { redirect } from '@tanstack/react-router';
 
 export type ContentPageLoaderData = {
   page: ContentPage;
   relatedPosts: BlogPostMeta[];
+  guides: PageMeta[];
 };
 
 export const routeLoaders: RouteLoaders = {
   '/': async () => {
     const pages = await getContentIndexServer();
-    return pages.filter((page) =>
-      page.featured &&
-      (page.status === 'approved' || page.status === 'published'),
-    );
+    return pages.filter((page) => {
+      if (isResearchGuide(page)) {
+        return true;
+      }
+      return page.featured
+        && (page.status === 'approved' || page.status === 'published');
+    });
   },
   '/content/blog': async () => {
     const pages = await getContentIndexServer();
@@ -26,9 +32,20 @@ export const routeLoaders: RouteLoaders = {
   },
   '/content/': () => getContentIndexServer(),
   '/content/$slug': async ({ params }): Promise<ContentPageLoaderData> => {
+    if (params.slug === 'research-guides') {
+      redirect({
+        to: '/content/$slug',
+        params: { slug: 'explore' },
+        hash: 'research-guides',
+        throw: true,
+      });
+    }
     const page = await getContentPageServer({ data: params.slug });
     const relatedPosts = await getRelatedBlogPosts(page.meta);
-    return { page, relatedPosts };
+    const guides = page.meta.path === 'pages/explore/index.md'
+      ? (await getContentIndexServer()).filter(isResearchGuide)
+      : [];
+    return { page, relatedPosts, guides };
   },
 };
 

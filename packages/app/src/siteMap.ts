@@ -6,7 +6,7 @@ export const siteMap = {
       title: 'Explore',
       source: 'pages/explore/index.md',
       pages: [
-        { title: 'Research guides', source: 'pages/explore/research-guides/README.md' },
+        { title: 'Research guides', source: 'pages/explore/index.md' },
       ],
     },
     {

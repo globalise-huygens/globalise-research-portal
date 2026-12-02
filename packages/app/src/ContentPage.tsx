@@ -6,7 +6,14 @@ const route = getRouteApi('/content/$slug');
 
 export function ContentPage() {
   const content: ContentPageLoaderData = route.useLoaderData();
-  const { page, relatedPosts } = content;
+  const { page, relatedPosts, guides } = content;
   const { q } = route.useSearch();
-  return <ContentPageView page={page} query={q} relatedPosts={relatedPosts}/>;
+  return (
+    <ContentPageView
+      page={page}
+      query={q}
+      relatedPosts={relatedPosts}
+      guides={guides}
+    />
+  );
 }
