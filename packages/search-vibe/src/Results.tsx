@@ -9,6 +9,7 @@ import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
 import { useActiveIndex } from './utils/useActiveIndex';
+import RequestError from './RequestError';
 import RequestErrorBoundary from './RequestErrorBoundary';
 
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
@@ -31,6 +32,7 @@ function ResultPages() {
     data: { pages },
     fetchNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state), pageSize));
   const loadingResultsRef = useRef<HTMLDivElement>(null);
 
@@ -61,6 +63,9 @@ function ResultPages() {
       <div className={classes.loadingResults} ref={loadingResultsRef}>
         {isFetchingNextPage && 'Loading...'}
       </div>
+
+      {isFetchNextPageError && <RequestError message="More results could not be loaded."
+        onRetry={() => void fetchNextPage()}/>}
     </div>
   );
 }

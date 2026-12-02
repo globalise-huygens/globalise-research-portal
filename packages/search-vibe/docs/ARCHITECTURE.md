@@ -57,6 +57,7 @@ src/
     Result.tsx              result card
     Mention.tsx             snippet, links to the viewer
   RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
+    RequestError.tsx        the message
   queryExpansion/           expansions of the search terms (from the kweepeer service)
   queries/                  TanStack Query options, one per request
   elasticsearch/            server functions and what they share
@@ -95,8 +96,8 @@ the same as in `packages/search/src`, to make a later merge back simple.
 | --- | --- |
 | `Search.tsx`, `Search.module.css` | Renamed to `SearchVibe` |
 | `Layout`, `SearchField`, `Selection`, `Facets`, `Histogram`, `Result`, `ResultsHeader`, `Mention` (`.tsx` and `.module.css`), `Facet.module.css` | No |
-| `Results.tsx`, `Results.module.css` | `getSearchState` from `@globalise/search`; error message; "No documents found." |
-| `Facet.tsx` | Error message |
+| `Results.tsx`, `Results.module.css` | `getSearchState` from `@globalise/search`; error messages, also for the next page; "No documents found." |
+| `Facet.tsx` | Error message; the open and close button is named after its facet |
 | `HierarchyFacet`, `RangeFacet` (`.tsx` and `.module.css`) | `getSearchState` from `@globalise/search` |
 | `queryExpansion/*` | No |
 | `queries/*` (without `highlightDocumentQueryOptions`) | Type `GlobaliseSearchState` from `@globalise/search` |

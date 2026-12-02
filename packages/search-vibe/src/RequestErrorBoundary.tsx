@@ -1,9 +1,8 @@
 import { type ReactNode, useCallback } from 'react';
-import { Button } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
 import { CatchBoundary } from '@tanstack/react-router';
 import { useSearchState } from '@knaw-huc/faceted-search-react';
-import classes from './RequestErrorBoundary.module.css';
+import RequestError from './RequestError';
 
 type RequestErrorBoundaryProps = {
   message: string;
@@ -26,10 +25,7 @@ export default function RequestErrorBoundary({ message, children }: RequestError
   }), [queryClient]);
 
   const errorComponent = useCallback(({ reset }: { reset: () => void }) => (
-    <p role="alert" className={classes.requestError}>
-      {message}
-      <Button className={classes.retry} onPress={reset}>Try again</Button>
-    </p>
+    <RequestError message={message} onRetry={reset}/>
   ), [message]);
 
   return (

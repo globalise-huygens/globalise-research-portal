@@ -23,6 +23,7 @@ describe('search page', () => {
     await expect(snippets(page).first()).toContainText(/paard/i);
     for (const label of facetLabels) {
       await expect(facet(page, label)).toBeVisible();
+      await expect(page.getByRole('button', { name: `Close ${label}`, exact: true })).toBeVisible();
     }
     await expect(facetValue(page, 'Archive', 'Deel II Kamer Zeeland')).toContainText(/\d/);
     await expect(facetValue(page, 'Profession', 'Rang')).toContainText(/\d/);
@@ -78,6 +79,22 @@ describe('search page', () => {
     await search(page, 'paard');
     await expect(results(page)).toHaveCount(10);
     await scrollToEndOfResults(page);
+
+    await expect(results(page)).toHaveCount(20);
+  });
+
+  it('tells when more results cannot be loaded, and loads them with "Try again"', async ({ page }) => {
+    const message = page.getByRole('alert').filter({ hasText: 'More results could not be loaded.' });
+    await page.goto('/search?q=paard');
+    await expect(results(page)).toHaveCount(10);
+
+    await page.route(serverFunctions, (route) => route.abort());
+    await scrollToEndOfResults(page);
+    await expect(message).toBeVisible();
+    await expect(results(page)).toHaveCount(10);
+
+    await page.unroute(serverFunctions);
+    await message.getByRole('button', { name: 'Try again' }).click();
 
     await expect(results(page)).toHaveCount(20);
   });

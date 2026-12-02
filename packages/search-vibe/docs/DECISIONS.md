@@ -178,3 +178,16 @@ The cause is in the viewer, outside this package, so it is not solved here. The 
 file are retried up to two times, so the test run stays usable for the next tasks; Playwright
 reports a test that needed a retry as "flaky". No other test is retried. Reported in the pull
 request under "Needed outside this package".
+
+### 11. The review of GitHub Copilot on the pull request
+
+Copilot reviewed the first push of the pull request and left five comments. Three were the same
+as findings 1, 2 and 3 of decision 9, already fixed. The other two came with the copied code and
+are fixed in this package:
+
+- **The open and close buttons of the facets were all called "Close" or "Open"** for a screen
+  reader, without the name of the facet. They are now called "Close Archive", "Open Date", and so
+  on. `@globalise/search` still has this.
+- **When loading more results failed, nothing told the user.** The list now says "More results
+  could not be loaded." with "Try again". New test: "tells when more results cannot be loaded, and
+  loads them with Try again".

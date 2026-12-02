@@ -19,7 +19,8 @@ language below is the current one; task 2 extends it.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
 says "This search could not be run. Check the query, or try again." Change the query, or use
-"Try again" to send the same search again. A facet that cannot be loaded says so in the same way.
+"Try again" to send the same search again. A facet that cannot be loaded, and more results that
+cannot be loaded at the end of the list, say so in the same way.
 
 ## Filters
 
