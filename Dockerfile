@@ -16,9 +16,6 @@ COPY . .
 
 RUN pnpm install --frozen-lockfile
 
-# Replace search in search-vibe-build workflow:
-ARG VITE_SEARCH_VIBE=false
-
 # Only build the app:
 RUN pnpm build:app
 
