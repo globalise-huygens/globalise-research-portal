@@ -2,9 +2,10 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 2 of [TASKS.md](TASKS.md). The page does what the search did before, and understands
-the query language of glob-portal-infomodel#122 (below). Most fields (`ship:`, `profession:`,
-`year:`, …) are understood but not searched yet: that is task 3.
+Status: task 3 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
+glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
+more, and the date filter. The search bar itself (suggestions per field, messages under the bar) and
+the other result tabs come with tasks 4 to 6.
 
 ## Searching
 
@@ -34,17 +35,27 @@ The facets next to the results narrow the search:
 The selected filters are shown as chips above the results. Remove one with its ×, or all with
 "Clear … filters". On a small screen the facets open with the filter button next to the search bar.
 
-Not working yet, as in the current search: the date range is kept in the url but does not filter
-the results, and its histogram shows example numbers. Document Type has few values, because few
-documents have a document type in the index.
+The date range keeps the documents whose dates overlap those years, in the results and in the
+numbers of the other facets. `year:1700-1710` in the query does the same.
+
+Not working yet: the histogram above the date range shows example numbers (task 7). Document Type
+has few values, because only 24 documents have a document type in the index.
 
 ## Query expansion
 
-When spelling variants or synonyms of your search terms are known, a line above the results says
-"There are applied synonyms for the search term(s)". Click it to see the variants per term and
-per method: for *paard*, the historical lexicon gives *paerd*, *peerd*, *paart* and more. The
-variants come from the kweepeer service (`https://kweepeer.globalise.nl`). They are shown, but
-do not change the results yet (task 3).
+A plain word or phrase is also searched in its spelling variants: *paard* also finds *paerd*,
+*peerd* and *paart*. A line above the results says "There are applied synonyms for the search
+term(s)". Click it to see the variants per term and per method, and untick a variant, a method or
+a whole term to search without it. The results and the numbers of the facets follow.
+
+- Variants are searched for plain words and phrases, also inside `( … )~N` and after `NOT`. Not
+  for the value of a pill (`person:coen`), a word with a wildcard or a `~`, a number, or either
+  side of `NOT IN`.
+- The variants come from the kweepeer service (`https://kweepeer.globalise.nl`): a historical
+  lexicon, and words that are used like the word in these archives. A variant that is not much like
+  the word is left out. When the service does not answer within five seconds, the words are
+  searched as written.
+- The viewer highlights every variant, also the ones that were unticked on the search page.
 
 ## The url
 
@@ -64,10 +75,10 @@ A search can be shared or bookmarked: the url holds everything.
 ## Query language
 
 Each query below was run against the live index on 2 December 2026, with the number of documents
-it found. How a query is read is tested in `packages/search/src/fields/queryLanguage.spec.ts`; how
-it is turned into an Elasticsearch query is in
-`packages/search/src/indices/documents/parseQuery.server.ts`, with examples in its test
-`parseQuery.server.spec.ts`.
+it found, without spelling variants (with them a plain word finds more). How a query is read is
+tested in `packages/search/src/fields/queryLanguage.spec.ts`; how it is turned into an Elasticsearch
+query is in `packages/search/src/indices/documents/compileQuery.server.ts`, with the query for each
+example in its test and snapshots.
 
 ### Words
 
@@ -96,16 +107,31 @@ between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`.
 
 A field is written `field:value`, or `field:"value with spaces"`: without quotes only the first word
 belongs to the field, so `person:jan pietersz` is `person:jan` and the word *pietersz*. Field names
-don't care about capitals.
+don't care about capitals. A value in brackets is each of its parts: `settlement:(Ternate OR Ambon)`.
 
 | Query | Finds documents with | Found |
 | --- | --- | --- |
-| `place:batavia` | *batavia* tagged as a place. Also `person:adriaan` | 184,373 |
-| `place:*` | any tagged place. Also `person:*`, `event:*` | 330,770 |
+| `place:batavia` | *batavia* tagged as a place | 184,373 |
+| `person:"Hendrick Swaardecroon"` | this name tagged as a person | 131 |
+| `ship:mijdrecht` | *mijdrecht* tagged as a ship or another object that people made | 62 |
+| `role:koopman` | *koopman* tagged as a person: the word itself, in any role | 25,984 |
+| `profession:koopman` | a person tagged with the occupation *koopman* or a narrower one (*opperkoopman*, …) | 141,707 |
+| `profession:"Military occupations"` | any military occupation | 208,875 |
+| `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
+| `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
+| `event:Payment` | a payment. The event types are listed below | 113,366 |
+| `event:"Trade & finance"` | any event of this category | 187,640 |
+| `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
+| `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
+| `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 592 |
+| `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 5,772 |
 | `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 45,712 |
-| `type:place` | any tagged place. Also `type:person`, `type:payment` and other annotation types | 330,770 |
-| `placeId:GLOB2_1574` | one specific place, by its id | 1,363 |
 | `title:missive` | *missive* in the title of the document | 55,624 |
+| `year:1680` · `year:1680-1690` | a document whose dates overlap the year or years | 1,105 · 22,772 |
+| `settlement:Ternate slav*` | a document from Ternate with a word that starts with *slav* | 2,306 |
+| `doctype:letter` | a letter. Only 24 documents have a document type in the index | 18 |
+| `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 141,836 |
+| `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 225,438 · 24 |
 
 The fields of the query language, with the other names they can be written with:
 
@@ -115,11 +141,44 @@ The fields of the query language, with the other names they can be written with:
 | Properties of persons | `profession:` (`occupation:`) `status:` `identity:` (`ethnicity:`) `role:` |
 | Events | `event:` |
 | Thesaurus | `concept:` |
-| Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` `archive:` `inventory:` `settlement:` |
-| English translation | `translation:( … )`, and `translation:*` for documents with a translation |
+| Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` (`documenttype:`) `archive:` `inventory:` `settlement:` |
+| English translation | `translation:( … )`, and `translation:*` for documents with a translation. Not searchable yet |
 
-Not searched yet (task 3): `ship:`, `polity:`, the properties of persons, `concept:`,
-`doctype:`, `archive:`, `year:` and `translation:`. They are understood, but find nothing, or say "This search could not be run".
+How the fields are searched:
+
+- **Persons, places, ships, organisations.** A typed value is the words inside an annotation of
+  that kind. A place that was picked from the suggestions is found by its id, so in every spelling.
+  A picked person, ship or organisation has no id in the text: it is found by every spelling of its
+  record, inside an annotation of its kind.
+- **Occupations, statuses, identities, concepts, document types.** The value is looked up in the
+  thesaurus by its labels, in any language. A concept whose label is exactly the value goes first:
+  `profession:koopman` is the merchant, not every "koopman van …". Narrower concepts are included.
+  A value that the thesaurus doesn't have finds nothing.
+- **Polities** aren't tagged in the text. `polity:Siam` finds the place mentions with any name of
+  the polities called Siam, and a line above the results says so.
+- **Events.** An event type or a category, by its English name (the categories also in Dutch):
+
+  | Category | Event types |
+  | --- | --- |
+  | Movement & transport | Voyage, Movement, Presence at a place |
+  | Possession & transfer | Acquisition, Declared acquisition, Possession |
+  | Trade & finance | Payment, Purchase, Production, Obligation |
+  | Communication & meetings | Correspondence, Speech act |
+  | Relations & agreements | Relationship, Agreement, Promise |
+  | Office & employment | Entering service, Leaving service, Exercise of authority, Act of authority |
+  | Conflict & violence | Attack |
+  | Damage & repair | Destruction, Intentional destruction, Damage, Transformation |
+  | (no category) | Internal change, Internal state, Symbolic act, Other event |
+
+  The categories *Coercion & punishment* and *Illness & death* have no event types in the index
+  yet, so they find nothing. This grouping is provisional: the index does not hold the event
+  classes of #149 yet.
+- **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
+  `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
+  a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
+- **`field:*`** is "any": any annotation of the kind, or for metadata any document with a value.
+  `profession:*`, `status:*` and `identity:*` are any person mention. `polity:*` and `concept:*`
+  can't be searched.
 
 ### The earlier way of writing
 
@@ -135,7 +194,10 @@ These still work, so old links keep working.
 
 The search reads every query, also one with a mistake, and finds what each mistake is. Task 4
 shows these messages under the search bar; for now the page searches the part of the query that can
-be read.
+be read. The four messages about translations, events, `polity:*` and `type:` are shown already, in
+place of the results. A search that takes longer than ten seconds stops with "This wildcard is too
+broad to search quickly; add more letters." (or, without a wildcard, "This search takes too long.
+…").
 
 | You write | The message |
 | --- | --- |
@@ -152,17 +214,19 @@ be read.
 | `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
 | `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
 | `1/2` or `/pa+rd` | This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \/. This is a notice: the query is searched as `1 2` or `pa+rd` |
+| `translation:(pepper)` | Translations are not searchable yet. |
+| `event:feest` | “feest” is not an event type or an event category. |
+| `polity:*` | “polity:*” can’t be searched. Give “polity:” a value, as in polity:Mataram. |
+| `type:constructor` | “constructor” is not an annotation type. |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
 
 Good to know:
 
-- Words are matched as whole words, without regard to capitals. A word with a wildcard or a `~`
-  is the exception for now: write it in small letters. `slav*` finds 42,440 documents and `Slav*`
-  none; task 3 solves this.
-- A place or person picked from the suggestions is searched by its name as plain words, not by
-  its id.
-- `type:` with a name that is not an annotation type (for example `type:constructor`) cannot be
-  run. The list says so, without naming the mistake yet.
-- A word with a `*` at the start (`*paard*`) is slower to search than other words: about half a
-  second for *paard*.
+- Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`:
+  `Slav*` finds what `slav*` finds.
+- A word of only punctuation (`peper - nagelen`) is left out.
+- `ship:` is every object that people made, not only ships: the index has one kind of annotation
+  for both.
+- A word with a `*` at the start (`*javaans*`) is slower to search than other words: about half a
+  second.
 - To search for a character that the query language uses, put a `\` before it: `\(`, `\*`, `\:`.
