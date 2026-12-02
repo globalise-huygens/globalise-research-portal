@@ -2,8 +2,9 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 1 of [TASKS.md](TASKS.md). The page does what the current search does. The query
-language below is the current one; task 2 extends it.
+Status: task 2 of [TASKS.md](TASKS.md). The page does what the search did before, and understands
+the query language of glob-portal-infomodel#122 (below). Most fields (`ship:`, `profession:`,
+`year:`, …) are understood but not searched yet: that is task 3.
 
 ## Searching
 
@@ -63,29 +64,92 @@ A search can be shared or bookmarked: the url holds everything.
 ## Query language
 
 Each query below was run against the live index on 2 December 2026, with the number of documents
-it found. How a query is turned into an Elasticsearch query is in
-`src/indices/documents/parseQuery.server.ts`, with examples in its test
+it found. How a query is read is tested in `packages/search/src/fields/queryLanguage.spec.ts`; how
+it is turned into an Elasticsearch query is in
+`packages/search/src/indices/documents/parseQuery.server.ts`, with examples in its test
 `parseQuery.server.spec.ts`.
+
+### Words
 
 | Query | Finds documents with | Found |
 | --- | --- | --- |
 | `paard` | the word *paard* | 6,527 |
+| `1680` | the number *1680* | 6,690 |
 | `"wilde paarden"` | these words next to each other | 31 |
 | `paard zadel` or `paard AND zadel` | both words | 374 |
 | `paard OR ezel` | one of the words, or both | 6,705 |
 | `paard NOT zadel` | *paard* but not *zadel* | 6,153 |
 | `(paard OR ezel) zadel` | *zadel*, and *paard* or *ezel* | 381 |
 | `paar*` | words that start with *paar* | 39,695 |
+| `*paard*` | words with *paard* in them, anywhere | 29,989 |
+| `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
 | `paerd~1` | words that differ one letter from *paerd* | 13,565 |
 | `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place | 56 |
-| `near(paard, zadel, 5)` | both words at most 5 words apart, in any order. Takes more than two terms | 68 |
+| `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
+| `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
 | `/paa?rd(en)?/` | words that match a regular expression | 20,391 |
+
+How the operators bind, from tight to loose: `NOT`, `NOT IN`, `AND`, `OR`, and then the space
+between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`.
+
+### Fields
+
+A field is written `field:value`, or `field:"value with spaces"`: without quotes only the first word
+belongs to the field, so `person:jan pietersz` is `person:jan` and the word *pietersz*. Field names
+don't care about capitals.
+
+| Query | Finds documents with | Found |
+| --- | --- | --- |
 | `place:batavia` | *batavia* tagged as a place. Also `person:adriaan` | 184,373 |
-| `containing(type:person, adriaan)` | the same, written as a function | 32,876 |
-| `notcontaining(type:place, batavia)` | *batavia* where it is not tagged as a place | 45,712 |
+| `place:*` | any tagged place. Also `person:*`, `event:*` | 330,770 |
+| `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 45,712 |
 | `type:place` | any tagged place. Also `type:person`, `type:payment` and other annotation types | 330,770 |
 | `placeId:GLOB2_1574` | one specific place, by its id | 1,363 |
 | `title:missive` | *missive* in the title of the document | 55,624 |
+
+The fields of the query language, with the other names they can be written with:
+
+| Group | Fields |
+| --- | --- |
+| Objects and their mentions | `person:` `place:` `ship:` `organisation:` (`organization:`, `group:`) `polity:` `voyage:` |
+| Properties of persons | `profession:` (`occupation:`) `status:` `identity:` (`ethnicity:`) `role:` |
+| Events | `event:` |
+| Thesaurus | `concept:` |
+| Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` `archive:` `inventory:` `settlement:` |
+| English translation | `translation:( … )`, and `translation:*` for documents with a translation |
+
+Not searched yet (task 3): `ship:`, `organisation:`, `polity:`, the properties of
+persons, `concept:`, `doctype:`, `archive:`, `inventory:`, `settlement:`, `year:` and
+`translation:`. They are understood, but find nothing, or say "This search could not be run".
+
+### The earlier way of writing
+
+These still work, so old links keep working.
+
+| Query | The same as | Found |
+| --- | --- | --- |
+| `near(paard, zadel, 5)` | `(paard zadel)~5`. Takes more than two terms | 68 |
+| `containing(type:person, adriaan)` | `person:adriaan` | 32,876 |
+| `notcontaining(type:place, batavia)` | `batavia NOT IN place` | 45,712 |
+
+### Mistakes in a query
+
+The search reads every query, also one with a mistake, and finds what each mistake is. Task 4
+shows these messages under the search bar; for now the page searches the part of the query that can
+be read.
+
+| You write | The message |
+| --- | --- |
+| `(paard zadel` | This bracket is not closed. |
+| `"wilde paarden` | This quote is not closed. |
+| `(paard NOT zadel)~5` | NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c. |
+| `(paard)~5` | Put at least two terms in ( … )~N to search for them near each other. |
+| `header:(missive)` | “header:” is not available: headers, margins and the main text can’t be searched separately. Also `margin:` and `text:` |
+| `translation:(pepper place:Batavia)` | “place:” can’t be used inside translation:( … ), because the translation isn’t annotated. The same for `ship:*` and `NOT IN` |
+| `(title:missive zadel)~5` | “title:” is not marked in the text, so it can’t be inside ( … )~N. |
+| `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
+| `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
+| `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
 
 Good to know:
 
@@ -94,5 +158,6 @@ Good to know:
   its id.
 - `type:` with a name that is not an annotation type (for example `type:constructor`) cannot be
   run. The list says so, without naming the mistake yet.
-- A query with a mistake, such as a bracket that is not closed, is searched as well as possible
-  without a warning. Task 2 adds messages for this.
+- A word with a `*` at the start (`*paard*`) is slower to search than other words: about half a
+  second for *paard*.
+- To search for a character that the query language uses, put a `\` before it: `\(`, `\*`, `\:`.
