@@ -1,0 +1,334 @@
+import { expect, test as it } from '@playwright/test';
+import {
+  expectUrlParams, pills, results, searchField, suggestionHeadings, suggestionList, suggestions, typeForSuggestions,
+} from './searchPage.ts';
+
+const describe = it.describe;
+
+const serverFunctions = '**/_serverFn/**';
+
+// The suggestions of task 5: what the search bar offers while a query is typed.
+describe('suggestions', () => {
+  it.beforeEach(async ({ page }) => {
+    await page.goto('/search');
+    await expect(results(page)).toHaveCount(10);
+  });
+
+  describe('for a word', () => {
+    it('offers the word itself first, then the persons with their documents, and "any person whose name contains"', async ({ page }) => {
+      await typeForSuggestions(page, 'swaard');
+
+      await expect(suggestions(page).first()).toContainText('Search for the word “swaard”');
+      await expect(suggestionHeadings(page).first()).toHaveText('Persons');
+      await expect(suggestions(page).nth(1)).toContainText('Hendrick Swaardecroon');
+      await expect(suggestions(page).nth(1)).toContainText(/\d+ documents/);
+      await expect(suggestions(page, 'Any person whose name contains “swaard”')).toContainText('person:swaard');
+    });
+
+    it('leaves out the groups without a match', async ({ page }) => {
+      await typeForSuggestions(page, 'swaard');
+
+      const headings = await suggestionHeadings(page).allInnerTexts();
+      expect(headings.map((heading) => heading.toLowerCase())).not.toContain('places');
+      expect(headings.length).toBe(new Set(headings).size);
+    });
+
+    it('offers persons, places, ships, organisations, polities and document titles', async ({ page }) => {
+      await typeForSuggestions(page, 'batav');
+
+      await expect(suggestionHeadings(page)).toHaveText(['Persons', 'Places', 'Ships', 'Organisations', 'Polities', 'Document titles']);
+    });
+
+    it('offers concepts of the thesaurus and events', async ({ page }) => {
+      await typeForSuggestions(page, 'koopman');
+      await expect(suggestionHeadings(page).filter({ hasText: 'Concepts' })).toBeVisible();
+
+      await searchField(page).fill('');
+      await typeForSuggestions(page, 'betaling');
+      await expect(suggestions(page, 'Event: Payment')).toContainText(/\d+ documents/);
+      await expect(suggestions(page, 'Event: Trade & finance')).toBeVisible();
+    });
+
+    it('shows the preferred label, with the name that matched next to it', async ({ page }) => {
+      await typeForSuggestions(page, 'batav');
+
+      // The record of Batavia has "Jakarta" as its preferred label
+      await expect(suggestions(page, 'Jakarta')).toContainText('Batavia');
+    });
+
+    it('works with accented letters', async ({ page }) => {
+      await typeForSuggestions(page, 'perzië');
+
+      await expect(suggestions(page, 'Persia')).toContainText('Perzië');
+    });
+  });
+
+  describe('for the name of a field', () => {
+    it('offers "Any person" and the ways to search for persons', async ({ page }) => {
+      await typeForSuggestions(page, 'person');
+
+      for (const way of ['Person by name', 'Person by occupation', 'Person by status', 'Person by ethno-religious appellation', 'Any person']) {
+        await expect(suggestions(page, way)).toBeVisible();
+      }
+    });
+
+    it('offers "Any ship", and writes it in the bar when it is picked', async ({ page }) => {
+      await typeForSuggestions(page, 'ship');
+
+      await suggestions(page, 'Any ship').click();
+
+      await expect(searchField(page)).toHaveText(/^ship:\*\s*$/);
+    });
+
+    it('goes on with the suggestions of a field after it is picked', async ({ page }) => {
+      await typeForSuggestions(page, 'person');
+
+      await suggestions(page, 'Person by occupation').click();
+
+      await expect(searchField(page)).toHaveText('profession:');
+      await expect(suggestionHeadings(page).filter({ hasText: 'Occupations' })).toBeVisible();
+    });
+  });
+
+  describe('after a field', () => {
+    it('offers only the suggestions of that field', async ({ page }) => {
+      await typeForSuggestions(page, 'person:batav');
+      await expect(suggestionHeadings(page)).toHaveText(['Persons']);
+
+      await searchField(page).fill('');
+      await typeForSuggestions(page, 'concept:koopman');
+      await expect(suggestionHeadings(page).first()).toHaveText('Concepts');
+      await expect(suggestionHeadings(page).filter({ hasText: /Persons|Places|Document titles/ })).toHaveCount(0);
+
+      await searchField(page).fill('');
+      await typeForSuggestions(page, 'event:bet');
+      await expect(suggestionHeadings(page).first()).toHaveText('Events');
+      await expect(suggestions(page, 'Payment')).toBeVisible();
+    });
+
+    it('shows a concept with its English label, the Dutch one next to it, and its counts', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+
+      const merchant = suggestions(page, 'merchant (voc)');
+      await expect(merchant).toContainText('koopman (voc)');
+      await expect(merchant).toContainText(/[\d,]+ documents · [\d,]+ persons/);
+    });
+
+    it('leaves out a concept that no document or person has, except after concept:, where it is marked', async ({ page }) => {
+      await typeForSuggestions(page, 'concept:binna');
+      await expect(suggestions(page, 'binna')).toContainText('thesaurus only');
+
+      await searchField(page).fill('');
+      await searchField(page).click();
+      await page.keyboard.type('profession:binna');
+      await page.waitForTimeout(1500);
+      await expect(suggestionList(page)).toHaveCount(0);
+    });
+  });
+
+  describe('the hierarchy of concepts and events', () => {
+    it('shows where a concept sits, and offers the concepts above and below the best match with their counts', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+
+      await expect(suggestions(page, 'merchant (voc)')).toContainText('occupations by activity group › commerce and finance › commerce › merchant');
+      await expect(suggestionHeadings(page).filter({ hasText: 'Broader than “merchant”' })).toBeVisible();
+      await expect(suggestions(page, '↑ commerce and finance')).toContainText(/[\d,]+ documents/);
+      await expect(suggestionHeadings(page).filter({ hasText: 'Narrower than “merchant”' })).toBeVisible();
+      await expect(suggestions(page, /^↓ /).first()).toContainText(/[\d,]+ documents/);
+    });
+
+    it('shows each path of a concept with more than one', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:kapitein');
+
+      // A captain is a rank, a maritime and a military occupation
+      await expect(suggestions(page, 'captain')).toContainText(/rank · .*maritime occupations · \+1 more/);
+    });
+
+    it('makes a pill of a broader concept, which finds more than the concept itself', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+
+      await suggestions(page, '↑ commerce and finance').click();
+      await expect(pills(page)).toContainText('commerce and finance');
+      await page.keyboard.press('Enter');
+
+      await expect(results(page)).toHaveCount(10);
+      await expectUrlParams(page, { q: expect.stringMatching(/^@\{profession\|thesaurus%3A[\w-]+\|commerce%20and%20finance\}$/) as unknown as string });
+    });
+
+    it('opens what is below a concept with →, and goes up a level with ←', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+
+      await page.keyboard.press('ArrowDown');
+      await expect(suggestions(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+      await page.keyboard.press('ArrowRight');
+
+      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
+      await expect(suggestions(page, 'All of “merchant”')).toBeVisible();
+      await expect(suggestions(page, '↓ merchant (voc)')).toBeVisible();
+      // The bar still has what was typed
+      await expect(searchField(page)).toHaveText('profession:koopman');
+
+      await page.waitForTimeout(150);
+      await page.keyboard.press('ArrowLeft');
+
+      // One level up: commerce, with merchant below it
+      await expect(suggestions(page, 'All of “commerce”')).toBeVisible();
+      await expect(suggestions(page, /^↓ merchant/).first()).toBeVisible();
+    });
+
+    it('opens what is below a concept with its button, and makes a pill of what is picked there', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+
+      await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
+      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
+      await suggestions(page, '↓ merchant (voc)').click();
+
+      await expect(pills(page)).toContainText('merchant (voc)');
+      await expect(searchField(page)).not.toContainText('koopman');
+    });
+
+    it('offers an event with its category, and the event types of a category', async ({ page }) => {
+      await typeForSuggestions(page, 'event:betaling');
+      await expect(suggestions(page, 'Payment')).toContainText('Trade & finance');
+      await expect(suggestions(page, '↑ Trade & finance')).toContainText(/[\d,]+ documents/);
+
+      await searchField(page).fill('');
+      await typeForSuggestions(page, 'event:');
+      await expect(suggestions(page, 'Trade & finance')).toContainText('Handel en financiën');
+      await suggestions(page, 'Trade & finance').locator('.cm-suggestion-open').click();
+
+      await expect(suggestions(page, '↓ Payment')).toContainText(/[\d,]+ documents/);
+      await expect(suggestions(page, '↓ Purchase')).toBeVisible();
+    });
+
+    it('starts at the top of the occupations after profession:', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:');
+
+      await expect(suggestions(page, 'occupations by activity group')).toContainText(/[\d,]+ documents/);
+      await expect(suggestions(page, 'Any occupation')).toContainText('profession:*');
+    });
+  });
+
+  describe('names with spaces, and picking', () => {
+    it('keeps narrowing over a space, and makes a pill with Enter', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+      await expect(suggestions(page, 'Hendrick Swaardecroon')).toBeVisible();
+
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+
+      await expect(pills(page)).toHaveText(/Hendrick Swaardecroon/);
+      await expect(searchField(page)).not.toContainText('hendrick swaa');
+    });
+
+    it('makes a pill with Tab, and with a click', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Tab');
+      await expect(pills(page)).toHaveCount(1);
+      await expect(searchField(page)).toBeFocused();
+
+      await typeForSuggestions(page, 'zeeland');
+      await suggestions(page).nth(1).click();
+      await expect(pills(page)).toHaveCount(2);
+    });
+
+    it('finds the documents of a picked person', async ({ page }) => {
+      await typeForSuggestions(page, 'swaard');
+      await suggestions(page, 'Hendrick Swaardecroon').click();
+      await page.keyboard.press('Enter');
+
+      await expectUrlParams(page, { q: '@{person|person%3APerson_26454|Hendrick%20Swaardecroon}' });
+      await expect(results(page)).toHaveCount(10);
+    });
+
+    it('searches the words as they are with Enter, when no suggestion is chosen', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+
+      await page.keyboard.press('Enter');
+
+      await expectUrlParams(page, { q: 'hendrick swaa' });
+      await expect(pills(page)).toHaveCount(0);
+      await expect(suggestionList(page)).toHaveCount(0);
+    });
+
+    it('ends a name with Escape: the words stay plain words', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+
+      await page.keyboard.press('Escape');
+
+      await expect(suggestionList(page)).toHaveCount(0);
+      await expect(searchField(page)).toHaveText(/^hendrick\s*and\s*swaa$/);
+    });
+
+    it('ends a name with a space when nothing matches any more', async ({ page }) => {
+      await typeForSuggestions(page, 'hendrick swaa');
+
+      await page.keyboard.type('xq ');
+
+      await expect(suggestionList(page)).toHaveCount(0);
+      await page.keyboard.type('pe');
+      await page.waitForTimeout(1500);
+      // "hendrick swaaxq pe" is no name; the last word has no suggestions of two letters either way
+      await expect(pills(page)).toHaveCount(0);
+    });
+
+    it('suggests for the last word when the words together are no name', async ({ page }) => {
+      await typeForSuggestions(page, 'peper swaard');
+
+      await suggestions(page, 'Hendrick Swaardecroon').click();
+
+      // Only "swaard" became the pill
+      await expect(searchField(page)).toContainText('peper');
+      await expect(pills(page)).toHaveText(/Hendrick Swaardecroon/);
+    });
+  });
+
+  describe('speed and order', () => {
+    it('shows the suggestions within half a second after the typing stops', async ({ page }) => {
+      // Once before, as a first search for a name is slower: the server keeps what it counted
+      await typeForSuggestions(page, 'swaard');
+      await searchField(page).fill('');
+      await expect(suggestionList(page)).toHaveCount(0);
+
+      await searchField(page).click();
+      await page.keyboard.type('swaard');
+      const typed = Date.now();
+      await expect(suggestions(page, 'Hendrick Swaardecroon')).toBeVisible();
+
+      expect(Date.now() - typed).toBeLessThan(500);
+    });
+
+    it('does not show the answer for an earlier text after the answer for a later one', async ({ page }) => {
+      // The answer for "swaa" takes two seconds; the one for "swaard" comes at once
+      await page.route(serverFunctions, async (route) => {
+        const body = route.request().postData() ?? '';
+        if (body.includes('"swaa"')) {
+          await new Promise((resolve) => { setTimeout(resolve, 2000); });
+        }
+        await route.fallback().catch(() => undefined);
+      });
+
+      await searchField(page).click();
+      await page.keyboard.type('swaa');
+      await page.waitForTimeout(400);
+      await page.keyboard.type('rd');
+
+      await expect(suggestions(page).first()).toContainText('Search for the word “swaard”');
+      await page.waitForTimeout(2500);
+      await expect(suggestions(page).first()).toContainText('Search for the word “swaard”');
+      await expect(suggestions(page, 'Hendrick Swaardecroon')).toBeVisible();
+    });
+
+    it('works without suggestions when they can’t be loaded', async ({ page }) => {
+      await page.route(serverFunctions, (route) => (route.request().postData()?.includes('swaard') ? route.abort() : route.fallback()));
+
+      await searchField(page).click();
+      await page.keyboard.type('swaard');
+      await page.waitForTimeout(1000);
+
+      await expect(suggestionList(page)).toHaveCount(0);
+      await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(0);
+    });
+  });
+});

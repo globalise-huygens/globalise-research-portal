@@ -119,9 +119,10 @@
             text-underline-offset: 0.25em;
         }
 
+        /* The suggestions under what is being typed */
         :global(.cm-tooltip.cm-tooltip-autocomplete) {
             z-index: 10;
-            width: min(32rem, calc(100vw - var(--s32, 32px)));
+            width: min(44rem, calc(100vw - var(--s32, 32px)));
             max-width: none;
             border: 1px solid rgb(255 255 255 / 0.2);
             background: var(--color-neutral-800, #363636);
@@ -131,19 +132,37 @@
                 width: 100%;
                 max-width: none;
                 min-width: 0;
-                max-height: min(24rem, 50vh);
+                max-height: min(32rem, 60vh);
                 padding: 0;
 
+                /* A suggestion: its icon, label and counts on a line, with a button to open what
+                   is below it at the end, and its note on a line of its own */
                 > li {
+                    display: flex;
                     min-width: 0;
-                    padding: var(--s12, 12px) var(--s16, 16px);
+                    flex-wrap: wrap;
+                    align-items: baseline;
+                    padding: var(--s8, 8px) var(--s16, 16px);
                     line-height: 1.25;
+                    white-space: normal;
                     transition: background-color 75ms ease-out;
                 }
 
                 > li[aria-selected] {
                     background: rgb(255 255 255 / 0.12);
                     color: var(--color-brand-white, #fff);
+                }
+
+                /* The heading of a group */
+                > :global(completion-section) {
+                    padding: var(--s12, 12px) var(--s16, 16px) var(--s4, 4px);
+                    border-bottom: 0;
+                    color: var(--color-neutral-400, #999);
+                    font-size: var(--text-xs, 0.75rem);
+                    font-weight: 700;
+                    letter-spacing: 0.06em;
+                    text-transform: uppercase;
+                    opacity: 1;
                 }
             }
         }
@@ -161,14 +180,33 @@
 
         :global(.cm-completionDetail) {
             display: inline;
-            margin-left: var(--s4, 4px);
+            margin-left: var(--s8, 8px);
             color: var(--color-neutral-300, #b3b3b3);
             font-size: var(--text-sm, 0.875rem);
+            font-style: normal;
+        }
 
-            &::before {
-                content: '•';
-                margin-right: var(--s4, 4px);
-                color: var(--color-neutral-500, #808080);
+        /* Where a concept sits, or its other name */
+        :global(.cm-suggestion-note) {
+            order: 2;
+            flex-basis: 100%;
+            margin-top: var(--s4, 4px);
+            color: var(--color-neutral-400, #999);
+            font-size: var(--text-sm, 0.875rem);
+        }
+
+        /* Opens what is below a concept or event */
+        :global(.cm-suggestion-open) {
+            order: 1;
+            margin-left: auto;
+            padding-inline: var(--s8, 8px);
+            border: 1px solid rgb(255 255 255 / 0.25);
+            color: var(--color-brand-white, #fff);
+            font-size: var(--text-base, 1rem);
+            cursor: pointer;
+
+            &:hover {
+                background: rgb(255 255 255 / 0.2);
             }
         }
 
@@ -176,8 +214,9 @@
             display: inline-block;
             width: 1em;
             height: 1em;
-            margin-right: var(--s4, 4px);
-            vertical-align: -0.15em;
+            flex: none;
+            align-self: center;
+            margin-right: var(--s8, 8px);
         }
     }
 

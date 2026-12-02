@@ -10,14 +10,14 @@ export type SearchFieldRef = {
   focus: () => void;
 };
 
-export type SearchFieldProps<E extends object> = {
+export type SearchFieldProps = {
   className?: string;
   ref: Ref<SearchFieldRef>;
-} & Partial<SearchFieldConfig<E>>;
+} & Partial<SearchFieldConfig>;
 
-export default function SearchField<E extends object>({ className, ref, ...config }: SearchFieldProps<E>) {
+export default function SearchField({ className, ref, ...config }: SearchFieldProps) {
   const elRef = useRef<HTMLDivElement>(null);
-  const instanceRef = useRef<SF<E>>(null);
+  const instanceRef = useRef<SF>(null);
 
   const configRef = useRef(config);
   useEffect(() => {

@@ -10,14 +10,15 @@ import {
 } from '@globalise/design';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import { UpdateState, ThemeConfig, AutocompleteConfig, QueryDiagnostic } from '@knaw-huc/searchfield';
+import type { SuggestionRequest, Suggestions } from '@knaw-huc/searchfield';
 import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
 import { fieldRegistry } from './fields/fieldRegistry';
 import { getPillColor, getPillIcon } from './fields/pillPresentation';
 import { getQueryMessages } from './indices/documents/queryMessages';
-import autocompleteQueryOptions from './queries/autocompleteQueryOptions';
+import suggestQueryOptions from './queries/suggestQueryOptions';
+import { fromOpenKey, toOpenedSuggestions, toSuggestRequest, toSuggestions } from './suggestions/toSuggestions';
+import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
-
-import { type AutocompleteSuggestion } from './elasticsearch/autocomplete.server';
 
 export default function SearchField({
   autoFocus = false,
@@ -89,18 +90,25 @@ export default function SearchField({
     onProblems?.(diagnostics);
   }
 
-  const autocomplete: AutocompleteConfig<AutocompleteSuggestion> = {
-    source: async (query) => queryClient.query(autocompleteQueryOptions({ query })),
-    minimumChars: 2,
-    debounceMs: 300,
-    id: 'id',
-    type: 'type',
-    label: 'label',
-    description: (entity) => [
-      entity.type,
-      entity.alternatives.join(', '),
-    ].filter(Boolean).join(' • '),
-    icon: (suggestion) => getPillIcon(suggestion.type),
+  // Asks the server; a request that is no longer wanted is cancelled
+  async function lookUp(request: SuggestRequest, signal: AbortSignal) {
+    const options = suggestQueryOptions(request);
+    signal.addEventListener('abort', () => void queryClient.cancelQueries({ queryKey: options.queryKey }));
+    return queryClient.query(options);
+  }
+
+  async function suggest({ typing, open }: SuggestionRequest, signal: AbortSignal): Promise<Suggestions> {
+    if (open) {
+      const { hierarchy } = await lookUp({ text: '', open: fromOpenKey(open) }, signal);
+      return toOpenedSuggestions(hierarchy);
+    }
+    const request = toSuggestRequest(typing);
+    return toSuggestions(typing, request && await lookUp(request, signal));
+  }
+
+  const autocomplete: AutocompleteConfig = {
+    suggest,
+    icon: getPillIcon,
     token: {
       color: (token) => getPillColor(token.type),
       icon: (token) => getPillIcon(token.type),

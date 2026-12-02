@@ -8,7 +8,7 @@ import {
   historyKeymap,
 } from '@codemirror/commands';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { autocompletion, closeCompletion, completionStatus } from '@codemirror/autocomplete';
+import { closeCompletion, completionStatus } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -21,7 +21,7 @@ import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import { tags as t } from '@lezer/highlight';
 import getQuery from './getQuery';
 import createEntitiesPlugin from './createEntitiesPlugin';
-import createEntityCompletionSource from './createEntityCompletionSource';
+import createSuggestions from './suggestions';
 import createImplicitOperatorsPlugin from './implicitOperators';
 import createDiagnostics, { hasErrors } from './diagnostics';
 import LuceneLanguageSupport, { wildcardTag } from './lucene/LuceneLanguageSupport';
@@ -35,15 +35,15 @@ import {
 } from './SearchFieldConfig';
 import type SearchFieldConfig from './SearchFieldConfig';
 
-export default class SearchField<E extends object = object> {
-  private readonly config: SearchFieldConfig<E>;
+export default class SearchField {
+  private readonly config: SearchFieldConfig;
   private readonly view: EditorView;
   // The problems of the query, when the query syntax is on
   private readonly diagnostics?: ReturnType<typeof createDiagnostics>;
   // The query that the page has: the one it started with, searched last or was given with setQuery
   private pageQuery: string;
 
-  constructor(parent: Element, config: Partial<SearchFieldConfig<E>> = {}) {
+  constructor(parent: Element, config: Partial<SearchFieldConfig> = {}) {
     this.config = {
       query: '',
       enableHistory: false,
@@ -74,6 +74,8 @@ export default class SearchField<E extends object = object> {
   // Runs the search, unless the query has an error: then the error is shown and the search waits
   public search() {
     const query = this.getQuery();
+    // Suggestions that are open or on their way are for a query that is now searched
+    closeCompletion(this.view);
     this.diagnostics?.showDiagnostics(this.view);
     if (!this.diagnostics || !hasErrors(query.diagnostics)) {
       this.pageQuery = query.source;
@@ -237,7 +239,12 @@ export default class SearchField<E extends object = object> {
       this.config.enableHistory ? [history()] : [],
       this.config.autocomplete
         ? [
-          this.createAutocompletion(),
+          createSuggestions({
+            autocomplete: this.config.autocomplete,
+            fields: this.config.fields,
+            search: () => this.search(),
+            iconClassName: this.classNameOf('icon'),
+          }),
           createEntitiesPlugin(this.config.autocomplete, {
             entity: this.classNameOf('entity'),
             entityIcon: this.classNameOf('icon'),
@@ -390,32 +397,5 @@ export default class SearchField<E extends object = object> {
         return true;
       },
     }]));
-  }
-
-  private createAutocompletion(): Extension {
-    return autocompletion({
-      icons: false,
-      override: [createEntityCompletionSource(this.config.autocomplete!)],
-      addToOptions: this.config.autocomplete!.icon
-        ? [
-          {
-            render: (completion) => {
-              if ('entity' in completion) {
-                const iconFromConfig = this.config.autocomplete!.icon!(
-                  completion.entity as E,
-                );
-                if (iconFromConfig) {
-                  const icon = iconFromConfig.cloneNode(true) as SVGElement;
-                  icon.classList = `cm-entity-icon ${this.classNameOf('icon') ?? ''}`.trim();
-                  return icon;
-                }
-              }
-              return null;
-            },
-            position: 5,
-          },
-        ]
-        : undefined,
-    });
   }
 }

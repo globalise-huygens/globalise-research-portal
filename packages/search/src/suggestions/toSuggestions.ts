@@ -1,0 +1,209 @@
+import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
+import { type FieldDefinition, fieldRegistry, findField } from '../fields/fieldRegistry';
+import { canSearchAny } from '../indices/documents/pills';
+import { toFieldText } from './pillText';
+import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse } from './suggestionTypes';
+
+// A text of one letter matches too much to be of help
+const minimumLength = 2;
+// A concept can sit in many places; more than this does not fit under its name
+const maxPaths = 2;
+
+const fieldsSection = 'Search fields';
+
+/** What to ask the server for what is typed; undefined when there is nothing to look up */
+export function toSuggestRequest(typing: Typing): SuggestRequest | undefined {
+  const text = typing.text.trim();
+  if (typing.kind === 'value') {
+    return text.length >= minimumLength || text === '' ? { text, field: typing.field } : undefined;
+  }
+  return text.length >= minimumLength ? { text } : undefined;
+}
+
+/**
+ * The list for what is typed. First how the text is searched as it is, so that Enter searches.
+ * Then what the registry knows: the fields with that name, "Any person". Then what the server
+ * found, grouped by field, and for a concept or event what is above and below the best match.
+ */
+export function toSuggestions(typing: Typing, response?: SuggestResponse): Suggestions {
+  return typing.kind === 'value' ? forValue(typing, response) : forWords(typing, response);
+}
+
+function forWords(typing: Typing, response?: SuggestResponse): Suggestions {
+  const text = typing.text.trim();
+  const isOneWord = !text.includes(' ');
+  const found = response?.groups ?? [];
+  // The groups can be for the last word only, when no name has all the words
+  const matched = response?.text ?? text;
+
+  const options: Suggestion[] = [
+    {
+      label: `Search for the ${isOneWord ? 'word' : 'words'} “${text}”`,
+      detail: 'in the text of the documents',
+      pick: { do: 'search' },
+    },
+    ...(isOneWord && text.length >= minimumLength ? findFieldsNamed(text).flatMap((field) => toFieldOptions(field)) : []),
+    ...found.flatMap(({ field, suggestions }) => {
+      const definition = findField(field);
+      const section = definition?.suggest?.heading ?? field;
+      return [
+        ...suggestions.map((suggestion) => ({ ...toOption(suggestion, { namesField: true }), section })),
+        ...(definition?.suggest?.from === 'records' ? [toNameContainsOption(definition, matched, section)] : []),
+      ];
+    }),
+  ];
+  // Without anything to pick the list is of no use: the words are searched with Enter as they are
+  return options.length > 1 ? { from: typing.from + typing.text.lastIndexOf(matched), options } : { options: [] };
+}
+
+function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: SuggestResponse): Suggestions {
+  const text = typing.text.trim();
+  const field = findField(typing.field);
+  if (!field) {
+    return { options: [] };
+  }
+  const section = field.suggest?.heading ?? field.label;
+  const { hierarchy } = response ?? {};
+
+  const options: Suggestion[] = [
+    ...(text
+      ? [{
+        label: !text.includes(' ') && field.suggest?.from === 'records'
+          ? `Any ${field.label.toLowerCase()} whose name contains “${text}”`
+          : 'Search as typed',
+        detail: `${field.name}:${text}`,
+        pick: { do: 'search' as const },
+      }]
+      : toFieldOptions(field, { isWritten: true })),
+    ...(response?.groups ?? []).flatMap(({ suggestions }) => suggestions.map((suggestion) => ({ ...toOption(suggestion), section }))),
+    ...(hierarchy ? toRelatedOptions(hierarchy) : []),
+  ];
+  return options.some(({ pick }) => pick.do !== 'search') ? { options } : { options: [] };
+}
+
+/**
+ * The list for a concept or event that was opened: the concepts above it, itself, and the concepts
+ * below it. ← goes to what is above it, or back to the list for what is typed.
+ */
+export function toOpenedSuggestions(hierarchy?: Hierarchy): Suggestions {
+  if (!hierarchy) {
+    return { options: [] };
+  }
+  const { of, broader, narrower } = hierarchy;
+  const parent = toParentKey(of) ?? '';
+  return {
+    options: [
+      ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Above “${of.label}”` })),
+      { ...toOption(of), label: narrower.length > 0 ? `All of “${of.label}”` : of.label, section: `“${of.label}”`, opens: undefined },
+      ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Below “${of.label}”` })),
+    ].map((option) => ({ ...option, parent })),
+  };
+}
+
+// The concepts above and below the best match, to search a whole group or a part of it instead
+function toRelatedOptions({ of, broader, narrower }: Hierarchy): Suggestion[] {
+  return [
+    ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Broader than “${of.label}”` })),
+    ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Narrower than “${of.label}”` })),
+  ];
+}
+
+function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Suggestion {
+  const { field, id, label, value, also, paths = [], hasNarrower } = suggestion;
+  const shownPaths = paths.slice(0, maxPaths).map((path) => path.map((node) => node.label).join(' › '));
+  const morePaths = paths.length > maxPaths ? `+${paths.length - maxPaths} more` : undefined;
+  // Among other kinds of suggestions an event says that it is one: "Event: Payment"
+  const kind = namesField && value !== undefined && findField(field)?.suggest?.from === 'events' ? `${findField(field)!.label}: ` : '';
+
+  return {
+    label: `${kind}${label}`,
+    detail: toCountText(suggestion),
+    note: [also, ...shownPaths, morePaths].filter(Boolean).join(' · ') || undefined,
+    type: field,
+    pick: value === undefined
+      ? { do: 'pill', type: field, id, label }
+      : { do: 'write', text: `${toFieldText(field, value)} ` },
+    opens: hasNarrower ? toOpenKey(field, id) : undefined,
+    parent: toParentKey(suggestion),
+  };
+}
+
+function toNameContainsOption(field: FieldDefinition, text: string, section: string): Suggestion {
+  return {
+    label: `Any ${field.label.toLowerCase()} whose name contains “${text}”`,
+    detail: toFieldText(field.name, text),
+    section,
+    pick: { do: 'write', text: `${toFieldText(field.name, text)} ` },
+  };
+}
+
+// The fields whose name, other name or label starts with the word: `pers` is `person`, `occ` is `profession`
+function findFieldsNamed(word: string): FieldDefinition[] {
+  const start = word.toLowerCase();
+  return fieldRegistry.filter(({ name, aliases = [], label, suggest }) =>
+    suggest && [name, ...aliases, label].some((known) => known.toLowerCase().startsWith(start)));
+}
+
+/**
+ * The ways to search with a field: by its own value and, for persons, by their occupation, status
+ * and ethno-religious appellation (glob-portal-infomodel#123), and "any" of it. `isWritten`: the
+ * name of the field is in the bar already, so only the other ways are listed.
+ */
+function toFieldOptions(field: FieldDefinition, { isWritten = false } = {}): Suggestion[] {
+  const write = (text: string, thenSuggest = false) => ({ do: 'write' as const, text, thenSuggest });
+  const properties = getPropertiesOf(field);
+  const name = field.label.toLowerCase();
+
+  return [
+    ...(isWritten ? [] : [{
+      label: properties.length > 0 ? `${field.label} by name` : `${field.label}: …`,
+      detail: `${field.name}:`,
+      section: fieldsSection,
+      pick: write(`${field.name}:`, true),
+    }]),
+    ...properties.map((property) => ({
+      label: `${field.label} by ${property.label.toLowerCase()}`,
+      detail: `${property.name}:`,
+      section: fieldsSection,
+      pick: write(`${property.name}:`, true),
+    })),
+    ...(canSearchAny(field.search.documents) ? [{
+      label: `Any ${name}`,
+      detail: `${field.name}:*`,
+      section: fieldsSection,
+      pick: write(`${field.name}:* `),
+    }] : []),
+  ];
+}
+
+// The properties of the objects of a field: the fields of that kind for the tab of the objects
+function getPropertiesOf(field: FieldDefinition): FieldDefinition[] {
+  const ownTab = field.kind === 'object' ? field.tabs.find((tab) => tab !== 'documents') : undefined;
+  return ownTab ? fieldRegistry.filter(({ kind, tabs }) => kind === 'property' && tabs.includes(ownTab)) : [];
+}
+
+function toCountText({ documents, persons, thesaurusOnly }: FoundSuggestion): string | undefined {
+  if (thesaurusOnly) {
+    return 'thesaurus only';
+  }
+  const count = (number: number, unit: string) => `${number.toLocaleString('en-US')} ${unit}${number === 1 ? '' : 's'}`;
+  const counts = [
+    ...(documents !== undefined && (documents > 0 || !persons) ? [count(documents, 'document')] : []),
+    ...(persons ? [count(persons, 'person')] : []),
+  ];
+  return counts.join(' · ') || undefined;
+}
+
+/** The key to open a concept or event with, and what it stands for */
+export const toOpenKey = (field: string, id: string) => `${field}|${id}`;
+
+export function fromOpenKey(key: string): { field: string; id: string } {
+  const separator = key.indexOf('|');
+  return { field: key.slice(0, separator), id: key.slice(separator + 1) };
+}
+
+// The concept or event right above a suggestion, on its first path
+function toParentKey({ field, paths = [] }: FoundSuggestion): string | undefined {
+  const parent = paths[0]?.[paths[0].length - 1];
+  return parent ? toOpenKey(field, parent.id) : undefined;
+}
