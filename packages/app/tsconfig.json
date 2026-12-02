@@ -15,7 +15,6 @@
     { "path": "../object-card" },
     { "path": "../router" },
     { "path": "../search" },
-    { "path": "../search-vibe" },
     { "path": "../map" }
   ]
 }
