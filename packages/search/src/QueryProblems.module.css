@@ -1,0 +1,38 @@
+.query-problems {
+    min-width: 0;
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-sm, 0.875rem);
+    line-height: 1.25rem;
+
+
+    ul {
+        display: flex;
+        flex-direction: column;
+        gap: var(--s4, 4px);
+        margin: 0;
+        padding: var(--s8, 8px) var(--s4, 4px) 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: baseline;
+        gap: var(--s8, 8px);
+    }
+
+    .label {
+        flex: none;
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .error .label {
+        color: var(--color-vermilion-400, #ff7664);
+    }
+
+    .warning .label {
+        color: var(--color-search-hit-active, #ff9632);
+    }
+}

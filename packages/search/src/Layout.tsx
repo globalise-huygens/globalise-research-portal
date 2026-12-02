@@ -11,7 +11,10 @@ import {
   Modal,
   ModalOverlay,
 } from 'react-aria-components';
+import { useCallback, useId, useState } from 'react';
+import type { QueryDiagnostic } from '@knaw-huc/searchfield';
 import Facets from './Facets';
+import QueryProblems from './QueryProblems';
 import Selection from './Selection';
 import SearchField from './SearchField';
 import Results from './Results';
@@ -20,12 +23,19 @@ import classes from './Layout.module.css';
 
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
+  const problemsId = useId();
+  const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
+  // The bar reports its problems with every key; the page is only drawn again when the messages change
+  const showProblems = useCallback((reported: QueryDiagnostic[]) => {
+    setProblems((shown) => (hasSameMessages(shown, reported) ? shown : reported));
+  }, []);
 
   return (
     <div className={classes.search}>
       <div className={classes.searchControls}>
         <div className={classes.searchHeader}>
-          <SearchField autoFocus={autoFocus} isMobile={isMobile} />
+          <SearchField autoFocus={autoFocus} isMobile={isMobile}
+            problemsId={problemsId} onProblems={showProblems} />
           {isMobile && (
             <DialogTrigger>
               <ToolButton size="touch" aria-label="Open filters"
@@ -53,6 +63,8 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
           )}
         </div>
 
+        <QueryProblems id={problemsId} problems={problems} className={classes.queryProblems} />
+
         <div className={classes.selectionSlot}>
           <Selection/>
         </div>
@@ -68,4 +80,8 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
       </div>
     </div>
   );
+}
+
+function hasSameMessages(a: QueryDiagnostic[], b: QueryDiagnostic[]): boolean {
+  return a.length === b.length && a.every(({ message }, index) => message === b[index].message);
 }

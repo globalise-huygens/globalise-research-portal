@@ -5,9 +5,11 @@ import { useSelectedFacets } from '@knaw-huc/faceted-search-react';
 import classes from './Selection.module.css';
 
 export default function Selection() {
-  const [selectedFacets, clearFacets] = useSelectedFacets(false);
+  const [selectedFacets] = useSelectedFacets(false);
 
   const filterCount = selectedFacets.length;
+  // Removes the filters and leaves the query; the library's own "clear" empties the query as well
+  const clearFilters = () => selectedFacets.forEach(({ onRemove }) => onRemove());
 
   if (!filterCount) {
     return null;
@@ -15,7 +17,7 @@ export default function Selection() {
 
   return (
     <section className={classes.selection} aria-label="Selected filters">
-      <Button className={classes.clear} onClick={clearFacets}>
+      <Button className={classes.clear} onClick={clearFilters}>
         Clear {filterCount} {filterCount === 1 ? 'filter' : 'filters'}
       </Button>
 

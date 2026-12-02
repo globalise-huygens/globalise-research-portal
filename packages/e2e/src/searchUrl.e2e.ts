@@ -36,6 +36,18 @@ describe('search url', () => {
     await expect(selectedFilters(page)).toHaveCount(0);
   });
 
+  it('clears the filters and leaves the query, in the url and in the bar', async ({ page }) => {
+    await page.goto(`/search?q=paard&ead=${kamerZeeland}&date=1650:1700`);
+    await expect(selectedFilters(page)).toContainText('Archive: Deel II Kamer Zeeland');
+    await searchField(page).fill('paard zadel');
+
+    await selectedFilters(page).getByRole('button', { name: 'Clear 2 filters' }).click();
+
+    await expectUrlParams(page, { q: 'paard', ead: null, date: null });
+    await expect(selectedFilters(page)).toHaveCount(0);
+    await expect(searchField(page)).toHaveText(/^paard\s*and\s*zadel$/);
+  });
+
   it('reads a facet value from the url', async ({ page }) => {
     const zeeland = facetValue(page, 'Archive', 'Deel II Kamer Zeeland');
     const amsterdam = facetValue(page, 'Archive', 'Deel I Heren Zeventien');

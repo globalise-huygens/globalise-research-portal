@@ -1,5 +1,5 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
-import { facetValue, results, snippets } from './searchPage.ts';
+import { facetValue, queryProblems, results, snippets } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -68,7 +68,7 @@ describe('documents query', () => {
   it('says that translations are not searchable yet, instead of failing', async ({ page }) => {
     await searchFor(page, 'translation:((pepper cloves)~5) place:Batavia');
 
-    await expect(page.getByRole('alert')).toHaveText('Translations are not searchable yet.');
+    await expect(queryProblems(page)).toContainText('Translations are not searchable yet.');
     await expect(results(page)).toHaveCount(0);
   });
 
@@ -83,15 +83,15 @@ describe('documents query', () => {
 
   it('says which value is no event or annotation type', async ({ page }) => {
     await searchFor(page, 'event:feest');
-    await expect(page.getByRole('alert')).toHaveText('“feest” is not an event type or an event category.');
+    await expect(queryProblems(page)).toContainText('“feest” is not an event type or an event category.');
 
     await searchFor(page, 'type:constructor');
-    await expect(page.getByRole('alert')).toHaveText('“constructor” is not an annotation type.');
+    await expect(queryProblems(page)).toContainText('“constructor” is not an annotation type.');
   });
 
   it('says which value a pill can’t take, and finds a pill with a wildcard', async ({ page }) => {
     await searchFor(page, 'settlement:Ternate~1');
-    await expect(page.getByRole('alert')).toHaveText('“settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”.');
+    await expect(queryProblems(page)).toContainText('“settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”.');
 
     await searchFor(page, 'polity:Matar*');
     await expect(page.getByRole('status').filter({ hasText: 'Polities' })).toContainText('the names of Matar*.');

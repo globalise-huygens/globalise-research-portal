@@ -6,7 +6,7 @@ import {
   ViewUpdate,
   WidgetType,
 } from '@codemirror/view';
-import { entityTokenRegex, decodeEntityToken, entityTokensToLabels } from './entityToken';
+import { entityTokenRegex, decodeEntityToken } from './entityToken';
 
 import type { DecorationSet } from '@codemirror/view';
 import type { AutocompleteConfig } from './SearchFieldConfig';
@@ -37,7 +37,8 @@ export default function createEntitiesPlugin<E extends object>(config: Autocompl
 
     toDOM(view: EditorView) {
       const el = document.createElement('span');
-      el.classList = `cm-entity ${classNames.entity}`.trim();
+      el.classList = `cm-entity ${classNames.entity ?? ''}`.trim();
+      el.title = `${this.entityToken.type}: ${this.entityToken.label}`;
 
       if (this.config.token?.color) {
         const color = this.config.token.color(this.entityToken);
@@ -50,14 +51,14 @@ export default function createEntitiesPlugin<E extends object>(config: Autocompl
         const iconFromConfig = this.config.token.icon(this.entityToken);
         if (iconFromConfig) {
           const icon = iconFromConfig.cloneNode(true) as SVGElement;
-          icon.classList = `cm-entity-icon ${classNames.entityIcon}`.trim();
+          icon.classList = `cm-entity-icon ${classNames.entityIcon ?? ''}`.trim();
           el.append(icon);
         }
       }
 
       const cross = document.createElement('span');
       cross.textContent = '✕';
-      cross.classList = `cm-entity-cross ${classNames.entityCross}`.trim();
+      cross.classList = `cm-entity-cross ${classNames.entityCross ?? ''}`.trim();
       cross.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -95,10 +96,8 @@ export default function createEntitiesPlugin<E extends object>(config: Autocompl
     }
   }, {
     decorations: (instance) => instance.entities,
-    provide: (plugin) => [
-      EditorView.atomicRanges.of((view) => view.plugin(plugin)?.entities ?? Decoration.none),
-      EditorView.clipboardOutputFilter.of(entityTokensToLabels),
-    ],
+    // The text of a token is copied as it is, so that a copied query can be pasted back with its pills
+    provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.entities ?? Decoration.none),
   });
 
   return entitiesPlugin;
