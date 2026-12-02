@@ -17,7 +17,6 @@ const reactPackages = [
   'packages/line-by-line/**/*.{ts,tsx}',
   'packages/manifest/**/*.{ts,tsx}',
   'packages/search/**/*.{ts,tsx}',
-  'packages/search-vibe/**/*.{ts,tsx}',
   'packages/searchfield/**/*.{ts,tsx}',
 ];
 
