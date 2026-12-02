@@ -32,10 +32,6 @@ describe('words', () => {
     expect(parse('a\\*b?')).toEqual({ type: 'wildcard', value: 'a\\*b?' });
   });
 
-  it('reads a * on its own as a wildcard', () => {
-    expect(parse('*')).toEqual({ type: 'wildcard', value: '*' });
-  });
-
   it('keeps the escapes of a regular expression', () => {
     expect(parse('/\\d+\\/x/')).toEqual({ type: 'regex', value: '\\d+/x' });
   });
@@ -156,6 +152,10 @@ describe('syntax diagnostics', () => {
     ['peper^', '^', '“^” can’t be read here.'],
     ['(a b)~', '~', 'Say how many words apart, as in ( … )~5.'],
     ['slav*~1', '~1', 'A word with a wildcard can’t also be fuzzy (~).'],
+    ['(place:)', 'place:', 'Put a value after “place:”, as in place:Batavia.'],
+    ['(peper AND)', 'AND', 'Put a term after AND.'],
+    ['peper *', '*', 'Add letters to the wildcard, as in slav*.'],
+    ['near(a, b, 5^2)', 'near(a, b, 5^2)', 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).'],
   ])('%s', (source, text, message) => {
     expect(diagnostics(source)).toEqual([{ text, severity: 'error', message }]);
   });

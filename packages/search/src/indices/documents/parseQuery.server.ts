@@ -6,6 +6,9 @@ import { annotationTypeFields } from './annotationTypeFields';
 // not as separate fields, so `placeId:GLOB_574` is looked up as one exact token.
 const annotationTokenKeys = ['type', 'personId', 'placeId'];
 
+// Fields of the field registry whose Elasticsearch field has another name
+const metadataFields: Record<string, string> = { inventory: 'inventoryNumber' };
+
 export default function parseQuery(query: TreeQuery, field = 'annotatedText'): QueryDslQueryContainer {
   switch (query.type) {
     case 'and':
@@ -114,7 +117,7 @@ export default function parseQuery(query: TreeQuery, field = 'annotatedText'): Q
         };
       }
       // This runs for all other cases, e.g., 'title:missive'. This is default ES syntax to search through keyword fields.
-      return parseQuery(query.clause, query.field);
+      return parseQuery(query.clause, metadataFields[query.field] ?? query.field);
     case 'containing':
     case 'notcontaining':
       // Runs when the first param is a bare word, e.g., 'containing(title,missive)'

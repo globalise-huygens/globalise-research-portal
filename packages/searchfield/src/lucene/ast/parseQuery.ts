@@ -22,8 +22,8 @@ export type ParseResult = {
   diagnostics: QueryDiagnostic[];
 };
 
-// Turns the syntax tree of lucene.grammar into a query tree. Parts that can't be read are left out
-// of the query and reported as diagnostics, so the query is never silently searched as other text.
+// Turns the syntax tree of lucene.grammar into a query tree. Every problem is reported as a diagnostic,
+// so the search bar can say what is wrong (task 4); parts that can't be read are left out of the query.
 export default function parseQuery(source: string, tree: Tree, options: ParseOptions = {}): ParseResult {
   const fields = new FieldList(options.fields);
   const builder = new QueryBuilder(source, options.defaultOperator ?? 'and', fields);
@@ -123,6 +123,10 @@ class QueryBuilder {
     if (!term) {return null;}
 
     const word = readWord(this.text(term));
+    if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
+      this.error(term, 'Add letters to the wildcard, as in slav*.');
+      return null;
+    }
     const fuzzy = childNamed(node, 'Fuzzy');
     if (!fuzzy) {return this.withBase(word, node);}
 
@@ -272,7 +276,9 @@ class QueryBuilder {
 
     if (name === 'near') {
       const last = args.at(-1);
-      const distance = last?.type === 'term' && /^\d+$/.test(last.value) ? Number(last.value) : undefined;
+      const distance = last?.type === 'term' && last.boost === undefined && /^\d+$/.test(last.value)
+        ? Number(last.value)
+        : undefined;
       if (args.length < 3 || distance === undefined) {
         this.error(node, 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).');
         return null;

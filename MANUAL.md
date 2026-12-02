@@ -118,9 +118,8 @@ The fields of the query language, with the other names they can be written with:
 | Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` `archive:` `inventory:` `settlement:` |
 | English translation | `translation:( … )`, and `translation:*` for documents with a translation |
 
-Not searched yet (task 3): `ship:`, `organisation:`, `polity:`, the properties of
-persons, `concept:`, `doctype:`, `archive:`, `inventory:`, `settlement:`, `year:` and
-`translation:`. They are understood, but find nothing, or say "This search could not be run".
+Not searched yet (task 3): `ship:`, `polity:`, the properties of persons, `concept:`,
+`doctype:`, `archive:`, `year:` and `translation:`. They are understood, but find nothing, or say "This search could not be run".
 
 ### The earlier way of writing
 
@@ -148,6 +147,7 @@ be read.
 | `(title:missive zadel)~5` | “title:” is not marked in the text, so it can’t be inside ( … )~N. |
 | `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
 | `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
+| `*` | Add letters to the wildcard, as in slav*. |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
 
 Good to know:

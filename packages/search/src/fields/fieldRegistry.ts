@@ -35,7 +35,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   { name: 'year', label: 'Year', kind: 'year' },
   { name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata' },
   { name: 'archive', label: 'Archive', kind: 'metadata' },
-  { name: 'inventory', label: 'Inventory', kind: 'metadata' },
+  // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used
+  { name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata' },
   { name: 'settlement', label: 'Settlement', kind: 'metadata' },
 
   // The English translation (#122, section 1.6)

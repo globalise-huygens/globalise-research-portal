@@ -34,6 +34,7 @@ describe(printQuery.name, () => {
     '(slaa* OR slav* place:*javaans*)~5',
     '((a b)~2 c)~5',
     'batavia NOT IN place:* (batavia OR batavie) NOT IN place:jacatra',
+    'a NOT IN (place:* OR place:jacatra)',
     'translation:((pepper cloves)~5) place:Batavia',
     '@{place|GLOB2_1574|Batavia%20(stad)}',
     'near(paard, zadel, 5) containing(type:person, adriaan) notcontaining(type:place, batavia)',

@@ -30,7 +30,9 @@ function describe(source: string, error: SyntaxNode): Problem | null {
   const text = source.slice(error.from, error.to);
   const at = (message: string, from = error.from, to = error.to): Problem => ({ from, to, message });
 
-  switch (text[0] ?? source[error.from]) {
+  // An empty error node stands before what follows; only a quote or slash there is the problem itself
+  const next = source[error.from];
+  switch (text ? text[0] : next === '"' || next === '/' ? next : undefined) {
     case ')':
       return at('This bracket has no opening bracket.', error.from, error.from + 1);
     case '"':

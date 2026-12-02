@@ -94,6 +94,9 @@ describe('the queries of task 2', () => {
   });
 
   it('keeps the fields of the earlier query language', () => {
+    expect(structure('inventoryNumber:10962 group:VOC')).toEqual({
+      type: 'and', clauses: [field('inventory', term('10962')), field('organisation', term('VOC'))],
+    });
     expect(structure('type:place placeId:GLOB2_1574')).toEqual({
       type: 'and', clauses: [field('type', term('place')), field('placeId', term('GLOB2_1574'))],
     });

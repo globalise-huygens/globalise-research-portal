@@ -118,6 +118,15 @@ describe(parseQuery.name, () => {
     expect(() => parseQuery({ type: 'any', field: 'ship', span })).toThrow('\'ship:*\' is not supported yet');
   });
 
+  it('searches inventory: in the field inventoryNumber', () => {
+    expect(parseQuery(field('inventory', '10962'))).toEqual({ match: { inventoryNumber: { query: '10962' } } });
+  });
+
+  it('finds organisation: inside a Group annotation, as group: before', () => {
+    expect(parseQuery(field('organisation', 'voc'))).toEqual(parseQuery(field('group', 'voc')));
+    expect(parseQuery({ type: 'any', field: 'organisation', span })).toEqual({ term: { annotatedText: { value: 'type:Group' } } });
+  });
+
   it('finds a wildcard pattern', () => {
     expect(parseQuery({ type: 'wildcard', value: '*javaans*', span })).toEqual({
       wildcard: { annotatedText: { value: '*javaans*' } },

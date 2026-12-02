@@ -14,6 +14,8 @@ export const annotationTypeFields: Record<string, string> = {
   event: 'Event',
   exerciseofauthority: 'ExerciseOfAuthority',
   group: 'Group',
+  // The field registry names this field organisation:, with group: as an alias
+  organisation: 'Group',
   humanmadeobject: 'HumanMadeObject',
   intentionaldestruction: 'IntentionalDestruction',
   internalchange: 'InternalChange',

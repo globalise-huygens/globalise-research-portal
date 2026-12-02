@@ -19,7 +19,7 @@ function printClause(query: TreeQuery): string {
     case 'not':
       return `NOT ${tight(query.clause)}`;
     case 'not-in':
-      return `${tight(query.clause)} NOT IN ${printQuery(query.container)}`;
+      return `${tight(query.clause)} NOT IN ${tight(query.container)}`;
     case 'proximity':
       return `(${query.clauses.map(operand).join(' ')})~${query.distance}`;
     case 'term':
@@ -56,7 +56,7 @@ function operand(query: TreeQuery): string {
   return query.type === 'and' && query.boost === undefined ? group(query) : printQuery(query);
 }
 
-// The clause of NOT, and the left side of NOT IN: anything but a single term needs brackets
+// The clause of NOT, and either side of NOT IN: anything but a single term needs brackets
 function tight(query: TreeQuery): string {
   return ['and', 'or', 'not-in'].includes(query.type) && query.boost === undefined ? group(query) : printQuery(query);
 }

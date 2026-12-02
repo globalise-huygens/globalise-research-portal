@@ -380,3 +380,27 @@ field kind `region`, the three fields and their aliases (`marginalia:`, `main:`)
 "… is not available" are removed. `header:missive` is now an unknown field like any other: searched
 as the text `header:missive`, with the warning "“header:” is not a field; searched as text."
 
+### 26. Code review of task 2
+
+A fresh session ran `/code-review` on the branch. Eight findings:
+
+1. **`group:` found nothing any more.** True: the registry makes `group:` an alias of
+   `organisation:`, which the compiler did not know. The compiler now searches `organisation:` in
+   Group annotations, as `group:` before.
+2. **`inventoryNumber:` (the Elasticsearch field) stopped working.** True: it is now an alias of
+   `inventory:`, and the compiler searches `inventory:` in `inventoryNumber`. Other fields of the
+   index that the old syntax passed through without being documented (`name:`, `identifier:`) are
+   not in the registry; task 3 decides on them.
+3. **A missing term just before `)` was reported as "This bracket has no opening bracket."**
+   (`(peper AND)`, `(place:)`). True; now "Put a term after AND." and "Put a value after …".
+4. **`type:*`, `ship:*` and `NOT IN ship` give no diagnostic but fail on the server.** Known and
+   logged in decision 23: the parser can't know what the compiler supports. Task 3 builds these.
+5. **`a NOT IN (place:* OR person:*)` printed without its brackets**, which parses to another
+   query. True; fixed and tested.
+6. **`*` on its own scans the whole index** (1.5 s for a count). Now an error: "Add letters to the
+   wildcard, as in slav*." `*paard*` stays allowed; its speed is task 3.
+7. **Queries with errors are still searched.** Known and logged in decision 20: task 4 shows the
+   errors and holds the search back. Until then the page searches what can be read, as before.
+8. **A boost on the distance of `near(a, b, 5^2)` was dropped.** Now an error. A boost on the
+   field after NOT IN is kept in the query; the compiler of task 3 decides what it means.
+
