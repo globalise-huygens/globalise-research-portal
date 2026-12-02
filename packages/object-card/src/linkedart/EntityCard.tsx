@@ -47,7 +47,7 @@ import { ShipOverview } from './ship/ShipOverview.tsx';
 import { SourceList } from './SourceList.tsx';
 import { StatusSection } from './StatusSection.tsx';
 
-export function EntityCard() {
+export function EntityCard({ voyage }: { voyage?: string }) {
   const { uri, entity } = useEntity();
 
   if (!uri || !entity) {
@@ -63,7 +63,7 @@ export function EntityCard() {
     body = <PersonCardBody entity={entity} />;
     title = getPersonTitle(entity);
   } else if (entityType === 'ship') {
-    body = <ShipCardBody entity={entity} />;
+    body = <ShipCardBody entity={entity} voyage={voyage} />;
     title = getShipTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;

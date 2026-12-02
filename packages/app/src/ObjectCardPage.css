@@ -1,31 +1,52 @@
 .object-card-page {
   --page-background: var(--color-background-fixed-card);
 
+  display: flex;
   box-sizing: border-box;
-  min-height: 100%;
+  height: 100%;
+  flex-direction: column;
   background: var(--page-background);
-  padding-block-end: var(--s32);
 
   > .gds-container {
+    display: flex;
     box-sizing: border-box;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .gds-grid {
+    min-height: 0;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .slot-content-band {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
   }
 
   .object-card {
     height: auto;
     max-height: none;
-    overflow: visible;
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
     background: transparent;
     box-shadow: none;
 
     > .header {
-      position: sticky;
-      top: 0;
-      z-index: 1;
       border-bottom-color: rgb(255 255 255 / 0.14);
       background: var(--page-background);
     }
 
-    > .body, .panel {
+    > .body {
+      overflow: auto;
+      padding-block-end: var(--s32);
+    }
+
+    .panel {
       overflow: visible;
     }
 
