@@ -67,7 +67,7 @@ export function BlogPostView({
   );
 }
 
-function PostHero({ hero }: { hero: NonNullable<PageMeta['hero']> }) {
+export function PostHero({ hero }: { hero: NonNullable<PageMeta['hero']> }) {
   const { src, alt, caption, credit, source, licence } = hero;
   const attribution = [credit, licence].filter(Boolean).join(' · ');
   const sourceUrl = source?.startsWith('https://') ? source : undefined;
