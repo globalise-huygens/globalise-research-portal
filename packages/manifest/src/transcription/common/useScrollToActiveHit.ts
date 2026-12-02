@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useRef } from 'react';
 import type { FlatIndexLocationWithAlign, VirtuosoHandle } from 'react-virtuoso';
 import { useActiveHitIndex } from '@globalise/common/document';
-import { canvasIndexSelector, getCanvasIndex } from '../common/canvasIndexAttribute.ts';
+import { canvasIndexSelector, getCanvasIndex } from './canvasIndexAttribute.ts';
 
 export function useScrollToActiveHit(
   virtuosoRef: RefObject<VirtuosoHandle | null>,

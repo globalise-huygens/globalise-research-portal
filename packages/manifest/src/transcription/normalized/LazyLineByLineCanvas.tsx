@@ -42,7 +42,7 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
 
   const isDataReady = isCanvasReady && hasAnnotations;
   const hasAnnotationPages = !!annotationPages.length;
-  const isLoading = !error && hasAnnotationPages && !isDataReady;
+  const isLoading = hasAnnotationPages && !isDataReady;
   const isContentReady = !error && hasAnnotationPages && isDataReady;
 
   return (
@@ -51,9 +51,6 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
       canvasDocuments={canvasDocuments}
       isCurrentCanvas={isCurrentCanvas}
     >
-      {error && <CanvasCardPlaceholder color='indianred'>Error: {error}</CanvasCardPlaceholder>}
-      {!hasAnnotationPages && <CanvasCardPlaceholder>No transcription</CanvasCardPlaceholder>}
-      {isLoading && <CanvasCardPlaceholder>Loading...</CanvasCardPlaceholder>}
       {isContentReady && (
         <div style={{ fontSize: `${scale}%` }}>
           <LineByLineView
@@ -62,6 +59,11 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
             showLayoutElements={showLayoutElements}
           />
         </div>
+      )}
+      {!isContentReady && (
+        <CanvasCardPlaceholder error={error} isLoading={isLoading}>
+          No transcription
+        </CanvasCardPlaceholder>
       )}
     </CanvasCard>
   );

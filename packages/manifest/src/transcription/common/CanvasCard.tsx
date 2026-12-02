@@ -37,16 +37,32 @@ export function CanvasCard({
   );
 }
 
+type PlaceholderProps = {
+  error: string | null;
+  isLoading: boolean;
+  children: ReactNode;
+};
+
 export function CanvasCardPlaceholder(
-  { color, children }: { color?: string; children: ReactNode },
+  { error, isLoading, children }: PlaceholderProps,
 ) {
   return (
     <div style={{
       padding: '1rem',
-      color: color ?? 'grey',
+      color: error ? 'indianred' : 'grey',
       fontStyle: 'italic',
     }}>
-      {children}
+      {toMessage()}
     </div>
   );
+
+  function toMessage() {
+    if (error) {
+      return `Error: ${error}`;
+    }
+    if (isLoading) {
+      return 'Loading...';
+    }
+    return children;
+  }
 }

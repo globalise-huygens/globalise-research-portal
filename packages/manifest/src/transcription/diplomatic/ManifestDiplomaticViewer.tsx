@@ -1,6 +1,6 @@
 import type { CanvasAnnotationPage } from '@globalise/common/annotation';
 import { getAnnotationPages, useInitialCanvasId, useSelectedCanvas } from '@globalise/common/document';
-import { useDiplomaticViewScale } from '@globalise/common/document';
+import { useTranscriptionScale } from '@globalise/common/document';
 import { useManifest } from '@knaw-huc/osd-iiif-viewer';
 import { useCanvasDocuments } from '@globalise/metadata';
 import {
@@ -38,9 +38,9 @@ export function ManifestDiplomaticViewer({
   const { vault } = useManifest();
   const canvases = useManifestCanvases();
   const initialCanvasId = useInitialCanvasId();
-  const diplomaticViewScale = useDiplomaticViewScale();
+  const transcriptionScale = useTranscriptionScale();
   const canvasDocuments = useCanvasDocuments();
-  const scaleFactor = diplomaticViewScale / 100;
+  const scaleFactor = transcriptionScale / 100;
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasListRef = useRef<HTMLDivElement>(null);
   const suppressCanvasChangeRef = useRef(false);

@@ -1,29 +1,45 @@
 import type { CanvasId } from '@globalise/common/document';
 import { useInitialCanvasId, useSelectedCanvas } from '@globalise/common/document';
-import { useEffect, useRef } from 'react';
-import type { VirtuosoHandle, VirtuosoProps } from 'react-virtuoso';
-import { canvasIndexSelector, getCanvasIndex } from './canvasIndexAttribute.ts';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
+import {
+  canvasIndexAttribute,
+  canvasIndexSelector,
+  getCanvasIndex,
+} from './canvasIndexAttribute.ts';
+import { useManifestCanvases } from './useManifestCanvases.ts';
+import { useScrollToActiveHit } from './useScrollToActiveHit.ts';
 
-export type CanvasRange = { from: number; to: number };
+type Props = {
+  'data-test': string;
+  onCanvasChange: (canvasId: CanvasId) => void;
+  onRangeChange: (canvasIds: CanvasId[]) => void;
+  renderCanvas: (canvasId: CanvasId, isCurrentCanvas: boolean) => ReactNode;
+};
 
 const CANVAS_BUFFER_RANGE = 7;
 const DEFAULT_ITEM_HEIGHT = 600;
 const INCREASE_VIEWPORT_BY = 0;
 
-export function useCanvasList(
-  canvasIds: CanvasId[],
-  onCanvasChange: (canvasId: CanvasId) => void,
-  onRangeChange: (range: CanvasRange) => void,
-) {
+export function LazyCanvasList({
+  'data-test': dataTest,
+  onCanvasChange,
+  onRangeChange,
+  renderCanvas,
+}: Props) {
   const initialCanvasId = useInitialCanvasId();
   const { id: selectedCanvasId, selectedCanvasSource } = useSelectedCanvas();
+  const lastSelectedCanvasId = useRef(selectedCanvasId);
+
+  const canvases = useManifestCanvases();
+  const canvasIds = useMemo(() => canvases.map((canvas) => canvas.id), [canvases]);
 
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
 
-  const lastSelectedCanvasId = useRef(selectedCanvasId);
 
   useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
+  const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
 
   function scrollToSelectedCanvas() {
     if (selectedCanvasId === lastSelectedCanvasId.current) {
@@ -51,10 +67,9 @@ export function useCanvasList(
     startIndex: number;
     endIndex: number;
   }) {
-    onRangeChange({
-      from: Math.max(0, startIndex - CANVAS_BUFFER_RANGE),
-      to: Math.min(canvasIds.length - 1, endIndex + CANVAS_BUFFER_RANGE),
-    });
+    const from = Math.max(0, startIndex - CANVAS_BUFFER_RANGE);
+    const to = Math.min(canvasIds.length - 1, endIndex + CANVAS_BUFFER_RANGE);
+    onRangeChange(canvasIds.slice(from, to + 1));
   }
 
   useEffect(observeScroll, [onCanvasChange, canvasIds]);
@@ -96,22 +111,34 @@ export function useCanvasList(
     scrollerRef.current = ref instanceof HTMLElement ? ref : null;
   }
 
+  if (!canvasIds.length) {
+    return null;
+  }
+
   const initialIndex = initialCanvasId
     ? canvasIds.indexOf(initialCanvasId)
     : 0;
 
-  const listProps: VirtuosoProps<unknown, unknown> = {
-    className: 'transcription-scroll',
-    style: { height: '100%' },
-    totalCount: canvasIds.length,
-    defaultItemHeight: DEFAULT_ITEM_HEIGHT,
-    initialTopMostItemIndex: Math.max(0, initialIndex),
-    // Scroll smoother by start loading and rendering outside of viewport:
-    increaseViewportBy: INCREASE_VIEWPORT_BY,
-    skipAnimationFrameInResizeObserver: true,
-    scrollerRef: handleScrollerRef,
-    rangeChanged: handleRangeChanged,
-  };
-
-  return { virtuosoRef, scrollerRef, selectedCanvasId, listProps };
+  return (
+    <Virtuoso
+      ref={virtuosoRef}
+      data-test={dataTest}
+      className="transcription-scroll"
+      style={{ height: '100%' }}
+      totalCount={canvasIds.length}
+      defaultItemHeight={DEFAULT_ITEM_HEIGHT}
+      initialTopMostItemIndex={Math.max(0, initialIndex)}
+      // Scroll smoother by start loading and rendering outside of viewport:
+      increaseViewportBy={INCREASE_VIEWPORT_BY}
+      skipAnimationFrameInResizeObserver
+      scrollerRef={handleScrollerRef}
+      rangeChanged={handleRangeChanged}
+      totalListHeightChanged={scrollToActiveHit}
+      itemContent={(index) => (
+        <div {...{ [canvasIndexAttribute]: index }}>
+          {renderCanvas(canvasIds[index], canvasIds[index] === selectedCanvasId)}
+        </div>
+      )}
+    />
+  );
 }

@@ -1,22 +1,23 @@
+import type { CanvasAnnotationPage } from '@globalise/common/annotation';
 import {
+  type CanvasId,
   getAnnotationPages,
   loadCanvasAnnotationPages,
+  useTranscriptionScale,
 } from '@globalise/common/document';
-import { useDiplomaticViewScale } from '@globalise/common/document';
 import { useManifest } from '@knaw-huc/osd-iiif-viewer';
 import { useCanvasDocuments } from '@globalise/metadata';
 import { useMemo } from 'react';
-import { Virtuoso } from 'react-virtuoso';
-import { canvasIndexAttribute } from '../common/canvasIndexAttribute.ts';
-import { type CanvasRange, useCanvasList } from '../common/useCanvasList.ts';
+import { LazyCanvasList } from '../common/LazyCanvasList.tsx';
 import { useManifestCanvases } from '../common/useManifestCanvases.ts';
 import { LazyLineByLineCanvas } from './LazyLineByLineCanvas.tsx';
-import { useScrollToActiveHit } from './useScrollToActiveHit.ts';
 
 type Props = {
   showLayoutElements: boolean;
   onCanvasChange: (canvasId: string) => void;
 };
+
+const noAnnotationPages: CanvasAnnotationPage[] = [];
 
 export function ManifestLineByLineViewer({
   showLayoutElements,
@@ -24,52 +25,41 @@ export function ManifestLineByLineViewer({
 }: Props) {
   const { vault } = useManifest();
   const canvases = useManifestCanvases();
-  const transcriptionScale = useDiplomaticViewScale();
+  const transcriptionScale = useTranscriptionScale();
   const canvasDocuments = useCanvasDocuments();
 
-  const canvasInfos = useMemo(
-    () => canvases.map((canvas) => ({
-      canvasId: canvas.id,
-      annotationPages: getAnnotationPages(vault, canvas),
-    })),
+  const annotationPages = useMemo(
+    () => new Map(canvases.map((canvas) => [canvas.id, getAnnotationPages(vault, canvas)])),
     [vault, canvases],
   );
-  const canvasIds = useMemo(() => canvases.map((canvas) => canvas.id), [canvases]);
 
-  const { virtuosoRef, scrollerRef, selectedCanvasId, listProps } =
-    useCanvasList(canvasIds, onCanvasChange, loadCanvases);
-  const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
+  function getPages(canvasId: CanvasId) {
+    return annotationPages.get(canvasId) ?? noAnnotationPages;
+  }
 
-  function loadCanvases({ from, to }: CanvasRange) {
-    for (let i = from; i <= to; i++) {
-      const info = canvasInfos[i];
-      if (info?.annotationPages.length) {
-        void loadCanvasAnnotationPages(info.canvasId, info.annotationPages);
+  function loadCanvases(canvasIds: CanvasId[]) {
+    for (const canvasId of canvasIds) {
+      const pages = getPages(canvasId);
+      if (pages.length) {
+        void loadCanvasAnnotationPages(canvasId, pages);
       }
     }
   }
 
-  if (!canvasInfos.length) {
-    return null;
-  }
-
   return (
-    <Virtuoso
-      ref={virtuosoRef}
-      {...listProps}
+    <LazyCanvasList
       data-test="normalized-view"
-      totalListHeightChanged={scrollToActiveHit}
-      itemContent={(index) => (
-        <div {...{ [canvasIndexAttribute]: index }}>
-          <LazyLineByLineCanvas
-            canvasId={canvasInfos[index].canvasId}
-            annotationPages={canvasInfos[index].annotationPages}
-            canvasDocuments={canvasDocuments.get(canvasInfos[index].canvasId)}
-            scale={transcriptionScale}
-            showLayoutElements={showLayoutElements}
-            isCurrentCanvas={selectedCanvasId === canvasInfos[index].canvasId}
-          />
-        </div>
+      onCanvasChange={onCanvasChange}
+      onRangeChange={loadCanvases}
+      renderCanvas={(canvasId, isCurrentCanvas) => (
+        <LazyLineByLineCanvas
+          canvasId={canvasId}
+          annotationPages={getPages(canvasId)}
+          canvasDocuments={canvasDocuments.get(canvasId)}
+          scale={transcriptionScale}
+          showLayoutElements={showLayoutElements}
+          isCurrentCanvas={isCurrentCanvas}
+        />
       )}
     />
   );
