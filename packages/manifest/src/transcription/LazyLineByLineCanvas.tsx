@@ -5,7 +5,7 @@ import {
   usePages,
 } from '@globalise/common/document';
 import type { CanvasAnnotationPage } from '@globalise/common/annotation';
-import { LineByLineView } from '@globalise/line-by-line';
+import { LineByLineView } from '@globalise/plain';
 import type { CanvasDocuments } from '@globalise/metadata';
 import { CanvasHeaderLabel } from '../CanvasHeaderLabel.tsx';
 import { CanvasFooterLabel } from '../CanvasFooterLabel.tsx';
