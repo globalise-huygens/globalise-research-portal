@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "e2e": "playwright test --config e2e"
+  },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",
     "@globalise/common": "workspace:*",
@@ -23,6 +26,7 @@
     "react-dom": ">=18"
   },
   "devDependencies": {
+    "@playwright/test": "1.61.1",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
