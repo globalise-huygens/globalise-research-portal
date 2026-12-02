@@ -371,3 +371,12 @@ are not searchable yet".
 
 The old parser removed every backslash from a regular expression, so `/\d+/` searched for `d+`.
 Now only `\/` (a slash in the expression) loses its backslash.
+
+### 25. Text regions are left out of the query language
+
+Lodewijk (2 December 2026): `header:`, `margin:` and `text:` were planned, but have been removed
+from the list; ignore them from now on. This replaces the regions in decisions 16, 20 and 21: the
+field kind `region`, the three fields and their aliases (`marginalia:`, `main:`), and the message
+"… is not available" are removed. `header:missive` is now an unknown field like any other: searched
+as the text `header:missive`, with the warning "“header:” is not a field; searched as text."
+

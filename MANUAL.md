@@ -144,7 +144,6 @@ be read.
 | `"wilde paarden` | This quote is not closed. |
 | `(paard NOT zadel)~5` | NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c. |
 | `(paard)~5` | Put at least two terms in ( … )~N to search for them near each other. |
-| `header:(missive)` | “header:” is not available: headers, margins and the main text can’t be searched separately. Also `margin:` and `text:` |
 | `translation:(pepper place:Batavia)` | “place:” can’t be used inside translation:( … ), because the translation isn’t annotated. The same for `ship:*` and `NOT IN` |
 | `(title:missive zadel)~5` | “title:” is not marked in the text, so it can’t be inside ( … )~N. |
 | `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |

@@ -41,11 +41,6 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // The English translation (#122, section 1.6)
   { name: 'translation', label: 'English translation', kind: 'translation' },
 
-  // Text regions: not searchable for launch, recognised to say so
-  { name: 'header', label: 'Header', kind: 'region' },
-  { name: 'margin', aliases: ['marginalia'], label: 'Margin', kind: 'region' },
-  { name: 'text', aliases: ['main'], label: 'Main text', kind: 'region' },
-
   // The fields of the earlier query language, so that old links keep working
   { name: 'type', label: 'Annotation type', kind: 'category' },
   { name: 'placeId', label: 'Place id', kind: 'object' },

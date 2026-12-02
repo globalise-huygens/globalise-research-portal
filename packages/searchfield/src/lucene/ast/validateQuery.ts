@@ -21,9 +21,7 @@ export default function validateQuery(query: TreeQuery, fields: FieldList): Quer
   const checkPill = (pill: TreeQuery, field: string | undefined, context: Context) => {
     const kind = field ? fields.kindOf(field) : undefined;
     const name = fieldName(pill);
-    if (kind === 'region') {
-      error(pill, `${name} is not available: headers, margins and the main text can’t be searched separately.`, nameEnd(pill));
-    } else if (context.translation) {
+    if (context.translation) {
       error(pill, `${name} can’t be used inside translation:( … ), because the translation isn’t annotated.`);
     } else if (context.proximity && kind === 'translation') {
       error(pill, 'translation:( … ) is another text, so it can’t be inside ( … )~N. Put the ~N inside it: translation:((pepper cloves)~5).');

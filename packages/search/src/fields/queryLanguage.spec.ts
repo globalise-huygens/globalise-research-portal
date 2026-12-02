@@ -107,8 +107,6 @@ describe('diagnostics', () => {
     ['"prins eugenius', '"', 'This quote is not closed.'],
     ['(peper NOT nagelen Banda)~5', 'NOT nagelen', 'NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c.'],
     ['(peper)~5', '(peper)~5', 'Put at least two terms in ( … )~N to search for them near each other.'],
-    ['header:(missive) koopman', 'header:', '“header:” is not available: headers, margins and the main text can’t be searched separately.'],
-    ['margin:slaven', 'margin:', '“margin:” is not available: headers, margins and the main text can’t be searched separately.'],
     ['translation:(pepper place:Batavia)', 'place:Batavia', '“place:” can’t be used inside translation:( … ), because the translation isn’t annotated.'],
     ['translation:(ship:*)', 'ship:*', '“ship:” can’t be used inside translation:( … ), because the translation isn’t annotated.'],
     ['translation:(@{person|Person_1|Coen})', '@{person|Person_1|Coen}', '“@{person|Person_1|Coen}” can’t be used inside translation:( … ), because the translation isn’t annotated.'],
@@ -130,6 +128,12 @@ describe('diagnostics', () => {
     ]);
     expect(structure('foo:bar')).toEqual(term('foo:bar'));
     expect(structure('Comp:s peper')).toEqual({ type: 'and', clauses: [term('Comp:s'), term('peper')] });
+  });
+
+  it('has no text regions: header: is an unknown field', () => {
+    expect(diagnostics('header:missive')).toEqual([
+      { text: 'header', severity: 'warning', message: '“header:” is not a field; searched as text.' },
+    ]);
   });
 
   it('allows words, phrases, wildcards and OR inside translation:( … )', () => {

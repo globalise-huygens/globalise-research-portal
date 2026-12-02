@@ -81,7 +81,7 @@ packages/searchfield/src/
     ast/syntaxDiagnostics.ts
                             messages for the error nodes of the syntax tree
     ast/validateQuery.ts    the rules that depend on context: inside ( … )~N, inside
-                            translation:( … ), both sides of NOT IN, regions
+                            translation:( … ), both sides of NOT IN
     ast/fields.ts           finds a field by name or alias; which kinds are in the text
     ast/printQuery.ts       query tree → query text, which parses to the same tree
 ```

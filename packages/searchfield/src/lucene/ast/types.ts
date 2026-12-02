@@ -142,9 +142,8 @@ export type QueryDiagnostic = {
 // What a field means to the parser. Positional kinds (object, property, category, concept) are
 // annotations at the positions of their words, so they can be near other words and be the right side
 // of NOT IN. The others say something about the whole document. A field of kind 'year' takes a year
-// or a range; 'translation' takes a search in the English translation; 'region' (header, margin,
-// main text) is recognised to say that it can't be searched.
-export type FieldKind = 'object' | 'property' | 'category' | 'concept' | 'metadata' | 'year' | 'translation' | 'region';
+// or a range; 'translation' takes a search in the English translation.
+export type FieldKind = 'object' | 'property' | 'category' | 'concept' | 'metadata' | 'year' | 'translation';
 
 export type QueryField = {
   name: string;
