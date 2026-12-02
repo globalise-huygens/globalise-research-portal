@@ -1,0 +1,30 @@
+.results {
+    flex: 1;
+    overflow: auto;
+
+    @media (width < 48rem) {
+        overflow: visible;
+    }
+
+    > ul {
+        display: flex;
+        flex-direction: column;
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    > .loading-results {
+        height: 1px;
+    }
+}
+
+.no-results {
+    margin: 0;
+    padding: 1rem;
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-sm, 0.875rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.25rem;
+}

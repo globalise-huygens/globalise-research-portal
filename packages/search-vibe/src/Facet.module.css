@@ -1,0 +1,108 @@
+.facet {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    border-top: 1px solid rgb(0 0 0 / 0.1);
+    background: var(--color-brand-black, #0c0a09);
+
+    &[data-expanded] {
+        min-height: 0;
+    }
+
+    .header {
+        display: flex;
+        width: 100%;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s16, 16px);
+        border: 0;
+        border-top: 1px solid #46474a;
+        background: transparent;
+        padding:
+            var(--s24, 24px)
+            var(--s16, 16px)
+            var(--s24, 24px)
+            var(--s32, 32px);
+        transition: background-color 75ms ease-out;
+
+        &:hover,
+        &[data-hovered] {
+            background: rgb(255 255 255 / 0.08);
+        }
+
+        &:focus-visible,
+        &[data-focus-visible] {
+            outline: none;
+            background: rgb(255 255 255 / 0.06);
+            box-shadow: inset 3px 0 0 var(--color-neutral-500, #808080);
+        }
+
+        .label {
+            min-width: 0;
+            color: var(--color-brand-white, #fff);
+            font-family: var(--font-serif, "Noto Serif", serif);
+            font-size: var(--text-lg, 1.125rem);
+            font-weight: 500;
+            letter-spacing: normal;
+            line-height: 1.1;
+
+            .spinner {
+                margin-left: var(--s8, 8px);
+                vertical-align: middle;
+                opacity: 0;
+                transition: opacity 0.25s ease-in;
+
+                &.pending {
+                    opacity: 1;
+                }
+            }
+        }
+
+        > svg {
+            width: var(--s20, 20px);
+            height: var(--s20, 20px);
+            display: flex;
+            flex-shrink: 0;
+            fill: currentColor;
+        }
+    }
+
+    .body {
+        min-height: 0;
+        height: auto;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 0;
+        background: transparent;
+
+        > .content {
+            display: flex;
+            min-height: 0;
+            flex: 1 1 auto;
+            flex-direction: column;
+            padding:
+                    0
+                    var(--s16, 16px)
+                    var(--s24, 24px)
+                    var(--s32, 32px);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: height 150ms ease;
+        }
+    }
+
+    @media (width < 48rem) {
+        height: auto;
+
+        .body {
+            max-height: min(24rem, 45dvh);
+            flex-basis: auto;
+        }
+    }
+}

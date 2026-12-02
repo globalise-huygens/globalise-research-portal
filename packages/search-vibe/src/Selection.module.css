@@ -1,0 +1,105 @@
+.selection {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: var(--s8, 8px) var(--s12, 12px);
+    margin-bottom: 0;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1rem;
+    overflow-x: auto;
+    scrollbar-color: var(--color-neutral-600, #666) transparent;
+    scrollbar-width: thin;
+
+    .facets {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 0;
+        align-items: flex-start;
+        gap: var(--s8, 8px);
+
+        .facet {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            white-space: nowrap;
+            gap: var(--s8, 8px);
+            background: #616161;
+            color: var(--color-brand-white, #fff);
+            padding: var(--s4, 4px) var(--s4, 4px) var(--s4, 4px) var(--s8, 8px);
+
+            .name {
+                color: inherit;
+                font-weight: 500;
+            }
+
+            button {
+                display: inline-flex;
+                width: var(--s20, 20px);
+                height: var(--s20, 20px);
+                align-items: center;
+                justify-content: center;
+                background: none;
+                color: inherit;
+                transition:
+                    background-color 75ms ease-out,
+                    color 75ms ease-out;
+
+                &:hover,
+                &[data-hovered] {
+                    background: rgb(255 255 255 / 0.1);
+                    color: var(--color-brand-white, #fff);
+                }
+            }
+
+            svg {
+                width: var(--s16, 16px);
+                height: var(--s16, 16px);
+                flex-shrink: 0;
+                fill: currentColor;
+            }
+        }
+    }
+
+    .clear {
+        display: inline-flex;
+        min-height: var(--s24, 24px);
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: flex-start;
+        border-bottom: 1px solid currentColor;
+        background: transparent;
+        color: var(--color-brand-turquoise, #29bfcc);
+        font-size: 0.625rem;
+        font-weight: 500;
+        letter-spacing: 0;
+        line-height: 1rem;
+        white-space: nowrap;
+        text-transform: uppercase;
+        transition: opacity 75ms ease-out;
+
+        &:hover,
+        &[data-hovered] {
+            opacity: 0.75;
+        }
+    }
+
+    @media (width < 48rem) {
+        overflow: visible;
+
+        .facets {
+            overflow-x: auto;
+            scrollbar-color: var(--color-neutral-600, #666) transparent;
+            scrollbar-width: thin;
+
+            .facet {
+                max-width: 100%;
+                white-space: normal;
+                overflow-wrap: anywhere;
+
+                button {
+                    flex-shrink: 0;
+                }
+            }
+        }
+    }
+}
