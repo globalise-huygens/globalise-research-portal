@@ -6,6 +6,7 @@
     { "path": "packages/content" },
     { "path": "packages/design" },
     { "path": "packages/diplomatic" },
+    { "path": "packages/e2e" },
     { "path": "packages/facsimile" },
     { "path": "packages/line-by-line" },
     { "path": "packages/manifest" },

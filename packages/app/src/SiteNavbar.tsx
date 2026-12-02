@@ -1,10 +1,15 @@
+import { ContentSearchIcon } from './ContentSearchIcon.tsx';
 import {
   LogoNavbar,
   Navbar,
   NavLink,
   NavLinks,
 } from '@globalise/design';
-import { defaultInventory, toHref, toViewerHref } from '@globalise/router';
+import {
+  defaultInventory,
+  toHref,
+  toViewerHref,
+} from '@globalise/router';
 import { handle } from '@globalise/common/uri';
 import '@globalise/design/styles.css';
 import './SiteNavbar.css';
@@ -32,8 +37,13 @@ export function SiteNavbar() {
           <NavLink href={toHref({ to: '/catalog' })}>Catalog</NavLink>
           <NavLink href={defaultObjectCardPath}>Object Card</NavLink>
           <NavLink href={toHref({ to: '/map' })}>World map</NavLink>
-          <NavLink href={toHref({ to: '/content' })}>Content</NavLink>
-          <NavLink href={toHref({ to: '/content/blog' })}>Blog</NavLink>
+          <NavLink
+            className="content-search-link"
+            href={toHref({ to: '/content' })}
+            aria-label="Search website content"
+          >
+            <ContentSearchIcon/>
+          </NavLink>
         </NavLinks>
       </Navbar>
     </header>

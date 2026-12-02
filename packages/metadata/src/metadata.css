@@ -352,8 +352,7 @@
     background: rgb(255 255 255 / 0.04);
   }
 
-  .toc-card[aria-current="true"]:has(> .layout[data-thumbnail="false"])::before,
-  .toc-card[aria-current="true"] .thumbnail::before {
+  .toc-card[aria-current="true"]:has(> .layout[data-thumbnail="false"])::before {
     position: absolute;
     top: 50%;
     left: 0;
@@ -362,14 +361,6 @@
     transform: translateY(-50%);
     background: var(--color-brand-white);
     content: "";
-  }
-
-  .toc-card[aria-current="true"] .thumbnail::before {
-    top: 0;
-    bottom: 0;
-    left: calc(-1 * var(--s8));
-    height: auto;
-    transform: none;
   }
 
   .toc-card:last-child {
@@ -393,12 +384,6 @@
     width: var(--s48);
     align-items: center;
     justify-content: center;
-  }
-
-  .toc-card .thumbnail img {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 
   .toc-card .scan-details {

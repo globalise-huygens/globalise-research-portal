@@ -11,6 +11,8 @@ export function createSharableHref(route: ManifestRoute): string {
         ...toSearchHitUrlParams(hit),
       });
     }
+    case 'scan':
+      return toViewerHref(route.ref, { ...toSearchUrlParams(route.searchHitQuery), annotation: route.annotation });
     case 'document':
       return toViewerHref(route.ref, {});
     default:

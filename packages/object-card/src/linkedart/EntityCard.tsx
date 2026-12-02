@@ -1,3 +1,11 @@
+import './EntityCard.css';
+import {
+  findByPath,
+  getEntityIdentifiers,
+  getEntityTitle,
+  getJsonUrl,
+  getLinkedArtEntityType,
+} from '@globalise/common';
 import {
   ObjectCard,
   ObjectCardBody,
@@ -7,41 +15,37 @@ import {
   ObjectCardStats,
   ObjectCardTitle,
 } from '@globalise/design';
-import {
-  getEntityIdentifiers,
-  getEntityTitle,
-  findByPath,
-  getLinkedArtEntityType,
-  getJsonUrl,
-} from '@globalise/common';
 import { CardCopyAction } from '../CardCopyAction.tsx';
 import { CardOpenAction } from '../CardOpenAction.tsx';
-import { eventKeys, relationKeys, statusKeys } from './LabeledKey.ts';
-import { EntityTypeBadge } from './EntityTypeBadge.tsx';
-import { EntitySummary } from './EntitySummary.tsx';
-import { EventSection } from './EventSection.tsx';
-import { NodeList } from './NodeList.tsx';
-import {
-  PersonCardBody,
-  PersonOverview,
-  getPersonTitle,
-} from './PersonCardBody.tsx';
-import { SourceList } from './SourceList.tsx';
-import { StatusSection } from './StatusSection.tsx';
-import { useEntity } from './EntitySlice.ts';
-import { PlaceCardBody } from './place/PlaceCardBody.tsx';
-import { PlaceOverview } from './place/PlaceOverview.tsx';
-import {
-  OccurrenceCardBody,
-  OccurrenceOverview,
-  getOccurrenceTitle,
-} from './occurrence/OccurrenceCardBody.tsx';
 import {
   ConversionCardBody,
   ConversionOverview,
   getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
-import './EntityCard.css';
+import { useEntity } from './EntitySlice.ts';
+import { EntitySummary } from './EntitySummary.tsx';
+import { EntityTypeBadge } from './EntityTypeBadge.tsx';
+import { EventSection } from './EventSection.tsx';
+import { eventKeys, relationKeys, statusKeys } from './LabeledKey.ts';
+import { NodeList } from './NodeList.tsx';
+import {
+  getOccurrenceTitle,
+  OccurrenceCardBody,
+  OccurrenceOverview,
+} from './occurrence/OccurrenceCardBody.tsx';
+import {
+  getPersonTitle,
+  PersonCardBody,
+  PersonOverview,
+} from './PersonCardBody.tsx';
+import { PlaceCardBody } from './place/PlaceCardBody.tsx';
+import { getPlaceTitle } from './place/PlaceModel.ts';
+import { PlaceOverview } from './place/PlaceOverview.tsx';
+import { ShipCardBody } from './ship/ShipCardBody.tsx';
+import { getShipTitle } from './ship/ShipModel.ts';
+import { ShipOverview } from './ship/ShipOverview.tsx';
+import { SourceList } from './SourceList.tsx';
+import { StatusSection } from './StatusSection.tsx';
 
 export function EntityCard() {
   const { uri, entity } = useEntity();
@@ -58,8 +62,12 @@ export function EntityCard() {
   if (entityType === 'person') {
     body = <PersonCardBody entity={entity} />;
     title = getPersonTitle(entity);
+  } else if (entityType === 'ship') {
+    body = <ShipCardBody entity={entity} />;
+    title = getShipTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;
+    title = getPlaceTitle(entity);
   } else if (entityType === 'occurrence') {
     body = <OccurrenceCardBody entity={entity} />;
     title = getOccurrenceTitle(entity);
@@ -75,19 +83,18 @@ export function EntityCard() {
       <ObjectCardHeader
         actions={
           <>
-            <CardCopyAction uri={uri} label="Copy entity URI"/>
-            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD"/>
+            <CardCopyAction uri={uri} label="Copy entity URI" />
+            <CardOpenAction url={getJsonUrl(uri)} label="Open entity JSON-LD" />
           </>
         }
       >
-        <EntityTypeBadge type={entityType}/>
-        <ObjectCardTitle>
-          {title}
-        </ObjectCardTitle>
-        {entityType === 'person' && <PersonOverview entity={entity}/>}
-        {entityType === 'place' && <PlaceOverview entity={entity}/>}
-        {entityType === 'occurrence' && <OccurrenceOverview entity={entity}/>}
-        {entityType === 'conversion' && <ConversionOverview entity={entity}/>}
+        <EntityTypeBadge type={entityType} />
+        <ObjectCardTitle>{title}</ObjectCardTitle>
+        {entityType === 'person' && <PersonOverview entity={entity} />}
+        {entityType === 'ship' && <ShipOverview entity={entity} />}
+        {entityType === 'place' && <PlaceOverview entity={entity} />}
+        {entityType === 'occurrence' && <OccurrenceOverview entity={entity} />}
+        {entityType === 'conversion' && <ConversionOverview entity={entity} />}
         {showIdentifiers && (
           <ObjectCardStats>
             <ObjectCardStat>{identifiers.join(', ')}</ObjectCardStat>
@@ -97,7 +104,7 @@ export function EntityCard() {
       {body ?? (
         <ObjectCardBody>
           <ObjectCardPanel side="left">
-            <EntitySummary entity={entity}/>
+            <EntitySummary entity={entity} />
             {eventKeys.map((labeledKey) => (
               <EventSection
                 key={labeledKey.key}
@@ -105,7 +112,7 @@ export function EntityCard() {
                 labeledKey={labeledKey}
               />
             ))}
-            {!!sources.length && <SourceList sources={sources}/>}
+            {!!sources.length && <SourceList sources={sources} />}
           </ObjectCardPanel>
           <ObjectCardPanel side="right">
             {statusKeys.map((labeledKey) => (
