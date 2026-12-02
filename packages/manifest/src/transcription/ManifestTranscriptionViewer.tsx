@@ -3,8 +3,8 @@ import {
   useTranscriptionMode,
 } from '@globalise/common/document';
 import { ManifestReadingToolbar } from '../responsive/ManifestReadingToolbar';
-import { ManifestDiplomaticViewer } from './ManifestDiplomaticViewer.tsx';
-import { ManifestLineByLineViewer } from './ManifestLineByLineViewer.tsx';
+import { ManifestDiplomaticViewer } from './diplomatic/ManifestDiplomaticViewer.tsx';
+import { ManifestLineByLineViewer } from './normalized/ManifestLineByLineViewer.tsx';
 import {
   ManifestTranscriptionControls,
 } from './ManifestTranscriptionControls.tsx';

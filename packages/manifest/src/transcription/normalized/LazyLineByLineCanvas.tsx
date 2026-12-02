@@ -7,8 +7,7 @@ import {
 import type { CanvasAnnotationPage } from '@globalise/common/annotation';
 import { LineByLineView } from '@globalise/plain';
 import type { CanvasDocuments } from '@globalise/metadata';
-import { CanvasHeaderLabel } from '../CanvasHeaderLabel.tsx';
-import { CanvasFooterLabel } from '../CanvasFooterLabel.tsx';
+import { CanvasCard, CanvasCardPlaceholder } from '../common/CanvasCard.tsx';
 
 type Props = {
   canvasId: string;
@@ -47,24 +46,14 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
   const isContentReady = !error && hasAnnotationPages && isDataReady;
 
   return (
-    <div style={{
-      position: 'relative',
-      margin: '0.5rem auto',
-      maxWidth: '50rem',
-      padding: '1rem',
-      borderTop: '1px solid #eee',
-      background: 'var(--color-parchment-50)',
-      boxShadow: 'inset 0 0 0 1px var(--color-brand-white)',
-    }}>
-      <CanvasHeaderLabel
-        canvasId={canvasId}
-        canvasDocuments={canvasDocuments}
-        isCurrent={isCurrentCanvas}
-      />
-      <CanvasFooterLabel canvasDocuments={canvasDocuments} isCurrent={isCurrentCanvas}/>
-      {error && <Placeholder color='indianred'>Error: {error}</Placeholder>}
-      {!hasAnnotationPages && <Placeholder>No transcription</Placeholder>}
-      {isLoading && <Placeholder>Loading...</Placeholder>}
+    <CanvasCard
+      canvasId={canvasId}
+      canvasDocuments={canvasDocuments}
+      isCurrentCanvas={isCurrentCanvas}
+    >
+      {error && <CanvasCardPlaceholder color='indianred'>Error: {error}</CanvasCardPlaceholder>}
+      {!hasAnnotationPages && <CanvasCardPlaceholder>No transcription</CanvasCardPlaceholder>}
+      {isLoading && <CanvasCardPlaceholder>Loading...</CanvasCardPlaceholder>}
       {isContentReady && (
         <div style={{ fontSize: `${scale}%` }}>
           <LineByLineView
@@ -74,20 +63,6 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
           />
         </div>
       )}
-    </div>
+    </CanvasCard>
   );
 });
-
-function Placeholder(
-  { color, children }: { color?: string; children: React.ReactNode },
-) {
-  return (
-    <div style={{
-      padding: '1rem',
-      color: color ?? 'grey',
-      fontStyle: 'italic',
-    }}>
-      {children}
-    </div>
-  );
-}
