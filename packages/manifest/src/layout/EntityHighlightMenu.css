@@ -76,7 +76,13 @@
     white-space: nowrap;
   }
 
-  .entity-menu .expand {
+  .entity-menu .row > span {
+    display: block;
+    min-width: 0;
+  }
+
+  .entity-menu .expand,
+  .entity-menu .preview-label {
     width: 100%;
     min-height: var(--s28);
     border: 0;
@@ -91,11 +97,13 @@
     transition: background-color 75ms ease-out;
   }
 
-  .entity-menu .expand:hover {
+  .entity-menu .expand:hover,
+  .entity-menu .preview-label:hover {
     background: rgb(12 10 9 / 0.15);
   }
 
-  .entity-menu .expand:focus-visible {
+  .entity-menu .expand:focus-visible,
+  .entity-menu .preview-label:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: -2px;
   }
@@ -112,13 +120,7 @@
   .entity-menu .expand-icon {
     width: var(--s16);
     height: var(--s16);
-    flex-shrink: 0;
     margin-left: auto;
-    transition: transform 120ms ease-out;
-  }
-
-  .entity-menu .expand[aria-expanded="true"] .expand-icon {
-    transform: rotate(180deg);
   }
 
 }

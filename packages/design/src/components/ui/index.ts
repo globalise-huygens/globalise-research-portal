@@ -1,5 +1,9 @@
-export { PreviewCard } from './PreviewCard.tsx';
-export { PopoverCard } from './PopoverCard';
+export { AttachedPreviewCard } from './AttachedPreviewCard';
+export { WrappingPreviewCard } from './WrappingPreviewCard';
+export { WrappingPopoverCard } from './WrappingPopoverCard';
+export type { WrappingPopoverCardProps } from './WrappingPopoverCard';
+export type { PopoverCardOpening } from './usePopoverTrigger';
+export { isInsidePopoverCard } from './isInsidePopoverCard';
 export { Button, ButtonLink, buttonVariants } from './Button';
 export type { ButtonLinkProps, ButtonProps } from './Button';
 
@@ -174,6 +178,9 @@ export { EntityIcon, getEntityTypeLabel, type EntityType } from './EntityIcon';
 
 export { Spinner } from './Spinner';
 export type { SpinnerProps } from './Spinner';
+
+export { ExpandCollapseIcon } from './ExpandCollapseIcon';
+export type { ExpandCollapseIconProps } from './ExpandCollapseIcon';
 
 export { MarkedText } from './MarkedText';
 export type { MarkedTextProps } from './MarkedText';

@@ -1,19 +1,32 @@
 import { CardHero } from '@globalise/design';
+import { toContentHref } from '@globalise/router';
+import type { PageMeta } from '@globalise/content';
 import { landingPageContent } from './landingPageContent';
 import './HomeHeroCards.css';
 
-export function HomeHeroCards() {
+export function HomeHeroCards({
+  featuredPages,
+}: {
+  featuredPages: PageMeta[];
+}) {
+  if (!featuredPages.length) {
+    return null;
+  }
+  const { featuredLabel } = landingPageContent.cards;
+
   return (
     <div className="home-hero-cards">
       <ul>
-        {landingPageContent.cards.map(({ label, title }) => (
-          <li key={title}>
+        {featuredPages.map(({ slug, title, hero }) => (
+          <li key={slug}>
             <CardHero
-              label={label}
+              label={featuredLabel}
               title={title}
-              tabIndex={0}
+              href={toContentHref(slug)}
             >
-              <div className="home-hero-card-placeholder" aria-hidden="true" />
+              {hero
+                ? <img src={hero.src} alt="" loading="lazy"/>
+                : <div className="card-cover" aria-hidden="true"/>}
             </CardHero>
           </li>
         ))}

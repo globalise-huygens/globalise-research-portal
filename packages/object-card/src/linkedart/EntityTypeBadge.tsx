@@ -3,9 +3,11 @@ import {
   EntityBadgeType,
   IconEntityPerson,
   IconEntityShip,
-  IconEntityPlace,
   IconEntityPolity,
   IconEntityOrganisation,
+  IconEntityPlace,
+  IconEvents,
+  IconToll,
 } from '@globalise/design';
 import { LinkedArtEntityType } from '@globalise/common';
 
@@ -34,17 +36,30 @@ export function EntityTypeBadge({ type }: EntityTypeBadgeProps) {
   if (!badgeType) {
     return null;
   }
-  const icons = {
-    person: IconEntityPerson,
-    ship: IconEntityShip,
-    place: IconEntityPlace,
-    polity: IconEntityPolity,
-    organization: IconEntityOrganisation,
-  };
-  const Icon = icons[type as keyof typeof icons];
   return (
-    <EntityBadge type={badgeType} icon={Icon && <Icon aria-hidden="true" />}>
+    <EntityBadge type={badgeType} icon={getEntityTypeIcon(type)}>
       {type === 'organization' ? 'organisation' : type}
     </EntityBadge>
   );
+}
+
+function getEntityTypeIcon(type: LinkedArtEntityType) {
+  switch (type) {
+    case 'organization':
+      return <IconEntityOrganisation aria-hidden="true" />;
+    case 'polity':
+      return <IconEntityPolity aria-hidden="true" />;
+    case 'ship':
+      return <IconEntityShip aria-hidden="true" />;
+    case 'person':
+      return <IconEntityPerson aria-hidden="true" />;
+    case 'place':
+      return <IconEntityPlace aria-hidden="true" />;
+    case 'occurrence':
+      return <IconEvents aria-hidden="true" />;
+    case 'conversion':
+      return <IconToll aria-hidden="true" />;
+    default:
+      return undefined;
+  }
 }

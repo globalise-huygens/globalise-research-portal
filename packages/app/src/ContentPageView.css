@@ -1,6 +1,5 @@
 .content-page {
-    height: 100%;
-    overflow: auto;
+    min-height: 100%;
     padding: 1rem;
     max-width: 50rem;
 
@@ -147,4 +146,3 @@
         background-color: color-mix(in srgb, var(--color-search-hit) 50%, transparent);
     }
 }
-

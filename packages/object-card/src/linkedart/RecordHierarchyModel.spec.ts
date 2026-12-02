@@ -13,6 +13,14 @@ describe(buildRecordHierarchy.name, () => {
     expect(hierarchy[1].children.map(({ record }) => record.id)).toEqual(['child']);
   });
 
+  it('renders repeated parent and child references only once', () => {
+    const parent = { id: 'parent', type: 'Voyage' };
+    const child = { id: 'child', type: 'Voyage', part_of: [parent] };
+    const hierarchy = buildRecordHierarchy([parent, child, parent, child]);
+    expect(hierarchy).toHaveLength(1);
+    expect(hierarchy[0].children).toHaveLength(1);
+  });
+
   it('keeps voyages at the root when their parent is not part of the list', () => {
     const child = { id: 'child', type: 'Voyage', part_of: [{ id: 'missing-parent', type: 'Voyage' }] };
 

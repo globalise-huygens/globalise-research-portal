@@ -1,5 +1,5 @@
 import {
-  PreviewCard,
+  WrappingPreviewCard,
   EntityTag,
   type EntityTagType,
   ObjectCardExternalLink,
@@ -56,7 +56,7 @@ export function RelationLink({
   }
 
   return (
-    <PreviewCard
+    <WrappingPreviewCard
       data={preview}
       isPending={isPending}
       onOpenChange={previewOnDemand ? handleOpenChange : undefined}
@@ -74,7 +74,7 @@ export function RelationLink({
           {linkLabel}
         </ObjectCardExternalLink>
       )}
-    </PreviewCard>
+    </WrappingPreviewCard>
   );
 }
 

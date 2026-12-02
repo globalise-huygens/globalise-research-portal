@@ -148,12 +148,37 @@
       align-items: baseline;
     }
 
+    &.conversion-card {
+      .conversion-target-value {
+        margin-top: var(--s12);
+      }
+
+      .conversion-summary .disclosure-header .disclosure-summary {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--s8);
+      }
+
+      .conversion-overview-fact {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--s8);
+      }
+
+      .conversion-overview .person-status-summary-value {
+        color: var(--color-neutral-300);
+        font-style: italic;
+      }
+    }
+
     &.polity-card > .body > .panel:only-child {
       grid-column: 1 / -1;
       border-right: 0;
     }
 
-    &:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) {
+    &:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) {
       width: 100%;
       max-width: none;
       height: 100%;
@@ -298,10 +323,14 @@
         overflow-wrap: anywhere;
       }
     }
+
+    &.occurrence-card .panel[data-side="left"] {
+      border: 0;
+    }
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) {
       height: auto;
       max-height: none;
       overflow: visible;
@@ -326,19 +355,19 @@
   }
 
   @media (max-width: 479px) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .property {
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .property {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--s4);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .section-toggle-icon,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card) .external-link,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .section-toggle-icon,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card) .external-link,
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card)
       .reference-panel
       .load-more,
-    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card)
+    .entity-card:is(.person-card, .place-card, .ship-card, .polity-card, .organisation-card, .occurrence-card, .conversion-card)
       .reference-panel-item
       .reference-action {
       transition: none;

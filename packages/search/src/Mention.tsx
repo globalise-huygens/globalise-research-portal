@@ -23,6 +23,7 @@ export default function Mention({ document, snippet }: MentionProps) {
           ...urlParams,
           snippet: plainText,
         })}
+        data-test="snippet"
         className={classes.link}
       >
         <MarkedText text={plainText} ranges={segments.filter(isHit)}/>
