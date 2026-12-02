@@ -20,7 +20,6 @@
     "@globalise/object-card": "workspace:*",
     "@globalise/router": "workspace:*",
     "@globalise/search": "workspace:*",
-    "@globalise/search-vibe": "workspace:*",
     "@iiif/helpers": "^4.0.0",
     "@iiif/parser": "^4.0.3",
     "@knaw-huc/osd-iiif-viewer": "^0.7.1",

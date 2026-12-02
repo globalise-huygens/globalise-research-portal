@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
 import { getLabel } from './labels.server';
+import { cachePromise } from './cachePromise';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { indexKeys, indices } from '../indices';
 
@@ -33,10 +34,7 @@ const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const cacheKey = `${data.index}:${data.key}`;
     if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
-      if (!cache.has(cacheKey)) {
-        cache.set(cacheKey, getHierarchyFacetItems(data));
-      }
-      return cache.get(cacheKey)!;
+      return cachePromise(cache, cacheKey, () => getHierarchyFacetItems(data));
     }
     return getHierarchyFacetItems(data);
   });

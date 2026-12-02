@@ -3,6 +3,9 @@ import { expect, type Page, test as it } from '@playwright/test';
 const describe = it.describe;
 
 describe('search to viewer', () => {
+  // The viewer does not always scroll the text to the hit (DECISIONS.md, task 1):
+  describe.configure({ retries: 2 });
+
   it('opens the first snippet on scan with hit highlighted', async ({ page }) => {
     const activeHit = page.locator('span.active-hit').first();
 

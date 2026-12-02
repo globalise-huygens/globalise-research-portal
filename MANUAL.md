@@ -1,7 +1,6 @@
 # User manual
 
-How to search with the search page of this package. It is shown at `/search` when the portal runs
-with `VITE_SEARCH_VIBE=true`.
+How to search with the search page of the portal, at `/search`.
 
 Status: task 1 of [TASKS.md](TASKS.md). The page does what the current search does. The query
 language below is the current one; task 2 extends it.

@@ -211,3 +211,32 @@ each search, each run with up to two retries: this search passed 5 times at once
 retry and failed 1 time; the current search passed 4 times at once, 2 times after a retry and
 failed 2 times. So the two retries of decision 10 are not always enough, and the cause stays in
 the viewer.
+
+## Setup change (2 December 2026, afternoon)
+
+### 13. The search is built in `packages/search` itself; task 1 moved there
+
+The dev team revised upstream PR #296: no separate `search-vibe` package, no `VITE_SEARCH_VIBE`
+flag, and the rules (`CLAUDE.md`) and these docs at the root of the repo. Lodewijk merged the
+revision into the fork (PR #3). This replaces decision 3 (the copy), decision 7 (comparing with the
+current search on two dev servers) and decision 8 (dependencies of the copy).
+
+Task 1 was moved, not redone (PR "Move task 1 into packages/search", by Claude Opus 5.5):
+
+- The changes made in the copy after copying it (commits `02ba215f..c7494ddf`) were replayed on
+  `packages/search` unchanged. `packages/search/src` now equals the final copy, apart from the
+  name of the page component (`SearchVibe` → `Search`). The known gap of decision 4 that task 1
+  fixed in the copy (a failed facet request cached until a restart) is now fixed in the search
+  itself.
+- The end-to-end tests moved to `packages/e2e`: `searchPage`, `searchUrl` and their helper as they
+  were; the retries of decision 10 went to the existing `searchToViewer`; `sameAsCurrentSearch`
+  was dropped, because there is only one search left to compare. The Playwright config of
+  `packages/e2e` now starts the app itself, with `GLOBALISE_DB`, as the config of the copy did.
+- The docs moved to the root. `ARCHITECTURE.md` was rewritten for `packages/search`; this file
+  keeps the earlier decisions as they were; `MANUAL.md` is the manual of the copy, with the
+  reference to the flag removed. The screenshots of task 1 are in `docs/screenshots/task-1`. The
+  branch `search-vibe-1-baseline` stays, because PR #2 shows its screenshots from there.
+
+Checked after the move: `pnpm build` passes (350 unit tests), and all 19 end-to-end tests pass
+with `GLOBALISE_DB=/Volumes/storage/globalise.db` (the viewer test needed its retry once, as in
+decision 12).
