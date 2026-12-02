@@ -52,7 +52,14 @@ class QueryBuilder {
 
   // Expressions next to each other, joined by the default operator
   sequence(nodes: SyntaxNode[]): TreeQuery | null {
-    const clauses = nodes.map((node) => this.expression(node)).filter(isQuery);
+    return this.join(this.expressions(nodes));
+  }
+
+  private expressions(nodes: SyntaxNode[]): TreeQuery[] {
+    return nodes.map((node) => this.expression(node)).filter(isQuery);
+  }
+
+  private join(clauses: TreeQuery[]): TreeQuery | null {
     if (clauses.length === 0) {return null;}
 
     return clauses.length === 1 ? clauses[0] : this.combine(this.defaultOperator, clauses);
@@ -162,25 +169,29 @@ class QueryBuilder {
 
   private group(node: SyntaxNode): TreeQuery | null {
     const expressions = childrenNamed(node, 'Expression');
+    const clauses = this.expressions(expressions);
     const proximity = childNamed(node, 'Proximity');
-    if (!proximity) {return this.sequence(expressions);}
+    if (!proximity) {
+      // A bracket that is not closed is reported as a syntax error
+      if (expressions.length === 0 && this.text(node).endsWith(')')) {
+        this.error(node, 'Put a term between the brackets.');
+      }
+      return this.join(clauses);
+    }
 
     const distance = this.distance(proximity);
     if (distance === undefined) {
       this.error(proximity, 'Say how many words apart, as in ( … )~5.');
-      return this.sequence(expressions);
+      return this.join(clauses);
     }
 
     // `(a b)~5` and `(a AND b)~5` are the same: each term is one of the things to be near
-    const clauses = expressions
-      .map((expression) => this.expression(expression))
-      .filter(isQuery)
-      .flatMap((clause) => (clause.type === 'and' && clause.boost === undefined ? clause.clauses : [clause]));
-    if (clauses.length < 2) {
+    const terms = clauses.flatMap((clause) => (clause.type === 'and' && clause.boost === undefined ? clause.clauses : [clause]));
+    if (terms.length < 2) {
       this.error(node, 'Put at least two terms in ( … )~N to search for them near each other.');
-      return this.sequence(expressions);
+      return this.join(clauses);
     }
-    return this.withBase({ type: 'proximity', clauses, distance }, node);
+    return this.withBase({ type: 'proximity', clauses: terms, distance }, node);
   }
 
   private entity(node: SyntaxNode): TreeQuery | null {
@@ -260,10 +271,13 @@ class QueryBuilder {
 
   // The bare field name in `batavia NOT IN place` means any annotation of that kind: `place:*`
   private bareField(container: TreeQuery): TreeQuery {
-    if (container.type !== 'term' || container.boost !== undefined) {return container;}
+    if (container.type !== 'term') {return container;}
 
     const field = this.fields.find(container.value);
-    return field ? { type: 'any', field: field.name, span: container.span, raw: container.raw } : container;
+    if (!field) {return container;}
+
+    const { span, raw, boost } = container;
+    return { type: 'any', field: field.name, span, raw, ...(boost !== undefined ? { boost } : {}) };
   }
 
   private functionCall(node: SyntaxNode): TreeQuery | null {

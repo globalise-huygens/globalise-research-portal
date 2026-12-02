@@ -87,6 +87,13 @@ describe('NOT IN', () => {
     });
   });
 
+  it('keeps a boost on the field', () => {
+    expect(parse('batavia NOT IN place^2')).toEqual({
+      type: 'not-in', clause: { type: 'term', value: 'batavia' }, container: { type: 'any', field: 'place', boost: 2 },
+    });
+    expect(parse('batavia NOT IN place^2')).toEqual(parse('batavia NOT IN place:*^2'));
+  });
+
   it('takes a field with a value', () => {
     expect(parse('batavia NOT IN place:jacatra')).toEqual({
       type: 'not-in',
@@ -145,7 +152,6 @@ describe('syntax diagnostics', () => {
     ['(peper nagelen', '(', 'This bracket is not closed.'],
     ['peper)', ')', 'This bracket has no opening bracket.'],
     ['peper "prins eugenius', '"', 'This quote is not closed.'],
-    ['and/or', '/', 'This regular expression is not closed: end it with /. To search for a /, write \\/.'],
     ['peper AND', 'AND', 'Put a term after AND.'],
     ['OR peper', 'OR', 'Put a term before OR.'],
     ['place:', 'place:', 'Put a value after “place:”, as in place:Batavia.'],
@@ -156,8 +162,37 @@ describe('syntax diagnostics', () => {
     ['(peper AND)', 'AND', 'Put a term after AND.'],
     ['peper *', '*', 'Add letters to the wildcard, as in slav*.'],
     ['near(a, b, 5^2)', 'near(a, b, 5^2)', 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).'],
+    ['peper ()', '()', 'Put a term between the brackets.'],
+    ['place:()', '()', 'Put a term between the brackets.'],
+    ['near(a b, c, 5)', 'b', 'The terms of near( … ) are separated by commas. Put a comma before “b”, or brackets around terms that belong together.'],
+    ['near(a NOT b, c, 5)', 'NOT', 'The terms of near( … ) are separated by commas. Put a comma before “NOT”, or brackets around terms that belong together.'],
+    ['near(a,, b, 5)', ',', 'near( … ) is missing a term after “,”.'],
+    ['near(, a, 5)', ',', 'near( … ) is missing a term before this comma.'],
   ])('%s', (source, text, message) => {
     expect(diagnostics(source)).toEqual([{ text, severity: 'error', message }]);
+  });
+
+  it('reports a mistake inside ( … )~N once', () => {
+    expect(diagnostics('(* peper)~5')).toEqual([
+      { text: '(* peper)~5', severity: 'error', message: 'Put at least two terms in ( … )~N to search for them near each other.' },
+      { text: '*', severity: 'error', message: 'Add letters to the wildcard, as in slav*.' },
+    ]);
+  });
+
+  it('ignores a comma between words, with a notice', () => {
+    expect(diagnostics('Batavia, 1680')).toEqual([
+      { text: ',', severity: 'warning', message: 'This comma is ignored; the words around it are searched.' },
+    ]);
+    expect(parse('Batavia, 1680')).toEqual(parse('Batavia 1680'));
+    expect(parse('(peper, nagelen)~5')).toEqual(parse('(peper nagelen)~5'));
+  });
+
+  it('ignores a single slash, with a notice', () => {
+    const message = 'This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \\/.';
+    expect(diagnostics('and/or')).toEqual([{ text: '/', severity: 'warning', message }]);
+    expect(parse('and/or')).toEqual(parse('and or'));
+    expect(diagnostics('/pa+rd')).toEqual([{ text: '/', severity: 'warning', message }]);
+    expect(diagnostics('/pa+rd/')).toEqual([]);
   });
 
   it('searches what can be read', () => {

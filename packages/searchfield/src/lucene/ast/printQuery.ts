@@ -43,15 +43,15 @@ function printClause(query: TreeQuery): string {
     case 'year':
       return `${escapeWord(query.field)}:${query.from}${query.to !== query.from ? `-${query.to}` : ''}`;
     case 'near':
-      return `near(${[...query.clauses.map(printQuery), query.distance].join(', ')})`;
+      return `near(${[...query.clauses.map(operand), query.distance].join(', ')})`;
     case 'containing':
     case 'notcontaining':
-      return `${query.type}(${printQuery(query.container)}, ${printQuery(query.clause)})`;
+      return `${query.type}(${operand(query.container)}, ${operand(query.clause)})`;
   }
 }
 
-// A clause of AND, OR or a proximity group. OR binds tighter than the space between terms, so
-// `slaa* OR slav* place:Batavia` needs no brackets; an AND inside an OR does.
+// A clause of AND, OR or a proximity group, or an argument of near( … ). OR binds tighter than the
+// space between terms, so `slaa* OR slav* place:Batavia` needs no brackets; an AND inside an OR does.
 function operand(query: TreeQuery): string {
   return query.type === 'and' && query.boost === undefined ? group(query) : printQuery(query);
 }
@@ -70,9 +70,11 @@ function isPrimitive(query: TreeQuery): boolean {
   return !['and', 'or', 'not', 'not-in'].includes(query.type);
 }
 
-// A field takes a word as it is, and anything else in brackets: `translation:((pepper cloves)~5)`
+// A field takes a word as it is, and anything else in brackets: `translation:((pepper cloves)~5)`.
+// A boost right after the word would be the boost of the field, so a boosted word gets brackets too
 function isWord(query: TreeQuery): boolean {
-  return ['term', 'phrase', 'regex', 'prefix-wildcard', 'wildcard', 'fuzzy', 'entity'].includes(query.type);
+  return query.boost === undefined
+    && ['term', 'phrase', 'regex', 'prefix-wildcard', 'wildcard', 'fuzzy', 'entity'].includes(query.type);
 }
 
 // `IN` too, because after a term `NOT IN` is read as one operator
