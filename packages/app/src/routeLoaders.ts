@@ -16,10 +16,7 @@ export const routeLoaders: RouteLoaders = {
   '/': async () => {
     const pages = await getContentIndexServer();
     return {
-      featuredPages: pages.filter((page) =>
-        page.featured &&
-        (page.status === 'approved' || page.status === 'published'),
-      ),
+      pages,
       recentPosts: recentBlogPosts(pages),
     };
   },

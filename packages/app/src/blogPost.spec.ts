@@ -1,7 +1,14 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { PageMeta } from '@globalise/content';
+import { getContentIndexServer } from '@globalise/content/serve';
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
+import { routeLoaders } from './routeLoaders.ts';
+
+vi.mock('@globalise/content/serve', () => ({
+  getContentIndexServer: vi.fn(),
+  getContentPageServer: vi.fn(),
+}));
 
 const page: PageMeta = {
   title: 'Title',
@@ -26,6 +33,26 @@ describe(isBlogPost.name, () => {
 
     expect(posts).toEqual([page]);
     expectTypeOf(posts).toEqualTypeOf<BlogPostMeta[]>();
+  });
+
+  describe('home route loader', () => {
+    it('returns the complete index and recent blog posts', async () => {
+      const section: PageMeta = {
+        ...page,
+        type: 'section',
+        slug: 'research',
+        path: 'pages/research.md',
+      };
+      const pages = [section, page];
+      vi.mocked(getContentIndexServer).mockResolvedValueOnce(pages);
+      const loader = routeLoaders['/'];
+      expect(loader).toBeDefined();
+
+      expect(await loader!({ params: {} })).toEqual({
+        pages,
+        recentPosts: [page],
+      });
+    });
   });
 
   describe(recentBlogPosts.name, () => {
