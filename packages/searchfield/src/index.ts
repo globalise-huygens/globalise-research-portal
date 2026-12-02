@@ -1,6 +1,8 @@
 export type * from './lucene/ast/types';
 export type * from './SearchFieldConfig';
 export type { default as SearchFieldConfig } from './SearchFieldConfig';
+export type { GetQueryOptions } from './getQuery';
 
 export { default } from './SearchField';
 export { default as getQuery } from './getQuery';
+export { default as printQuery } from './lucene/ast/printQuery';

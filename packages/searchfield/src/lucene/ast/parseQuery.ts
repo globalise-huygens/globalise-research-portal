@@ -1,404 +1,372 @@
 import { entityTokenExactRegex } from '../../entityToken';
+import syntaxDiagnostics from './syntaxDiagnostics';
+import validateQuery from './validateQuery';
+import { FieldList } from './fields';
 import type { SyntaxNode, Tree } from '@lezer/common';
 import type {
   ASTBase,
   TreeQuery,
   BooleanQuery,
-  NotQuery,
-  TermQuery,
-  PhraseQuery,
-  RegexQuery,
-  PrefixWildcardQuery,
-  FuzzyQuery,
-  EntityQuery,
-  FieldQuery,
-  ContainmentQuery,
-  NearQuery,
+  QueryDiagnostic,
+  QueryField,
 } from './types';
+
+export type ParseOptions = {
+  defaultOperator?: 'and' | 'or';
+  // The fields the query may use. Without a list, every `name:` is a field, used as written.
+  fields?: readonly QueryField[];
+};
+
+export type ParseResult = {
+  query: TreeQuery | null;
+  diagnostics: QueryDiagnostic[];
+};
+
+// Turns the syntax tree of lucene.grammar into a query tree. Parts that can't be read are left out
+// of the query and reported as diagnostics, so the query is never silently searched as other text.
+export default function parseQuery(source: string, tree: Tree, options: ParseOptions = {}): ParseResult {
+  const fields = new FieldList(options.fields);
+  const builder = new QueryBuilder(source, options.defaultOperator ?? 'and', fields);
+  const query = builder.sequence(childrenNamed(tree.topNode, 'Expression'));
+
+  const diagnostics = [
+    ...syntaxDiagnostics(source, tree),
+    ...builder.diagnostics,
+    ...(query ? validateQuery(query, fields) : []),
+  ].sort((a, b) => a.from - b.from);
+
+  return { query, diagnostics };
+}
+
+// A query without its place in the source; distributive, so each type keeps its own properties
+type QueryValue = TreeQuery extends infer T ? T extends TreeQuery ? Omit<T, keyof ASTBase> : never : never;
+
+class QueryBuilder {
+  readonly diagnostics: QueryDiagnostic[] = [];
+
+  constructor(
+    private readonly source: string,
+    private readonly defaultOperator: 'and' | 'or',
+    private readonly fields: FieldList,
+  ) {}
+
+  // Expressions next to each other, joined by the default operator
+  sequence(nodes: SyntaxNode[]): TreeQuery | null {
+    const clauses = nodes.map((node) => this.expression(node)).filter(isQuery);
+    if (clauses.length === 0) {return null;}
+
+    return clauses.length === 1 ? clauses[0] : this.combine(this.defaultOperator, clauses);
+  }
+
+  private expression(node: SyntaxNode): TreeQuery | null {
+    const children = namedChildren(node);
+    const operator = children.find((child) => operators.includes(child.name));
+    if (!operator) {
+      const clause = childNamed(node, 'Clause');
+      return clause ? this.clause(clause) : null;
+    }
+
+    // An operand that can't be read is already reported as a syntax error; keep what can be read
+    const [left, right] = childrenNamed(node, 'Expression').map((child) => this.expression(child));
+    switch (operator.name) {
+      case 'Not':
+        return left ? this.withBase({ type: 'not', clause: left }, node) : null;
+      case 'NotIn':
+        return left && right
+          ? this.withBase({ type: 'not-in', clause: left, container: this.bareField(right) }, node)
+          : left ?? null;
+      default:
+        return left && right
+          ? this.combine(operator.name === 'And' ? 'and' : 'or', [left, right])
+          : left ?? right ?? null;
+    }
+  }
+
+  private clause(node: SyntaxNode): TreeQuery | null {
+    const primitive = childNamed(node, 'Primitive');
+    const child = primitive && namedChildren(primitive)[0];
+    const query = child ? this.primitive(child) : null;
+    const boost = childNamed(node, 'Boost');
+    if (!query || !boost) {return query;}
+
+    return {
+      ...query,
+      boost: Number(this.text(boost).slice(1)),
+      span: { from: query.span.from, to: node.to },
+      raw: this.source.slice(query.span.from, node.to),
+    };
+  }
+
+  private primitive(node: SyntaxNode): TreeQuery | null {
+    switch (node.name) {
+      case 'TermClause':
+        return this.termClause(node);
+      case 'PhraseClause':
+        return this.phraseClause(node);
+      case 'Regex':
+        return this.regex(node);
+      case 'Group':
+        return this.group(node);
+      case 'EntityToken':
+        return this.entity(node);
+      case 'FieldClause':
+        return this.fieldClause(node);
+      case 'FunctionCall':
+        return this.functionCall(node);
+      default:
+        return null;
+    }
+  }
+
+  private termClause(node: SyntaxNode): TreeQuery | null {
+    const term = childNamed(node, 'Term');
+    if (!term) {return null;}
+
+    const word = readWord(this.text(term));
+    const fuzzy = childNamed(node, 'Fuzzy');
+    if (!fuzzy) {return this.withBase(word, node);}
+
+    if (word.type !== 'term') {
+      this.error(fuzzy, 'A word with a wildcard can’t also be fuzzy (~).');
+      return this.withBase(word, term);
+    }
+    const distance = this.distance(fuzzy);
+    return this.withBase({ type: 'fuzzy', value: word.value, ...(distance !== undefined ? { distance } : {}) }, node);
+  }
+
+  private phraseClause(node: SyntaxNode): TreeQuery | null {
+    const phrase = childNamed(node, 'Phrase');
+    if (!phrase) {return null;}
+
+    const value = unescape(this.text(phrase).slice(1, -1));
+    const proximity = childNamed(node, 'Proximity');
+    if (!proximity) {return this.withBase({ type: 'phrase', value }, node);}
+
+    const distance = this.distance(proximity);
+    if (distance === undefined) {
+      this.error(proximity, 'Say how many words apart, as in "slaven Batavia"~5.');
+      return this.withBase({ type: 'phrase', value }, phrase);
+    }
+    return this.withBase({ type: 'phrase', value, proximity: distance }, node);
+  }
+
+  private regex(node: SyntaxNode): TreeQuery {
+    // Keep the escapes of the regular expression itself (`\d`); only `\/` is the grammar's own
+    const value = this.text(node).slice(1, -1).replace(/\\\//g, '/');
+    return this.withBase({ type: 'regex', value }, node);
+  }
+
+  private group(node: SyntaxNode): TreeQuery | null {
+    const expressions = childrenNamed(node, 'Expression');
+    const proximity = childNamed(node, 'Proximity');
+    if (!proximity) {return this.sequence(expressions);}
+
+    const distance = this.distance(proximity);
+    if (distance === undefined) {
+      this.error(proximity, 'Say how many words apart, as in ( … )~5.');
+      return this.sequence(expressions);
+    }
+
+    // `(a b)~5` and `(a AND b)~5` are the same: each term is one of the things to be near
+    const clauses = expressions
+      .map((expression) => this.expression(expression))
+      .filter(isQuery)
+      .flatMap((clause) => (clause.type === 'and' && clause.boost === undefined ? clause.clauses : [clause]));
+    if (clauses.length < 2) {
+      this.error(node, 'Put at least two terms in ( … )~N to search for them near each other.');
+      return this.sequence(expressions);
+    }
+    return this.withBase({ type: 'proximity', clauses, distance }, node);
+  }
+
+  private entity(node: SyntaxNode): TreeQuery | null {
+    const match = entityTokenExactRegex.exec(this.text(node));
+    if (!match) {return null;}
+
+    try {
+      const entityType = decodeURIComponent(match[1]);
+      const field = this.fields.find(entityType)?.name;
+      return this.withBase({
+        type: 'entity',
+        entityType,
+        id: decodeURIComponent(match[2]),
+        label: decodeURIComponent(match[3]),
+        ...(field ? { field } : {}),
+      }, node);
+    } catch {
+      this.error(node, 'This picked suggestion is damaged. Remove it and pick it again.');
+      return null;
+    }
+  }
+
+  private fieldClause(node: SyntaxNode): TreeQuery | null {
+    const name = childNamed(node, 'Term');
+    const value = node.lastChild;
+    // A missing value is reported as a syntax error
+    if (!name || !value || value.type.isError || value.name === ':') {return null;}
+
+    const written = unescape(this.text(name));
+    const field = this.fields.find(written);
+    if (!field) {
+      this.warning(name, `“${written}:” is not a field; searched as text.`);
+      return this.asText(node, name, value);
+    }
+
+    if (value.name === 'TermClause' && this.text(value) === '*') {
+      return this.withBase({ type: 'any', field: field.name }, node);
+    }
+    if (field.kind === 'year') {return this.year(node, field.name, value);}
+
+    const clause = this.primitive(value);
+    return clause ? this.withBase({ type: 'field', field: field.name, clause }, node) : null;
+  }
+
+  // `Comp:s` is not a field: search it the way it is written in the texts
+  private asText(node: SyntaxNode, name: SyntaxNode, value: SyntaxNode): TreeQuery | null {
+    const clause = this.primitive(value);
+    if (!clause) {return null;}
+
+    const prefix = unescape(this.text(name));
+    switch (clause.type) {
+      case 'term':
+      case 'prefix-wildcard':
+      case 'fuzzy':
+        return { ...clause, value: `${prefix}:${clause.value}`, ...this.base(node) };
+      case 'wildcard':
+        return { ...clause, value: `${escapePattern(prefix)}:${clause.value}`, ...this.base(node) };
+      default:
+        return this.combine('and', [this.withBase({ type: 'term', value: prefix }, name), clause]);
+    }
+  }
+
+  private year(node: SyntaxNode, field: string, value: SyntaxNode): TreeQuery | null {
+    const match = /^(\d{1,4})(?:-(\d{1,4}))?$/.exec(this.text(value));
+    if (!match) {
+      this.error(value, `“${field}:” takes a year or a range of years, as in ${field}:1680 or ${field}:1680-1690.`);
+      return null;
+    }
+    const from = Number(match[1]);
+    const to = Number(match[2] ?? match[1]);
+    if (from > to) {
+      this.error(value, `Put the earlier year first, as in ${field}:${to}-${from}.`);
+      return null;
+    }
+    return this.withBase({ type: 'year', field, from, to }, node);
+  }
+
+  // The bare field name in `batavia NOT IN place` means any annotation of that kind: `place:*`
+  private bareField(container: TreeQuery): TreeQuery {
+    if (container.type !== 'term' || container.boost !== undefined) {return container;}
+
+    const field = this.fields.find(container.value);
+    return field ? { type: 'any', field: field.name, span: container.span, raw: container.raw } : container;
+  }
+
+  private functionCall(node: SyntaxNode): TreeQuery | null {
+    // A missing ")" or argument is reported as a syntax error
+    if (namedChildren(node).some((child) => child.type.isError)) {return null;}
+
+    const name = this.text(childNamed(node, 'FunctionName') ?? node);
+    const args = childrenNamed(node, 'Expression').map((child) => this.expression(child));
+    if (!args.every(isQuery)) {return null;}
+
+    if (name === 'near') {
+      const last = args.at(-1);
+      const distance = last?.type === 'term' && /^\d+$/.test(last.value) ? Number(last.value) : undefined;
+      if (args.length < 3 || distance === undefined) {
+        this.error(node, 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).');
+        return null;
+      }
+      return this.withBase({ type: 'near', clauses: args.slice(0, -1), distance }, node);
+    }
+
+    if (name === 'containing' || name === 'notcontaining') {
+      if (args.length !== 2) {
+        this.error(node, `${name}( … ) takes two arguments, as in ${name}(type:place, batavia).`);
+        return null;
+      }
+      return this.withBase({ type: name, container: args[0], clause: args[1] }, node);
+    }
+
+    return null;
+  }
+
+  private combine(type: 'and' | 'or', clauses: TreeQuery[]): BooleanQuery {
+    const from = clauses[0].span.from;
+    const to = clauses[clauses.length - 1].span.to;
+    return {
+      type,
+      clauses: clauses.flatMap((clause) =>
+        clause.type === type && clause.boost === undefined ? clause.clauses : [clause]),
+      span: { from, to },
+      raw: this.source.slice(from, to),
+    };
+  }
+
+  // The number after a `~`, if any
+  private distance(node: SyntaxNode): number | undefined {
+    const digits = this.text(node).slice(1);
+    return digits ? Number(digits) : undefined;
+  }
+
+  private withBase(value: QueryValue, node: SyntaxNode): TreeQuery {
+    return { ...value, ...this.base(node) };
+  }
+
+  private base(node: SyntaxNode): ASTBase {
+    return { span: { from: node.from, to: node.to }, raw: this.text(node) };
+  }
+
+  private text(node: SyntaxNode): string {
+    return this.source.slice(node.from, node.to);
+  }
+
+  private error(node: SyntaxNode, message: string) {
+    this.diagnostics.push({ from: node.from, to: node.to, severity: 'error', message });
+  }
+
+  private warning(node: SyntaxNode, message: string) {
+    this.diagnostics.push({ from: node.from, to: node.to, severity: 'warning', message });
+  }
+}
+
+const operators = ['And', 'Or', 'Not', 'NotIn'];
+
+type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };
+
+// A word as written, with `*` and `?` as wildcards unless escaped: `slav*` is a prefix, `*javaans*`
+// and `j?cob` are patterns, anything else is a plain term
+function readWord(raw: string): Word {
+  let text = '';
+  let pattern = '';
+  const wildcards: number[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    let character = raw[i];
+    if (character === '\\') {
+      character = raw[++i];
+      text += character;
+      pattern += escapePattern(character);
+    } else if (character === '*' || character === '?') {
+      wildcards.push(text.length);
+      pattern += character;
+    } else {
+      text += character;
+      pattern += character;
+    }
+  }
+
+  if (wildcards.length === 0) {return { type: 'term', value: text };}
+
+  const isPrefix = text.length > 0 && wildcards.length === 1 && raw.endsWith('*') && wildcards[0] === text.length;
+  return isPrefix ? { type: 'prefix-wildcard', value: text } : { type: 'wildcard', value: pattern };
+}
 
 const unescape = (value: string) => value.replace(/\\([\s\S])/g, '$1');
 
-export default function parseQuery(
-  source: string,
-  tree: Tree,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  const expressions = childrenNamed(tree.topNode, 'Expression')
-    .map((node) => expression(node, source, defaultOperator))
-    .filter((x): x is TreeQuery => x !== null);
+// A literal text inside a wildcard pattern
+export const escapePattern = (value: string) => value.replace(/[*?\\]/g, '\\$&');
 
-  return expressions.length > 0
-    ? expressions.length === 1
-      ? expressions[0]
-      : group(expressions, source, defaultOperator)
-    : null;
-}
-
-function expression(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  const children = namedChildren(node);
-
-  const operator = children.find((child) =>
-    ['And', 'Or', 'Not'].includes(child.name),
-  );
-  if (!operator) {
-    const clause = children.find((child) => child.name === 'Clause');
-    return clause ? clauseNode(clause, source, defaultOperator) : null;
-  }
-
-  if (operator.name === 'Not') {
-    const operand = children.find((child) => child.name === 'Expression');
-    if (!operand) {return null;}
-
-    const clause = expression(operand, source, defaultOperator);
-    if (!clause) {return null;}
-
-    return withBase(
-      { type: 'not', clause } satisfies Omit<NotQuery, keyof ASTBase>,
-      node,
-      source,
-    );
-  }
-
-  const operands = children.filter((child) => child.name === 'Expression');
-  if (operands.length !== 2) {return null;}
-
-  const left = expression(operands[0], source, defaultOperator);
-  const right = expression(operands[1], source, defaultOperator);
-  if (!left || !right) {return null;}
-
-  const type = operator.name === 'And' ? 'and' : 'or';
-  return withBase(
-    { type, clauses: [left, right] } satisfies Omit<
-      BooleanQuery,
-      keyof ASTBase
-    >,
-    node,
-    source,
-  );
-}
-
-function clauseNode(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  const primitive = childNamed(node, 'Primitive');
-  if (!primitive) {return null;}
-
-  const query = primitiveNode(primitive, source, defaultOperator);
-  if (!query) {return null;}
-
-  const boostNode = childNamed(node, 'Boost');
-  if (!boostNode) {return query;}
-
-  const boostText = source.slice(boostNode.from, boostNode.to);
-  const boost = Number(boostText.slice(1));
-  if (!Number.isFinite(boost)) {return query;}
-
-  return {
-    ...query,
-    boost,
-    span: {
-      from: query.span.from,
-      to: node.to,
-    },
-    raw: source.slice(query.span.from, node.to),
-  };
-}
-
-function primitiveNode(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  const child = namedChildren(node)[0];
-  if (!child) {return null;}
-
-  return primitiveChild(child, source, defaultOperator);
-}
-
-function primitiveChild(
-  child: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  switch (child.name) {
-    case 'TermClause':
-      return termClause(child, source);
-    case 'PhraseClause':
-      return phraseClause(child, source);
-    case 'Regex':
-      return regexClause(child, source);
-    case 'Group':
-      return groupClause(child, source, defaultOperator);
-    case 'EntityToken':
-      return entityNode(child, source);
-    case 'FieldClause':
-      return fieldClause(child, source, defaultOperator);
-    case 'FunctionCall':
-      return functionCall(child, source, defaultOperator);
-    default:
-      return null;
-  }
-}
-
-function termClause(node: SyntaxNode, source: string): TreeQuery | null {
-  const child = namedChildren(node)[0];
-  if (!child) {return null;}
-
-  if (child.name === 'FuzzyTerm') {return fuzzyTerm(child, source);}
-
-  if (child.name === 'PrefixWildcardTerm')
-  {return prefixWildcardTerm(child, source);}
-
-  return null;
-}
-
-function fuzzyTerm(
-  node: SyntaxNode,
-  source: string,
-): FuzzyQuery | TermQuery | null {
-  const term = childNamed(node, 'Term');
-  if (!term) {return null;}
-
-  const value = unescape(source.slice(term.from, term.to));
-  const fuzzy = childNamed(node, 'Fuzzy');
-  if (!fuzzy)
-  {return withBase(
-      { type: 'term', value } satisfies Omit<TermQuery, keyof ASTBase>,
-      node,
-      source,
-  );}
-
-  const integer = childNamed(fuzzy, 'Integer');
-  const distance = integer
-    ? Number(source.slice(integer.from, integer.to))
-    : undefined;
-
-  return withBase(
-    {
-      type: 'fuzzy',
-      value,
-      ...(distance !== undefined ? { distance } : {}),
-    } satisfies Omit<FuzzyQuery, keyof ASTBase>,
-    node,
-    source,
-  );
-}
-
-function prefixWildcardTerm(
-  node: SyntaxNode,
-  source: string,
-): PrefixWildcardQuery | null {
-  const term = childNamed(node, 'Term');
-  if (!term) {return null;}
-
-  const value = unescape(source.slice(term.from, term.to));
-  return withBase(
-    { type: 'prefix-wildcard', value } satisfies Omit<
-      PrefixWildcardQuery,
-      keyof ASTBase
-    >,
-    node,
-    source,
-  );
-}
-
-function phraseClause(node: SyntaxNode, source: string): PhraseQuery | null {
-  const phrase = childNamed(node, 'Phrase');
-  if (!phrase) {return null;}
-
-  const raw = source.slice(phrase.from, phrase.to);
-  const value = unescape(raw.slice(1, -1));
-  const proximity = childNamed(node, 'Proximity');
-
-  let distance: number | undefined;
-  if (proximity) {
-    const integer = childNamed(proximity, 'Integer');
-    if (integer) {distance = Number(source.slice(integer.from, integer.to));}
-  }
-
-  return withBase(
-    {
-      type: 'phrase',
-      value,
-      ...(distance !== undefined ? { proximity: distance } : {}),
-    } satisfies Omit<PhraseQuery, keyof ASTBase>,
-    node,
-    source,
-  );
-}
-
-function regexClause(node: SyntaxNode, source: string): RegexQuery | null {
-  const raw = source.slice(node.from, node.to);
-  if (raw.length < 2) {return null;}
-
-  const value = unescape(raw.slice(1, -1));
-  return withBase(
-    { type: 'regex', value } satisfies Omit<RegexQuery, keyof ASTBase>,
-    node,
-    source,
-  );
-}
-
-function groupClause(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): TreeQuery | null {
-  const expressions = childrenNamed(node, 'Expression')
-    .map((child) => expression(child, source, defaultOperator))
-    .filter((x): x is TreeQuery => x !== null);
-
-  if (expressions.length === 0) {return null;}
-
-  return expressions.length === 1
-    ? expressions[0]
-    : group(expressions, source, defaultOperator);
-}
-
-function entityNode(node: SyntaxNode, source: string): EntityQuery | null {
-  const raw = source.slice(node.from, node.to);
-  const match = entityTokenExactRegex.exec(raw);
-  if (!match) {return null;}
-
-  return withBase(
-    {
-      type: 'entity',
-      entityType: decodeURIComponent(match[1]),
-      id: decodeURIComponent(match[2]),
-      label: decodeURIComponent(match[3]),
-    } satisfies Omit<EntityQuery, keyof ASTBase>,
-    node,
-    source,
-  );
-}
-
-function fieldClause(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): FieldQuery | null {
-  // The ":" literal is a node too, so the value is the last child rather than the second
-  const field = childNamed(node, 'Term');
-  const value = node.lastChild;
-  if (!field || !value || value === field) {return null;}
-
-  const clause = primitiveChild(value, source, defaultOperator);
-  if (!clause) {return null;}
-
-  return withBase(
-    {
-      type: 'field',
-      field: unescape(source.slice(field.from, field.to)),
-      clause,
-    } satisfies Omit<FieldQuery, keyof ASTBase>,
-    node,
-    source,
-  );
-}
-
-function functionCall(
-  node: SyntaxNode,
-  source: string,
-  defaultOperator: 'and' | 'or',
-): ContainmentQuery | NearQuery | null {
-  // Lezer recovers from e.g. a missing ")" with an error node, don't guess what was meant
-  if (namedChildren(node).some((child) => child.type.isError)) {return null;}
-
-  const name = childNamed(node, 'FunctionName');
-  if (!name) {return null;}
-
-  const args = childrenNamed(node, 'Expression').map((child) =>
-    expression(child, source, defaultOperator),
-  );
-  if (args.some((arg) => arg === null)) {return null;}
-  const clauses = args as TreeQuery[];
-
-  const integer = childNamed(node, 'Integer');
-  const distance = integer
-    ? Number(source.slice(integer.from, integer.to))
-    : undefined;
-
-  const functionName = source.slice(name.from, name.to);
-  switch (functionName) {
-    case 'containing':
-    case 'notcontaining':
-      if (clauses.length !== 2 || distance !== undefined) {return null;}
-
-      return withBase(
-        {
-          type: functionName,
-          container: clauses[0],
-          clause: clauses[1],
-        } satisfies Omit<ContainmentQuery, keyof ASTBase>,
-        node,
-        source,
-      );
-    case 'near':
-      if (clauses.length < 2 || distance === undefined) {return null;}
-
-      return withBase(
-        { type: 'near', clauses, distance } satisfies Omit<
-          NearQuery,
-          keyof ASTBase
-        >,
-        node,
-        source,
-      );
-    default:
-      return null;
-  }
-}
-
-function group(
-  clauses: TreeQuery[],
-  source: string,
-  defaultOperator: 'and' | 'or',
-): BooleanQuery {
-  return {
-    type: defaultOperator,
-    clauses: flattenBoolean(defaultOperator, clauses),
-    span: {
-      from: clauses[0].span.from,
-      to: clauses[clauses.length - 1].span.to,
-    },
-    raw: source.slice(
-      clauses[0].span.from,
-      clauses[clauses.length - 1].span.to,
-    ),
-  };
-}
-
-function flattenBoolean(type: 'and' | 'or', clauses: TreeQuery[]): TreeQuery[] {
-  const result: TreeQuery[] = [];
-  for (const clause of clauses) {
-    if (clause.type === type && clause.boost === undefined)
-    {result.push(...clause.clauses);}
-    else {result.push(clause);}
-  }
-
-  return result;
-}
-
-function withBase<T extends object>(
-  value: T,
-  node: SyntaxNode,
-  source: string,
-): T & ASTBase {
-  return {
-    ...value,
-    span: {
-      from: node.from,
-      to: node.to,
-    },
-    raw: source.slice(node.from, node.to),
-  };
-}
+const isQuery = (query: TreeQuery | null | undefined): query is TreeQuery => !!query;
 
 function namedChildren(node: SyntaxNode): SyntaxNode[] {
   const result: SyntaxNode[] = [];

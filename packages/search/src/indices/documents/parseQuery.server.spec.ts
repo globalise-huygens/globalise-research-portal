@@ -85,4 +85,42 @@ describe(parseQuery.name, () => {
     const query: TreeQuery = { type: 'near', clauses: [containing, term('schip')], distance: 3, span };
     expect(() => parseQuery(query)).toThrow('Metadata field \'title\' is not supported inside near()');
   });
+
+  it('finds words near each other in ( … )~N, as near()', () => {
+    const query: TreeQuery = { type: 'proximity', clauses: [term('paard'), term('zadel')], distance: 5, span };
+    expect(parseQuery(query)).toEqual({
+      intervals: {
+        annotatedText: {
+          all_of: { intervals: [{ match: { query: 'paard' } }, { match: { query: 'zadel' } }], max_gaps: 5, ordered: false },
+        },
+      },
+    });
+  });
+
+  it('finds a term outside any annotation of a type with NOT IN', () => {
+    const query: TreeQuery = { type: 'not-in', clause: term('batavia'), container: { type: 'any', field: 'place', span }, span };
+    expect(parseQuery(query)).toEqual({
+      intervals: {
+        annotatedText: {
+          all_of: { intervals: [{ match: { query: 'batavia' } }], filter: { not_overlapping: placeToken } },
+        },
+      },
+    });
+  });
+
+  it('finds any annotation of a type', () => {
+    expect(parseQuery({ type: 'any', field: 'place', span })).toEqual({
+      term: { annotatedText: { value: 'type:Place' } },
+    });
+  });
+
+  it('says which "any" fields are not supported yet', () => {
+    expect(() => parseQuery({ type: 'any', field: 'ship', span })).toThrow('\'ship:*\' is not supported yet');
+  });
+
+  it('finds a wildcard pattern', () => {
+    expect(parseQuery({ type: 'wildcard', value: '*javaans*', span })).toEqual({
+      wildcard: { annotatedText: { value: '*javaans*' } },
+    });
+  });
 });

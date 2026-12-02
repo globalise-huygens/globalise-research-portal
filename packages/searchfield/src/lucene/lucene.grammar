@@ -1,17 +1,24 @@
+// The query language of the search (glob-portal-infomodel#122): Lucene words and operators, plus
+// `field:value` pills, `( … )~N` proximity groups, `x NOT IN field` and the older functions
+// `near(…)`, `containing(…)` and `notcontaining(…)`. Field names are not part of the grammar: any
+// word before a ":" is a field, and the field list decides what it means (see ast/parseQuery.ts).
+
 @top Query {
   Expression*
 }
 
 @precedence {
   not @right,
+  notIn @left,
   and @left,
   or  @left
 }
 
 Expression {
-  Clause                         |
-  !not Not Expression            |
-  Expression !and And Expression |
+  Clause                             |
+  !not Not Expression                |
+  Expression !notIn NotIn Expression |
+  Expression !and And Expression     |
   Expression !or Or Expression
 }
 
@@ -29,33 +36,26 @@ Primitive {
   FunctionCall
 }
 
+// A word (also a number, `1680-1690`), with wildcards (`slav*`, `*javaans*`, `j?cob`) or a fuzzy distance (`timmerman~1`)
 TermClause {
-  FuzzyTerm          |
-  PrefixWildcardTerm
+  Term Fuzzy?
 }
 
 PhraseClause {
   Phrase Proximity?
 }
 
+// `( … )` groups; `( … )~N` asks for its terms within N words of each other
 Group {
-  "(" Expression* ")"
-}
-
-FuzzyTerm {
-  Term Fuzzy?
-}
-
-PrefixWildcardTerm {
-  Term "*"
+  "(" Expression* ")" Proximity?
 }
 
 Proximity {
-  "~" Integer
+  Tilde
 }
 
 Fuzzy {
-  "~" Integer?
+  Tilde
 }
 
 And {
@@ -71,10 +71,11 @@ Not {
 }
 
 Boost {
-  "^" (Integer | Float)
+  Caret
 }
 
-FunctionCall { FunctionName "(" Expression ("," Expression)* ("," Integer)? ")" }
+// The distance of `near(a, b, 5)` is its last argument
+FunctionCall { FunctionName "(" Expression ("," Expression)* ")" }
 
 FunctionName {
   @specialize<Term, "containing">    |
@@ -84,13 +85,17 @@ FunctionName {
 
 FieldClause { Term ":" (TermClause | PhraseClause | Regex | EntityToken | Group) }
 
+
+// `NOT IN` as one token, read by tokens.ts, so that `IN` stays a word elsewhere
+@external tokens notInTokenizer from "./tokens" { NotIn }
+
 @tokens {
   EntityToken {
     "@{" ![|}]+ "|" ![|}]+ "|" ![}]+ "}"
   }
 
   Term {
-    (![ \t\n\r()\[\]{}"/~^*?:\\@,] | Escape)+
+    (![ \t\n\r()\[\]{}"/~^:\\@,] | Escape)+
   }
 
   Phrase {
@@ -101,25 +106,21 @@ FieldClause { Term ":" (TermClause | PhraseClause | Regex | EntityToken | Group)
     "/" (![/\\] | Escape)* "/"
   }
 
-  Integer {
-    @digit+
+  // `~` with an optional distance (`~5`) and `^` with a boost (`^2`, `^1.5`), each one token, so a
+  // number on its own stays a Term
+  Tilde {
+    "~" @digit*
   }
 
-  Float {
-    @digit+ "." @digit+
+  Caret {
+    "^" @digit+ ("." @digit+)?
   }
 
   Escape {
     "\\" _
   }
 
-  "(" ")" "~" "^" "*" ":" ","
-
-  @precedence {
-    Float,
-    Integer,
-    Term
-  }
+  "(" ")" ":" ","
 }
 
 @skip {

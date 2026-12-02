@@ -64,6 +64,15 @@ export default function parseQuery(query: TreeQuery, field = 'annotatedText'): Q
           },
         },
       };
+    case 'wildcard':
+      return {
+        wildcard: {
+          [field]: {
+            value: query.value,
+            boost: query.boost,
+          },
+        },
+      };
     case 'fuzzy':
       return {
         fuzzy: {
@@ -119,12 +128,24 @@ export default function parseQuery(query: TreeQuery, field = 'annotatedText'): Q
           annotatedText: { ...toInterval(query), boost: query.boost },
         },
       };
+    // `batavia NOT IN place:*` is `notcontaining(type:place, batavia)`
+    case 'not-in':
     case 'near':
+    case 'proximity':
       return {
         intervals: {
           [field]: { ...toInterval(query), boost: query.boost },
         },
       };
+    case 'any':
+      return {
+        term: {
+          annotatedText: { value: `type:${toAnyAnnotationType(query.field)}`, boost: query.boost },
+        },
+      };
+    // The field registry and its compiler are task 3
+    case 'year':
+      throw new Error(`'${query.field}:' is not supported yet`);
     default:
     {
       const unhandled: never = query;
@@ -148,6 +169,8 @@ export function toInterval(query: TreeQuery): QueryDslIntervalsContainer {
       };
     case 'prefix-wildcard':
       return { prefix: { prefix: query.value } };
+    case 'wildcard':
+      return { wildcard: { pattern: query.value } };
     case 'fuzzy':
       return { fuzzy: { term: query.value, fuzziness: query.distance ?? 'AUTO' } };
     case 'regex':
@@ -157,6 +180,7 @@ export function toInterval(query: TreeQuery): QueryDslIntervalsContainer {
     case 'and':
       return { all_of: { intervals: query.clauses.map(toInterval), ordered: false } };
     case 'near':
+    case 'proximity':
       return {
         all_of: {
           intervals: (query.clauses as readonly TreeQuery[]).map(toInterval),
@@ -181,6 +205,12 @@ export function toInterval(query: TreeQuery): QueryDslIntervalsContainer {
         throw new Error(`Metadata field '${query.container.value}' is not supported inside near()`);
       }
       return toContainedInterval(query.clause, toInterval(query.container), query.type === 'containing');
+    case 'not-in':
+      return toContainedInterval(query.clause, toInterval(query.container), false);
+    case 'any':
+      return { match: { query: `type:${toAnyAnnotationType(query.field)}`, analyzer: 'keyword' } };
+    case 'year':
+      throw new Error(`'${query.field}:' is not supported inside near()`);
     case 'not':
     case 'entity':
       throw new Error(`'${query.type}' is not supported inside near()`);
@@ -208,6 +238,15 @@ function toAnnotationToken(field: string, clause: TreeQuery): string {
 function toAnnotationType(name: string): string | undefined {
   const key = name.toLowerCase();
   return Object.hasOwn(annotationTypeFields, key) ? annotationTypeFields[key] : undefined;
+}
+
+// `place:*`: any annotation of the type of the field
+function toAnyAnnotationType(field: string): string {
+  const annotationType = toAnnotationType(field);
+  if (!annotationType) {
+    throw new Error(`'${field}:*' is not supported yet`);
+  }
+  return annotationType;
 }
 
 function toContainedInterval(
