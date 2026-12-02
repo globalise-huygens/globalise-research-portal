@@ -191,3 +191,23 @@ are fixed in this package:
 - **When loading more results failed, nothing told the user.** The list now says "More results
   could not be loaded." with "Try again". New test: "tells when more results cannot be loaded, and
   loads them with Try again".
+
+### 12. Answers of Lodewijk on the open questions of task 1 (2 December 2026)
+
+- **Branch names: the hyphen is fine.** Task branches are named `search-vibe-<task-id>-<short-name>`
+  from here on. This settles the question of decision 2.
+- **Query expansion runs at `https://kweepeer.globalise.nl`.** This replaces decision 6. The search
+  of this package now asks that address; it answers from every network. The end-to-end test of the
+  expansions no longer mocks the service: it checks the real variants of *paard*. Only the test
+  for a service that does not answer still mocks it. `@globalise/search` still asks the old
+  address (`kweepeer.dev.huc.knaw.nl`), which answers 403 outside the HuC network, so the current
+  search shows no expansions there. Reported in the pull request.
+- **A new offset database is at `/Volumes/storage/globalise.db`** on Lodewijk's machine (P6). Run
+  the tests with `GLOBALISE_DB=/Volumes/storage/globalise.db`. All 24 end-to-end tests pass with it.
+
+The flaky viewer test of decision 10 is not caused by the old database. With the new one, the test
+"opens the first snippet on scan with hit highlighted" was run eight times one after another on
+each search, each run with up to two retries: this search passed 5 times at once, 2 times after a
+retry and failed 1 time; the current search passed 4 times at once, 2 times after a retry and
+failed 2 times. So the two retries of decision 10 are not always enough, and the cause stays in
+the viewer.

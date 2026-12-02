@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 
-const url = 'https://kweepeer.dev.huc.knaw.nl';
+const url = 'https://kweepeer.globalise.nl';
 
 export type QueryExpansion = {
   original_query: string;

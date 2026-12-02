@@ -3,16 +3,8 @@ import { facet, facetLabels, facetValue, results, search, searchField, snippets 
 
 const describe = it.describe;
 
-const queryExpansionService = 'https://kweepeer.dev.huc.knaw.nl/**';
+const queryExpansionService = 'https://kweepeer.globalise.nl/**';
 const serverFunctions = '**/_serverFn/**';
-const queryExpansionOfPaard = {
-  original_query: 'paard',
-  query: 'paard',
-  query_expansion_template: 'paard',
-  terms: {
-    paard: [{ source_id: 'inthislex', source_name: 'INT Historical Lexicon', expansions: ['paert', 'peerd'] }],
-  },
-};
 
 describe('search page', () => {
   it('shows the search bar, the results with snippets and the facets', async ({ page }) => {
@@ -33,7 +25,6 @@ describe('search page', () => {
   it('shows the query expansions of the search terms', async ({ page }) => {
     const queryExpansion = page.getByRole('button', { name: /applied synonyms/ });
     const expansions = page.getByRole('dialog');
-    await page.route(queryExpansionService, (route) => route.fulfill({ json: queryExpansionOfPaard }));
 
     await page.goto('/search?q=paard');
 
@@ -41,7 +32,9 @@ describe('search page', () => {
     await queryExpansion.click();
     await expect(expansions.getByRole('checkbox', { name: /paard/ })).toBeChecked();
     await expansions.getByRole('button', { name: /Term:/ }).click();
-    await expect(expansions.getByRole('checkbox', { name: /INT Historical Lexicon/ })).toBeChecked();
+    await expect(expansions.getByRole('checkbox', { name: /INT Historisch Lexicon/ })).toBeChecked();
+    await expansions.getByRole('button', { name: /INT Historisch Lexicon/ }).click();
+    await expect(expansions.getByRole('checkbox', { name: 'paerd', exact: true })).toBeChecked();
   });
 
   it('searches without query expansion when its service is unavailable', async ({ page }) => {

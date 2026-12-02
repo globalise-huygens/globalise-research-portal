@@ -99,7 +99,7 @@ the same as in `packages/search/src`, to make a later merge back simple.
 | `Results.tsx`, `Results.module.css` | `getSearchState` from `@globalise/search`; error messages, also for the next page; "No documents found." |
 | `Facet.tsx` | Error message; the open and close button is named after its facet |
 | `HierarchyFacet`, `RangeFacet` (`.tsx` and `.module.css`) | `getSearchState` from `@globalise/search` |
-| `queryExpansion/*` | No |
+| `queryExpansion/*` | The address of the kweepeer service |
 | `queries/*` (without `highlightDocumentQueryOptions`) | Type `GlobaliseSearchState` from `@globalise/search` |
 | `elasticsearch/`: `autocomplete.server`, `client.server`, `elastic.server`, `search.server`, `rangeFacetItems.server`, `labels.server`, `parseAnnotatedText` (with its test and test text) | No |
 | `elasticsearch/hierarchyFacetItems.server.ts` | Forgets a failed request for the facet values instead of caching it (`cachePromise.ts`, new) |

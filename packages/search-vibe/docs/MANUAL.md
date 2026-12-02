@@ -42,7 +42,9 @@ documents have a document type in the index.
 
 When spelling variants or synonyms of your search terms are known, a line above the results says
 "There are applied synonyms for the search term(s)". Click it to see the variants per term and
-per method. The service that provides them is only reachable from inside the HuC network.
+per method: for *paard*, the historical lexicon gives *paerd*, *peerd*, *paart* and more. The
+variants come from the kweepeer service (`https://kweepeer.globalise.nl`). They are shown, but
+do not change the results yet (task 3).
 
 ## The url
 
