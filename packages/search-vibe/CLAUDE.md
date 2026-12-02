@@ -6,8 +6,8 @@ See `./README.md` for docs.
 
 - This CLAUDE.md contains leading instructions to work in this repo. It takes precedence.
 - Never alter this file.
-- Only work in packages/search-vibe. Report needed changes outside this package instead of making the changes yourself. 
-- Only push to branch search-vibe.
+- Only work in packages/search-vibe. Report needed changes outside this package instead of making the changes yourself. One exception, approved by Lodewijk: the router change for tabs and per-tab facets (P4 in docs/TASKS.md), as its own PR into main.
+- Work through docs/TASKS.md, one task at a time, in order. Each task goes on its own branch `search-vibe/<task-id>-<short-name>`, branched from search-vibe, with a PR into search-vibe. Never merge a PR yourself. Push only to search-vibe/* task branches (and the P4 branch).
 - ARCHITECTURE.md: document the technical setup of this package and how it fits into the existing monorepo.
 - MANUAL.md: overview of the features and how a user is expected to use them.
 - DECISIONS.md: Document features and progress in. Never alter older decisions, overwrite by adding a new one, including the reason. When unsolvable problems arise, log the problem, the posed question or the decision, and continue with something else.
