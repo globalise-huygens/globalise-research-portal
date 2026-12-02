@@ -24,14 +24,10 @@ const luceneParser = parser.configure({
       And: t.operatorKeyword,
       Or: t.operatorKeyword,
       Not: t.operatorKeyword,
+      NotIn: t.operatorKeyword,
 
-      Integer: t.number,
-      Float: t.number,
-
-      'Proximity/"~"': t.modifier,
-      'Fuzzy/"~"': t.modifier,
-      'Boost/"^"': t.modifier,
-      'PrefixWildcardTerm/"*"': t.modifier,
+      Tilde: t.modifier,
+      Caret: t.modifier,
 
       Regex: t.regexp,
       '( )': t.paren,

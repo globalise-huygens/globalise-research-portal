@@ -100,11 +100,11 @@ export default class SearchField<E extends object = object> {
 
   private getQuery(): Query {
     const doc = this.view.state.doc.toString();
-    return getQuery(
-      doc,
-      syntaxTree(this.view.state),
-      this.config.defaultOperator,
-    );
+    return getQuery(doc, {
+      tree: syntaxTree(this.view.state),
+      defaultOperator: this.config.defaultOperator,
+      fields: this.config.fields,
+    });
   }
 
   private createExtensions(): Extension[] {

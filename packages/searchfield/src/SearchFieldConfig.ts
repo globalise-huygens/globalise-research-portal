@@ -1,12 +1,14 @@
 import type { StyleSpec } from 'style-mod';
 import type { EntityToken } from './entityToken';
-import type { TreeQuery } from './lucene/ast/types';
+import type { QueryDiagnostic, QueryField, TreeQuery } from './lucene/ast/types';
 
 type SearchFieldConfig<E extends object> = {
   query: string;
   enableHistory: boolean;
   enableLuceneQuerySyntax: boolean;
   defaultOperator: 'and' | 'or';
+  // The fields of the query language; without them every `name:` is a field
+  fields?: readonly QueryField[];
   onSearch?: (query: Query) => void;
   onUpdate?: (state: UpdateState) => void;
   theme?: {
@@ -21,6 +23,7 @@ export type Query = {
   source: string;
   lucene: string;
   query: TreeQuery | null;
+  diagnostics: QueryDiagnostic[];
 };
 
 export type UpdateState = {

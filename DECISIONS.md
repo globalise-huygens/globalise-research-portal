@@ -240,3 +240,218 @@ Task 1 was moved, not redone (PR "Move task 1 into packages/search", by Claude O
 Checked after the move: `pnpm build` passes (350 unit tests), and all 19 end-to-end tests pass
 with `GLOBALISE_DB=/Volumes/storage/globalise.db` (the viewer test needed its retry once, as in
 decision 12).
+
+## Task 2: the query language (2 December 2026)
+
+### 14. Live indexes: nothing changed since decision 1
+
+Checked `/_cat/indices`, `/_cat/aliases` and the mapping of `documents` on 2 December 2026, at the
+start of task 2. Indexes, aliases, document counts and the fields of `documents` are the same as in
+decision 1. There is still no translation field, so the parser takes `translation:` from the field
+registry (decision 21), and the compiler of task 3 has to wait for the field.
+
+### 15. Open upstream pull requests that touch the parser
+
+Checked the open pull requests of `globalise-huygens/globalise-research-portal` for changes to
+`packages/searchfield` and the parsing in `packages/search`:
+
+- **#289** (query expansion, Sebastiaan) adds `queryExpansion/getExpandableTerms.ts`, which walks the
+  query tree with a `switch` that must handle every node type, and gives `getSearchState` a second
+  argument. Its `getSearchState` change fits this task's (which only passes the fields to the
+  parser). When #289 is brought in, `getExpandableTerms` needs cases for the new node types:
+  `proximity` like `near`, and nothing to expand for `wildcard`, `any`, `year` and either side of
+  `not-in` (as task 3 asks). Task 3 builds query expansion on #289.
+- **#281 and #282** (query guide, Jona) add `insertQuery` to the bar. It finds the clause at the
+  cursor by the `Clause` nodes of the grammar, which this task keeps. Relevant for task 9.
+- Nothing else touches the parser or the grammar.
+
+### 16. The grammar knows no field names; the field list does
+
+Any word before a `:` is a field in the grammar. What a field means comes from a list of fields
+that the parser takes as an option (`getQuery(source, { fields })`): name, aliases and kind. The
+search passes the field registry of `packages/search` (decision 21). Without a list, every field is
+used as written, as before: `@knaw-huc/searchfield` stays usable on its own.
+
+The kind tells the parser what it needs to know: a `year` field takes a year or a range; a
+`translation` field takes a search in another text, without pills; a `region` field can't be
+searched; and the positional kinds (`object`, `property`, `category`, `concept`), which are
+annotations at the positions of their words, are the only fields allowed inside `( … )~N` and after
+`NOT IN`. `year` has a kind of its own, though task 3 counts it as document metadata, because its
+value is parsed differently.
+
+### 17. `NOT IN` is read by a small tokenizer, so `IN` stays a word
+
+`batavia NOT IN place` and `peper NOT nagelen` start the same. A grammar rule for `NOT IN` makes
+the parser choose between the two at `NOT`, before it sees what follows, and it read
+`peper NOT nagelen` as a broken `NOT IN`. Lezer's answer for this is an external tokenizer
+(`lucene/tokens.ts`, `@lezer/lr` is already a dependency): it reads `NOT IN` as one token only where
+the parser can use it (after a term) and only when `IN` is a whole word. So `peper NOT INdia`,
+`a IN b` and a query that starts with `NOT IN` keep their old meaning.
+
+### 18. Numbers are words; `~N` and `^N` are single tokens
+
+In the old grammar a number was an `Integer` token, not a word, so `1680` and `year:1680-1690`
+could not be parsed at all. Now `~` with its number (`~5`) and `^` with its boost are one token
+each, and a number is an ordinary word. The distance of `near(a, b, 5)` is read from its last
+argument. Old queries parse as before.
+
+### 19. New node types next to the old ones
+
+The query tree gets `wildcard` (`*javaans*`, `j?cob`), `any` (`ship:*`, `translation:*`), `year`,
+`proximity` (`( … )~N`) and `not-in`. `prefix-wildcard` stays for a trailing `*` (`slav*`), and
+`near`, `containing` and `notcontaining` stay for the old functions, so that the compiler keeps
+working and old links print as they were written. A picked suggestion (`entity`) gets the field
+of its type, when the registry has one: `@{Group|…}` is an organisation.
+
+How operators bind, from tight to loose: `NOT`, `NOT IN`, `AND`, `OR`, and then the space between
+terms. So `peper OR nagelen Banda` is `(peper OR nagelen) AND Banda`, as in the prototype, and
+`(slaa* OR slav* place:*javaans*)~5` needs no inner brackets. AND and OR are flattened:
+`a OR (b OR c)` is one OR of three terms.
+
+### 20. Diagnostics: errors and warnings
+
+Each diagnostic has a position in the query, a severity and a short message that says what to
+do. An **error** means the query can't be searched as written; task 4 shows it under the bar and
+doesn't search until it is fixed. A **warning** means it is searched, but maybe not as the user
+thinks. Until task 4, the page searches the part of a query that can be read, as it did before.
+
+Choices the spec leaves open:
+
+- **An unknown field is searched as the text it is**: `Comp:s` (a common abbreviation in the
+  texts) becomes the word `Comp:s`, with the warning "“Comp:” is not a field; searched as text."
+  The standard tokenizer keeps `comp:s` together as one word, in the texts and in the query, so this
+  finds the abbreviation as written.
+- **Regions (`header:`, `margin:`, `text:`) are errors.** The prototype searched them in the whole
+  document with a note. Since 24 November they are out of scope, and searching the whole document
+  without asking would give results the user didn't ask for.
+- **Beyond the list of task 2:** a field that is not in the text (`title:`, `year:`,
+  `translation:`) inside `( … )~N` or after `NOT IN`, something other than a word, phrase, pill or
+  OR of those before `NOT IN`, something other than a field after it, an invalid year, a fuzzy
+  wildcard, and the old functions with the wrong arguments. The compiler can't search these, so
+  they get a message rather than a failed request.
+
+### 21. The field registry
+
+`packages/search/src/fields/fieldRegistry.ts` lists the fields of section 1.3 of #122 with their
+aliases, label and kind. Choices:
+
+- Aliases: `occupation:` for `profession:`, `ethnicity:` for `identity:`, `organization:` and
+  `group:` for `organisation:` (`Group` is the type of organisations in the autocomplete index and
+  the annotations), `documenttype:` for `doctype:`, `marginalia:` for `margin:`, `main:` for
+  `text:`.
+- `commodity:`, `quantity:` and `date:` (listed under annotation categories in 1.3) and `document:`
+  are left out: the index has no annotation type or field for them that the spec explains. Task 3
+  adds them if it finds one. `role:` and `voyage:` are in, as in 1.3.
+- The fields of the old query language that the manual named, `type:`, `placeId:` and `personId:`,
+  are in the registry, so old links keep working. The old compiler also took any annotation type as
+  a field (`payment:x`, `humanmadeobject:x`); those were not documented and are now searched as text
+  with the warning. `type:payment` and, after task 3, `event:Payment` replace them.
+
+### 22. The round trip: same query, not same text
+
+"A query string survives parse → print → parse unchanged" is tested as: printing a parsed query
+and parsing the result gives the same query tree, and printing that again gives the same text.
+The printer writes one form for each query: fields by their name (`occupation:` becomes
+`profession:`), `NOT IN place` as `NOT IN place:*`, `AND` as a space, and brackets only where they
+are needed or help reading. So `peper AND nagelen` prints as `peper nagelen`. The url keeps the text
+the user typed; the printer is for queries that the page builds (the `+` menu, "add to search" on a
+facet).
+
+### 23. What the search does with the new syntax until task 3
+
+The documents compiler of task 1 now runs `( … )~N` as `near(…)`, `x NOT IN place:*` as
+`notcontaining(type:place, x)`, `field:*` as the annotation type of the same name (`place:*`,
+`person:*`, `event:*`), and wildcards with a `wildcard` query. `year:` and `field:*` for a field
+without an annotation type of its name (`ship:*`, `profession:*`) fail with "This search could not
+be run" until task 3 builds the compiler from the registry. `translation:`
+searches a field that doesn't exist yet and finds nothing; task 3 adds the message "Translations
+are not searchable yet".
+
+### 24. Regular expressions keep their escapes
+
+The old parser removed every backslash from a regular expression, so `/\d+/` searched for `d+`.
+Now only `\/` (a slash in the expression) loses its backslash.
+
+### 25. Text regions are left out of the query language
+
+Lodewijk (2 December 2026): `header:`, `margin:` and `text:` were planned, but have been removed
+from the list; ignore them from now on. This replaces the regions in decisions 16, 20 and 21: the
+field kind `region`, the three fields and their aliases (`marginalia:`, `main:`), and the message
+"… is not available" are removed. `header:missive` is now an unknown field like any other: searched
+as the text `header:missive`, with the warning "“header:” is not a field; searched as text."
+
+### 26. Code review of task 2
+
+A fresh session ran `/code-review` on the branch. Eight findings:
+
+1. **`group:` found nothing any more.** True: the registry makes `group:` an alias of
+   `organisation:`, which the compiler did not know. The compiler now searches `organisation:` in
+   Group annotations, as `group:` before.
+2. **`inventoryNumber:` (the Elasticsearch field) stopped working.** True: it is now an alias of
+   `inventory:`, and the compiler searches `inventory:` in `inventoryNumber`. Other fields of the
+   index that the old syntax passed through without being documented (`name:`, `identifier:`) are
+   not in the registry; task 3 decides on them.
+3. **A missing term just before `)` was reported as "This bracket has no opening bracket."**
+   (`(peper AND)`, `(place:)`). True; now "Put a term after AND." and "Put a value after …".
+4. **`type:*`, `ship:*` and `NOT IN ship` give no diagnostic but fail on the server.** Known and
+   logged in decision 23: the parser can't know what the compiler supports. Task 3 builds these.
+5. **`a NOT IN (place:* OR person:*)` printed without its brackets**, which parses to another
+   query. True; fixed and tested.
+6. **`*` on its own scans the whole index** (1.5 s for a count). Now an error: "Add letters to the
+   wildcard, as in slav*." `*paard*` stays allowed; its speed is task 3.
+7. **Queries with errors are still searched.** Known and logged in decision 20: task 4 shows the
+   errors and holds the search back. Until then the page searches what can be read, as before.
+8. **A boost on the distance of `near(a, b, 5^2)` was dropped.** Now an error. A boost on the
+   field after NOT IN is kept in the query; the compiler of task 3 decides what it means.
+
+### 27. Second review of task 2, and Lodewijk's answers (2 December 2026)
+
+Task 2 was built by another model than task 1, so Lodewijk asked for a second review, by the
+session that built task 1. It ran about 170 queries of its own through the parser and the printer,
+regenerated the parser from the grammar (identical to the committed one), and ran the build and the
+end-to-end tests. Verdict: sound; every query of the table parses as described. Five small faults,
+all fixed with tests:
+
+1. **A mistake inside `( … )~N` was reported twice** (`(year:abc a)~5`): a group that could not be
+   a proximity group was read a second time. Each term is now read once.
+2. **`()` and `person:()` gave no message**, and `peper person:()` dropped the field without a
+   word. Now: "Put a term between the brackets."
+3. **Two queries did not survive printing.** `near((a b), c, 5)` printed as `near(a b, c, 5)`, which
+   can't be read; an argument of `near`, `containing` and `notcontaining` now keeps its brackets.
+   `person:(jan^2)` printed as `person:jan^2`, which boosts the field and not the word; a boosted
+   word in a field keeps its brackets.
+4. **`near(a NOT b, c, 5)` said "The query ends too early."** Terms without a comma inside
+   `near( … )` now say: "The terms of near( … ) are separated by commas. Put a comma before “NOT”,
+   or brackets around terms that belong together." An empty place between commas says which term
+   is missing.
+5. **Decision 26, point 8, did not hold for the short form:** `batavia NOT IN place^2` was an
+   error, while `batavia NOT IN place:*^2` kept its boost. Both keep it now.
+
+Decided by Lodewijk:
+
+- **A comma or a single slash between words is a notice, not an error.** `Batavia, 1680` and `1/2`
+  are what people paste. An error would hold the search back once task 4 does that. The words are
+  searched as if the character wasn't there. The price: `/pa+rd` without its closing slash is
+  searched as the word `pa+rd`, with the notice, instead of being stopped. Inside `near( … )` a
+  comma separates the terms, so a comma in the wrong place there stays an error.
+- **Text regions are no part of the search, in any form.** This confirms decision 25. TASKS.md
+  still asked for a "not available" message in task 2 and said the parser may recognise them; both
+  are corrected.
+
+Found in the review, for later tasks:
+
+- **Task 3: capitals in a word with a wildcard or `~`.** The index stores words in small letters,
+  and Elasticsearch does not lower the case of a prefix, wildcard or fuzzy term for this field.
+  On the live index `*paard*` finds 29,989 documents and `*Paard*` none, `slav*` 42,440 and `Slav*`
+  none, `paerd~1` 13,565 and `Paerd~1` 6,021. Prefix and fuzzy did this before task 2; the new
+  wildcard does it too. The compiler of task 3 should lower the case of these terms.
+- **Task 3: `title:*` and `year:*`** are read as "any title", "any year", and then fail on the
+  server. The compiler or the registry should say which fields can be "any".
+- **Task 3: a word that is only punctuation** (`peper - nagelen`, `a && b`) is a term that matches
+  nothing, so the whole query finds nothing. The compiler should leave such terms out.
+- **Task 4: wildcards have no node in the grammar.** `*` and `?` are part of the word token, so the
+  bar can't colour them from the grammar; it has to use the place of the `wildcard` and
+  `prefix-wildcard` nodes of the query tree. The bar lost the colour of the `*` in `slav*` with
+  task 2.
+- **Task 4: the bar does not get the field list yet.** `SearchField.tsx` has to pass the registry
+  (`fields`) to the editor, or its diagnostics will not know the fields.
