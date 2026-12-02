@@ -56,7 +56,7 @@ src/
   Results.tsx               result list, loads the next page when scrolled to the end
     Result.tsx              result card
     Mention.tsx             snippet, links to the viewer
-  RequestErrorBoundary.tsx  shows a failed request as a message, in place
+  RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
   queryExpansion/           expansions of the search terms (from the kweepeer service)
   queries/                  TanStack Query options, one per request
   elasticsearch/            server functions and what they share
@@ -94,13 +94,14 @@ the same as in `packages/search/src`, to make a later merge back simple.
 | Copied from `packages/search/src` | Changed since the copy |
 | --- | --- |
 | `Search.tsx`, `Search.module.css` | Renamed to `SearchVibe` |
-| `Layout`, `SearchField`, `Selection`, `Facets`, `Histogram`, `Result`, `ResultsHeader`, `Mention` (`.tsx` and `.module.css`) | No |
+| `Layout`, `SearchField`, `Selection`, `Facets`, `Histogram`, `Result`, `ResultsHeader`, `Mention` (`.tsx` and `.module.css`), `Facet.module.css` | No |
 | `Results.tsx`, `Results.module.css` | `getSearchState` from `@globalise/search`; error message; "No documents found." |
-| `Facet.tsx`, `Facet.module.css` | Error message |
+| `Facet.tsx` | Error message |
 | `HierarchyFacet`, `RangeFacet` (`.tsx` and `.module.css`) | `getSearchState` from `@globalise/search` |
 | `queryExpansion/*` | No |
 | `queries/*` (without `highlightDocumentQueryOptions`) | Type `GlobaliseSearchState` from `@globalise/search` |
-| `elasticsearch/`: `autocomplete.server`, `client.server`, `elastic.server`, `search.server`, `hierarchyFacetItems.server`, `rangeFacetItems.server`, `labels.server`, `parseAnnotatedText` (with its test and test text) | No |
+| `elasticsearch/`: `autocomplete.server`, `client.server`, `elastic.server`, `search.server`, `rangeFacetItems.server`, `labels.server`, `parseAnnotatedText` (with its test and test text) | No |
+| `elasticsearch/hierarchyFacetItems.server.ts` | Forgets a failed request for the facet values instead of caching it (`cachePromise.ts`, new) |
 | `indices/*` (with the test of `parseQuery.server`) | No |
 | `url/*` (with its test) | Tests for `sort` added |
 | `utils/useActiveIndex.ts` | No |
@@ -118,11 +119,12 @@ facet values.
 - **End-to-end tests** (Playwright, `e2e/*.e2e.ts`): run with
   `pnpm --filter @globalise/search-vibe e2e` against the live index. The setup is the same as in
   `packages/e2e`. The config (`e2e/playwright.config.ts`) starts two dev servers when they are not
-  running yet: this search at `http://localhost:5173` (`E2E_URL`) and the current search at
-  `http://localhost:5174` (`E2E_BASELINE_URL`).
+  running yet: this search at `http://localhost:5183` (`E2E_URL`) and the current search at
+  `http://localhost:5184` (`E2E_BASELINE_URL`). The ports differ from the port of `pnpm start`, so
+  the tests cannot pick up a dev server of the other search by accident.
   - `searchPage`: what the page shows. `searchUrl`: the url parameters. `searchToViewer`: from a
-    snippet to the highlighted hit in the viewer. `sameAsCurrentSearch`: compares this search with
-    the current search, url by url.
+    snippet to the highlighted hit in the viewer (retried: the viewer is flaky, see DECISIONS.md).
+    `sameAsCurrentSearch`: compares this search with the current search, url by url.
   - `e2e/searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.

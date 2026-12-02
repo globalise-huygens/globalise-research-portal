@@ -132,3 +132,49 @@ their counts, and the url. It was checked that the test fails when the two diffe
 and `@playwright/test`. No new dependencies in the lockfile. Like `@globalise/search`, the package
 uses `@tanstack/react-query`, `@tanstack/react-start` and `@tanstack/react-router` without listing
 them: they come with the app.
+
+### 9. Code review of task 1: what changed, and what replaces decision 5
+
+A fresh session ran `/code-review` on the branch. Seven findings; each is fixed or answered here.
+
+1. **"Scrolling stops loading results after a search that found nothing."** Not reproduced: in the
+   browser, more results load after an empty search, with and without the change. Still, the list
+   now always contains the element that triggers loading, so this does not depend on how React
+   treats a list that was hidden. New test: "loads more results at the end of the list, also after
+   a search that found nothing".
+2. **A failed search stayed failed.** True, and it replaces a line of decision 5 ("It resets on the
+   next search"): TanStack Query keeps a failed request for five minutes and showed it again as
+   failed without asking the server, for example after searching something else and coming back.
+   Now `RequestErrorBoundary` forgets failed requests when it shows its message, and the message
+   has a "Try again" button. Every later search asks the server again. New tests: "sends a failed
+   search again with Try again" and "… when it is searched again later".
+3. **One failed request for the values of a facet broke that facet for every visitor until the
+   server restarts.** True, and it comes from the copied code: the server keeps the values of a
+   facet without a query in memory, also when the request failed. Fixed in this package
+   (`elasticsearch/cachePromise.ts`, with unit tests). `@globalise/search` still has it; reported
+   in the pull request under "Needed outside this package".
+4. **The reason of a failed search could be an internal message** of Elasticsearch or of the
+   validation. True. This replaces the other line of decision 5 (the reason in the result list):
+   the message is now the same for every failure, "This search could not be run. Check the query,
+   or try again." Messages that name the mistake in a query come with tasks 2 and 4, before a
+   request is sent.
+5. **The tests could run against the wrong search**, when a dev server of the current search was
+   already running on port 5173. Fixed: the tests use their own ports, 5183 and 5184.
+6. **The path of the database was wrong for a checkout in a folder with a space.** Fixed
+   (`fileURLToPath`).
+7. **The branch name does not follow the rule.** See decision 2: waiting for Lodewijk's answer.
+
+The review also found three sentences in the docs that did not match the code. They are corrected.
+
+### 10. The search-to-viewer test is retried, because the viewer is flaky
+
+`searchToViewer` ("opens the first snippet on scan with hit highlighted") fails now and then: the
+viewer opens at scan 601 with the search hits, but the text is not scrolled to the hit, so the hit
+is not on screen. Run six times one after another, it failed 3 times against the current search
+(no code of this package involved) and 1 time against this search. The second test, with the
+diplomatic view, did not fail.
+
+The cause is in the viewer, outside this package, so it is not solved here. The two tests of this
+file are retried up to two times, so the test run stays usable for the next tasks; Playwright
+reports a test that needed a retry as "flaky". No other test is retried. Reported in the pull
+request under "Needed outside this package".

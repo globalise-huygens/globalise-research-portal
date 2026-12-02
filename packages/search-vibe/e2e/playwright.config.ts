@@ -1,7 +1,8 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
 import { baselineUrl, vibeUrl } from './urls.ts';
 
-const repoRoot = new URL('../../..', import.meta.url).pathname;
+const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 
 // Snippets and viewer highlights need the offset database (see README.md):
 const env = {
@@ -22,7 +23,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
-  // Start the vibe search and the current search to compare it with, unless they already run:
+  // Start the vibe search and the current search to compare it with, unless they already run.
+  // Their ports differ from the port of `pnpm start`, so a server found running is one of these:
   webServer: [
     toDevServer(vibeUrl, { ...env, VITE_SEARCH_VIBE: 'true' }),
     toDevServer(baselineUrl, { ...env, VITE_SEARCH_VIBE: 'false' }),
