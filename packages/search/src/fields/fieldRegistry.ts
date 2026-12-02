@@ -1,49 +1,209 @@
 import type { QueryField } from '@knaw-huc/searchfield';
 
-export type FieldDefinition = QueryField & {
-  label: string;
+/** The result tabs of the search (task 6). Only Documents exists until then */
+export type Tab = 'documents' | 'persons' | 'places' | 'ships' | 'organisations' | 'polities' | 'concepts';
+
+/** The reference indexes with the records of persons, places, ships, organisations and polities */
+export type RecordIndex = 'person-objects' | 'place-objects' | 'ship-objects' | 'organization-objects' | 'polity-objects';
+
+/** A field with the paths of concept ids from broad to narrow, as `a|b|c` */
+export type ConceptPaths = {
+  index: 'documents' | 'persons';
+  field: string;
 };
 
-// Every field of the query language (glob-portal-infomodel#122, section 1.3): its name, the other
-// names it can be written with, its label and its kind. The parser reads the fields from here, so a
-// new field needs no change to the grammar. Task 3 adds per field the tabs it applies to and how each
-// index searches it.
+/**
+ * How the Documents index searches a field. The annotations of the text are in `annotatedText`,
+ * at the positions of their words: `type:Place`, `placeId:GLOB2_894`, `personId:<concept id>`.
+ */
+export type DocumentsSearch =
+  // The value as words inside an annotation of this type. A picked record is found by its id in the
+  // text when the annotations hold one (`idToken`), and otherwise by every spelling of its record
+  | { by: 'annotation'; annotationType: string; idToken?: string; records?: RecordIndex }
+  // Every spelling of the records with this name, inside an annotation of this type. For records
+  // that are not annotated themselves
+  | { by: 'names'; annotationType: string; records: RecordIndex; notice: (name: string) => string }
+  // A thesaurus concept and its narrower concepts: by the paths of concept ids of the document
+  // (`paths`), and by the concept ids in the text (`token`), which only hold the concept itself, so
+  // the narrower concepts are looked up in `narrower`
+  // "Any …" of such a field (`profession:*`) is every annotation of `anyAnnotationType`
+  | {
+    by: 'concept'; paths?: readonly string[]; token?: string; narrower?: readonly ConceptPaths[];
+    anyAnnotationType?: string;
+  }
+  // An event type or category: the annotation types of fields/annotationTypes.ts
+  | { by: 'event' }
+  // The words of the value in a text field of the document
+  | { by: 'text'; field: string }
+  // The value as it is in a field, regardless of case; `contains` for a value that is part of the field
+  | { by: 'keyword'; field: string; match: 'exact' | 'contains' }
+  // Documents whose dates overlap the years
+  | { by: 'years'; start: string; end: string }
+  // The English translation. `available` goes to true when the index has the field
+  | { by: 'translation'; field: string; available: boolean }
+  // The earlier query language: `type:place`, and `placeId:GLOB2_894`
+  | { by: 'annotationType' }
+  | { by: 'token'; key: string };
+
+export type FieldDefinition = QueryField & {
+  label: string;
+  // The tabs whose results the field can narrow
+  tabs: readonly Tab[];
+  search: {
+    documents: DocumentsSearch;
+  };
+};
+
+const occupationsOfDocuments: ConceptPaths = { index: 'documents', field: 'professionIdPaths.tree' };
+const statusesOfPersons: ConceptPaths = { index: 'persons', field: 'statusIdPaths.tree' };
+const identitiesOfPersons: ConceptPaths = { index: 'persons', field: 'identityIdPaths.tree' };
+
+/**
+ * Every field of the query language (glob-portal-infomodel#122, section 1.3): its name, the other
+ * names it can be written with, its label and kind, the tabs it applies to, and how the Documents
+ * index searches it. The parser, the compiler and the messages read the fields from here, so a new
+ * field, or a field of the index that appears or changes, is a change in this file only.
+ */
 export const fieldRegistry: readonly FieldDefinition[] = [
   // Objects, and their mentions in the texts
-  { name: 'person', label: 'Person', kind: 'object' },
-  { name: 'place', label: 'Place', kind: 'object' },
-  { name: 'ship', label: 'Ship', kind: 'object' },
-  // `Group` is the type of organisations in the autocomplete and the annotations
-  { name: 'organisation', aliases: ['organization', 'group'], label: 'Organisation', kind: 'object' },
-  { name: 'polity', label: 'Polity', kind: 'object' },
-  { name: 'voyage', label: 'Voyage', kind: 'object' },
+  {
+    name: 'person', label: 'Person', kind: 'object', tabs: ['documents', 'persons'],
+    search: { documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' } },
+  },
+  {
+    name: 'place', label: 'Place', kind: 'object', tabs: ['documents', 'places'],
+    search: { documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' } },
+  },
+  {
+    // The index has one annotation type for ships and other objects that people made
+    name: 'ship', label: 'Ship', kind: 'object', tabs: ['documents', 'ships'],
+    search: { documents: { by: 'annotation', annotationType: 'HumanMadeObject', records: 'ship-objects' } },
+  },
+  {
+    // `Group` is the type of organisations in the autocomplete and the annotations
+    name: 'organisation', aliases: ['organization', 'group'], label: 'Organisation', kind: 'object',
+    tabs: ['documents', 'organisations'],
+    search: { documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' } },
+  },
+  {
+    name: 'polity', label: 'Polity', kind: 'object', tabs: ['documents', 'polities', 'places'],
+    search: {
+      documents: {
+        by: 'names', annotationType: 'Place', records: 'polity-objects',
+        notice: (name) => `Polities aren’t tagged in the text; showing place mentions matching the names of ${name}.`,
+      },
+    },
+  },
+  {
+    name: 'voyage', label: 'Voyage', kind: 'object', tabs: ['documents'],
+    search: { documents: { by: 'annotation', annotationType: 'Voyage' } },
+  },
 
   // Properties of persons
-  { name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property' },
-  { name: 'status', label: 'Status', kind: 'property' },
-  { name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property' },
-  { name: 'role', label: 'Role in the text', kind: 'property' },
+  {
+    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property',
+    tabs: ['documents', 'persons', 'concepts'],
+    search: {
+      documents: {
+        by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
+        anyAnnotationType: 'Person',
+      },
+    },
+  },
+  {
+    name: 'status', label: 'Status', kind: 'property', tabs: ['documents', 'persons', 'concepts'],
+    search: {
+      documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
+    },
+  },
+  {
+    name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property',
+    tabs: ['documents', 'persons', 'concepts'],
+    search: {
+      documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
+    },
+  },
+  {
+    name: 'role', label: 'Role in the text', kind: 'property', tabs: ['documents'],
+    search: { documents: { by: 'annotation', annotationType: 'Person' } },
+  },
 
   // Annotation categories: an event type or one of the event categories of #149
-  { name: 'event', label: 'Event', kind: 'category' },
+  { name: 'event', label: 'Event', kind: 'category', tabs: ['documents'], search: { documents: { by: 'event' } } },
 
   // Thesaurus concepts
-  { name: 'concept', label: 'Concept', kind: 'concept' },
+  {
+    name: 'concept', label: 'Concept', kind: 'concept', tabs: ['documents', 'persons', 'concepts'],
+    search: {
+      documents: {
+        by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
+        narrower: [occupationsOfDocuments, statusesOfPersons, identitiesOfPersons],
+      },
+    },
+  },
 
   // Document metadata
-  { name: 'title', label: 'Title', kind: 'metadata' },
-  { name: 'year', label: 'Year', kind: 'year' },
-  { name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata' },
-  { name: 'archive', label: 'Archive', kind: 'metadata' },
-  // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used
-  { name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata' },
-  { name: 'settlement', label: 'Settlement', kind: 'metadata' },
+  {
+    name: 'title', label: 'Title', kind: 'metadata',
+    tabs: ['documents', 'persons', 'places', 'ships', 'organisations', 'polities', 'concepts'],
+    search: { documents: { by: 'text', field: 'title' } },
+  },
+  {
+    name: 'year', label: 'Year', kind: 'year', tabs: ['documents'],
+    search: { documents: { by: 'years', start: 'startDate', end: 'endDate' } },
+  },
+  {
+    name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', tabs: ['documents', 'concepts'],
+    search: { documents: { by: 'concept', paths: ['documentTypeIdPaths'] } },
+  },
+  {
+    name: 'archive', label: 'Archive', kind: 'metadata', tabs: ['documents'],
+    search: { documents: { by: 'keyword', field: 'archiveDescription', match: 'contains' } },
+  },
+  {
+    // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used
+    name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata', tabs: ['documents'],
+    search: { documents: { by: 'keyword', field: 'inventoryNumber', match: 'exact' } },
+  },
+  {
+    name: 'settlement', label: 'Settlement', kind: 'metadata', tabs: ['documents'],
+    search: { documents: { by: 'keyword', field: 'settlement', match: 'exact' } },
+  },
 
-  // The English translation (#122, section 1.6)
-  { name: 'translation', label: 'English translation', kind: 'translation' },
+  // The English translation (#122, section 1.6). The index has no field for it yet (2 December 2026):
+  // `translation` is the name this code assumes. When the field is there, give it its name and set
+  // `available` to true
+  {
+    name: 'translation', label: 'English translation', kind: 'translation', tabs: ['documents'],
+    search: { documents: { by: 'translation', field: 'translation', available: false } },
+  },
 
   // The fields of the earlier query language, so that old links keep working
-  { name: 'type', label: 'Annotation type', kind: 'category' },
-  { name: 'placeId', label: 'Place id', kind: 'object' },
-  { name: 'personId', label: 'Person id', kind: 'object' },
+  {
+    name: 'type', label: 'Annotation type', kind: 'category', tabs: ['documents'],
+    search: { documents: { by: 'annotationType' } },
+  },
+  {
+    name: 'placeId', label: 'Place id', kind: 'object', tabs: ['documents'],
+    search: { documents: { by: 'token', key: 'placeId' } },
+  },
+  {
+    name: 'personId', label: 'Person id', kind: 'object', tabs: ['documents'],
+    search: { documents: { by: 'token', key: 'personId' } },
+  },
 ];
+
+const fieldsByName = new Map(fieldRegistry.map((field) => [field.name, field]));
+
+/** The field with this name, as the parser writes it in the query tree: by its name, not an alias */
+export function findField(name: string): FieldDefinition | undefined {
+  return fieldsByName.get(name);
+}
+
+/** The name of the field with this name or alias, regardless of case: `inventoryNumber` is `inventory` */
+export function toFieldName(nameOrAlias: string): string | undefined {
+  const wanted = nameOrAlias.toLowerCase();
+  return fieldRegistry
+    .find(({ name, aliases = [] }) => [name, ...aliases].some((known) => known.toLowerCase() === wanted))
+    ?.name;
+}

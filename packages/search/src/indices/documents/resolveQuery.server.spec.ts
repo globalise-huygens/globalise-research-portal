@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Client } from '@elastic/elasticsearch';
+import { getQuery } from '@knaw-huc/searchfield';
+import { fieldRegistry } from '../../fields/fieldRegistry';
+import resolveQuery from './resolveQuery.server';
+
+type Request = { index: string; query?: object; aggs?: object };
+
+// An Elasticsearch that answers each request with what `answer` gives for it
+function elasticWith(answer: (request: Request) => { hits?: object[]; paths?: string[] }) {
+  const search = vi.fn((request: Request) => {
+    const { hits = [], paths = [] } = answer(request);
+    return Promise.resolve({ hits: { hits }, aggregations: { paths: { buckets: paths.map((key) => ({ key })) } } });
+  });
+  return { elastic: { search } as unknown as Client, search };
+}
+
+const concept = (id: string, ...title: string[]) => ({ _id: `thesaurus:${id}`, _source: { title } });
+const resolve = (elastic: Client, source: string) => resolveQuery(elastic, getQuery(source, { fields: fieldRegistry }).query!);
+
+describe(resolveQuery.name, () => {
+  it('finds the concepts with exactly this label before those with a longer label', async () => {
+    const { elastic } = elasticWith(() => ({ hits: [concept('a', 'timmerman van het kasteel'), concept('b', 'Timmerman', 'carpenter')] }));
+
+    const { concepts } = await resolve(elastic, 'doctype:timmerman');
+
+    expect(concepts['doctype|text|timmerman'].ids).toEqual(['b']);
+  });
+
+  it('finds every concept with the text in a label when none has exactly this label', async () => {
+    const { elastic } = elasticWith(() => ({ hits: [concept('a', 'smid van het kasteel'), concept('b', 'smid te Batavia')] }));
+
+    expect((await resolve(elastic, 'doctype:smid')).concepts['doctype|text|smid'].ids).toEqual(['a', 'b']);
+  });
+
+  it('reads the narrower concepts from the paths of concept ids, for the concept ids in the text', async () => {
+    const { elastic, search } = elasticWith(({ index }) => (index === 'thesaurus-objects'
+      ? { hits: [concept('officer', 'officier')] }
+      : { paths: ['military|officer', 'military|officer|captain', 'military|officer|captain|sea-captain', 'military|soldier'] }));
+
+    const { concepts } = await resolve(elastic, 'profession:officier');
+
+    expect(concepts['profession|text|officier']).toEqual({ ids: ['officer'], withNarrower: ['officer', 'captain', 'sea-captain'] });
+    expect(search.mock.calls[1][0]).toMatchObject({
+      index: 'documents',
+      aggs: { paths: { terms: { field: 'professionIdPaths.tree', include: '.*(officer).*' } } },
+    });
+  });
+
+  it('takes a picked concept by its id, without asking the thesaurus', async () => {
+    const { elastic, search } = elasticWith(() => ({ paths: [] }));
+    const picked = '@{Concept|https://id.globalise.nl/hdl:20.500.14722/thesaurus:picked-1|kapitein}';
+
+    const { concepts } = await resolve(elastic, picked);
+
+    expect(Object.values(concepts)).toEqual([{ ids: ['picked-1'], withNarrower: ['picked-1'] }]);
+    expect(search.mock.calls.map(([request]) => request.index)).not.toContain('thesaurus-objects');
+  });
+
+  it('finds every spelling of a picked record by the id of its document', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [{ _id: 'ship:DAS_1', _source: { title: ['Mijdrecht', 'Meijdregt'] } }] }));
+
+    const { names } = await resolve(elastic, '@{Ship|https://id.globalise.nl/hdl:20.500.14722/ship:DAS_1|Mijdrecht}');
+
+    expect(Object.values(names)).toEqual([['Mijdrecht', 'Meijdregt']]);
+    expect(search.mock.calls[0][0]).toMatchObject({ index: 'ship-objects', query: { ids: { values: ['ship:DAS_1'] } } });
+  });
+
+  it('finds the names of the polities with a name, also by a wildcard', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [{ _id: 'polity:1', _source: { title: ['Mataram', 'Mataram Sultanate'] } }] }));
+
+    const { names } = await resolve(elastic, 'polity:Matar* polity:"Mataram Sultanate"');
+
+    expect(names['polity|text|matar*']).toEqual(['Mataram', 'Mataram Sultanate']);
+    expect(search.mock.calls.map(([request]) => request.query)).toEqual([
+      { wildcard: { title: { value: 'matar*' } } },
+      { match_phrase: { title: 'Mataram Sultanate' } },
+    ]);
+  });
+
+  it('searches a record that is not in the index by the name it was written with', async () => {
+    const { elastic } = elasticWith(() => ({ hits: [] }));
+
+    expect((await resolve(elastic, 'polity:Nergensland')).names['polity|text|nergensland']).toEqual(['Nergensland']);
+  });
+
+  it('looks nothing up for words, typed persons and places, and metadata', async () => {
+    const { elastic, search } = elasticWith(() => ({}));
+
+    await resolve(elastic, 'peper person:coen place:Batavia title:missive year:1680 (ship:* event:Payment)~5');
+
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('asks once for the same pill', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [concept('x', 'eenmalig')] }));
+
+    await resolve(elastic, 'doctype:eenmalig');
+    await resolve(elastic, 'doctype:Eenmalig doctype:eenmalig');
+
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again after a lookup that failed', async () => {
+    const search = vi.fn()
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValue({ hits: { hits: [concept('y', 'tweedekans')] } });
+    const elastic = { search } as unknown as Client;
+
+    await expect(resolve(elastic, 'doctype:tweedekans')).rejects.toThrow('timeout');
+
+    expect((await resolve(elastic, 'doctype:tweedekans')).concepts['doctype|text|tweedekans'].ids).toEqual(['y']);
+  });
+
+  it('refuses a query with more pills to look up than anyone writes', async () => {
+    const { elastic } = elasticWith(() => ({}));
+    const pills = Array.from({ length: 51 }, (_, index) => `doctype:soort${index}`).join(' ');
+
+    await expect(resolve(elastic, pills)).rejects.toThrow('at most 50 pills');
+  });
+});

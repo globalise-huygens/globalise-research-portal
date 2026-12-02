@@ -1,6 +1,4 @@
-import { Suspense, useContext, useEffect } from 'react';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { useSearchFacet } from '@knaw-huc/faceted-search-react';
+import { useContext } from 'react';
 import {
   Button,
   DisclosureGroup,
@@ -10,30 +8,23 @@ import {
 } from 'react-aria-components';
 import { DialogTrigger, Popover } from 'react-aria-components/Popover';
 import { Checkbox, ExpandCollapseIcon, IconExpandSection } from '@globalise/design';
-import getQueryExpansionQueryOptions, {
-  type QueryExpansion,
-  type SourceExpansion,
-} from './getQueryExpansionQueryOptions';
+import type { QueryExpansion, SourceExpansion } from './getQueryExpansionQueryOptions';
 import { useTermSelection } from './TermSelectionProvider';
 import classes from './QueryExpansion.module.css';
 
 export default function QueryExpansion() {
-  return (
-    <Suspense>
-      <QueryExpansionInner/>
-    </Suspense>
-  );
-}
+  const { queryExpansion, variantsFailed } = useTermSelection();
 
-function QueryExpansionInner() {
-  const { query } = useSearchFacet();
-  const { updateQueryExpansion } = useTermSelection();
-  const { data } = useSuspenseQuery(getQueryExpansionQueryOptions(query ?? ''));
+  if (variantsFailed) {
+    return (
+      <p role="status" className={classes.variantsFailed}>
+        The spelling variants could not be loaded. The words are searched as written.
+      </p>
+    );
+  }
 
-  useEffect(() => updateQueryExpansion(data), [updateQueryExpansion, data]);
-
-  const terms = Object.keys(data.terms);
-  if (terms.length === 0) {
+  const terms = Object.keys(queryExpansion?.terms ?? {});
+  if (!queryExpansion || terms.length === 0) {
     return null;
   }
 
@@ -46,7 +37,7 @@ function QueryExpansionInner() {
       </Button>
 
       <Popover>
-        <TermsSelection queryExpansion={data}/>
+        <TermsSelection queryExpansion={queryExpansion}/>
       </Popover>
     </DialogTrigger>
   );

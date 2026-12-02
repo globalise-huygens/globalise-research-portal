@@ -1,8 +1,10 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { usePagination, useSearchState } from '@knaw-huc/faceted-search-react';
+import { usePagination } from '@knaw-huc/faceted-search-react';
 import searchQueryOptions from './queries/searchQueryOptions';
-import getSearchState from './utils/getSearchState';
+import type { GlobaliseSearchState } from './utils/getSearchState';
+import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
+import { getQueryMessages } from './indices/documents/queryMessages';
 import Result from './Result';
 import classes from './Results.module.css';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -15,25 +17,39 @@ import RequestErrorBoundary from './RequestErrorBoundary';
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
+  const searchState = useGlobaliseSearchState();
+  // Waits for the spelling variants of the query, which are part of the search
+  if (!searchState) {
+    return 'Loading...';
+  }
+
+  const { errors } = getQueryMessages(searchState.query);
+  if (errors.length > 0) {
+    return (
+      <div role="alert" className={classes.messages}>
+        {errors.map((error) => <p key={error}>{error}</p>)}
+      </div>
+    );
+  }
+
   return (
     <RequestErrorBoundary message="This search could not be run. Check the query, or try again.">
       <Suspense fallback={'Loading...'}>
-        <ResultPages/>
+        <ResultPages searchState={searchState}/>
       </Suspense>
     </RequestErrorBoundary>
   );
 }
 
-function ResultPages() {
+function ResultPages({ searchState }: { searchState: GlobaliseSearchState }) {
   const { pageSize } = usePagination();
-  const state = useSearchState();
   const activeIndex = useActiveIndex();
   const {
     data: { pages },
     fetchNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
-  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state), pageSize));
+  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, searchState, pageSize));
   const loadingResultsRef = useRef<HTMLDivElement>(null);
 
   const observerCallback = useCallback((entries: IntersectionObserverEntry[]) => {

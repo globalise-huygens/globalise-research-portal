@@ -1,6 +1,7 @@
 import type { EntityTagType } from '@globalise/design';
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
+import type { Client } from '@elastic/elasticsearch';
 import type { ComponentType } from 'react';
 
 export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView<Result>;
@@ -11,7 +12,7 @@ export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string 
 // What the server needs to search an index. Has no `ResultComponent`, so every index fits `SearchIndexQuery` with its defaults
 export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = DocumentIndexModel> = {
   esIndex: string;
-  compile(query: TreeQuery): QueryDslQueryContainer | null;
+  compile(query: TreeQuery, context: CompileContext): Promise<QueryDslQueryContainer | null>;
   hierarchyFacets: Record<string, HierarchyFacet>;
   rangeFacets: Record<string, RangeFacet>;
   source: string[];
@@ -24,6 +25,16 @@ export type SearchIndexView<Result extends DocumentIndexModel = DocumentIndexMod
   label: string;
   icon: EntityTagType;
   ResultComponent: ComponentType<{ result: Result }>;
+};
+
+export type QueryExpansions = Record<string, string[]>;
+
+export type CompileContext = {
+  // To look up what the query refers to. Given by the server function, because this file is also
+  // loaded in the browser, where the client can't be
+  elastic: Client;
+  // The selected spelling variants per word or phrase of the query
+  expansions?: QueryExpansions;
 };
 
 export type HierarchyFacet = {

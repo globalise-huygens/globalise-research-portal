@@ -1,6 +1,7 @@
 import { FacetedSearch, getReadableRange, type Facets } from '@knaw-huc/faceted-search-react';
 import { facets, getRouteApi } from '@globalise/router';
 import Layout from './Layout';
+import { TermSelectionProvider } from './queryExpansion/TermSelectionProvider';
 import { toSearchState, toSearchUrlParams } from './url';
 
 import '@globalise/design/styles.css';
@@ -31,7 +32,9 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
           replace: true,
         })}
       >
-        <Layout autoFocus={autoFocus} />
+        <TermSelectionProvider>
+          <Layout autoFocus={autoFocus} />
+        </TermSelectionProvider>
       </FacetedSearch>
     </div>
   );

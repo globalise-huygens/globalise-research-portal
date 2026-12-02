@@ -1,19 +1,31 @@
 import { z } from 'zod';
 import type { TreeQuery } from '@knaw-huc/searchfield';
+import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
-import type { SearchIndexQuery } from '../indices/indexTypes';
+import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
+import { overlapsYears } from './yearRange';
 import { type IndexKey, indices } from '../indices';
 
 const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
 
+// More than a query and its variants ever are; a request with more is not a search
+const maxTermLength = 200;
+const maxVariants = 200;
+const maxExpandedTerms = 50;
+
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
   facets: z.record(z.string(), z.array(z.string())).optional(),
+  // The selected spelling variants per word or phrase of the query
+  queryExpansions: z.record(z.string().max(maxTermLength), z.array(z.string().max(maxTermLength)).max(maxVariants))
+    .refine((expansions) => Object.keys(expansions).length <= maxExpandedTerms, 'Too many terms with variants')
+    .optional(),
 });
 
 export type SearchQueryOptions = {
   selected?: Record<string, string[]>;
   documentName?: string;
+  expansions?: QueryExpansions;
 };
 
 export function validateFacets(
@@ -23,8 +35,9 @@ export function validateFacets(
   const { hierarchyFacets, rangeFacets } = indices[data.index];
   for (const [key, values] of Object.entries(data.facets ?? {})) {
     if (Object.hasOwn(rangeFacets, key)) {
-      if (values.length !== 1 || !/^\d+:\d+$/.test(values[0])) {
-        ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end"` });
+      // Years: a date filter is built from them (overlapsYears)
+      if (values.length !== 1 || !/^\d{1,4}:\d{1,4}$/.test(values[0])) {
+        ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end", in years` });
       }
     } else if (!Object.hasOwn(hierarchyFacets, key)) {
       ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Invalid facet key '${key}' for index '${data.index}'` });
@@ -32,18 +45,19 @@ export function validateFacets(
   }
 }
 
-export function getSearchQuery(
+export async function getSearchQuery(
+  elastic: Client,
   index: SearchIndexQuery,
   query?: TreeQuery,
-  { selected, documentName }: SearchQueryOptions = {},
-): QueryDslQueryContainer | null {
+  { selected, documentName, expansions }: SearchQueryOptions = {},
+): Promise<QueryDslQueryContainer | null> {
   const selectedHierarchies = getSelectedForFacet(selected, index.hierarchyFacets);
   const selectedRanges = getSelectedForFacet(selected, index.rangeFacets);
   if (!query && !selectedHierarchies && !selectedRanges && !documentName) {
     return null;
   }
 
-  const esQuery = query ? index.compile(query) : undefined;
+  const esQuery = query ? await index.compile(query, { elastic, expansions }) : undefined;
   if (esQuery === null) {
     return { match_none: {} };
   }
@@ -52,21 +66,11 @@ export function getSearchQuery(
       [index.hierarchyFacets[key].tree]: value,
     },
   })) : [];
-  // TODO: Add ElasticSearch filtering for ranges: https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-range-query
-  // const rangeFilters = selectedRanges ? Object.entries(selectedRanges).flatMap(([key, value]) => [{
-  //   range: {
-  //     [rangeFacets[key].start]: {
-  //       gte: Number(value[0].split(':')[0]),
-  //     },
-  //   },
-  // }, {
-  //   range: {
-  //     [rangeFacets[key].end]: {
-  //       lte: Number(value[0].split(':')[1]),
-  //     },
-  //   },
-  // }]) : [];
-  const rangeFilters: object[] = [];
+  // A range is `from:to` in years (see validateFacets); it keeps what overlaps those years
+  const rangeFilters = selectedRanges ? Object.entries(selectedRanges).map(([key, [range]]) => {
+    const [from, to] = range.split(':').map(Number);
+    return overlapsYears(index.rangeFacets[key].start, index.rangeFacets[key].end, from, to);
+  }) : [];
   const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
   const filters = [...hierarchyFilters, ...rangeFilters, ...documentFilters];
 

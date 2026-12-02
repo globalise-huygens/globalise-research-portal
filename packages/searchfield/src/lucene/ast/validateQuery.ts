@@ -78,6 +78,12 @@ export default function validateQuery(query: TreeQuery, fields: FieldList): Quer
     if (!canBeContained(clause)) {
       error(clause, 'Put a word, a phrase or a pill before NOT IN, as in batavia NOT IN place:*.');
     }
+    pillsOf(clause).forEach((pill) => {
+      const kind = fields.kindOf(pill.field);
+      if (kind && !isPositional(kind)) {
+        error(pill, `${fieldName(pill)} is not marked in the text, so it can’t be before NOT IN.`, nameEnd(pill));
+      }
+    });
     const kind = containerKind(container, fields);
     if (kind === null) {
       error(container, 'Put a field after NOT IN, as in batavia NOT IN place:*.');
@@ -94,6 +100,14 @@ const words = ['term', 'phrase', 'prefix-wildcard', 'wildcard', 'fuzzy', 'regex'
 
 function canBeContained(query: TreeQuery): boolean {
   return words.includes(query.type) || (query.type === 'or' && query.clauses.every(canBeContained));
+}
+
+// The fields and "any …" pills before NOT IN, also in an OR of them
+function pillsOf(query: TreeQuery): (TreeQuery & { type: 'field' | 'any' })[] {
+  if (query.type === 'or') {
+    return query.clauses.flatMap(pillsOf);
+  }
+  return query.type === 'field' || query.type === 'any' ? [query] : [];
 }
 
 // The kind of the field after NOT IN: undefined when the field list doesn't say, null when it isn't a field

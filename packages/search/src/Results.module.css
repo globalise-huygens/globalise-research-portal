@@ -19,7 +19,8 @@
     }
 }
 
-.no-results {
+.no-results,
+.messages {
     margin: 0;
     padding: 1rem;
     font-family: var(--font-sans, "Noto Sans", sans-serif);
@@ -27,4 +28,8 @@
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.25rem;
+}
+
+.messages p {
+    margin: 0;
 }

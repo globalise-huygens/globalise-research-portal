@@ -455,3 +455,236 @@ Found in the review, for later tasks:
   task 2.
 - **Task 4: the bar does not get the field list yet.** `SearchField.tsx` has to pass the registry
   (`fields`) to the editor, or its diagnostics will not know the fields.
+
+## Task 3: the field registry and the documents query (2 December 2026)
+
+### 28. Live indexes: unchanged; which reference indexes are used
+
+Checked `/_cat/indices`, `/_cat/aliases` and the mappings of `documents`, `persons` and the object
+indexes at the start of task 3. Nothing changed since decisions 1 and 14: still no translation
+field, `dateBucket` empty, a document type on 24 documents.
+
+The two open points of the snapshot in TASKS.md, answered from the data:
+
+- **Organisations: `organization-objects`** (270 records). It has the format of the other object
+  indexes, ids on `id.globalise.nl`, and as many records as the autocomplete has groups.
+  `organisation-objects` (540) is an older format with ids on another host.
+- **Persons: `person-objects`** for the records (728,921, as many as the autocomplete has persons;
+  `title` holds every spelling). `persons` is used for one thing: its `statusIdPaths` and
+  `identityIdPaths` give the narrower concepts of a status or identity.
+
+In every object index the document id is the last part of the id of the record
+(`person:Person_26454`), `title` holds every spelling, and `label` the preferred one (for persons
+only "Person Identified by …").
+
+### 29. Upstream pull requests: query expansion follows #289
+
+Checked the open pull requests upstream that touch `packages/search` and `packages/searchfield`:
+#281 and #282 (query guide, task 9), #289 (query expansion) and a dependency update. Only #289
+touches this task. It could not be merged in: it changes the compiler that this task replaces and
+was made before the indexes were untangled. Its design is taken over, with the same names, so
+that bringing it in later is a small step: `queryExpansions` in the search state and the requests,
+`getExpandableTerms`, the selection in `TermSelectionProvider` with `selectedExpansions`, results
+that wait for the variants, and each variant searched as a phrase. Differences, each for a reason:
+
+- **Which terms get variants** follows task 3: plain words and phrases, not the value of a pill
+  (`person:adriaan`, which #289 expands), not either side of NOT IN, and no numbers.
+- **Kweepeer gets the words, not the query.** It reads a query in its own way (`person:coen` as two
+  words), so it gets the plain words and phrases only, a phrase in quotes.
+- **A score threshold** (decision 36).
+- **The viewer searches the variants too** (decision 36).
+
+### 30. The registry says how the documents index searches each field
+
+`fields/fieldRegistry.ts` gives each field its tabs and `search.documents`, one of ten ways
+(`DocumentsSearch`). The compiler, the lookups and the messages only read the registry, so a field
+that the index gets or renames is a change in that file. Task 6 adds `search.<tab>` per field for
+the other tabs; `tabs` is filled in as far as it is known, and is not used yet.
+
+The deviations from the list in task 3, and the choices it leaves open:
+
+- **A concept is found by the id paths of the document or by the concept ids in the text.** The
+  task names the paths. The text holds only the concept itself (`personId:<id>`), so the narrower
+  concepts are read from the paths (`findNarrower`) and searched as ids in the text too. That marks
+  the mentions in the snippets, and makes a concept work inside `( … )~N` and with NOT IN. For
+  *military occupations* the paths find 181,571 documents and the ids in the text 208,382: the
+  union is searched.
+- **A typed concept is looked up by its labels.** A concept whose label is exactly the value goes
+  before concepts that have the value in a longer label, at most 20 concepts.
+  `profession:"Military occupations"` is two concepts with that label (one from a Japanese scheme).
+- **`status:` and `identity:`** have no paths in the documents index: only the ids in the text.
+- **`role:`** is the words inside a Person annotation. The index has no roles apart from the
+  concept ids that `profession:` and `status:` already search.
+- **`ship:`** is the annotation type `HumanMadeObject`, which also holds papers and goods.
+  `ship:*` is therefore "any object that people made".
+- **A typed `person:`, `ship:` or `organisation:`** is the words inside an annotation of that
+  kind, not the labels of records: #122 asks for both, and the records are the Persons tab (task
+  6). Only a picked record is looked up, for its spellings.
+- **`polity:`**: a typed name is looked up in `polity-objects` (at most 20 polities); the place
+  mentions with any of their names are searched. `polity:*` can't be searched and says so.
+- **"Any" of a property of persons** (`profession:*`) is any person mention: the text can't tell
+  which persons have an occupation. "Any" of a metadata field is "has a value"; an empty
+  settlement (112,379 documents) is no value.
+- **`settlement:` and `inventory:`** take the value as it is, regardless of case, and wildcards
+  when written. `archive:` finds its words anywhere in the description of the archive: that field
+  is one long line.
+- **A term of only punctuation is left out**, and **words with a wildcard or `~` are searched in
+  small letters** (both from decision 27).
+
+### 31. Event types and categories: a provisional grouping
+
+Task 3 asks for the event categories of #149. The index does not hold the 79 classes and 10
+categories of #149: its text has 28 older event types (`Payment`, `Move`, `CorrespondenceEvent`,
+…). So `fields/annotationTypes.ts` places each type of the index in the category of #149 that fits
+it best (the table is in MANUAL.md). `event:Payment` is exact; `event:"Trade & finance"` is
+Payment, Purchase, Production and Obligation. Two categories have no types and find nothing
+(*Coercion & punishment*, *Illness & death*); four types are too general for a category.
+
+This is a guess at the meaning of the types by someone who did not make them. **Question for
+Lodewijk and Stella: is this grouping good enough for launch, and when does the index get the
+classes of #149?** Then the list in `annotationTypes.ts` is the one place to change.
+
+### 32. Looked up first, compiled after; the client is handed in
+
+The compiler needs the reference data (concept ids, narrower concepts, spellings). It is split in
+`resolveQuery` (the requests, with their answers kept while the server runs) and `compileQuery`
+(no requests), so that the compiler is tested with snapshots and what was looked up is visible.
+
+`indices/documents/index.ts` is loaded in the browser too: the server functions validate with the
+list of indexes, and everything that file imports comes along. Importing the Elasticsearch client
+there broke the page ("Class extends value undefined"). So the server functions hand the client to
+`index.compile(query, { elastic, expansions })`.
+
+### 33. One worked example of #122 finds nothing, because of the data
+
+`doctype:letter settlement:Ternate slav*` finds no documents: only 24 documents have a document
+type, 18 of them letters, and none of those is from Ternate. Its parts work: `doctype:letter` finds
+the 18, and `settlement:Ternate slav*` 2,306. The tests check the parts. The other worked examples
+(without regions) find documents: payments near Batavia 592, `batavia NOT IN place:*` 45,712,
+`person:"Hendrick Swaardecroon"` 131, military occupations 208,875.
+
+### 34. Wildcards are fast enough; a search stops after ten seconds
+
+`*javaans*` takes 0.4 seconds (18,301 documents), and `*e*`, about the broadest there is, 1 second,
+with snippets. So no wildcard is refused beforehand. Every search gets a time limit of ten
+seconds; when Elasticsearch stops it, the page says "This wildcard is too broad to search quickly;
+add more letters." or, for a query without a wildcard, "This search takes too long. …". Such a
+search is not sent again by itself.
+
+Only the message of an error on the server reaches the browser, so these two messages are known
+by their text (`searchMessages.ts`). Any other error keeps the general message of decision 9.
+
+### 35. Messages from the registry, without a request
+
+What the registry knows needs no server: translations that are not there yet, a value that is no
+event or annotation type, an "any" that can't be searched. `queryMessages.ts` reads these from the
+query tree. An error is shown in place of the results and the search is not sent; a notice (the
+line about polities) is shown above the results. On the server such a part compiles to "finds
+nothing", so the facets don't fail.
+
+### 36. Spelling variants: a threshold, and the viewer
+
+- **Variants that score below 0.5 are left out.** The word embeddings of kweepeer answer with
+  the ten nearest words for anything. For real words these score 0.6 to 0.96 (*paard*: *paart*,
+  *paerd*); for a made-up word 0.3, and ten unrelated words (*paarlen*, *origo*). Without a
+  threshold `qqqzzzxxy` found documents. The lexicon has no scores and is kept as it is.
+- **The viewer searches every variant.** The link to the viewer holds the query, not which
+  variants were selected. Without variants a hit on *paerd* was no hit in the viewer, and the
+  snippet opened without a highlight. So `highlightDocument` asks kweepeer itself and searches all
+  variants. A variant that was unticked on the search page is highlighted in the viewer anyway.
+- **Not everything kweepeer calls a variant is one**: for *nagelen* (cloves) the lexicon gives
+  *genageld* (nailed). The user can untick them; the quality is kweepeer's.
+- **When kweepeer does not answer within five seconds**, the words are searched as written.
+
+### 37. The date filter, and what it does not do yet
+
+A selected date range keeps the documents whose `startDate` to `endDate` overlap the years, as
+`year:` does, in the results and in the counts of the other facets. The histogram still shows
+example numbers and the range still runs to 1899 (task 7); `dateBucket` is empty (decision 1).
+
+### 38. Translations: the assumed field
+
+The index has no translation field. The registry assumes one field `translation` with an English
+analyzer, and holds `available: false`. The compiler is tested as if it were there
+(`translation:((pepper cloves)~5) place:Batavia`: the words near each other in `translation`, the
+place in `annotatedText`). If the translations come per scan, as nested documents, the compiler
+needs a `nested` query around the translation part: a change in `compileQuery`, not in the query
+language.
+
+### 39. Tests on the live index, and the test of the viewer
+
+- **`documentsQuery.live.spec.ts`** compiles queries and runs them on the live index: the marked
+  words of the first results fit the query (a marked *batavia* is never a place for NOT IN), no
+  document of `peper NOT nagelen` contains *nagelen*, and so on. It is a Vitest file that is
+  skipped unless `LIVE_INDEX=true`, so `pnpm test` needs no network. It can read the annotations
+  of the marked words, which the page does not show.
+- **`searchToViewer`** expected inventory 10962, scan 601 as the first hit for *paard* (task 1).
+  With spelling variants another document comes first. The test now reads the document from the
+  link of the first snippet and knows the hit by the marked word.
+- Found on the way, for task 8: the viewer highlights some hits a letter short (*paar* of
+  *paart*), and a snippet links to the first scan of its document, after which the viewer moves to
+  the scan of the hit.
+- **A query with an error from the parser is still searched** (task 4 holds it back). `(a NOT
+  b)~5` fails on the server with the general message.
+
+### 40. Code review of task 3
+
+A fresh session ran `/code-review` on the branch: 17 findings. Each is fixed or answered here.
+
+Fixed, each with a test that failed before:
+
+1. **A term of only punctuation inside `( … )~N` emptied the result** (`(peper - nagelen)~5`
+   found nothing). It is left out there too.
+2. **A wildcard in `polity:`, `placeId:` or `personId:` was dropped** (`polity:Mat*` searched the
+   name "Mat"). The records are now looked up by the wildcard, and an id in the text is searched
+   by it. The notice names the polity as it was written.
+3. **When kweepeer did not answer, that was taken for "no variants" and kept for five minutes**,
+   without a word to the user; and a new answer when the window got the focus reset what was
+   unticked. Now a failed request is a failure: the words are searched as written, a line says
+   "The spelling variants could not be loaded. The words are searched as written.", the next search
+   asks again, and the variants are not asked again on focus. This corrects "searched as written"
+   in decision 36, which did not say that the failure was kept.
+4. **A value that a pill can't take found nothing without a word** (`settlement:Ternate~1`,
+   `profession:/koop.*/`). The page now says which values the field takes.
+5. **Decision 35 said the facets don't fail on what the page explains; they did** for those parts
+   inside `( … )~N` or after NOT IN (`batavia NOT IN concept`). They now compile to "nowhere".
+6. **The viewer asked kweepeer for every hit, and a failure there was kept.** The variants of a
+   query are kept on the server, and a failure is not. The viewer still shows a hit on a variant
+   without a highlight when kweepeer does not answer it; the proper fix is to give the viewer the
+   selected variants in its link (task 8).
+7. **A facet tree closed and went blank while the variants of the next query loaded.** The facets
+   now keep the search before until the new one can run.
+8. **`date=1700:99999` failed every request**: the filter made it a date that Elasticsearch can't
+   read. A range must be two years of at most four digits.
+9. **The date facet asked its numbers without the query while variants loaded.** Solved with 7.
+10. **A boost on a pill was dropped** unless the pill was an annotation (`profession:koopman^3`).
+11. **NOT inside the value of a pill**: `polity:(siam NOT mataram)` was searched as
+    `polity:siam`, and `person:(jan NOT coen)` failed with the general message. The page now says
+    that NOT has no meaning there. And the parser now reports a field that is not in the text
+    before NOT IN (`doctype:letter NOT IN place`), as it did after NOT IN.
+12. **No limits on what a request can ask.** A query can have at most 50 pills that are looked up;
+    a request at most 50 words with 200 variants each; what was looked up is kept for an hour
+    (so a concept that the thesaurus gets later is found), not for long keys, and a failed lookup
+    is not kept.
+13. **`containing(field, x)` searched any field name the browser sent**, as the earlier compiler
+    did. It now takes the metadata fields of the registry only.
+14–16. **Tests that could not fail.** The check of `inventory:` compared with a count of 0; both
+    checks of the date filter compared it with `year:`, which shares its code; one check passed on
+    an empty list. They now check the dates and the inventory of the documents themselves. New:
+    a check that kweepeer answers a phrase under its text and leaves out a made-up word, and unit
+    tests of the lookups with a made-up Elasticsearch.
+17. **Docs that did not match the code** are corrected here (3, 5) and in MANUAL.md.
+
+Corrected without a change in the code:
+
+- **Decision 34 said every search gets a time limit of ten seconds.** Only the result list has
+  it. The facets and the viewer have none: a facet that is cut off would show counts that are too
+  low without saying so.
+
+Answered, not changed:
+
+- **`polity:(siam mataram)` is either polity**, not both: a place mention is one polity.
+- **The checks on the live index don't run in `pnpm test`** (decision 39). They were run for this
+  task: 21 pass.
+- **`searchToViewer` no longer checks which scan the viewer opens**, only that the hit is in view:
+  which scan holds the first hit depends on the index and on the variants.

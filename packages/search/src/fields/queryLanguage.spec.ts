@@ -119,6 +119,8 @@ describe('diagnostics', () => {
     ['batavia NOT IN peper', 'peper', 'Put a field after NOT IN, as in batavia NOT IN place:*.'],
     ['batavia NOT IN title:missive', 'title:missive', '“title:” is not marked in the text, so it can’t follow NOT IN.'],
     ['(batavia schip) NOT IN place', 'batavia schip', 'Put a word, a phrase or a pill before NOT IN, as in batavia NOT IN place:*.'],
+    ['doctype:letter NOT IN place', 'doctype:', '“doctype:” is not marked in the text, so it can’t be before NOT IN.'],
+    ['(person:coen OR year:*) NOT IN place', 'year:', '“year:” is not marked in the text, so it can’t be before NOT IN.'],
     ['year:zeventien', 'zeventien', '“year:” takes a year or a range of years, as in year:1680 or year:1680-1690.'],
     ['year:1690-1680', '1690-1680', 'Put the earlier year first, as in year:1680-1690.'],
   ])('%s', (source, text, message) => {
