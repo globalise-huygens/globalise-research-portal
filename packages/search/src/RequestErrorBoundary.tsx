@@ -2,6 +2,7 @@ import { type ReactNode, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CatchBoundary } from '@tanstack/react-router';
 import { useSearchState } from '@knaw-huc/faceted-search-react';
+import { isSearchMessage } from './elasticsearch/searchMessages';
 import RequestError from './RequestError';
 
 type RequestErrorBoundaryProps = {
@@ -24,8 +25,9 @@ export default function RequestErrorBoundary({ message, children }: RequestError
     predicate: (query) => query.state.status === 'error',
   }), [queryClient]);
 
-  const errorComponent = useCallback(({ reset }: { reset: () => void }) => (
-    <RequestError message={message} onRetry={reset}/>
+  // An error with a message for the user says more than the general message
+  const errorComponent = useCallback(({ error, reset }: { error: unknown; reset: () => void }) => (
+    <RequestError message={isSearchMessage(error) ? error.message : message} onRetry={reset}/>
   ), [message]);
 
   return (

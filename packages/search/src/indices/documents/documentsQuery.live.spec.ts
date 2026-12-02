@@ -1,0 +1,187 @@
+import { describe, expect, it } from 'vitest';
+import { getQuery } from '@knaw-huc/searchfield';
+import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
+import elastic from '../../elasticsearch/client.server';
+import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
+import { fieldRegistry } from '../../fields/fieldRegistry';
+import { getSearchQuery } from '../../elasticsearch/elastic.server';
+import compileQuery from './compileQuery.server';
+import documents from './index';
+import resolveQuery from './resolveQuery.server';
+
+// Runs queries against the live documents index, to check what they find. Not part of `pnpm test`:
+//   LIVE_INDEX=true pnpm vitest run packages/search/src/indices/documents/documentsQuery.live.spec.ts
+const describeLive = describe.skipIf(process.env.LIVE_INDEX !== 'true');
+
+const index = 'documents';
+const timeout = 30_000;
+
+async function compile(source: string, expansions?: Record<string, string[]>) {
+  const { query, diagnostics } = getQuery(source, { fields: fieldRegistry });
+  expect(diagnostics, source).toEqual([]);
+  return compileQuery(query!, { resolved: await resolveQuery(elastic, query!), expansions });
+}
+
+async function count(query: QueryDslQueryContainer): Promise<number> {
+  return (await elastic.count({ index, query })).count;
+}
+
+// The marked parts of the snippets of the first results: the words that the query found
+async function marks(query: QueryDslQueryContainer, size = 10): Promise<AnnotatedSegment[]> {
+  const result = await elastic.search({
+    index, size, _source: false, query,
+    highlight: { fields: { annotatedText: { type: 'annotated' } } },
+  });
+  expect(result.hits.hits.length).toBeGreaterThan(0);
+  return result.hits.hits
+    .flatMap((hit) => hit.highlight?.annotatedText ?? [])
+    .flatMap((snippet) => parseAnnotatedText(snippet).segments)
+    .filter(isMarked);
+}
+
+const isMarked = (segment: AnnotatedSegment) => segment.annotations.some((annotation) => annotation.startsWith('_hit_term='));
+const hasType = (segment: AnnotatedSegment, type: string) => segment.annotations.includes(`type:${type}`);
+
+describeLive('the worked examples of #122, section 4', () => {
+  it('finds payments near Batavia in 1680-1690', async () => {
+    const query = await compile('(place:Batavia event:Payment)~5 year:1680-1690');
+    const found = await marks(query);
+
+    expect(found.some((mark) => hasType(mark, 'Place') && /batavia/i.test(mark.value))).toBe(true);
+    expect(found.some((mark) => hasType(mark, 'Payment'))).toBe(true);
+    const outsideYears = { bool: { must: [query], must_not: [{ range: { startDate: { lte: '1690-12-31' } } }] } };
+    expect(await count(outsideYears)).toBe(0);
+  }, timeout);
+
+  it('finds batavia where it is not a place', async () => {
+    const found = await marks(await compile('batavia NOT IN place:*'), 30);
+
+    const batavias = found.filter((mark) => /batavia/i.test(mark.value));
+    expect(batavias.length).toBeGreaterThan(0);
+    expect(batavias.filter((mark) => hasType(mark, 'Place'))).toEqual([]);
+  }, timeout);
+
+  it('finds a person by name', async () => {
+    const found = await marks(await compile('person:"Hendrick Swaardecroon"'));
+
+    expect(found.every((mark) => /hendrick|swaardecroon/i.test(mark.value))).toBe(true);
+  }, timeout);
+
+  it('finds a picked person by every spelling of the record', async () => {
+    const picked = '@{Person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick%20Swaardecroon}';
+    const found = await marks(await compile(picked), 50);
+
+    // The record has four spellings; the text has "Hendrick Swaardecroon" and "Hendrik Swaardecroon" as a person
+    expect(found.every((mark) => /hendri|swaardecroon/i.test(mark.value))).toBe(true);
+    expect(found.some((mark) => /hendrik/i.test(mark.value))).toBe(true);
+    expect(await count(await compile(picked))).toBeGreaterThan(await count(await compile('person:"Hendrick Swaardecroon"')));
+  }, timeout);
+
+  it('finds an occupation with its narrower occupations', async () => {
+    const military = await count(await compile('profession:"Military occupations"'));
+    const soldiers = await count(await compile('profession:soldaat'));
+    const soldiersOutsideMilitary = await count({
+      bool: { must: [await compile('profession:soldaat')], must_not: [await compile('profession:"Military occupations"')] },
+    });
+
+    expect(soldiers).toBeGreaterThan(0);
+    expect(military).toBeGreaterThan(soldiers);
+    expect(soldiersOutsideMilitary).toBe(0);
+  }, timeout);
+
+  it('marks the mentions of an occupation and its narrower occupations', async () => {
+    const found = await marks(await compile('profession:"Military occupations"'));
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((mark) => mark.annotations.some((annotation) => annotation.startsWith('personId:')))).toBe(true);
+  }, timeout);
+
+  it('finds letters, documents from Ternate, and words with a wildcard', async () => {
+    expect(await count(await compile('doctype:letter'))).toBeGreaterThan(0);
+    expect(await count(await compile('settlement:Ternate slav*'))).toBeGreaterThan(0);
+    expect(await count(await compile('settlement:ternate Slav*'))).toBe(await count(await compile('settlement:Ternate slav*')));
+  }, timeout);
+});
+
+describeLive('words', () => {
+  it('finds no document with the word after NOT', async () => {
+    const withNagelen = { bool: { must: [await compile('peper NOT nagelen'), { match: { annotatedText: 'nagelen' } }] } };
+
+    expect(await count(await compile('peper NOT nagelen'))).toBeGreaterThan(0);
+    expect(await count(withNagelen)).toBe(0);
+  }, timeout);
+
+  it('finds only documents with both words', async () => {
+    const both = await compile('peper nagelen');
+    const withBoth = { bool: { must: [both, { match: { annotatedText: 'peper' } }, { match: { annotatedText: 'nagelen' } }] } };
+
+    expect(await count(both)).toBeGreaterThan(0);
+    expect(await count(withBoth)).toBe(await count(both));
+  }, timeout);
+
+  it('finds a wildcard at both ends within ten seconds', async () => {
+    const start = Date.now();
+    const result = await elastic.search({ index, size: 10, _source: false, timeout: '10s', query: await compile('*javaans*') });
+
+    expect(result.timed_out).toBe(false);
+    expect(result.hits.hits.length).toBe(10);
+    expect(Date.now() - start).toBeLessThan(10_000);
+  }, timeout);
+
+  it('finds more with the spelling variants of a word', async () => {
+    const plain = await count(await compile('paard'));
+    const expanded = await count(await compile('paard', { paard: ['paerd', 'peerd'] }));
+    const inPill = await count(await compile('place:paard', { paard: ['paerd', 'peerd'] }));
+
+    expect(expanded).toBeGreaterThan(plain);
+    expect(inPill).toBe(await count(await compile('place:paard')));
+  }, timeout);
+});
+
+describeLive('filters', () => {
+  it('keeps the documents of the years of the date filter, on top of the query and a facet', async () => {
+    const { query } = getQuery('peper', { fields: fieldRegistry });
+    const kamerZeeland = '05a67eb9-c02d-58de-9bd7-e39fea577b4c';
+    const filtered = await getSearchQuery(elastic, documents, query!, { selected: { date: ['1700:1710'], ead: [kamerZeeland] } });
+    const onlyFacet = await getSearchQuery(elastic, documents, query!, { selected: { ead: [kamerZeeland] } });
+    const outsideYears = { bool: { must: [filtered!], must_not: [await compile('year:1700-1710')] } };
+
+    expect(await count(filtered!)).toBeGreaterThan(0);
+    expect(await count(filtered!)).toBeLessThan(await count(onlyFacet!));
+    expect(await count(outsideYears)).toBe(0);
+  }, timeout);
+});
+
+describeLive('pills', () => {
+  it('finds a picked place by its id', async () => {
+    const found = await marks(await compile('@{Place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894|Batavia}'));
+
+    expect(found.every((mark) => mark.annotations.includes('placeId:GLOB2_894'))).toBe(true);
+  }, timeout);
+
+  it('finds any ship, any event and an event category', async () => {
+    expect(await count(await compile('ship:*'))).toBeGreaterThan(0);
+    expect(await count(await compile('event:*'))).toBeGreaterThan(await count(await compile('event:"Movement & transport"')));
+    expect(await count(await compile('event:"Movement & transport"'))).toBeGreaterThan(await count(await compile('event:Voyage')));
+  }, timeout);
+
+  it('finds the place mentions of a polity by all its names', async () => {
+    const found = await marks(await compile('polity:Siam'));
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((mark) => hasType(mark, 'Place'))).toBe(true);
+  }, timeout);
+
+  it('finds metadata: title, year, inventory, archive', async () => {
+    expect(await count(await compile('title:missive'))).toBeGreaterThan(0);
+    expect(await count(await compile('year:1700'))).toBeGreaterThan(await count(await compile('year:1700 inventory:1053')));
+    expect(await count(await compile('archive:"kamer zeeland"'))).toBeGreaterThan(0);
+    expect(await count(await compile('settlement:*'))).toBeLessThan(await count(await compile('year:*')));
+  }, timeout);
+
+  it('finds a status and an identity by the concept ids in the text', async () => {
+    expect(await count(await compile('status:weduwe'))).toBeGreaterThan(0);
+    expect(await count(await compile('ethnicity:Chinees'))).toBeGreaterThan(0);
+    expect(await count(await compile('(status:weduwe place:Batavia)~10'))).toBeGreaterThan(0);
+  }, timeout);
+});

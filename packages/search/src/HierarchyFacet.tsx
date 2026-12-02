@@ -7,7 +7,6 @@ import {
   useFilterFacet,
   useFilterFacetSelection,
   useUpdateFacetValueLabels,
-  useSearchState,
 } from '@knaw-huc/faceted-search-react';
 import {
   Tree,
@@ -21,7 +20,8 @@ import {
   type Key,
 } from 'react-aria-components';
 import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
-import getSearchState, { type GlobaliseSearchState } from './utils/getSearchState';
+import type { GlobaliseSearchState } from './utils/getSearchState';
+import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './HierarchyFacet.module.css';
 
@@ -53,11 +53,15 @@ export default function HierarchyFacet({ facetKey }: { facetKey: string }) {
 }
 
 function HierarchyFacetItems({ facetKey }: { facetKey: string }) {
-  const state = useSearchState();
+  const searchState = useGlobaliseSearchState();
+  // Waits for the spelling variants of the query, which are part of the search
+  return searchState ? <HierarchyFacetTree facetKey={facetKey} searchState={searchState}/> : null;
+}
+
+function HierarchyFacetTree({ facetKey, searchState }: { facetKey: string; searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
   const { selected, onSelect } = useFilterFacetSelection(facetKey);
   const updateFacetValueLabels = useUpdateFacetValueLabels(facetKey);
-  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state), [state]);
   const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
   const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(new Set());
 

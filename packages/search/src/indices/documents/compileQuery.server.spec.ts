@@ -1,0 +1,281 @@
+import { describe, expect, it } from 'vitest';
+import { getQuery } from '@knaw-huc/searchfield';
+import { fieldRegistry, findField } from '../../fields/fieldRegistry';
+import compileQuery, { type CompileOptions } from './compileQuery.server';
+import type { ResolvedQuery } from './resolvedQuery';
+
+const koopman = 'c0000000-0000-0000-0000-000000000001';
+const opperkoopman = 'c0000000-0000-0000-0000-000000000002';
+const chinees = 'c0000000-0000-0000-0000-000000000003';
+
+// What the reference data says about the pills of the queries below
+const resolved: ResolvedQuery = {
+  concepts: {
+    'profession|text|koopman': { ids: [koopman], withNarrower: [koopman, opperkoopman] },
+    'identity|text|chinees': { ids: [chinees], withNarrower: [chinees] },
+    'doctype|text|letter': { ids: ['d0000000-0000-0000-0000-000000000001'], withNarrower: [] },
+  },
+  names: {
+    'person|record|Person_100901': ['Hendrick Swaardecroon', 'Hendrik Swaardecroon'],
+    'polity|text|siam': ['Ayutthaya', 'Siam'],
+  },
+};
+
+function compile(source: string, options: CompileOptions = {}) {
+  const { query, diagnostics } = getQuery(source, { fields: fieldRegistry });
+  expect(diagnostics.filter(({ severity }) => severity === 'error'), source).toEqual([]);
+  return compileQuery(query!, { resolved, ...options });
+}
+
+const placeToken = { match: { query: 'type:Place', analyzer: 'keyword' } };
+const inText = (interval: object) => ({ intervals: { annotatedText: interval } });
+
+describe('the queries of task 2', () => {
+  it.each([
+    'peper',
+    '"prins eugenius"',
+    'peper nagelen',
+    'peper OR nagelen',
+    'peper NOT nagelen',
+    '(peper OR nagelen) AND Banda',
+    'slav*',
+    '*javaans*',
+    'j?cob',
+    'timmerman~1',
+    '"slaven Batavia"~5',
+    'person:adriaan',
+    'person:"Hendrick Swaardecroon"',
+    'title:missive',
+    'ship:*',
+    'event:Payment',
+    'event:"Movement & transport"',
+    '@{person|Person_100901|Hendrick%20Swaardecroon}',
+    'year:1680',
+    'year:1680-1690',
+    '(place:Batavia event:Payment)~5',
+    '(slaa* OR slav* place:*javaans*)~5',
+    'batavia NOT IN place:*',
+    'batavia NOT IN place',
+    'occupation:koopman',
+    'ethnicity:Chinees',
+  ])('compiles %s', (source) => {
+    expect(compile(source)).toMatchSnapshot();
+  });
+
+  // The index has no translations yet, so these are compiled as if it had
+  const withTranslations: CompileOptions = {
+    findField: (name) => (name === 'translation'
+      ? { ...findField(name)!, search: { documents: { by: 'translation', field: 'translation', available: true } } }
+      : findField(name)),
+  };
+
+  it.each([
+    'translation:((pepper cloves)~5) place:Batavia',
+    'translation:*',
+  ])('compiles %s, for an index with translations', (source) => {
+    expect(compile(source, withTranslations)).toMatchSnapshot();
+  });
+
+  it('finds nothing in translations as long as the index has none', () => {
+    expect(compile('translation:pepper')).toEqual({ match_none: {} });
+    expect(compile('translation:*')).toEqual({ match_none: {} });
+  });
+});
+
+describe('words', () => {
+  it('searches a word with a wildcard or a ~ in small letters, as the index holds its words', () => {
+    expect(compile('Slav*')).toEqual({ prefix: { annotatedText: { value: 'slav' } } });
+    expect(compile('*Javaans*')).toEqual({ wildcard: { annotatedText: { value: '*javaans*' } } });
+    expect(compile('Paerd~1')).toEqual({ fuzzy: { annotatedText: { value: 'paerd', fuzziness: 1 } } });
+    expect(compile('(Slav* *Javaans*)~5')).toEqual(inText({
+      all_of: { intervals: [{ prefix: { prefix: 'slav' } }, { wildcard: { pattern: '*javaans*' } }], max_gaps: 5, ordered: false },
+    }));
+  });
+
+  it('leaves out a term of only punctuation, which is no word in the index', () => {
+    expect(compile('peper - nagelen')).toEqual(compile('peper nagelen'));
+  });
+});
+
+describe('spelling variants', () => {
+  const expansions = { paard: ['paerd', 'Na-paard'], 'wilde paarden': ['wilde paerden'] };
+
+  it('searches a word with its selected variants, each variant as a phrase', () => {
+    expect(compile('paard', { expansions })).toEqual({
+      bool: {
+        should: [
+          { match: { annotatedText: { query: 'paard' } } },
+          { match_phrase: { annotatedText: { query: 'paerd' } } },
+          { match_phrase: { annotatedText: { query: 'Na-paard' } } },
+        ],
+        minimum_should_match: 1,
+      },
+    });
+  });
+
+  it('searches a phrase with its variants, whatever capitals the word has', () => {
+    expect(compile('"wilde paarden" Paard', { expansions })).toMatchObject({
+      bool: {
+        must: [
+          { bool: { should: [{ match_phrase: { annotatedText: { query: 'wilde paarden' } } }, { match_phrase: { annotatedText: { query: 'wilde paerden' } } }] } },
+          { bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] } },
+        ],
+      },
+    });
+  });
+
+  it('searches the variants of a word inside ( … )~N', () => {
+    expect(compile('(paard zadel)~5', { expansions })).toEqual(inText({
+      all_of: {
+        intervals: [
+          {
+            any_of: {
+              intervals: [
+                { match: { query: 'paard' } },
+                { match: { query: 'paerd', max_gaps: 0, ordered: true } },
+                { match: { query: 'Na-paard', max_gaps: 0, ordered: true } },
+              ],
+            },
+          },
+          { match: { query: 'zadel' } },
+        ],
+        max_gaps: 5,
+        ordered: false,
+      },
+    }));
+  });
+
+  it.each([
+    'place:paard',
+    'title:paard',
+    'paard NOT IN place',
+    'paard*',
+    'paard~1',
+    'containing(type:place, paard)',
+  ])('searches no variants in %s', (source) => {
+    expect(compile(source, { expansions })).toEqual(compile(source));
+  });
+});
+
+describe('pills', () => {
+  it('finds a picked place by its id in the text', () => {
+    const batavia = '@{Place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894|Batavia}';
+    expect(compile(batavia)).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
+  });
+
+  it('finds a picked record without an id in the text by the name it was picked with, when it is not in the index', () => {
+    expect(compile('@{Ship|ship:DAS_1|Batavia}')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'Batavia', max_gaps: 0, ordered: true } }],
+        filter: { overlapping: { match: { query: 'type:HumanMadeObject', analyzer: 'keyword' } } },
+      },
+    }));
+  });
+
+  it('finds a polity by the place mentions with any of its names', () => {
+    expect(compile('polity:Siam')).toEqual(inText({
+      all_of: {
+        intervals: [{
+          any_of: {
+            intervals: [
+              { match: { query: 'Ayutthaya', max_gaps: 0, ordered: true } },
+              { match: { query: 'Siam', max_gaps: 0, ordered: true } },
+            ],
+          },
+        }],
+        filter: { overlapping: placeToken },
+      },
+    }));
+  });
+
+  it('finds a concept that the thesaurus does not have nowhere', () => {
+    expect(compile('profession:onbekend')).toEqual({ match_none: {} });
+  });
+
+  it('finds a document type by the paths of the document only: it has no place in the text', () => {
+    expect(compile('doctype:letter')).toEqual({ match_phrase: { documentTypeIdPaths: 'd0000000-0000-0000-0000-000000000001' } });
+  });
+
+  it('finds a concept near a word by its ids in the text, with its narrower concepts', () => {
+    expect(compile('(profession:koopman Batavia)~5')).toEqual(inText({
+      all_of: {
+        intervals: [
+          {
+            any_of: {
+              intervals: [
+                { match: { query: `personId:${koopman}`, analyzer: 'keyword' } },
+                { match: { query: `personId:${opperkoopman}`, analyzer: 'keyword' } },
+              ],
+            },
+          },
+          { match: { query: 'Batavia' } },
+        ],
+        max_gaps: 5,
+        ordered: false,
+      },
+    }));
+  });
+
+  it('takes a field over the values in its brackets', () => {
+    expect(compile('settlement:(Ternate OR Ambon)')).toEqual({
+      bool: {
+        should: [
+          { term: { settlement: { value: 'Ternate', case_insensitive: true } } },
+          { term: { settlement: { value: 'Ambon', case_insensitive: true } } },
+        ],
+        minimum_should_match: 1,
+      },
+    });
+  });
+
+  it('finds a value of a field as it is, regardless of case, or as a part of it', () => {
+    expect(compile('inventory:1053')).toEqual({ term: { inventoryNumber: { value: '1053', case_insensitive: true } } });
+    expect(compile('settlement:java*')).toEqual({ wildcard: { settlement: { value: 'java*', case_insensitive: true } } });
+    expect(compile('archive:"kamer zeeland"')).toEqual({
+      wildcard: { archiveDescription: { value: '*kamer zeeland*', case_insensitive: true } },
+    });
+  });
+
+  it('finds "any" of a metadata field as the documents with a value in it', () => {
+    expect(compile('title:*')).toEqual({ exists: { field: 'title' } });
+    expect(compile('year:*')).toEqual({ exists: { field: 'startDate' } });
+    expect(compile('settlement:*')).toEqual({
+      bool: { must: [{ exists: { field: 'settlement' } }], must_not: [{ term: { settlement: '' } }] },
+    });
+    expect(compile('doctype:*')).toEqual({ exists: { field: 'documentTypeIdPaths' } });
+  });
+
+  it('finds "any" of a property of persons as any person mention', () => {
+    expect(compile('profession:*')).toEqual({ term: { annotatedText: { value: 'type:Person' } } });
+  });
+
+  it('finds nothing for "any" of a field that has no "any"', () => {
+    expect(compile('polity:*')).toEqual({ match_none: {} });
+    expect(compile('concept:*')).toEqual({ match_none: {} });
+  });
+
+  it('finds nothing for an event that is no event type or category', () => {
+    expect(compile('event:feest')).toEqual({ match_none: {} });
+  });
+});
+
+describe('the earlier query language', () => {
+  it('finds an annotation type and an id in the text', () => {
+    expect(compile('type:humanmadeobject')).toEqual(inText({ match: { query: 'type:HumanMadeObject', analyzer: 'keyword' } }));
+    expect(compile('placeId:GLOB2_894')).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
+  });
+
+  it('finds near( … ) as ( … )~N', () => {
+    expect(compile('near(paard, zadel, 5)')).toEqual(compile('(paard zadel)~5'));
+  });
+
+  it('finds containing( … ) and notcontaining( … ) as a pill and as NOT IN', () => {
+    expect(compile('containing(type:place, batavia)')).toEqual(compile('place:batavia'));
+    expect(compile('notcontaining(type:place, batavia)')).toEqual(compile('batavia NOT IN place:*'));
+  });
+
+  it('finds a term in a field of the index with containing( … )', () => {
+    expect(compile('containing(title, missive)')).toEqual({ match: { title: { query: 'missive' } } });
+    expect(compile('notcontaining(title, missive)')).toEqual({ bool: { must_not: [{ match: { title: { query: 'missive' } } }] } });
+  });
+});

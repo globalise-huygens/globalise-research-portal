@@ -2,7 +2,8 @@ import type { SearchIndex } from '../indexTypes';
 import { DocumentResultContent } from './DocumentResultContent';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
 import { hierarchyFacets, rangeFacets } from './facets';
-import parseQuery from './parseQuery.server';
+import compileQuery from './compileQuery.server';
+import resolveQuery from './resolveQuery.server';
 import { toDocumentResult } from './toResult';
 
 const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
@@ -10,7 +11,8 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   label: 'Documents',
   icon: 'document',
   esIndex: 'documents',
-  compile: (query) => parseQuery(query),
+  compile: async (query, { elastic, expansions }) =>
+    compileQuery(query, { resolved: await resolveQuery(elastic, query), expansions }),
   hierarchyFacets: hierarchyFacets,
   rangeFacets: rangeFacets,
   source: [

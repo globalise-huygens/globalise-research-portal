@@ -1,10 +1,10 @@
-import { useEffect, useState, useMemo, useDeferredValue, type CSSProperties } from 'react';
+import { useEffect, useState, useDeferredValue, type CSSProperties } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { Slider, SliderTrack, SliderThumb, Group, Button, NumberField, Input, Label } from 'react-aria-components';
-import { useFacet, useNumericRangeFacet, useSearchState } from '@knaw-huc/faceted-search-react';
+import { useFacet, useNumericRangeFacet } from '@knaw-huc/faceted-search-react';
 import { cn, IconExpandSection } from '@globalise/design';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
-import getSearchState, { type GlobaliseSearchState } from './utils/getSearchState';
+import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
@@ -23,9 +23,9 @@ export default function RangeFacet({ facetKey }: { facetKey: string }) {
 }
 
 function RangeSlider({ facetKey }: { facetKey: string }) {
-  const state = useSearchState();
   const activeIndex = useActiveIndex();
-  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state), [state]);
+  // The histogram does not depend on the query yet (task 7), so it needs no spelling variants
+  const searchState = useGlobaliseSearchState() ?? {};
   const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
 
   const min = terms[0].start;

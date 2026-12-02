@@ -13,6 +13,8 @@ import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
 import documents from '../indices/documents/index.ts';
+import fetchQueryExpansion, { toAllExpansions } from '../queryExpansion/fetchQueryExpansion';
+import getExpandableTerms from '../queryExpansion/getExpandableTerms';
 
 export type DocumentHighlights = {
   hits: HtrHit[];
@@ -68,7 +70,13 @@ function locateHitIndex(
 
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
   const { docDbId } = request;
-  const query = getSearchQuery(documents, request.query, { selected: request.facets, documentName: docDbId });
+  // The viewer only knows the query. It searches every spelling variant, as the search page does
+  // as long as none is deselected, so that a hit on a variant is a hit in the viewer too
+  const expansions = request.queryExpansions
+    ?? toAllExpansions(await fetchQueryExpansion([...getExpandableTerms(request.query)]));
+  const query = await getSearchQuery(elastic, documents, request.query, {
+    selected: request.facets, documentName: docDbId, expansions,
+  });
   const result = await elastic.search({
     // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
     index: 'documents',

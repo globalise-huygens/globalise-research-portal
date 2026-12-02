@@ -14,7 +14,7 @@ export const hierarchyFacets: Record<string, HierarchyFacet> = {
 
 export const rangeFacets: Record<string, RangeFacet> = {
   'date': {
-    buckets: 'dateBuckets',
+    buckets: 'dateBucket',
     start: 'startDate',
     end: 'endDate',
   },

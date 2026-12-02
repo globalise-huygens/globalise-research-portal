@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { searchTimeout, toTimeoutMessage } from './searchMessages';
 
 import type { DocumentIndexModel, SearchIndexQuery } from '../indices/indexTypes';
 import { indices, indexKeys } from '../indices';
@@ -23,8 +24,13 @@ const search = createServerFn({ method: 'POST' })
       size: data.limit ?? 10,
       highlight: index.highlight,
       _source: index.source,
-      query: getSearchQuery(index, data.query, { selected: data.facets }) ?? undefined,
+      // Elasticsearch stops and answers with what it has, rather than letting the user wait
+      timeout: searchTimeout,
+      query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
     });
+    if (result.timed_out) {
+      throw new Error(toTimeoutMessage(data.query));
+    }
 
     return result.hits.hits.map((hit) => index.toResult(hit));
   });

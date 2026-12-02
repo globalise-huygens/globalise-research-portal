@@ -1,0 +1,652 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the queries of task 2 > compiles "prins eugenius" 1`] = `
+{
+  "match_phrase": {
+    "annotatedText": {
+      "boost": undefined,
+      "query": "prins eugenius",
+      "slop": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles "slaven Batavia"~5 1`] = `
+{
+  "match_phrase": {
+    "annotatedText": {
+      "boost": undefined,
+      "query": "slaven Batavia",
+      "slop": 5,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles (peper OR nagelen) AND Banda 1`] = `
+{
+  "bool": {
+    "must": [
+      {
+        "bool": {
+          "minimum_should_match": 1,
+          "should": [
+            {
+              "match": {
+                "annotatedText": {
+                  "boost": undefined,
+                  "query": "peper",
+                },
+              },
+            },
+            {
+              "match": {
+                "annotatedText": {
+                  "boost": undefined,
+                  "query": "nagelen",
+                },
+              },
+            },
+          ],
+        },
+      },
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "Banda",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles (place:Batavia event:Payment)~5 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "intervals": [
+          {
+            "all_of": {
+              "filter": {
+                "overlapping": {
+                  "match": {
+                    "analyzer": "keyword",
+                    "query": "type:Place",
+                  },
+                },
+              },
+              "intervals": [
+                {
+                  "match": {
+                    "query": "Batavia",
+                  },
+                },
+              ],
+            },
+          },
+          {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Payment",
+            },
+          },
+        ],
+        "max_gaps": 5,
+        "ordered": false,
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles (slaa* OR slav* place:*javaans*)~5 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "intervals": [
+          {
+            "any_of": {
+              "intervals": [
+                {
+                  "prefix": {
+                    "prefix": "slaa",
+                  },
+                },
+                {
+                  "prefix": {
+                    "prefix": "slav",
+                  },
+                },
+              ],
+            },
+          },
+          {
+            "all_of": {
+              "filter": {
+                "overlapping": {
+                  "match": {
+                    "analyzer": "keyword",
+                    "query": "type:Place",
+                  },
+                },
+              },
+              "intervals": [
+                {
+                  "wildcard": {
+                    "pattern": "*javaans*",
+                  },
+                },
+              ],
+            },
+          },
+        ],
+        "max_gaps": 5,
+        "ordered": false,
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles *javaans* 1`] = `
+{
+  "wildcard": {
+    "annotatedText": {
+      "boost": undefined,
+      "value": "*javaans*",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles @{person|Person_100901|Hendrick%20Swaardecroon} 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "filter": {
+          "overlapping": {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Person",
+            },
+          },
+        },
+        "intervals": [
+          {
+            "any_of": {
+              "intervals": [
+                {
+                  "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
+                    "query": "Hendrick Swaardecroon",
+                  },
+                },
+                {
+                  "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
+                    "query": "Hendrik Swaardecroon",
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles batavia NOT IN place 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "filter": {
+          "not_overlapping": {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Place",
+            },
+          },
+        },
+        "intervals": [
+          {
+            "match": {
+              "query": "batavia",
+            },
+          },
+        ],
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles batavia NOT IN place:* 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "filter": {
+          "not_overlapping": {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Place",
+            },
+          },
+        },
+        "intervals": [
+          {
+            "match": {
+              "query": "batavia",
+            },
+          },
+        ],
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles ethnicity:Chinees 1`] = `
+{
+  "terms": {
+    "annotatedText": [
+      "personId:c0000000-0000-0000-0000-000000000003",
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles event:"Movement & transport" 1`] = `
+{
+  "bool": {
+    "minimum_should_match": 1,
+    "should": [
+      {
+        "term": {
+          "annotatedText": {
+            "value": "type:Voyage",
+          },
+        },
+      },
+      {
+        "term": {
+          "annotatedText": {
+            "value": "type:Move",
+          },
+        },
+      },
+      {
+        "term": {
+          "annotatedText": {
+            "value": "type:PhysicalLocativeStatus",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles event:Payment 1`] = `
+{
+  "term": {
+    "annotatedText": {
+      "value": "type:Payment",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles j?cob 1`] = `
+{
+  "wildcard": {
+    "annotatedText": {
+      "boost": undefined,
+      "value": "j?cob",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles occupation:koopman 1`] = `
+{
+  "bool": {
+    "minimum_should_match": 1,
+    "should": [
+      {
+        "match_phrase": {
+          "professionIdPaths": "c0000000-0000-0000-0000-000000000001",
+        },
+      },
+      {
+        "terms": {
+          "annotatedText": [
+            "personId:c0000000-0000-0000-0000-000000000001",
+            "personId:c0000000-0000-0000-0000-000000000002",
+          ],
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles peper 1`] = `
+{
+  "match": {
+    "annotatedText": {
+      "boost": undefined,
+      "query": "peper",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles peper NOT nagelen 1`] = `
+{
+  "bool": {
+    "must": [
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "peper",
+          },
+        },
+      },
+      {
+        "bool": {
+          "must_not": [
+            {
+              "match": {
+                "annotatedText": {
+                  "boost": undefined,
+                  "query": "nagelen",
+                },
+              },
+            },
+          ],
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles peper OR nagelen 1`] = `
+{
+  "bool": {
+    "minimum_should_match": 1,
+    "should": [
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "peper",
+          },
+        },
+      },
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "nagelen",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles peper nagelen 1`] = `
+{
+  "bool": {
+    "must": [
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "peper",
+          },
+        },
+      },
+      {
+        "match": {
+          "annotatedText": {
+            "boost": undefined,
+            "query": "nagelen",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles person:"Hendrick Swaardecroon" 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "filter": {
+          "overlapping": {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Person",
+            },
+          },
+        },
+        "intervals": [
+          {
+            "match": {
+              "max_gaps": 0,
+              "ordered": true,
+              "query": "Hendrick Swaardecroon",
+            },
+          },
+        ],
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles person:adriaan 1`] = `
+{
+  "intervals": {
+    "annotatedText": {
+      "all_of": {
+        "filter": {
+          "overlapping": {
+            "match": {
+              "analyzer": "keyword",
+              "query": "type:Person",
+            },
+          },
+        },
+        "intervals": [
+          {
+            "match": {
+              "query": "adriaan",
+            },
+          },
+        ],
+      },
+      "boost": undefined,
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles ship:* 1`] = `
+{
+  "term": {
+    "annotatedText": {
+      "value": "type:HumanMadeObject",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles slav* 1`] = `
+{
+  "prefix": {
+    "annotatedText": {
+      "boost": undefined,
+      "value": "slav",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles timmerman~1 1`] = `
+{
+  "fuzzy": {
+    "annotatedText": {
+      "boost": undefined,
+      "fuzziness": 1,
+      "value": "timmerman",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles title:missive 1`] = `
+{
+  "match": {
+    "title": {
+      "boost": undefined,
+      "query": "missive",
+    },
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:Batavia, for an index with translations 1`] = `
+{
+  "bool": {
+    "must": [
+      {
+        "intervals": {
+          "translation": {
+            "all_of": {
+              "intervals": [
+                {
+                  "match": {
+                    "query": "pepper",
+                  },
+                },
+                {
+                  "match": {
+                    "query": "cloves",
+                  },
+                },
+              ],
+              "max_gaps": 5,
+              "ordered": false,
+            },
+            "boost": undefined,
+          },
+        },
+      },
+      {
+        "intervals": {
+          "annotatedText": {
+            "all_of": {
+              "filter": {
+                "overlapping": {
+                  "match": {
+                    "analyzer": "keyword",
+                    "query": "type:Place",
+                  },
+                },
+              },
+              "intervals": [
+                {
+                  "match": {
+                    "query": "Batavia",
+                  },
+                },
+              ],
+            },
+            "boost": undefined,
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles translation:*, for an index with translations 1`] = `
+{
+  "exists": {
+    "field": "translation",
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles year:1680 1`] = `
+{
+  "bool": {
+    "filter": [
+      {
+        "range": {
+          "startDate": {
+            "lte": "1680-12-31",
+          },
+        },
+      },
+      {
+        "range": {
+          "endDate": {
+            "gte": "1680-01-01",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`the queries of task 2 > compiles year:1680-1690 1`] = `
+{
+  "bool": {
+    "filter": [
+      {
+        "range": {
+          "startDate": {
+            "lte": "1690-12-31",
+          },
+        },
+      },
+      {
+        "range": {
+          "endDate": {
+            "gte": "1680-01-01",
+          },
+        },
+      },
+    ],
+  },
+}
+`;
