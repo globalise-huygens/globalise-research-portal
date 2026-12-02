@@ -871,3 +871,26 @@ Answered, not changed:
 - **The facets count the part that can be read of a query with an error in the url** (decision
   46). The reviewer found no crash and no failed request there.
 
+## Upstream updates (2 December 2026)
+
+### 55. Upstream main into main, and main into search-vibe
+
+Lodewijk asked for the updates of upstream before task 5. `main` of this fork was 8 commits
+behind `globalise-huygens/globalise-research-portal` and 15 ahead (the search-vibe setup), so it
+could not be fast-forwarded: upstream `main` was merged into `main` through PR #8, and `main` into
+`search-vibe` through a pull request of its own, as CLAUDE.md asks. Neither merge had a conflict.
+
+What came in: the fix for scrolling to a search hit in the viewer (upstream #327), the voyage and
+ship redirects of the object cards (#291, #297), and the at-a-glance card and the featured blog
+posts on the landing page (#325, #326). None of it touches `packages/search` or
+`packages/searchfield`.
+
+- **The test of the viewer.** `searchToViewer` "opens the first snippet on scan with hit
+  highlighted" failed about one run in four on its own, and more often in the full suite
+  (decisions 10 and 39; PR #7). With #327 it passed 6 runs in a row without a retry, and the full
+  suite passed twice without one. That is not proof that it is cured, so the test keeps its
+  retries; task 8 looks at it again.
+- **For later syncs:** fetch `upstream`, branch from `main`, merge `upstream/main`, run
+  `pnpm build`, open a pull request into `main`; then merge `main` into `search-vibe` through a
+  pull request, with the end-to-end tests run there.
+

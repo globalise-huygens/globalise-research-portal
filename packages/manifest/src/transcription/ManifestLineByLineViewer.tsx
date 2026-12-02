@@ -64,7 +64,7 @@ export function ManifestLineByLineViewer({
   const lastSelectedCanvasId = useRef(selectedCanvasId);
 
   useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
-  useScrollToActiveHit(virtuosoRef, scrollerRef);
+  const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
 
   function scrollToSelectedCanvas() {
     if (selectedCanvasId === lastSelectedCanvasId.current) {
@@ -152,6 +152,7 @@ export function ManifestLineByLineViewer({
   return (
     <Virtuoso
       ref={virtuosoRef}
+      data-test="normalized-view"
       className="transcription-scroll"
       style={{ height: '100%' }}
       totalCount={canvasInfos.length}
@@ -162,6 +163,7 @@ export function ManifestLineByLineViewer({
       skipAnimationFrameInResizeObserver
       scrollerRef={handleScrollerRef}
       rangeChanged={handleRangeChanged}
+      totalListHeightChanged={scrollToActiveHit}
       itemContent={(index) => (
         <div {...{ [canvasIndexAttribute]: index }}>
           <LazyLineByLineCanvas
