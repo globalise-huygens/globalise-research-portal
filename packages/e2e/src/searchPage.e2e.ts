@@ -1,5 +1,5 @@
 import { expect, type Page, test as it } from '@playwright/test';
-import { facet, facetLabels, facetValue, results, search, searchField, snippets } from './searchPage.ts';
+import { facet, facetLabels, facetValue, queryProblems, results, search, searchField, snippets } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -93,13 +93,11 @@ describe('search page', () => {
     await expect(results(page)).toHaveCount(20);
   });
 
-  it('shows a search that cannot be run as a message, and searches again', async ({ page }) => {
-    const message = page.getByRole('alert').filter({ hasText: 'This search could not be run.' });
-
-    // The parser reports this, but the search is not held back yet (task 4), and the server can't run it
+  it('does not run a query with an error from the address bar, says why, and searches again', async ({ page }) => {
     await page.goto('/search?q=(paard NOT zadel)~5');
 
-    await expect(message).toBeVisible();
+    await expect(queryProblems(page)).toContainText('NOT can’t be used inside ( … )~N.');
+    await expect(page.getByText('This query can’t be searched.')).toBeVisible();
     await expectPageAroundTheSearch(page);
 
     await search(page, 'paard');

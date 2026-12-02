@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
-import { getPresentationFamily, getSVGElement } from '@globalise/common';
 import {
-  svgEntityPlace,
-  svgEntityPerson,
   IconSearch,
   IconUndo,
   IconRedo,
@@ -12,27 +9,32 @@ import {
   ToolButton,
 } from '@globalise/design';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
-import { UpdateState, ThemeConfig, AutocompleteConfig } from '@knaw-huc/searchfield';
+import { UpdateState, ThemeConfig, AutocompleteConfig, QueryDiagnostic } from '@knaw-huc/searchfield';
 import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
+import { fieldRegistry } from './fields/fieldRegistry';
+import { getPillColor, getPillIcon } from './fields/pillPresentation';
+import { getQueryMessages } from './indices/documents/queryMessages';
 import autocompleteQueryOptions from './queries/autocompleteQueryOptions';
 import classes from './SearchField.module.css';
 
 import { type AutocompleteSuggestion } from './elasticsearch/autocomplete.server';
 
-const icons: Record<string, string> = {
-  Place: svgEntityPlace,
-  Polity: svgEntityPerson,
-  Person: svgEntityPerson,
-};
-
 export default function SearchField({
   autoFocus = false,
   isMobile = false,
-}: { autoFocus?: boolean; isMobile?: boolean }) {
+  problemsId,
+  onProblems,
+}: {
+  autoFocus?: boolean;
+  isMobile?: boolean;
+  // The element that shows the problems of the query, and what it has to show
+  problemsId?: string;
+  onProblems?: (problems: QueryDiagnostic[]) => void;
+}) {
   const queryClient = useQueryClient();
   const { query, onSearch } = useSearchFacet();
   const searchFieldRef = useRef<SearchFieldRef>(null);
-  const [history, updateHistory] = useState<UpdateState>({ canUndo: false, canRedo: false });
+  const [history, updateHistory] = useState({ canUndo: false, canRedo: false });
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
     {
@@ -62,12 +64,30 @@ export default function SearchField({
   const darkTheme: ThemeConfig = {
     fontFamily: 'var(--font-sans)',
     fontFamilyAutocomplete: 'var(--font-sans)',
-    entity: { style: { borderRadius: 0 } },
+    entity: { className: classes.pill, style: { borderRadius: 0 } },
     icon: { className: classes.autocompleteIcon },
+    implicitOperator: { className: classes.implicitOperator },
+    error: { className: classes.error },
+    warning: { className: classes.warning },
     highlight: {
-      string: classes.searchText,
+      word: classes.word,
+      string: classes.phrase,
+      wildcard: classes.wildcard,
+      operatorKeyword: classes.operator,
+      function: classes.operator,
+      field: classes.field,
+      separator: classes.field,
+      modifier: classes.modifier,
+      regexp: classes.regexp,
+      paren: classes.paren,
+      escape: classes.escape,
     },
   };
+
+  function onUpdate({ canUndo, canRedo, diagnostics }: UpdateState) {
+    updateHistory({ canUndo, canRedo });
+    onProblems?.(diagnostics);
+  }
 
   const autocomplete: AutocompleteConfig<AutocompleteSuggestion> = {
     source: async (query) => queryClient.query(autocompleteQueryOptions({ query })),
@@ -80,13 +100,10 @@ export default function SearchField({
       entity.type,
       entity.alternatives.join(', '),
     ].filter(Boolean).join(' • '),
-    icon: (sugg) => toIcon(sugg.type),
+    icon: (suggestion) => getPillIcon(suggestion.type),
     token: {
-      color: (token) => {
-        const family = getPresentationFamily(token.type);
-        return family ? `var(--annotation-${family})` : undefined;
-      },
-      icon: (token) => toIcon(token.type),
+      color: (token) => getPillColor(token.type),
+      icon: (token) => getPillIcon(token.type),
     },
   };
 
@@ -94,8 +111,9 @@ export default function SearchField({
     <div id="archive-search" data-test="search-field" className={classes.searchField}>
       <div className={classes.input}>
         <SF className={classes.inputContainer} ref={searchFieldRef}
-          query={query} onSearch={(query) => onSearch(query.source)}
-          onUpdate={({ canUndo, canRedo }) => updateHistory({ canUndo, canRedo })}
+          query={query ?? ''} onSearch={(query) => onSearch(query.source)} onUpdate={onUpdate}
+          fields={fieldRegistry} validate={({ query }) => getQueryMessages(query ?? undefined).errors}
+          contentAttributes={{ 'aria-label': 'Search the archives', ...(problemsId && { 'aria-describedby': problemsId }) }}
           theme={{ dark: darkTheme }} autocomplete={autocomplete}
           enableHistory enableLuceneQuerySyntax/>
       </div>
@@ -129,9 +147,4 @@ export default function SearchField({
       )}
     </div>
   );
-}
-
-function toIcon(type: string): SVGElement | undefined {
-  const svg = icons[type];
-  return svg ? getSVGElement(svg) : undefined;
 }

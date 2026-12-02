@@ -9,6 +9,12 @@ type SearchFieldConfig<E extends object> = {
   defaultOperator: 'and' | 'or';
   // The fields of the query language; without them every `name:` is a field
   fields?: readonly QueryField[];
+  // More problems of a query than the parser finds, such as a field that can't be searched yet
+  validate?: (query: Query) => QueryDiagnostic[];
+  // How long after the last key a new problem of the query is shown; 600 ms by default
+  diagnosticsDelayMs?: number;
+  // Attributes of the text box, such as its `aria-label`
+  contentAttributes?: Record<string, string>;
   onSearch?: (query: Query) => void;
   onUpdate?: (state: UpdateState) => void;
   theme?: {
@@ -29,6 +35,8 @@ export type Query = {
 export type UpdateState = {
   canUndo: boolean;
   canRedo: boolean;
+  // The problems of the query that are shown in the bar
+  diagnostics: QueryDiagnostic[];
 };
 
 export type ThemeConfig = {
@@ -37,10 +45,19 @@ export type ThemeConfig = {
   entity?: { className?: string, style?: StyleSpec };
   icon?: { className?: string, style?: StyleSpec };
   cross?: { className?: string, style?: StyleSpec };
+  // The default operator between two terms, shown as a word that is not part of the text
+  implicitOperator?: { className?: string, style?: StyleSpec };
+  // The underlined problems of the query
+  error?: { className?: string, style?: StyleSpec };
+  warning?: { className?: string, style?: StyleSpec };
   highlight?: HighlightConfig;
 };
 
 export type HighlightConfig = {
+  // A word; `string` is a phrase
+  word?: string;
+  // The `*` and `?` of a word
+  wildcard?: string;
   string?: string;
   operatorKeyword?: string;
   number?: string;

@@ -22,9 +22,12 @@ import { tags as t } from '@lezer/highlight';
 import getQuery from './getQuery';
 import createEntitiesPlugin from './createEntitiesPlugin';
 import createEntityCompletionSource from './createEntityCompletionSource';
-import LuceneLanguageSupport from './lucene/LuceneLanguageSupport';
+import createImplicitOperatorsPlugin from './implicitOperators';
+import createDiagnostics, { hasErrors } from './diagnostics';
+import LuceneLanguageSupport, { wildcardTag } from './lucene/LuceneLanguageSupport';
 
 import { type Extension } from '@codemirror/state';
+import type { QueryDiagnostic } from './lucene/ast/types';
 import {
   type HighlightConfig,
   type Query,
@@ -35,6 +38,10 @@ import type SearchFieldConfig from './SearchFieldConfig';
 export default class SearchField<E extends object = object> {
   private readonly config: SearchFieldConfig<E>;
   private readonly view: EditorView;
+  // The problems of the query, when the query syntax is on
+  private readonly diagnostics?: ReturnType<typeof createDiagnostics>;
+  // The query that the page has: the one it started with, searched last or was given with setQuery
+  private pageQuery: string;
 
   constructor(parent: Element, config: Partial<SearchFieldConfig<E>> = {}) {
     this.config = {
@@ -45,16 +52,47 @@ export default class SearchField<E extends object = object> {
       ...config,
     };
 
+    this.pageQuery = this.config.query;
+
+    if (this.config.enableLuceneQuerySyntax) {
+      this.diagnostics = createDiagnostics({
+        getDiagnostics: (state) => this.getQuery(state).diagnostics,
+        delayMs: this.config.diagnosticsDelayMs ?? 600,
+        classNames: { error: this.classNameOf('error'), warning: this.classNameOf('warning') },
+      });
+    }
+
     const state = EditorState.create({
       doc: this.config.query,
       extensions: this.createExtensions(),
     });
 
     this.view = new EditorView({ parent, state });
+    this.notify(state);
   }
 
+  // Runs the search, unless the query has an error: then the error is shown and the search waits
   public search() {
-    this.config.onSearch?.(this.getQuery());
+    const query = this.getQuery();
+    this.diagnostics?.showDiagnostics(this.view);
+    if (!this.diagnostics || !hasErrors(query.diagnostics)) {
+      this.pageQuery = query.source;
+      this.config.onSearch?.(query);
+    }
+  }
+
+  // Follows the query of the page when it changes outside the bar, for example when the user goes
+  // back to an earlier search. The query that the bar searched itself comes back here too: that one
+  // is left alone, because the user may have typed on since.
+  public setQuery(query: string) {
+    if (query === this.pageQuery) {return;}
+
+    this.pageQuery = query;
+    this.view.dispatch({
+      changes: { from: 0, to: this.view.state.doc.length, insert: query },
+      selection: { anchor: query.length },
+    });
+    this.diagnostics?.showDiagnostics(this.view);
   }
 
   public undo() {
@@ -73,6 +111,7 @@ export default class SearchField<E extends object = object> {
     this.view.dispatch({
       changes: { from: 0, to: this.view.state.doc.length, insert: '' },
     });
+    this.view.focus();
   }
 
   public focus() {
@@ -90,21 +129,26 @@ export default class SearchField<E extends object = object> {
     )
     {return;}
 
-    if (this.config.onUpdate) {
-      const canUndo = undoDepth(update.state) > 0;
-      const canRedo = redoDepth(update.state) > 0;
-
-      this.config.onUpdate({ canUndo, canRedo });
-    }
+    this.notify(update.state);
   }
 
-  private getQuery(): Query {
-    const doc = this.view.state.doc.toString();
-    return getQuery(doc, {
-      tree: syntaxTree(this.view.state),
+  private notify(state: EditorState) {
+    this.config.onUpdate?.({
+      canUndo: undoDepth(state) > 0,
+      canRedo: redoDepth(state) > 0,
+      diagnostics: this.diagnostics?.getShown(state) ?? [],
+    });
+  }
+
+  // The query with all its problems: those of the parser and those of `validate`
+  private getQuery(state: EditorState = this.view.state): Query {
+    const query = getQuery(state.doc.toString(), {
+      tree: syntaxTree(state),
       defaultOperator: this.config.defaultOperator,
       fields: this.config.fields,
     });
+    const diagnostics: QueryDiagnostic[] = [...query.diagnostics, ...(this.config.validate?.(query) ?? [])];
+    return { ...query, diagnostics: diagnostics.sort((a, b) => a.from - b.from) };
   }
 
   private createExtensions(): Extension[] {
@@ -177,6 +221,12 @@ export default class SearchField<E extends object = object> {
     return [
       theme,
       EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        spellcheck: 'false',
+        autocapitalize: 'off',
+        autocorrect: 'off',
+        ...this.config.contentAttributes,
+      }),
       EditorView.updateListener.of(this.onUpdate.bind(this)),
       this.createKeymap(),
       this.config.enableHistory ? [history()] : [],
@@ -184,22 +234,27 @@ export default class SearchField<E extends object = object> {
         ? [
           this.createAutocompletion(),
           createEntitiesPlugin(this.config.autocomplete, {
-            entity:
-                this.config.theme?.light?.entity?.className ??
-                this.config.theme?.dark?.entity?.className,
-            entityIcon:
-                this.config.theme?.light?.icon?.className ??
-                this.config.theme?.dark?.icon?.className,
-            entityCross:
-                this.config.theme?.light?.cross?.className ??
-                this.config.theme?.dark?.cross?.className,
+            entity: this.classNameOf('entity'),
+            entityIcon: this.classNameOf('icon'),
+            entityCross: this.classNameOf('cross'),
           }),
         ]
         : [],
       this.config.enableLuceneQuerySyntax
-        ? [bracketMatching(), LuceneLanguageSupport(), syntaxHighlightingExt]
+        ? [
+          bracketMatching(),
+          LuceneLanguageSupport(),
+          syntaxHighlightingExt,
+          createImplicitOperatorsPlugin(this.config.defaultOperator, this.classNameOf('implicitOperator')),
+          this.diagnostics?.extension ?? [],
+        ]
         : [],
     ];
+  }
+
+  // The class name that the theme gives to a part of the bar
+  private classNameOf(part: 'entity' | 'icon' | 'cross' | 'implicitOperator' | 'error' | 'warning'): string | undefined {
+    return this.config.theme?.light?.[part]?.className ?? this.config.theme?.dark?.[part]?.className;
   }
 
   private createTheme(dark: boolean, config?: ThemeConfig): Extension {
@@ -237,6 +292,23 @@ export default class SearchField<E extends object = object> {
           alignSelf: 'baseline',
           ...config?.cross?.style,
         },
+        '.cm-implicit-operator': {
+          margin: '0 0 0 0.35em',
+          fontSize: '0.8em',
+          fontStyle: 'italic',
+          opacity: '0.6',
+          userSelect: 'none',
+          pointerEvents: 'none',
+          ...config?.implicitOperator?.style,
+        },
+        '.cm-diagnostic-error': {
+          textDecoration: 'underline wavy red',
+          ...config?.error?.style,
+        },
+        '.cm-diagnostic-warning': {
+          textDecoration: 'underline wavy orange',
+          ...config?.warning?.style,
+        },
         '.cm-tooltip.cm-tooltip-autocomplete': {
           '& > ul': {
             fontFamily: config?.fontFamilyAutocomplete ?? 'sans-serif',
@@ -262,6 +334,8 @@ export default class SearchField<E extends object = object> {
           syntaxHighlighting(
             HighlightStyle.define(
               [
+                { tag: t.literal, class: config?.word },
+                { tag: wildcardTag, class: config?.wildcard },
                 { tag: t.string, class: config?.string },
                 { tag: t.operatorKeyword, class: config?.operatorKeyword },
                 { tag: t.number, class: config?.number },
@@ -289,7 +363,16 @@ export default class SearchField<E extends object = object> {
       {
         key: 'Enter',
         run: () => {
-          if (this.config.onSearch) {this.config.onSearch(this.getQuery());}
+          this.search();
+          return true;
+        },
+      },
+      {
+        // Clears the bar; the suggestions, when they are open, are closed by the same key first
+        key: 'Escape',
+        run: () => {
+          if (this.view.state.doc.length === 0) {return false;}
+          this.clear();
           return true;
         },
       },
@@ -312,8 +395,7 @@ export default class SearchField<E extends object = object> {
                 );
                 if (iconFromConfig) {
                   const icon = iconFromConfig.cloneNode(true) as SVGElement;
-                  icon.classList =
-                    `cm-entity-icon ${this.config.theme?.light?.icon?.className} ${this.config.theme?.dark?.icon?.className}`.trim();
+                  icon.classList = `cm-entity-icon ${this.classNameOf('icon') ?? ''}`.trim();
                   return icon;
                 }
               }

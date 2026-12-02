@@ -1,10 +1,10 @@
-import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { usePagination } from '@knaw-huc/faceted-search-react';
+import { usePagination, useSearchFacet } from '@knaw-huc/faceted-search-react';
 import searchQueryOptions from './queries/searchQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
-import { getQueryMessages } from './indices/documents/queryMessages';
+import getQueryErrors from './utils/getQueryErrors';
 import Result from './Result';
 import classes from './Results.module.css';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -17,19 +17,18 @@ import RequestErrorBoundary from './RequestErrorBoundary';
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
+  const { query } = useSearchFacet();
   const searchState = useGlobaliseSearchState();
+  const canBeSearched = useMemo(() => getQueryErrors(query ?? '').length === 0, [query]);
+
+  // The search bar says what is wrong with the query
+  if (!canBeSearched) {
+    return <p className={classes.messages}>This query can’t be searched. See the message under the search bar.</p>;
+  }
+
   // Waits for the spelling variants of the query, which are part of the search
   if (!searchState) {
     return 'Loading...';
-  }
-
-  const { errors } = getQueryMessages(searchState.query);
-  if (errors.length > 0) {
-    return (
-      <div role="alert" className={classes.messages}>
-        {errors.map((error) => <p key={error}>{error}</p>)}
-      </div>
-    );
   }
 
   return (

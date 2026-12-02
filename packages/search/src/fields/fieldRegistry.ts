@@ -1,3 +1,4 @@
+import type { EntityType } from '@globalise/design';
 import type { QueryField } from '@knaw-huc/searchfield';
 
 /** The result tabs of the search (task 6). Only Documents exists until then */
@@ -47,6 +48,8 @@ export type DocumentsSearch =
 
 export type FieldDefinition = QueryField & {
   label: string;
+  // The entity type whose icon and colour a pill of the field has; a field without one is not shown as a pill
+  shownAs?: EntityType;
   // The tabs whose results the field can narrow
   tabs: readonly Tab[];
   search: {
@@ -67,26 +70,26 @@ const identitiesOfPersons: ConceptPaths = { index: 'persons', field: 'identityId
 export const fieldRegistry: readonly FieldDefinition[] = [
   // Objects, and their mentions in the texts
   {
-    name: 'person', label: 'Person', kind: 'object', tabs: ['documents', 'persons'],
+    name: 'person', label: 'Person', kind: 'object', shownAs: 'person', tabs: ['documents', 'persons'],
     search: { documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' } },
   },
   {
-    name: 'place', label: 'Place', kind: 'object', tabs: ['documents', 'places'],
+    name: 'place', label: 'Place', kind: 'object', shownAs: 'place', tabs: ['documents', 'places'],
     search: { documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' } },
   },
   {
     // The index has one annotation type for ships and other objects that people made
-    name: 'ship', label: 'Ship', kind: 'object', tabs: ['documents', 'ships'],
+    name: 'ship', label: 'Ship', kind: 'object', shownAs: 'ship', tabs: ['documents', 'ships'],
     search: { documents: { by: 'annotation', annotationType: 'HumanMadeObject', records: 'ship-objects' } },
   },
   {
     // `Group` is the type of organisations in the autocomplete and the annotations
     name: 'organisation', aliases: ['organization', 'group'], label: 'Organisation', kind: 'object',
-    tabs: ['documents', 'organisations'],
+    shownAs: 'organisation', tabs: ['documents', 'organisations'],
     search: { documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' } },
   },
   {
-    name: 'polity', label: 'Polity', kind: 'object', tabs: ['documents', 'polities', 'places'],
+    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity', tabs: ['documents', 'polities', 'places'],
     search: {
       documents: {
         by: 'names', annotationType: 'Place', records: 'polity-objects',
@@ -95,13 +98,13 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     },
   },
   {
-    name: 'voyage', label: 'Voyage', kind: 'object', tabs: ['documents'],
+    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship', tabs: ['documents'],
     search: { documents: { by: 'annotation', annotationType: 'Voyage' } },
   },
 
   // Properties of persons
   {
-    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property',
+    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept',
     tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: {
@@ -111,29 +114,32 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     },
   },
   {
-    name: 'status', label: 'Status', kind: 'property', tabs: ['documents', 'persons', 'concepts'],
+    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept', tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
     },
   },
   {
-    name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property',
+    name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property', shownAs: 'concept',
     tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
     },
   },
   {
-    name: 'role', label: 'Role in the text', kind: 'property', tabs: ['documents'],
+    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person', tabs: ['documents'],
     search: { documents: { by: 'annotation', annotationType: 'Person' } },
   },
 
   // Annotation categories: an event type or one of the event categories of #149
-  { name: 'event', label: 'Event', kind: 'category', tabs: ['documents'], search: { documents: { by: 'event' } } },
+  {
+    name: 'event', label: 'Event', kind: 'category', shownAs: 'event', tabs: ['documents'],
+    search: { documents: { by: 'event' } },
+  },
 
   // Thesaurus concepts
   {
-    name: 'concept', label: 'Concept', kind: 'concept', tabs: ['documents', 'persons', 'concepts'],
+    name: 'concept', label: 'Concept', kind: 'concept', shownAs: 'concept', tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: {
         by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
@@ -153,7 +159,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: { documents: { by: 'years', start: 'startDate', end: 'endDate' } },
   },
   {
-    name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', tabs: ['documents', 'concepts'],
+    name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', shownAs: 'concept',
+    tabs: ['documents', 'concepts'],
     search: { documents: { by: 'concept', paths: ['documentTypeIdPaths'] } },
   },
   {
@@ -184,11 +191,11 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: { documents: { by: 'annotationType' } },
   },
   {
-    name: 'placeId', label: 'Place id', kind: 'object', tabs: ['documents'],
+    name: 'placeId', label: 'Place id', kind: 'object', shownAs: 'place', tabs: ['documents'],
     search: { documents: { by: 'token', key: 'placeId' } },
   },
   {
-    name: 'personId', label: 'Person id', kind: 'object', tabs: ['documents'],
+    name: 'personId', label: 'Person id', kind: 'object', shownAs: 'person', tabs: ['documents'],
     search: { documents: { by: 'token', key: 'personId' } },
   },
 ];

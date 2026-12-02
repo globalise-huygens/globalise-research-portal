@@ -46,17 +46,75 @@
             font-style: italic;
         }
 
-        .searchText {
+        /* The parts of a query, each with its own look. The library's fallback Lucene theme is
+           injected after this stylesheet; these rules win because they are nested. */
+        .word {
             color: var(--color-brand-white, #fff);
         }
 
-        /* The library's fallback Lucene theme is injected after this stylesheet. */
-        /* SvD: the CSS rule below overrides the syntax highlighting in the SearchField
-           Disabling it allows for the syntax highlighting to work again.
-        */
-        /* :global(.cm-content .cm-line > span:not(.cm-entity)) {
-            color: var(--color-brand-white, #fff) !important;
-        } */
+        .phrase {
+            color: var(--color-mint-300, #84ddc7);
+        }
+
+        .operator {
+            color: var(--color-parchment-300, #d2c1b1);
+            font-weight: 700;
+        }
+
+        .field {
+            color: var(--color-turquoise-300, #80dbe3);
+        }
+
+        .wildcard {
+            color: var(--color-vermilion-300, #ff988b);
+            font-weight: 700;
+        }
+
+        .modifier {
+            color: var(--annotation-polity, #c9cf9d);
+            font-weight: 700;
+        }
+
+        .regexp {
+            color: var(--annotation-ship, #a69fc0);
+        }
+
+        .paren {
+            color: var(--color-neutral-300, #b3b3b3);
+        }
+
+        .escape {
+            color: var(--color-neutral-400, #999);
+        }
+
+        /* A picked suggestion */
+        .pill {
+            margin-inline: 1px;
+            vertical-align: baseline;
+        }
+
+        /* The "and" or "near" between two terms, which is not part of the text */
+        .implicit-operator {
+            margin: 0 0.05em 0 0.3em;
+            color: var(--color-neutral-400, #999);
+            font-size: var(--text-sm, 0.875rem);
+            font-style: italic;
+            opacity: 1;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .error {
+            text-decoration: underline wavy var(--color-vermilion-400, #ff7664);
+            text-decoration-skip-ink: none;
+            text-underline-offset: 0.25em;
+        }
+
+        .warning {
+            text-decoration: underline wavy var(--color-search-hit-active, #ff9632);
+            text-decoration-skip-ink: none;
+            text-underline-offset: 0.25em;
+        }
 
         :global(.cm-tooltip.cm-tooltip-autocomplete) {
             z-index: 10;

@@ -27,9 +27,11 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
         facets={facetsObj}
         pageSize={10}
         state={toSearchState(urlParams)}
+        // A new query is a new entry in the history, so that the back button returns to the query
+        // before it; a filter, the sort or the page replaces the entry
         onStateChange={(state) => void navigate({
           search: toSearchUrlParams(state),
-          replace: true,
+          replace: (state.query ?? '') === (urlParams.q ?? ''),
         })}
       >
         <TermSelectionProvider>

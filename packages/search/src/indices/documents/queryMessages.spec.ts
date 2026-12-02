@@ -3,7 +3,13 @@ import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../../fields/fieldRegistry';
 import { getQueryMessages } from './queryMessages';
 
-const messages = (source: string) => getQueryMessages(getQuery(source, { fields: fieldRegistry }).query ?? undefined);
+const allMessages = (source: string) => getQueryMessages(getQuery(source, { fields: fieldRegistry }).query ?? undefined);
+
+// The messages without their places in the query
+const messages = (source: string) => {
+  const { errors, notices } = allMessages(source);
+  return { errors: errors.map(({ message }) => message), notices };
+};
 
 describe(getQueryMessages.name, () => {
   it('has nothing to say about a query that is searched as it reads', () => {
@@ -48,6 +54,15 @@ describe(getQueryMessages.name, () => {
     expect(messages('polity:(siam NOT mataram)').errors).toEqual(['NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b.']);
     expect(messages('person:(jan NOT coen)').errors).toHaveLength(1);
     expect(messages('settlement:(java* NOT Ternate)').errors).toEqual([]);
+  });
+
+  it('says where in the query an error is, once per message', () => {
+    const source = 'peper event:feest OR event:feest';
+    const [error, ...others] = allMessages(source).errors;
+
+    expect(source.slice(error.from, error.to)).toBe('feest');
+    expect(error).toMatchObject({ from: 12, severity: 'error' });
+    expect(others).toEqual([]);
   });
 
   it('says which type is no annotation type', () => {

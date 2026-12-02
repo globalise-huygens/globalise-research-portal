@@ -1,5 +1,5 @@
 import { expect, test as it, type Page } from '@playwright/test';
-import { resultTitles, results } from './searchPage.ts';
+import { queryProblems, resultTitles, results } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -28,9 +28,11 @@ describe('query language', () => {
     await titlesFor(page, '1680');
   });
 
-  it('searches the part that can be read of a query with a mistake', async ({ page }) => {
-    await titlesFor(page, '(paard zadel');
+  it('does not search a query with a mistake, and says what the mistake is', async ({ page }) => {
+    await page.goto(`/search?q=${encodeURIComponent('(paard zadel')}`);
 
-    await expect(page.getByText('This search could not be run')).toHaveCount(0);
+    await expect(queryProblems(page)).toContainText('This bracket is not closed.');
+    await expect(page.getByText('This query can’t be searched. See the message under the search bar.')).toBeVisible();
+    await expect(results(page)).toHaveCount(0);
   });
 });

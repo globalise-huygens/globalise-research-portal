@@ -36,6 +36,14 @@ export default function SearchField<E extends object>({ className, ref, ...confi
     };
   }, []);
 
+  // Follow the query of the page, for example when the user goes back to an earlier search
+  const query = config.query;
+  useEffect(() => {
+    if (query !== undefined) {
+      instanceRef.current?.setQuery(query);
+    }
+  }, [query]);
+
   useImperativeHandle(ref, () => ({
     search: () => instanceRef.current?.search(),
     undo: () => instanceRef.current?.undo(),

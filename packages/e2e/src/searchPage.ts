@@ -7,6 +7,21 @@ export function searchField(page: Page): Locator {
   return page.getByTestId('search-field').getByRole('textbox');
 }
 
+// The messages under the search bar about what is wrong with the query
+export function queryProblems(page: Page): Locator {
+  return page.getByTestId('query-problems');
+}
+
+// The picked suggestions in the search bar
+export function pills(page: Page): Locator {
+  return searchField(page).locator('.cm-entity');
+}
+
+// The faint "and" and "near" between the terms in the search bar
+export function implicitOperators(page: Page): Locator {
+  return searchField(page).locator('.cm-implicit-operator');
+}
+
 export function results(page: Page): Locator {
   return page.getByRole('listitem').filter({ has: resultTitles(page) });
 }
