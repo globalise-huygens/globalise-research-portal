@@ -1,6 +1,6 @@
-import { RefObject, useEffect, useEffectEvent, useRef } from 'react';
+import { RefObject, useEffect, useRef } from 'react';
 import type { FlatIndexLocationWithAlign, VirtuosoHandle } from 'react-virtuoso';
-import { useActiveHitIndex, useSelectedCanvas } from '@globalise/common/document';
+import { useActiveHitIndex } from '@globalise/common/document';
 import { canvasIndexSelector, getCanvasIndex } from './canvasIndexAttribute.ts';
 
 export function useScrollToActiveHit(
@@ -8,10 +8,9 @@ export function useScrollToActiveHit(
   scrollerRef: RefObject<HTMLElement | null>,
 ) {
   const activeHitIndex = useActiveHitIndex();
-  const { annotations: selectedAnnotations } = useSelectedCanvas();
   const lastScrolledHitIndex = useRef<number | null>(null);
 
-  const scrollToActiveHit = useEffectEvent(() => {
+  function scrollToActiveHit() {
     if(!scrollerRef.current) {
       return;
     }
@@ -24,9 +23,11 @@ export function useScrollToActiveHit(
       lastScrolledHitIndex.current = activeHitIndex;
       virtuosoRef.current?.scrollToIndex(location);
     }
-  });
+  }
 
-  useEffect(() => scrollToActiveHit(), [activeHitIndex, selectedAnnotations]);
+  useEffect(scrollToActiveHit, [activeHitIndex, scrollerRef, virtuosoRef]);
+
+  return scrollToActiveHit;
 }
 
 function findActiveHitLocation(
