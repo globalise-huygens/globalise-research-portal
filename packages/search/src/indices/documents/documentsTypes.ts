@@ -5,9 +5,9 @@ export type DocumentSearchResult = DocumentIndexModel & {
   // Where it is in the archive, from the archive down to its inventory number
   archive: string[];
   name: string;
-  // The snippets of its text that match the search, in the order of the text: `maxSnippets` at most
+  // The first snippets of its text that match the search, in the order of the text
   mentions: string[];
-  // Whether its text has more snippets than those
+  // Whether its text has more snippets than those (documentSnippets.server.ts gives them)
   hasMoreMentions: boolean;
 };
 

@@ -2,6 +2,12 @@
     flex: 1;
     overflow: auto;
 
+    /* The list is as wide as a row with a line of text that reads easily (Result.module.css): the
+       line above it and the pages below it end where the rows end */
+    > * {
+        max-width: 57rem;
+    }
+
     @media (width < 48rem) {
         overflow: visible;
     }

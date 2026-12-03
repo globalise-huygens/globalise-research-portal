@@ -1,19 +1,23 @@
-import { useId, useState } from 'react';
-import { Button, Link } from 'react-aria-components';
+import { useState } from 'react';
+import { Button } from 'react-aria-components';
+import { useQuery } from '@tanstack/react-query';
 import { cn, ExpandCollapseIcon } from '@globalise/design';
 import Mention from '../../Mention';
+import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
+import RequestError from '../../RequestError';
 import classes from '../../Result.module.css';
+import { useGlobaliseSearchState } from '../../utils/useGlobaliseSearchState';
+import { useInView } from '../../utils/useInView';
+import { toNumberText } from '../../utils/pages';
+import type { GlobaliseSearchState } from '../../utils/getSearchState';
 import type { DocumentSearchResult } from './documentsTypes';
-import { maxSnippets, shownSnippets } from './snippets';
+import { maxSnippets, moreSnippets, shownSnippets, type Snippet } from './snippets';
 
-type DocumentResultContentProps = {
-  result: DocumentSearchResult;
-  // The document in the viewer, with the search: where all its hits are
-  viewerHref?: string;
-};
+// Before the search of the list can run; the snippets are not asked for then
+const noSearch: GlobaliseSearchState = {};
 
 /** Below the two lines of a document: where it is in the archive, and the places in its text that match */
-export function DocumentResultContent({ result, viewerHref }: DocumentResultContentProps) {
+export function DocumentResultContent({ result }: { result: DocumentSearchResult }) {
   return (
     <>
       {/* On one line: a level that does not fit is cut short, and is whole in the tooltip */}
@@ -23,42 +27,61 @@ export function DocumentResultContent({ result, viewerHref }: DocumentResultCont
         </ul>
       )}
 
-      {result.mentions.length > 0 && <Snippets result={result} viewerHref={viewerHref}/>}
+      {result.mentions.length > 0 && <Snippets result={result}/>}
     </>
   );
 }
 
 /**
- * The first snippets of a document, and a button that says how many more there are and shows them
- * in place. So a result is as high on every screen, and it is clear when there is more to read.
+ * The snippets of a document: the first three, each with the scan it is on, and under them how
+ * many there are and a button for more. The search gives the first snippets; their scans, their
+ * number and the others are asked per document, when it comes into view.
  */
-function Snippets({ result, viewerHref }: DocumentResultContentProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const listId = useId();
-  const { mentions, hasMoreMentions } = result;
-  const more = mentions.length - shownSnippets;
+function Snippets({ result }: { result: DocumentSearchResult }) {
+  const searchState = useGlobaliseSearchState();
+  const [listRef, isInView] = useInView<HTMLUListElement>();
+  const [listed, setListed] = useState(shownSnippets);
+  const { data, isFetching, isError, refetch } = useQuery({
+    ...documentSnippetsQueryOptions(searchState ?? noSearch, result.name, listed),
+    enabled: isInView && searchState !== undefined,
+  });
+
+  const snippets: Snippet[] = data?.snippets ?? result.mentions.map((text) => ({ text }));
+  const total = data?.total;
+  const more = total === undefined ? undefined : Math.min(total - snippets.length, moreSnippets(listed));
+  const hasMore = more === undefined ? result.hasMoreMentions : more > 0;
 
   return (
     <>
-      <ul id={listId} className={classes.mentions}>
-        {mentions.slice(0, isOpen ? mentions.length : shownSnippets).map((mention, idx) =>
-          <Mention key={idx} document={result} snippet={mention}/>)}
+      <ul ref={listRef} className={classes.mentions} aria-busy={isFetching}>
+        {snippets.map(({ text, scan }, idx) =>
+          <Mention key={idx} document={result} snippet={text} scan={scan} isLocating={data === undefined && !isError}/>)}
       </ul>
 
-      {more > 0 && (
-        <div className={classes.moreMentions}>
-          <Button className={classes.toggleMentions} aria-expanded={isOpen} aria-controls={listId}
-            onPress={() => setIsOpen(!isOpen)} data-test="more-snippets">
-            <ExpandCollapseIcon isExpanded={isOpen}/>
-            {isOpen ? 'Show fewer snippets' : `Show ${more} more ${more === 1 ? 'snippet' : 'snippets'}`}
-          </Button>
+      {isError && <RequestError message="The scans and the other snippets of this document could not be loaded."
+        onRetry={() => void refetch()}/>}
 
-          {/* The list ends somewhere; the viewer has every hit */}
-          {isOpen && hasMoreMentions && (
-            <span data-test="snippets-limit">
-              These are the first {maxSnippets}.
-              {viewerHref && <> <Link href={viewerHref} className={classes.allMentions}>Open the document</Link> for all of them.</>}
+      {(hasMore || listed > shownSnippets) && !isError && (
+        <div className={classes.moreMentions}>
+          {total !== undefined && (
+            <span data-test="snippet-count">
+              {toNumberText(snippets.length)} of {toNumberText(total)}{total >= maxSnippets && '+'} snippets
             </span>
+          )}
+
+          {hasMore && (
+            <Button className={classes.toggleMentions} isDisabled={isFetching} data-test="more-snippets"
+              onPress={() => setListed(snippets.length + moreSnippets(listed))}>
+              <ExpandCollapseIcon isExpanded={false}/>
+              {more === undefined ? 'Show more' : `Show ${toNumberText(more)} more`}
+            </Button>
+          )}
+
+          {listed > shownSnippets && (
+            <Button className={classes.toggleMentions} data-test="fewer-snippets" onPress={() => setListed(shownSnippets)}>
+              <ExpandCollapseIcon isExpanded/>
+              Show fewer
+            </Button>
           )}
         </div>
       )}

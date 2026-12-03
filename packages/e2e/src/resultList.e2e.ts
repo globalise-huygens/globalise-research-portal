@@ -167,60 +167,104 @@ describe('result list', () => {
   });
 
   describe('the snippets of a document', () => {
-    const moreSnippets = /^Show (\d+) more snippets?$/;
+    const count = /^(\d+) of ([\d,]+)\+? snippets$/;
 
-    it('shows three snippets of a document at most, and says how many more there are', async ({ page }) => {
+    // The first document of the list that has more snippets than it shows, by its place in the
+    // list: what it shows changes when it is opened
+    async function longDocument(page: Page) {
+      await expect(page.getByTestId('more-snippets').first()).toBeVisible();
+      const place = await results(page).evaluateAll((rows) => rows.findIndex((row) => row.querySelector('[data-test="more-snippets"]')));
+      return results(page).nth(place);
+    }
+
+    it('shows three snippets of a document at most, and says how many there are', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
 
       const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
       expect(Math.max(...perDocument)).toBe(3);
-      await expect(page.getByTestId('more-snippets').first()).toHaveText(moreSnippets);
-      await expect(page.getByTestId('more-snippets').first()).toHaveAttribute('aria-expanded', 'false');
+
+      const document = await longDocument(page);
+      await expect(document.getByTestId('snippet-count')).toHaveText(count);
+      const [, shown, total] = count.exec(await document.getByTestId('snippet-count').innerText()) ?? [];
+      expect(shown).toBe('3');
+      expect(Number(total)).toBeGreaterThan(3);
+      await expect(document.getByTestId('more-snippets')).toHaveText(`Show ${Math.min(Number(total) - 3, 10)} more`);
     });
 
-    it('shows the other snippets in place, and hides them again', async ({ page }) => {
+    it('shows more snippets in place, ten at first, and hides them again', async ({ page }) => {
       await page.goto('/search?q=batavia');
-      const document = results(page).filter({ has: page.getByTestId('more-snippets') }).first();
-      const button = document.getByTestId('more-snippets');
-      const more = Number(moreSnippets.exec(await button.innerText())?.[1]);
+      await expect(results(page)).toHaveCount(10);
+      // A document with more than thirteen snippets. The count of a document comes when it is in view
+      for (const row of await results(page).all()) {
+        await row.scrollIntoViewIfNeeded();
+      }
+      await expect(page.getByTestId('more-snippets').filter({ hasText: 'Show 10 more' }).first()).toBeVisible();
+      const place = await results(page).evaluateAll((rows) => rows.findIndex((row) =>
+        row.querySelector('[data-test="more-snippets"]')?.textContent.includes('Show 10 more')));
+      const document = results(page).nth(place);
+      const total = Number(count.exec(await document.getByTestId('snippet-count').innerText())?.[2].replaceAll(',', ''));
 
-      await button.click();
+      await document.getByTestId('more-snippets').click();
 
-      await expect(document.getByTestId('snippet')).toHaveCount(3 + more);
-      await expect(button).toHaveText('Show fewer snippets');
-      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await expect(document.getByTestId('snippet')).toHaveCount(13);
+      await expect(document.getByTestId('snippet-count')).toHaveText(new RegExp(`^13 of ${total.toLocaleString('en-US')} snippets$`));
+      // After the first ten, fifty at a time, or what is left
+      await expect(document.getByTestId('more-snippets')).toHaveText(`Show ${Math.min(total - 13, 50)} more`);
 
-      await button.click();
+      await document.getByTestId('fewer-snippets').click();
 
       await expect(document.getByTestId('snippet')).toHaveCount(3);
-      await expect(button).toHaveText(moreSnippets);
+      await expect(document.getByTestId('fewer-snippets')).toHaveCount(0);
     });
 
-    it('has no button for a document with three snippets or fewer', async ({ page }) => {
+    it('reaches every snippet of a document', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const document = await longDocument(page);
+      await expect(document.getByTestId('snippet-count')).toHaveText(count);
+      const total = Number(count.exec(await document.getByTestId('snippet-count').innerText())?.[2]);
+
+      while (await document.getByTestId('more-snippets').count() > 0) {
+        await document.getByTestId('more-snippets').click();
+        await expect(document.getByRole('list').filter({ has: page.getByTestId('snippet') })).toHaveAttribute('aria-busy', 'false');
+      }
+
+      await expect(document.getByTestId('snippet')).toHaveCount(total);
+      await expect(document.getByTestId('snippet-count')).toHaveText(`${total} of ${total} snippets`);
+    });
+
+    it('says on which scan each snippet is, in the order of the document', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const document = await longDocument(page);
+      const scans = document.getByTestId('snippet-scan');
+
+      await expect(scans).toHaveText([/^Scan \d+$/, /^Scan \d+$/, /^Scan \d+$/]);
+      const numbers = (await scans.allInnerTexts()).map((scan) => Number(scan.replace('Scan ', '')));
+      expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+      // The scans of a document are in its address: …/inventory:<number>/<first>-<last>
+      const [, first, last] = /\/(\d+)-(\d+)\?/.exec(await document.getByRole('heading').getByRole('link').getAttribute('href') ?? '') ?? [];
+      expect(numbers[0]).toBeGreaterThanOrEqual(Number(first));
+      expect(numbers[numbers.length - 1]).toBeLessThanOrEqual(Number(last));
+    });
+
+    it('has no count and no button for a document with three snippets or fewer', async ({ page }) => {
       await page.goto('/search?q=kweekeling');
       await expect(results(page).first()).toBeVisible();
+      await expect(page.getByTestId('snippet-scan').first()).toHaveText(/^Scan \d+$/);
 
-      const withoutMore = results(page).filter({ hasNot: page.getByTestId('more-snippets') });
-      await expect(withoutMore.first()).toBeVisible();
-      expect(await withoutMore.first().getByTestId('snippet').count()).toBeLessThanOrEqual(3);
+      const short = results(page).filter({ hasNot: page.getByTestId('more-snippets') }).first();
+      await expect(short).toBeVisible();
+      expect(await short.getByTestId('snippet').count()).toBeLessThanOrEqual(3);
+      await expect(short.getByTestId('snippet-count')).toHaveCount(0);
     });
 
-    it('lists ten snippets at most, and then points to the viewer for all hits', async ({ page }) => {
-      await page.goto('/search?q=batavia&size=50');
-      await expect(results(page)).toHaveCount(50);
-      // A document with ten snippets or more: three are shown, seven more are listed. By its place
-      // in the list, because the text of its button changes when it is opened
-      const place = await results(page).evaluateAll((rows) => rows.findIndex((row) =>
-        row.querySelector('[data-test="more-snippets"]')?.textContent.includes('Show 7 more snippets')));
-      const long = results(page).nth(place);
+    it('shows the snippets of the search without their scans when the rest cannot be loaded, and says so', async ({ page }) => {
+      await page.route((url) => isServerFunction(url.href, 'documentSnippets'), (route) => route.abort());
+      await page.goto('/search?q=batavia');
 
-      await long.getByTestId('more-snippets').click();
-
-      await expect(long.getByTestId('snippet')).toHaveCount(10);
-      await expect(long.getByTestId('snippets-limit')).toContainText('These are the first 10.');
-      await expect(long.getByTestId('snippets-limit').getByRole('link', { name: 'Open the document' }))
-        .toHaveAttribute('href', /\/hdl:20\.500\.14722\/inventory:[^?]+\?.*q=batavia/);
+      await expect(results(page).first().getByTestId('snippet').first()).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' }).first()).toBeVisible();
+      await expect(results(page).first().getByTestId('snippet-scan')).toHaveCount(0);
     });
   });
 
@@ -531,6 +575,19 @@ describe('result list', () => {
       const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
       expect(Math.max(...perDocument)).toBe(3);
       await expect(page.getByTestId('more-snippets').first()).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+  });
+
+  describe('on a wide screen', () => {
+    it.use({ viewport: { width: 1920, height: 1000 } });
+
+    it('is no wider than reads easily', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expect(results(page)).toHaveCount(10);
+
+      expect((await results(page).first().boundingBox())!.width).toBeLessThanOrEqual(57 * 16);
+      expect((await page.getByTestId('snippet').first().boundingBox())!.width).toBeLessThanOrEqual(46 * 16);
     });
   });
 });

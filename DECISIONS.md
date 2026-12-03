@@ -1507,3 +1507,39 @@ showed all of them, which is too much for a long document.
   gives snippets, not a count; a count needs the whole text of every document on the page, as the
   prototype fetched it in the background. That fits task 8, which is about the snippets.
 
+### 93. Every snippet of a document, its scan, and a narrower list (replaces parts of decision 92)
+
+Lodewijk on 3 December: ten snippets are not enough; show the scan that a snippet is on, as the
+prototype did; and the grey bars and the whole list are too wide. He asked whether the count
+needs a new index. It does not.
+
+- **Every snippet can be reached.** A document shows three snippets; "Show 10 more" adds ten, and
+  after that fifty at a time, down to the last one. "Show fewer" goes back to three. The limit of
+  ten of decision 92 and its link to the viewer are gone.
+- **The number of snippets is shown** next to the button: "3 of 21 snippets". It is the number of
+  snippets, not of hits: a snippet can hold more than one hit. The design of #158 has "347
+  mentions" there.
+- **Each snippet says on which scan it is** ("Scan 939"): the scan of its first hit. The number
+  is that of the scan in its inventory number, as in the address of the viewer.
+- **How.** The search gives the first three snippets of each document, as before. When a document
+  comes into view, the list asks the server for that document
+  (`elasticsearch/documentSnippets.server.ts`): all its snippets for the search (the index gives
+  them in one request), and its text, in which each snippet is found, in order. The offset
+  database, which the viewer uses for its highlights, says which scan that place in the text is
+  on. So the scans need the offset database (`GLOBALISE_DB`); without it the snippets show no
+  scan.
+- **Cost, measured on the live index**: 0.06 s for a usual document; 1.2 s for the worst case
+  found, the most common word ("de") in the longest document (2,826 scans, 5,431 snippets). The
+  text of a document is kept on the server for ten minutes, the last twenty documents.
+- **Limits.** At most 10,000 snippets of a document are counted ("10,000+"). When this request
+  fails, the snippets of the search stay, without scans, with a message and "Try again".
+- **Width.** A row is no wider than 46rem for its text (about 95 characters of a snippet), and the
+  list, the line above it and the pages below it end there too, however wide the screen is. A
+  snippet is a bar as wide as its text, a shade lighter than the page instead of the grey slab,
+  and lights up under the pointer. On a narrow screen the scan is above the text.
+- This is part of task 8 (snippets), done here because it was asked about the result list. What
+  task 8 still has: the colours of the annotations in the snippets, the translation snippets, and
+  the viewer.
+- The index definition of the documents no longer names the component of a result: that
+  component now asks the server for more, and the server functions load the index definitions.
+

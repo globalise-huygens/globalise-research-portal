@@ -1,7 +1,7 @@
 import type { SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import { toPeriod } from '../dateText';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
-import { maxSnippets } from './snippets';
+import { shownSnippets } from './snippets';
 
 const archiveSeparator = '•';
 
@@ -19,7 +19,7 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
     ],
     archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
     name,
-    mentions: snippets.slice(0, maxSnippets),
-    hasMoreMentions: snippets.length > maxSnippets,
+    mentions: snippets.slice(0, shownSnippets),
+    hasMoreMentions: snippets.length > shownSnippets,
   };
 }

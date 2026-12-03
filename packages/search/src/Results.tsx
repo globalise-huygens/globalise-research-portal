@@ -138,10 +138,10 @@ function ResultItem({ result }: { result: DocumentIndexModel }) {
 function DocumentResult({ result }: { result: DocumentSearchResult }) {
   const urlParams = route.useSearch();
   const range = parseDocumentName(result.name);
-  const viewerHref = range ? toViewerHref(range, urlParams) : undefined;
   return (
-    <Result type={result.type} period={result.period} title={result.title} subline={result.subline} href={viewerHref}>
-      <DocumentResultContent result={result} viewerHref={viewerHref}/>
+    <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+      href={range ? toViewerHref(range, urlParams) : undefined}>
+      <DocumentResultContent result={result}/>
     </Result>
   );
 }

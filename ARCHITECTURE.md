@@ -358,13 +358,18 @@ packages/search/src/
     dateText.ts             the date of a document ("11 Feb 1694") and the years of a record
     sorts.ts                the orders, which a tab has, and how Elasticsearch sorts them
     documents/toResult.ts   scans, settlement, archival path, snippets
-    documents/snippets.ts   how many snippets are shown (3) and listed at most (10)
+    documents/snippets.ts   how many snippets are shown (3), added at a time and counted at most
     documents/DocumentResultContent.tsx
-                            the archival path, the first snippets and the button for the rest
+                            the archival path, the snippets with their scans, their number and
+                            the buttons for more and fewer
     records/toResult.ts     years, label, the types by their labels
   elasticsearch/
     search.server.ts        one page of results and their number
     findLabels.ts           the labels of the ids that the results of a page name
+    documentSnippets.server.ts
+                            all snippets of one document for a search, and their scans
+    locateSnippets.ts       the scan of each snippet: its place in the text, and the scan of that
+                            place in the offset database
     resultWindow.ts         how far Elasticsearch pages into the results: 10,000
   queries/searchQueryOptions.ts
                             a page of a search; keeps the page before while the next loads
@@ -399,6 +404,12 @@ packages/search/src/
   the url changes: the query, a filter, the tab, the page, its size or the order.
 - **The number of results** comes with the page (`track_total_hits`), and gives the last page:
   no further than the 10,000th result, which is as far as Elasticsearch pages.
+- **The snippets of a document** come in two steps. The search gives the first three of each
+  document (`highlight`, four fragments, to know whether there are more). When a document comes
+  into view (`utils/useInView.ts`), `documentSnippets` gives its number of snippets, and as many
+  of them as are listed, each with its scan: the index gives all snippets of a document in one
+  request, each is found in the text of the document in order, and the offset database
+  (`selectTextRangeMappings`, as for the viewer) gives the scan of that place.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
   `RequestErrorBoundary`, which shows "Try again".

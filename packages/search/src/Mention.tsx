@@ -9,9 +9,13 @@ import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 type MentionProps = {
   document: DocumentSearchResult;
   snippet: string;
+  // The number of the scan that the snippet is on, once it is known
+  scan?: string;
+  // Whether the scan is being looked up: its place is kept, so that the text does not move
+  isLocating?: boolean;
 };
 
-export default function Mention({ document, snippet }: MentionProps) {
+export default function Mention({ document, snippet, scan, isLocating = false }: MentionProps) {
   const urlParams = useSearch({ from: '/search' });
   const range = parseDocumentName(document.name);
   const { plainText, segments } = parseAnnotatedText(snippet);
@@ -25,7 +29,10 @@ export default function Mention({ document, snippet }: MentionProps) {
         data-test="snippet"
         className={classes.link}
       >
-        <MarkedText text={plainText} ranges={segments.filter(isHit)}/>
+        {(scan ?? isLocating) && (
+          <span className={classes.scan} data-test="snippet-scan">Scan {scan ?? '…'}</span>
+        )}
+        <span><MarkedText text={plainText} ranges={segments.filter(isHit)}/></span>
       </Link>
     </li>
   );

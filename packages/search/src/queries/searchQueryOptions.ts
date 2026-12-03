@@ -1,10 +1,11 @@
-import { hashKey, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
 import type { SearchPageSize } from '@globalise/router';
 import search from '../elasticsearch/search.server';
 import { isSearchMessage } from '../elasticsearch/searchMessages';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
 import type { IndexKey } from '../indices';
 import type { Sort } from '../indices/sorts';
+import { keepSameSearch } from './keepSameSearch';
 
 export type ResultPage = {
   // The first page is 1
@@ -22,9 +23,7 @@ export default function searchQueryOptions(index: IndexKey, state: GlobaliseSear
     // A search that was stopped for taking too long takes as long the next time
     retry: (failureCount, error) => !isSearchMessage(error) && failureCount < 3,
     // Another page or order of the same search: the results that are shown stay until it is there
-    placeholderData: (shown, shownQuery) => (
-      shownQuery && hashKey(shownQuery.queryKey.slice(0, searchKey.length)) === hashKey(searchKey) ? shown : undefined
-    ),
+    placeholderData: keepSameSearch(searchKey),
     queryFn: () => search({
       data: {
         index: index,

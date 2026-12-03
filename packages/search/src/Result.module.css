@@ -52,11 +52,13 @@
         }
     }
 
+    /* No wider than reads easily, however wide the screen is */
     .main {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
         width: 100%;
+        max-width: 46rem;
         min-width: 0;
 
         /* The title is the one line in the serif; everything else in a row is in the sans */
@@ -109,13 +111,15 @@
             gap: 0.5rem;
         }
 
-        /* Under the first snippets: how many more there are, and the way to them */
+        /* Under the snippets: how many of them are shown, and the buttons for more and fewer */
         .more-mentions {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             gap: 0.25rem 1rem;
+            padding-left: 0.625rem;
             color: #99a1af;
+            font-variant-numeric: tabular-nums;
             font-size: 0.8rem;
             letter-spacing: -0.02em;
             line-height: 1.25rem;
@@ -138,14 +142,10 @@
             &[data-hovered] {
                 text-decoration: underline;
             }
-        }
 
-        .all-mentions {
-            color: var(--color-brand-turquoise, #29bfcc);
-
-            &[data-hovered],
-            &[data-focus-visible] {
-                text-decoration: none;
+            &[data-disabled] {
+                opacity: 0.5;
+                cursor: default;
             }
         }
 

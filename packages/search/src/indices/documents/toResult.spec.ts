@@ -49,10 +49,10 @@ describe(toDocumentResult.name, () => {
     expect(toDocumentResult(hit({}, { annotatedText: ['een [parthije](x) cadjangh'] })).mentions).toEqual(['een [parthije](x) cadjangh']);
   });
 
-  it('lists ten snippets at most, and says whether the document has more', () => {
+  it('has the first three snippets, and says whether the document has more', () => {
     const snippets = (count: number) => Array.from({ length: count }, (_, at) => `snippet ${at + 1}`);
 
-    expect(toDocumentResult(hit({}, { annotatedText: snippets(10) }))).toMatchObject({ mentions: snippets(10), hasMoreMentions: false });
-    expect(toDocumentResult(hit({}, { annotatedText: snippets(11) }))).toMatchObject({ mentions: snippets(10), hasMoreMentions: true });
+    expect(toDocumentResult(hit({}, { annotatedText: snippets(3) }))).toMatchObject({ mentions: snippets(3), hasMoreMentions: false });
+    expect(toDocumentResult(hit({}, { annotatedText: snippets(4) }))).toMatchObject({ mentions: snippets(3), hasMoreMentions: true });
   });
 });
