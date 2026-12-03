@@ -894,3 +894,229 @@ posts on the landing page (#325, #326). None of it touches `packages/search` or
   `pnpm build`, open a pull request into `main`; then merge `main` into `search-vibe` through a
   pull request, with the end-to-end tests run there.
 
+## Task 5: suggestions (2 December 2026)
+
+### 56. Live indexes: unchanged; the autocomplete index is no longer used
+
+`/_cat/indices`, `/_cat/aliases` and the mappings of the object indexes, the thesaurus, `persons`
+and `autocomplete` are as in decisions 1, 28 and 41. What this task found in them:
+
+- **The `autocomplete` index** (771,467 records, a completion field on the labels) was what the
+  bar used. A completion field only finds a label by its start: `swaard` does not find *Hendrick
+  Swaardecroon*, which the task asks for. And it has no place for counts or a hierarchy. The
+  suggestions now come from the object indexes and the thesaurus index, with `match_phrase_prefix`
+  on `title`, which finds the text at the start of any word of any spelling.
+- **`label`** is the preferred label in the object indexes and the thesaurus (English there),
+  except for persons: all 728,921 have "Person Identified by Person_…".
+- **The thesaurus index has no hierarchy**: no broader or narrower field, only `conceptScheme`.
+- **`title` is not folded**: `perzie` does not find *Perzië*, `perzië` does.
+
+### 57. Upstream pull requests that touch the suggestions
+
+None changes the autocomplete. #281 and #282 (the query guide, task 9) change `SearchField.tsx`,
+`SearchField.ts` and `react.tsx`, where this task changed the options of the bar: the editor was
+generic over the kind of record it suggested (`SearchField<E>`), and is not any more. Their
+changes add a method and a button and don't use that, so they still fit.
+
+### 58. The registry says where the suggestions of a field come from
+
+Each field has `suggest`: the records of a reference index; thesaurus concepts, with the path
+fields in which the concepts of that field sit; the events; the titles; or the values of a field
+of the documents. A field without it has none (`year:`, `archive:`, `inventory:`, `role:`,
+`translation:` and the fields of the earlier query language). A new field with suggestions is a
+line in the registry. For words without a field, the fields that suggest records, events or
+titles are asked, and of the concept fields only `concept:`: occupation, status and the others
+would list the same concepts again.
+
+### 59. The number of documents is counted with the search's own query
+
+Each candidate is written as a pill, compiled by `compileQuery` and counted, all candidates of a
+request in one `_msearch`. So the number is what picking the suggestion finds, also for a concept
+with its narrower concepts or a polity by its names. The prototype counted with queries of its
+own. Counts are kept for an hour. The number is of the Documents results; other tabs (task 6) will
+have their own.
+
+### 60. Which records are counted
+
+The index does not say how often a record is found in the documents, and counting takes a search
+per record. `jan` has more than 10,000 persons. So the 30 records that the reference data knows
+most about are counted (a script counts their places and dates), and of those the most found are
+shown: 3 per group for words, 10 after a field. This finds *Hendrick Swaardecroon* for `swaa` and
+*Jakarta (Batavia)* for `bat`. A person who is mentioned often but has a bare record can be
+missing for a short text. A number of mentions per record in the index would solve it.
+
+### 61. The preferred label, and what stands in for it
+
+- Places, ships, organisations, polities and concepts show `label`, with next to it the name that
+  matched when the label does not show the text (*Jakarta*, "Batavia").
+- Persons have no preferred label (decision 56). The name that matches the text is shown, or else
+  the first name: the fallback of the prototype, now by the matching name where it took the first.
+- Records with the same label in one list get their id next to it (the ships called *Batavier*).
+
+### 62. The Dutch label of a concept comes from its record
+
+The index has the English label and, in `title`, every label without its language. The Dutch
+preferred label is in the record of the concept, at the address the concept card reads
+(`thesaurusBase` of `@globalise/common`, with `Accept: application/json`). The server fetches it
+for the concepts it shows, keeps it for a day, and waits at most 0.2 s: a label that is not there
+in time is there the next time. When neither the English nor the Dutch label shows what was
+typed, the label that matched is shown instead. A language per label in the index would make the
+extra request unnecessary.
+
+### 63. The hierarchy comes from the paths in the documents and persons
+
+The task says the hierarchy comes from the thesaurus index; that index has none (decision 56). The
+documents and the persons have paths of concept ids, from broad to narrow (`professionIdPaths`,
+`documentTypeIdPaths`, `occupationIdPaths`, `statusIdPaths`, `identityIdPaths`). One aggregation
+gives, for a list of concepts, the paths that end in them and the concepts one step below them.
+So:
+
+- a concept shows every path it is on (two under its name, and how many more);
+- only concepts that a document or person has are in the hierarchy. A concept that only the
+  thesaurus has shows no path. The records of the concepts have `broader` and `narrower` for all of
+  them, but a path to the top would take a request per level;
+- the hierarchy of a field is that of its own path fields: `status:` shows statuses only.
+
+Not hard-coded: the path fields are in the registry.
+
+### 64. Which concepts are listed
+
+The thesaurus is asked for 50 concepts, the 20 whose label fits the text best are counted, and
+those that a document or a person has are listed, the best fit first and then the most found. The
+step in between is needed: *captain* has so many labels that the index puts it far down for
+`kapitein`, though one of its labels is exactly that. After `concept:` at most three concepts
+that nothing has are listed after the others, marked "thesaurus only"; in every other place they
+are left out.
+
+### 65. Events: Dutch labels, and the category as a suggestion
+
+The event types of the index (decision 31) had English labels only. Each now has a Dutch label, so
+that `betaling` finds *Payment*: the labels of #149 where the type has a class there, and a
+translation of mine for the others. This is provisional in the same way as the grouping. A type
+that matches brings its category along as a suggestion of its own; a category that is opened
+lists its types. `event:betaling` is now also read by the search itself. The two categories
+without a type in the index find nothing and are not listed.
+
+### 66. Enter still searches
+
+The list opens with its first line selected, and that line is the text as it is typed: "Search
+for the word “swaard”", or "Search as typed" after a field. Picking it runs the search. So typing
+a word and pressing Enter searches, with or without the list. Tab picks as Enter does. A search
+closes the list and drops suggestions that are still on their way.
+
+### 67. Words, spaces and the last word
+
+Up to five words since the last operator, bracket, quote or pill are looked up together, so a
+name with spaces keeps narrowing. When no name has all the words, the server tries the last word,
+and the pick replaces only that word. After `field:` the value can have spaces too; when the value
+as a whole has no suggestions, the words after its first word are tried as words without a field,
+which is how the query is read (`person:jan pietersz` is `person:jan` and `pietersz`).
+
+### 68. Opening a level
+
+A suggestion with something below it has a › at its end; → or a click on it shows the concept
+"as a whole", the concepts above it and the concepts below it, in place of the list. ← goes to the
+concept above, or back to the list for the text. The arrow keys only do this on a suggestion that
+has a hierarchy; on the first line they move the cursor in the text, as always. Typing on leaves
+what was opened.
+
+### 69. Speed
+
+The list is asked for 150 ms after the last key. Measured on the live indexes: a text that was
+asked before answers in about 0.01 s, so the list is there about 0.3 s after the typing stops. A
+first lookup takes 0.1 to 0.5 s on the server in most cases (names, a concept after its field),
+and now and then up to 1 s (a short word that is a concept, a ship and a name at once). The
+end-to-end test of the half second asks for a text a second time, and says so. A request that is
+no longer wanted is cancelled, and the editor drops an answer that comes after a later one.
+
+### 70. Changes in the editor package
+
+`AutocompleteConfig` was a list of records with a way to read their id, type and label. It is now
+one function, `suggest`, that gets what is being typed and gives suggestions, each with what
+picking it does. The package finds what is being typed, shows the list and handles the keys; it
+knows nothing of fields, counts or concepts. `createEntityCompletionSource` is gone.
+
+### 71. Left as it is
+
+- **Accents**: typed accents work; a text without them does not find a name with them (decision
+  56). It needs a folded field in the index.
+- **Clicking a pill** to see what it refers to, or to switch it to "any … containing this text"
+  (#122 section 2.1, last point), is not in the criteria of this task.
+- **The `+` menu** (#122 section 2.2) is task 9.
+
+### 72. Code review of task 5
+
+A fresh session ran `/code-review` on the branch and checked its findings in the browser and on
+the live indexes: 15 findings. Each is fixed or answered here.
+
+Fixed, each with a test that fails on the code before:
+
+1. **The wait after the last key, and the cancelling, did nothing while typing.** The editor only
+   stops a lookup on a key when it is asked to, and it was not. Every pause of 0.1 s cost a full
+   lookup, and the list for `swaard` waited for the answer for `swaa`. Now typing on stops the wait
+   and cancels the request in the browser. This makes "a request that is no longer wanted is
+   cancelled" of decision 69 true, which it was not.
+2. **Picking from an opened level replaced more than the list was for**: in `peper koopman`, with
+   the list for *koopman*, opening *merchant* and picking it removed *peper* too. An opened list
+   now replaces what the list it was opened from replaced.
+3. **No suggestions for the rest of a query after a wildcard, a field with a value or a `~`**:
+   after the bar's own "Any ship" (`ship:* `), `batav` had no list. The words now start again after
+   anything that is no word.
+4. **Escape emptied the bar while the list was being refreshed** for the last key. A list that is
+   shown is now always closed first.
+5. **A count that failed inside Elasticsearch was shown, and kept for an hour, as 0.** One request
+   counts many pills, and a search in it that fails gets an error in its place, which was read as
+   "nothing found": a concept would be left out as unused. That is a failure now, and not kept.
+   The same for the paths of the concepts.
+6. **A pill could be written inside an open phrase or in the middle of a quoted value**
+   (`"generale batav` gave `"generale @{…}`). There are no suggestions inside a phrase or in the
+   middle of a word; a value in quotes is replaced up to its closing quote.
+7. **What a request can open was not checked**, and the id went into the address of the record of
+   the concept before it was known to exist. It is now checked to be the id of a concept, an event
+   category or an event type, and the record is only asked for concepts that the thesaurus index
+   has. A first lookup of a word also took 143 requests to Elasticsearch; it takes 44 now: the
+   names of the records are handed to the counting, in place of being looked up again per pill,
+   and fewer candidates are counted when three are shown.
+8. **A record of a concept that could not be read left the concept without a Dutch label for a
+   day**, and a server that was down was asked again by every request. A failure is now
+   remembered for ten minutes, and only an answer is kept for a day.
+9. **Enter after a field without a value wrote something else in the bar**: `person:` + Enter
+   became `profession:`, and `year:` offered "Any year". The first line is now always the query as
+   it is typed, and "any" is only offered for a field that has suggestions. This makes decisions 58
+   ("a field without it has none") and 66 ("Enter still searches") true in these cases.
+10. **A short text only saw the first names of the alphabet**: `wil` reached 54 of the 20,551
+    persons called Willem, because the query looked at the first 200 words that start with the
+    text. One word is now a prefix query, which sees every name; more words get room for 10,000.
+    This replaces "`match_phrase_prefix` on `title`" in decision 56.
+11. **What was opened stayed opened after the list closed**: after Escape the next list was the
+    hierarchy again. It is forgotten when the list closes.
+12. **Tests that could not fail or tested less than their name**: the test of the half second
+    says in its name that it is for a text that was asked before; the test of a late answer now
+    checks that the list does not wait for it; a test of typing without a pause checks that one
+    request is sent; the check that could not fail is gone. New unit tests, with a made-up
+    Elasticsearch, for the concepts and their hierarchy, the Dutch labels, and which lookups a
+    request needs. The test of the kinds of suggestions no longer depends on one polity.
+13. **Docs that did not match the code** are corrected here and in ARCHITECTURE.md and MANUAL.md.
+    Also: the paths of concepts are not kept for an hour, as ARCHITECTURE.md said; counts and
+    labels are.
+14. **Code that was written twice**: a pill is written by the function of the editor package
+    (`encodeEntityToken`), so that what is counted and what is written can't differ;
+    `escapeRegex` and the shortest text to look up are in one place; the language of a label is
+    read with `isLanguageValue` of `@globalise/common`.
+
+Numbers of earlier decisions that changed with this: the records that are counted are 12 for
+words and 30 after a field (decision 60 said 30), and the concepts 10 and 20 (decision 64 said 20).
+
+Answered, not changed:
+
+- **Records with "0 documents" are listed** when few others match (15). They are in the reference
+  data, and the Persons and Places tabs of task 6 will show them. Asked Lodewijk in PR #10 whether
+  to leave them out until then. A concept that only persons have is listed too; the criterion asks
+  for that.
+- **The server finishes a lookup that the browser no longer wants**, and there is no limit on how
+  often one visitor can ask (7). With finding 1 fixed the bar asks once per pause, and what was
+  counted is kept. A limit per visitor belongs to the server as a whole, not to this function.
+- **The half second is not met for every first lookup** (12): 0.3 to 0.7 s after the last key was
+  measured, 0.3 s for a text that was asked before. Decision 69 says so; no test can show a first
+  lookup, because the server keeps what it counted.
+

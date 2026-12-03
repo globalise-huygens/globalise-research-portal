@@ -2,10 +2,10 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 4 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
+Status: task 5 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more, and the date filter. The search bar shows how it reads a query and what is wrong with it.
-Suggestions per field and the other result tabs come with tasks 5 and 6.
+more, and the date filter. The search bar shows how it reads a query and what is wrong with it, and
+suggests persons, places, concepts and more while you type. The other result tabs come with task 6.
 
 ## Searching
 
@@ -15,8 +15,8 @@ Suggestions per field and the other result tabs come with tasks 5 and 6.
    matching words in bold. More results load when you scroll to the end of the list.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
    highlighted.
-4. While you type a name of two letters or more, the bar suggests names from the reference data:
-   persons, places, ships, concepts and more. Pick one to add it to the query as a token.
+4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
+   events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
 says "This search could not be run. Check the query, or try again." Change the query, or use
@@ -59,6 +59,83 @@ The bar shows how it reads your query while you type.
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
 text box "Search the archives", and the messages under it are read out when they appear.
+
+## Suggestions
+
+Type two letters or more and the bar lists what the reference data knows by that name, about a
+third of a second after you stop typing. Pick a suggestion with the arrow keys and Enter or Tab, or
+with a click: it becomes a pill, which finds that person, place or concept in every spelling.
+
+**For a word**, such as `swaard`:
+
+- The first line is always your own text: "Search for the word “swaard”". It is selected, so Enter
+  searches as before. Go down the list to pick something else.
+- Then the groups that have a match: Persons, Places, Ships, Organisations, Polities, Concepts,
+  Events, Document titles. A group without a match is not shown.
+- Each suggestion says how many documents a search for it finds. The ones found in the most
+  documents come first, so *Hendrick Swaardecroon* (266 documents) is above namesakes with a few.
+- Under the persons, places and other names: "Any person whose name contains “swaard”", for every
+  person with that word in a name, as `person:swaard`.
+- A suggestion shows its preferred name, with the name that matched next to it when that is
+  another one: `batav` gives *Jakarta*, with *Batavia* next to it. Records with the same name, such
+  as ships, have their id next to them.
+
+**Names with spaces** work: `hendrick swaa` keeps narrowing to *Hendrick Swaardecroon*. When your
+words together are no name, the suggestions are for the last word: in `peper swaard` they are for
+*swaard*, and only that word becomes the pill. Escape closes the list and leaves your words as
+plain words; so does typing on when nothing matches.
+
+**For the name of a field**: type `person`, `ship` or `event` and the list offers the field
+(`ship:`), "Any ship" (`ship:*`), and for persons the ways to search them: by name, by occupation,
+by status and by ethno-religious appellation.
+
+**After a field**, such as `person:`, `profession:`, `concept:`, `event:` or `settlement:`, only
+the suggestions of that field are listed. Before you type a value the first line says "Type a
+value for “person:”": Enter never writes something you did not choose. A field without suggestions,
+such as `year:`, has no list.
+
+**Where there are no suggestions**: inside a phrase in quotes, in the middle of a word, and for a
+word with a wildcard or a `~`. After such a part of the query the suggestions go on:
+`ship:* batav` suggests for *batav*.
+
+**Concepts and events have a hierarchy**, and the list shows it:
+
+- A concept has its English name, with the Dutch name and the place where it sits under it:
+  *merchant (voc)*, "koopman (voc) · occupations by activity group › commerce and finance ›
+  commerce › merchant". A concept that sits in more places shows two of them, and how many more.
+- A concept also says how many persons have it, next to the documents.
+- Under the matches are the concepts above and below the best match, marked ↑ and ↓, each with its
+  counts. Pick a broader one to search the whole group: a concept finds everything below it.
+- A suggestion with a › at the end has concepts below it. Click the ›, or press →, to see them.
+  Press ← to go a level up. Every level can be picked.
+- After `profession:`, `status:`, `identity:`, `doctype:` or `concept:` without a value, the list
+  starts at the top of the hierarchy. After `event:` it lists the event categories; open a
+  category for its event types.
+- Events can be found by their Dutch name: `betaling` offers "Event: Payment", and its category
+  "Event: Trade & finance".
+- A concept that no document and no person has is not listed, because a search for it finds
+  nothing. Only after `concept:` it is, marked "thesaurus only".
+
+| Key | What it does in the list |
+| --- | --- |
+| ↓ ↑ | Move through the list |
+| Enter, Tab, or a click | Pick the selected suggestion. On the first line: search |
+| → | Open what is below the selected concept or event |
+| ← | Go a level up |
+| Escape | Close the list. A second Escape clears the bar |
+
+Good to know:
+
+- The number of documents is for the Documents results. It is counted in the way the search itself
+  searches, so it is what you get.
+- Of the many persons with a common name such as *jan*, the list picks the ones that the reference
+  data knows most about, and of those the ones that are found most. A person who is often
+  mentioned but has a bare record can be missing; type more of the name, or type `person:` first,
+  which looks at more of them.
+- A record can be listed with "0 documents": it is in the reference data, and no document mentions
+  it by a name the search knows.
+- Type accented letters as they are written: `perzië` finds *Perzië*, `perzie` does not.
+- Words in the text itself (not names) have no suggestions.
 
 ## Filters
 

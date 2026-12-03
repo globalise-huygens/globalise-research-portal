@@ -22,6 +22,34 @@ export function implicitOperators(page: Page): Locator {
   return searchField(page).locator('.cm-implicit-operator');
 }
 
+// The list of suggestions under the search bar
+export function suggestionList(page: Page): Locator {
+  return page.getByTestId('search-field').getByRole('listbox');
+}
+
+// The suggestions, or those with this label: a text is the whole label
+export function suggestions(page: Page, label?: string | RegExp): Locator {
+  const all = suggestionList(page).getByRole('option');
+  return label === undefined ? all : all.filter({ has: page.locator('.cm-completionLabel').getByText(label, { exact: true }) });
+}
+
+// The headings of the groups of suggestions
+export function suggestionHeadings(page: Page): Locator {
+  return suggestionList(page).locator('completion-section');
+}
+
+/**
+ * Types in the search bar as a user does, key by key, and waits for the suggestions. The list
+ * ignores keys in the first moment after it opens, so that a key that was meant for the bar does
+ * not pick a suggestion; the wait is for the keys that a test presses next.
+ */
+export async function typeForSuggestions(page: Page, text: string) {
+  await searchField(page).click();
+  await page.keyboard.type(text);
+  await expect(suggestionList(page)).toBeVisible();
+  await page.waitForTimeout(150);
+}
+
 export function results(page: Page): Locator {
   return page.getByRole('listitem').filter({ has: resultTitles(page) });
 }

@@ -8,7 +8,7 @@ import {
   historyKeymap,
 } from '@codemirror/commands';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { autocompletion, closeCompletion, completionStatus } from '@codemirror/autocomplete';
+import { closeCompletion } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -21,7 +21,7 @@ import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import { tags as t } from '@lezer/highlight';
 import getQuery from './getQuery';
 import createEntitiesPlugin from './createEntitiesPlugin';
-import createEntityCompletionSource from './createEntityCompletionSource';
+import createSuggestions from './suggestions';
 import createImplicitOperatorsPlugin from './implicitOperators';
 import createDiagnostics, { hasErrors } from './diagnostics';
 import LuceneLanguageSupport, { wildcardTag } from './lucene/LuceneLanguageSupport';
@@ -35,15 +35,15 @@ import {
 } from './SearchFieldConfig';
 import type SearchFieldConfig from './SearchFieldConfig';
 
-export default class SearchField<E extends object = object> {
-  private readonly config: SearchFieldConfig<E>;
+export default class SearchField {
+  private readonly config: SearchFieldConfig;
   private readonly view: EditorView;
   // The problems of the query, when the query syntax is on
   private readonly diagnostics?: ReturnType<typeof createDiagnostics>;
   // The query that the page has: the one it started with, searched last or was given with setQuery
   private pageQuery: string;
 
-  constructor(parent: Element, config: Partial<SearchFieldConfig<E>> = {}) {
+  constructor(parent: Element, config: Partial<SearchFieldConfig> = {}) {
     this.config = {
       query: '',
       enableHistory: false,
@@ -74,6 +74,8 @@ export default class SearchField<E extends object = object> {
   // Runs the search, unless the query has an error: then the error is shown and the search waits
   public search() {
     const query = this.getQuery();
+    // Suggestions that are open or on their way are for a query that is now searched
+    closeCompletion(this.view);
     this.diagnostics?.showDiagnostics(this.view);
     if (!this.diagnostics || !hasErrors(query.diagnostics)) {
       this.pageQuery = query.source;
@@ -237,7 +239,12 @@ export default class SearchField<E extends object = object> {
       this.config.enableHistory ? [history()] : [],
       this.config.autocomplete
         ? [
-          this.createAutocompletion(),
+          createSuggestions({
+            autocomplete: this.config.autocomplete,
+            fields: this.config.fields,
+            search: () => this.search(),
+            iconClassName: this.classNameOf('icon'),
+          }),
           createEntitiesPlugin(this.config.autocomplete, {
             entity: this.classNameOf('entity'),
             entityIcon: this.classNameOf('icon'),
@@ -319,6 +326,16 @@ export default class SearchField<E extends object = object> {
             fontFamily: config?.fontFamilyAutocomplete ?? 'sans-serif',
           },
         },
+        '.cm-suggestion-note': {
+          display: 'block',
+          fontSize: '0.9em',
+          opacity: '0.7',
+        },
+        '.cm-suggestion-open': {
+          float: 'right',
+          padding: '0 0.5em',
+          cursor: 'pointer',
+        },
         '.cm-completionDetail': {
           display: 'block',
           fontSize: '0.9em',
@@ -377,45 +394,21 @@ export default class SearchField<E extends object = object> {
     ]);
   }
 
-  // Escape clears the bar. Open suggestions are closed by the same key first; suggestions that are
-  // still being looked up are dropped, so that the key does not seem to do nothing. This goes before
-  // the keys of the autocompletion, which would take the key in that case.
+  // Escape clears the bar. Suggestions that are shown are closed by the same key first; suggestions
+  // that are being looked up for the first time are dropped, so that the key does not seem to do
+  // nothing. This goes before the keys of the autocompletion, which would take the key in that case.
   private createClearKey(): Extension {
     return Prec.highest(keymap.of([{
       key: 'Escape',
       run: (view) => {
-        if (completionStatus(view.state) === 'active' || view.state.doc.length === 0) {return false;}
+        // A list that is shown is closed first, also while it is being refreshed for the last key.
+        // The editor does not say that it shows a list in that state, so the page is asked
+        const showsList = view.dom.querySelector('.cm-tooltip-autocomplete') !== null;
+        if (showsList || view.state.doc.length === 0) {return false;}
         closeCompletion(view);
         this.clear();
         return true;
       },
     }]));
-  }
-
-  private createAutocompletion(): Extension {
-    return autocompletion({
-      icons: false,
-      override: [createEntityCompletionSource(this.config.autocomplete!)],
-      addToOptions: this.config.autocomplete!.icon
-        ? [
-          {
-            render: (completion) => {
-              if ('entity' in completion) {
-                const iconFromConfig = this.config.autocomplete!.icon!(
-                  completion.entity as E,
-                );
-                if (iconFromConfig) {
-                  const icon = iconFromConfig.cloneNode(true) as SVGElement;
-                  icon.classList = `cm-entity-icon ${this.classNameOf('icon') ?? ''}`.trim();
-                  return icon;
-                }
-              }
-              return null;
-            },
-            position: 5,
-          },
-        ]
-        : undefined,
-    });
   }
 }

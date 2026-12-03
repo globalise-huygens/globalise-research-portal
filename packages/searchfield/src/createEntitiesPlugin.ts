@@ -12,16 +12,16 @@ import type { DecorationSet } from '@codemirror/view';
 import type { AutocompleteConfig } from './SearchFieldConfig';
 import type { EntityToken } from './entityToken';
 
-export default function createEntitiesPlugin<E extends object>(config: AutocompleteConfig<E>, classNames: {
+export default function createEntitiesPlugin(config: AutocompleteConfig, classNames: {
   entity?: string;
   entityIcon?: string;
   entityCross?: string;
 }) {
-  class EntityWidget<E extends object> extends WidgetType {
+  class EntityWidget extends WidgetType {
     private readonly entityToken: EntityToken;
-    private readonly config: AutocompleteConfig<E>;
+    private readonly config: AutocompleteConfig;
 
-    constructor(entity: EntityToken, config: AutocompleteConfig<E>) {
+    constructor(entity: EntityToken, config: AutocompleteConfig) {
       super();
       this.entityToken = entity;
       this.config = config;

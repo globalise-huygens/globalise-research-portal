@@ -71,6 +71,7 @@ packages/search/src/
     RequestError.tsx        the message
   queryExpansion/           spelling variants of the plain words (kweepeer.globalise.nl), and which
                             are selected
+  suggestions/              the suggestions of the search bar (see "Suggestions")
   queries/                  TanStack Query options, one per request
   elasticsearch/            server functions and what they share, including the highlighting
                             for the viewer (highlightDocument.server.ts and its offset helpers)
@@ -161,6 +162,69 @@ packages/searchfield/src/
 - **Escape** has a key binding before those of the autocompletion, which would take the key while
   suggestions are being looked up.
 
+## Suggestions
+
+While a query is typed, the bar lists what the reference data knows for it (task 5). Three parts
+work together:
+
+```text
+packages/searchfield/src/
+  typing.ts                 what is being typed at the cursor: words, or the value after `field:`
+  suggestions.ts            the list (CodeMirror autocompletion): asks `autocomplete.suggest`,
+                            shows the answer, picks, and opens a level with → ← or a button
+packages/search/src/suggestions/
+  toSuggestions.ts          browser: the list for what is typed, from the registry (fields, "any")
+                            and the answer of the server; what to ask the server
+  suggestionTypes.ts        the request and the answer
+  suggest.server.ts         the server function
+  findSuggestions.server.ts which lookups a request needs: one field, every kind, or a hierarchy
+  recordSuggestions.server.ts
+                            persons, places, ships, organisations, polities: by name
+  conceptSuggestions.server.ts
+                            thesaurus concepts, with counts, paths and what is above and below
+  eventSuggestions.ts       event types and categories, from fields/annotationTypes.ts
+  documentSuggestions.server.ts
+                            document titles, and values of a field of the documents
+  countDocuments.server.ts  how many documents a pill finds, many pills in one request
+  dutchLabels.server.ts     the Dutch label of a concept, from its record
+  nameQuery.ts, matchScore.ts, pillText.ts
+                            the query for a name; how well a name fits the text; a pill or field
+                            as query text
+```
+
+- **Where the suggestions of a field come from** is in the field registry (`suggest`): the records
+  of a reference index, thesaurus concepts with the path fields they sit in, the events, the
+  titles, or the values of a field. A field without `suggest` has none. For words without a field
+  the server asks every field that suggests records, events or titles, and the `concept` field.
+- **Names** are found on `title`, which holds every spelling: the text can start any word of a
+  name (a `prefix` query), and more words must follow each other (`match_phrase_prefix`, with room
+  for 10,000 words that start with the last one; with its usual 50 it only sees the first words of
+  the alphabet). The index has no number of documents per record, so the records that the
+  reference data knows most about are counted (12 for words, 30 after a field), and the most found
+  of those are shown.
+- **Counts** are real: `countDocuments` writes each candidate as a pill, compiles it with the
+  compiler of the search and counts all of them in one `_msearch`. The names of a record are
+  handed to it, so that they are not looked up again per pill. Counts and labels are kept for an
+  hour (`elasticsearch/timedCache.ts`); a search that failed inside the `_msearch` is a failure,
+  not a count of 0.
+- **The hierarchy of concepts** is read from the paths of concept ids in the documents and persons
+  indexes (`professionIdPaths.tree`, `statusIdPaths.tree`, …), with a terms aggregation that
+  includes the paths ending in a concept or one step below it. The thesaurus index has no broader
+  or narrower fields. The labels of the concepts on a path come from the thesaurus index, the Dutch
+  label from the record of the concept (the address the concept card uses), without holding up the
+  answer for it.
+- **The editor knows nothing of this**: it gives `suggest` what is being typed and the key of what
+  was opened, and gets `Suggestion`s back, each with a label, a detail, a note, a section, what
+  picking it does (search, write a text, write a pill) and the keys to open what is below and
+  above it.
+- **Enter still searches**: the first suggestion is always the query as it is typed, also after a
+  field without a value yet, and picking it runs the search.
+- **Typing on** stops the wait for a lookup and cancels its request in the browser; the editor
+  never shows an answer for an earlier text. The server finishes a lookup that it started, and
+  keeps the counts.
+- **What can be opened** is checked: the id of a concept, an event category or an event type. A
+  picked suggestion of an opened list replaces the text that the list it was opened from was for.
+
 ## The documents query
 
 How the documents index searches a query tree (task 3).
@@ -217,7 +281,7 @@ packages/search/src/
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, paging |
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `MarkedText`, `useIsMobile` and more |
-| `@globalise/common` | `parseDocumentName`, `getPresentationFamily`, `getSVGElement` |
+| `@globalise/common` | `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record) |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
@@ -229,6 +293,7 @@ packages/search/src/
   queries and run them on `https://search.globalise.nl`, to check what they find and which words
   they mark. They are skipped in `pnpm test`; run them with
   `LIVE_INDEX=true pnpm vitest run packages/search/src/indices/documents/documentsQuery.live.spec.ts`.
+  `suggestions/suggestions.live.spec.ts` does the same for the suggestions.
 - **End-to-end tests** (Playwright, `packages/e2e/src/*.e2e.ts`): run with
   `pnpm --filter @globalise/e2e exec playwright test` against the live index. The config starts the
   app at `http://localhost:5173` (`E2E_URL`) unless it already runs.
@@ -237,6 +302,8 @@ packages/search/src/
     hit, see DECISIONS.md, decision 10). `queryLanguage`: the syntax of task 2 reaches the index.
   - `searchBar`: the bar of task 4: colours, pills, the faint operators, problems, undo and redo,
     the history and the keyboard. It reads the text of the bar by copying it.
+  - `suggestions`: the suggestions of task 5: what is listed for a word, a field name and after a
+    field, the hierarchy, picking, and speed and order.
   - `documentsQuery`: what the pills find, the messages, the date filter and the spelling variants.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
@@ -251,14 +318,14 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for tasks 5–8
+## Plan for tasks 6–8
 
-Tasks 2 (the parser), 3 (the registry and the documents query) and 4 (the search bar) are done: see
-"The query language", "The search bar" and "The documents query".
+Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar) and 5 (the
+suggestions) are done: see "The query language", "The search bar", "Suggestions" and "The documents
+query".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 5 | Autocomplete | `elasticsearch/autocomplete.server.ts` and the autocomplete of the search bar, with sources from the registry |
 | 6 | Tabs per object type | The `tab` url parameter and per-tab facet keys in `@globalise/router`; `indices/` gets an index per tab, and each field of the registry a `search.<tab>` next to `search.documents`; `utils/useActiveIndex.ts` reads the tab from the url, `Layout.tsx` gets the tabs, `Results.tsx` and `Result.tsx` a result per type |
 | 7 | Facets per tab | `Facets.tsx` and `indices/*/facets.ts` instead of the router's one list of facets; `elasticsearch/rangeFacetItems.server.ts` gets real counts |
 | 8 | Snippets, highlights and the viewer | `Mention.tsx`, `elasticsearch/parseAnnotatedText.ts`, `highlightDocument.server.ts` and `getManifestSearchState`, so the viewer highlights every query the search understands |

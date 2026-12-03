@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { getTyping, getWordsAfterValue } from './typing';
+import type { QueryField } from './lucene/ast/types';
+
+const fields: QueryField[] = [
+  { name: 'person', kind: 'object' },
+  { name: 'profession', aliases: ['occupation'], kind: 'property' },
+  { name: 'event', kind: 'category' },
+];
+
+// What is typed before the cursor, with the part of the text that a pick replaces. The value of a
+// field also says whether it is in quotes, which most checks here leave out
+function typing(before: string, after = '') {
+  const found = getTyping(before, fields, after);
+  if (!found) {return null;}
+  const { from, to, kind, text, ...rest } = found;
+  return { kind, text, ...('field' in rest && { field: rest.field }), covers: (before + after).slice(from, to) };
+}
+
+describe(getTyping.name, () => {
+  it('reads a word that is being typed', () => {
+    expect(typing('swaard')).toEqual({ kind: 'words', text: 'swaard', covers: 'swaard' });
+    expect(typing('peper AND swaard')).toEqual({ kind: 'words', text: 'swaard', covers: 'swaard' });
+    expect(typing('(peper OR swaa')).toEqual({ kind: 'words', text: 'swaa', covers: 'swaa' });
+  });
+
+  it('keeps words together, for a name with spaces', () => {
+    expect(typing('hendrick swaa')).toEqual({ kind: 'words', text: 'hendrick swaa', covers: 'hendrick swaa' });
+    expect(typing('"prins eugenius" jan pietersz co')).toEqual({ kind: 'words', text: 'jan pietersz co', covers: 'jan pietersz co' });
+    expect(typing('hendrick ')).toEqual({ kind: 'words', text: 'hendrick ', covers: 'hendrick ' });
+  });
+
+  it('keeps at most five words together', () => {
+    expect(typing('een twee drie vier vijf zes')?.text).toBe('twee drie vier vijf zes');
+  });
+
+  it('reads accented letters as letters', () => {
+    expect(typing('perzië')).toEqual({ kind: 'words', text: 'perzië', covers: 'perzië' });
+    expect(typing('são tomé')?.text).toBe('são tomé');
+  });
+
+  it('starts again after a pill', () => {
+    expect(typing('@{person|1|Jan%20Coen} bat')).toEqual({ kind: 'words', text: 'bat', covers: 'bat' });
+  });
+
+  it('reads the value after a field, by the name of the field in the list', () => {
+    expect(typing('person:swaa')).toEqual({ kind: 'value', field: 'person', text: 'swaa', covers: 'person:swaa' });
+    expect(typing('peper occupation:koop')).toEqual({ kind: 'value', field: 'profession', text: 'koop', covers: 'occupation:koop' });
+    expect(typing('(Person:hendrick swaa')).toEqual({ kind: 'value', field: 'person', text: 'hendrick swaa', covers: 'Person:hendrick swaa' });
+  });
+
+  it('reads an empty value, and a value in an open quote', () => {
+    expect(typing('event:')).toEqual({ kind: 'value', field: 'event', text: '', covers: 'event:' });
+    expect(typing('person:"hendrick swaa')).toEqual({ kind: 'value', field: 'person', text: 'hendrick swaa', covers: 'person:"hendrick swaa' });
+  });
+
+  it('has nothing after a closed quote, two spaces, or in a word that is no name', () => {
+    expect(typing('person:"hendrick swaardecroon"')).toBeNull();
+    expect(typing('"prins eugenius"')).toBeNull();
+    expect(typing('hendrick  ')).toBeNull();
+    expect(typing('slav*')).toBeNull();
+    expect(typing('timmerman~')).toBeNull();
+    expect(typing('')).toBeNull();
+    expect(typing('peper ')).toEqual({ kind: 'words', text: 'peper ', covers: 'peper ' });
+  });
+
+  it('takes a name before a colon that is no field for no field', () => {
+    expect(typing('Comp:s')).toBeNull();
+  });
+
+  it('does not take an operator for a word of a name', () => {
+    expect(typing('jan NOT piet')).toEqual({ kind: 'words', text: 'piet', covers: 'piet' });
+    expect(typing('person:jan OR piet')).toEqual({ kind: 'words', text: 'piet', covers: 'piet' });
+  });
+
+  it('starts again after anything that is no word: a wildcard, a field with a value, a range, a comma', () => {
+    const batav = { kind: 'words', text: 'batav', covers: 'batav' };
+
+    expect(typing('ship:* batav')).toEqual(batav);
+    expect(typing('slav* batav')).toEqual(batav);
+    expect(typing('year:1700-1710 batav')).toEqual(batav);
+    expect(typing('"a b"~3 batav')).toEqual(batav);
+    expect(typing('Comp:s batav')).toEqual(batav);
+    expect(typing('timmerman~1 jan batav')).toEqual({ kind: 'words', text: 'jan batav', covers: 'jan batav' });
+    expect(typing('peper,batav')).toEqual(batav);
+  });
+
+  it('has nothing inside a phrase that is not closed', () => {
+    expect(typing('"generale batav')).toBeNull();
+    expect(typing('peper "generale missive van batav')).toBeNull();
+    expect(typing('"generale missive" batav')).toEqual({ kind: 'words', text: 'batav', covers: 'batav' });
+  });
+
+  it('has nothing in the middle of a word', () => {
+    expect(typing('swa', 'ard')).toBeNull();
+    expect(typing('person:swa', 'ard')).toBeNull();
+    expect(typing('swaard', ' peper')).toEqual({ kind: 'words', text: 'swaard', covers: 'swaard' });
+    expect(typing('(swaard', ')')).toEqual({ kind: 'words', text: 'swaard', covers: 'swaard' });
+  });
+
+  it('replaces a quoted value up to its closing quote, and has nothing in the middle of one', () => {
+    expect(typing('person:"hendrick swaa', '"')).toEqual({ kind: 'value', field: 'person', text: 'hendrick swaa', covers: 'person:"hendrick swaa"' });
+    expect(typing('person:"hendrick swaa', '" peper')).toMatchObject({ covers: 'person:"hendrick swaa"' });
+    expect(typing('person:"hendrick swaa', ' piet"')).toBeNull();
+  });
+
+  it('says whether a value is in quotes', () => {
+    expect(getTyping('person:"hendrick swaa', fields)).toMatchObject({ quoted: true });
+    expect(getTyping('person:hendrick swaa', fields)).toMatchObject({ quoted: false });
+  });
+});
+
+describe(getWordsAfterValue.name, () => {
+  it('gives the words after the first word of a value', () => {
+    const value = getTyping('person:jan pietersz co', fields)!;
+    const words = getWordsAfterValue(value)!;
+
+    expect(words).toMatchObject({ kind: 'words', text: 'pietersz co' });
+    expect('person:jan pietersz co'.slice(words.from, words.to)).toBe('pietersz co');
+  });
+
+  it('has none for a value of one word, for a value in quotes, or for words', () => {
+    expect(getWordsAfterValue(getTyping('person:jan', fields)!)).toBeNull();
+    expect(getWordsAfterValue(getTyping('person:jan ', fields)!)).toBeNull();
+    expect(getWordsAfterValue(getTyping('person:"jan pietersz co', fields)!)).toBeNull();
+    expect(getWordsAfterValue(getTyping('jan pietersz', fields)!)).toBeNull();
+  });
+});

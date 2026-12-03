@@ -28,39 +28,41 @@ export type EventType = {
   // The annotation type in the index
   type: string;
   label: string;
+  // Follows the Dutch labels of #149 where the type has a class there; the others are translated here
+  dutchLabel: string;
   category?: EventCategoryKey;
 };
 
 export const eventTypes: readonly EventType[] = [
-  { type: 'Voyage', label: 'Voyage', category: 'movement' },
-  { type: 'Move', label: 'Movement', category: 'movement' },
-  { type: 'PhysicalLocativeStatus', label: 'Presence at a place', category: 'movement' },
-  { type: 'Acquisition', label: 'Acquisition', category: 'possession' },
-  { type: 'DeclarativeAcquisition', label: 'Declared acquisition', category: 'possession' },
-  { type: 'OwnershipStatus', label: 'Possession', category: 'possession' },
-  { type: 'Payment', label: 'Payment', category: 'trade' },
-  { type: 'Purchase', label: 'Purchase', category: 'trade' },
-  { type: 'Production', label: 'Production', category: 'trade' },
-  { type: 'ObligationStatus', label: 'Obligation', category: 'trade' },
-  { type: 'CorrespondenceEvent', label: 'Correspondence', category: 'communication' },
-  { type: 'SpeechAct', label: 'Speech act', category: 'communication' },
-  { type: 'SocialRelationStatus', label: 'Relationship', category: 'relations' },
-  { type: 'PromissoryAgreement', label: 'Agreement', category: 'relations' },
-  { type: 'PromissoryStatus', label: 'Promise', category: 'relations' },
-  { type: 'DeclarativeJoining', label: 'Entering service', category: 'office' },
-  { type: 'DeclarativeLeaving', label: 'Leaving service', category: 'office' },
-  { type: 'ExerciseOfAuthority', label: 'Exercise of authority', category: 'office' },
-  { type: 'ActOfAuthority', label: 'Act of authority', category: 'office' },
-  { type: 'Attack', label: 'Attack', category: 'conflict' },
-  { type: 'Destruction', label: 'Destruction', category: 'damage' },
-  { type: 'IntentionalDestruction', label: 'Intentional destruction', category: 'damage' },
-  { type: 'DestructivePhysicalModification', label: 'Damage', category: 'damage' },
-  { type: 'Transformation', label: 'Transformation', category: 'damage' },
+  { type: 'Voyage', label: 'Voyage', dutchLabel: 'Reis', category: 'movement' },
+  { type: 'Move', label: 'Movement', dutchLabel: 'Verplaatsing', category: 'movement' },
+  { type: 'PhysicalLocativeStatus', label: 'Presence at a place', dutchLabel: 'Aanwezigheid op een plaats', category: 'movement' },
+  { type: 'Acquisition', label: 'Acquisition', dutchLabel: 'Verwerving', category: 'possession' },
+  { type: 'DeclarativeAcquisition', label: 'Declared acquisition', dutchLabel: 'Verklaarde verwerving', category: 'possession' },
+  { type: 'OwnershipStatus', label: 'Possession', dutchLabel: 'Bezit', category: 'possession' },
+  { type: 'Payment', label: 'Payment', dutchLabel: 'Betaling', category: 'trade' },
+  { type: 'Purchase', label: 'Purchase', dutchLabel: 'Aankoop', category: 'trade' },
+  { type: 'Production', label: 'Production', dutchLabel: 'Productie', category: 'trade' },
+  { type: 'ObligationStatus', label: 'Obligation', dutchLabel: 'Verplichting', category: 'trade' },
+  { type: 'CorrespondenceEvent', label: 'Correspondence', dutchLabel: 'Correspondentie', category: 'communication' },
+  { type: 'SpeechAct', label: 'Speech act', dutchLabel: 'Taalhandeling', category: 'communication' },
+  { type: 'SocialRelationStatus', label: 'Relationship', dutchLabel: 'Relatie', category: 'relations' },
+  { type: 'PromissoryAgreement', label: 'Agreement', dutchLabel: 'Overeenkomst', category: 'relations' },
+  { type: 'PromissoryStatus', label: 'Promise', dutchLabel: 'Belofte', category: 'relations' },
+  { type: 'DeclarativeJoining', label: 'Entering service', dutchLabel: 'In dienst treden', category: 'office' },
+  { type: 'DeclarativeLeaving', label: 'Leaving service', dutchLabel: 'Uit dienst treden', category: 'office' },
+  { type: 'ExerciseOfAuthority', label: 'Exercise of authority', dutchLabel: 'Uitoefening van gezag', category: 'office' },
+  { type: 'ActOfAuthority', label: 'Act of authority', dutchLabel: 'Gezagshandeling', category: 'office' },
+  { type: 'Attack', label: 'Attack', dutchLabel: 'Aanval', category: 'conflict' },
+  { type: 'Destruction', label: 'Destruction', dutchLabel: 'Vernietiging', category: 'damage' },
+  { type: 'IntentionalDestruction', label: 'Intentional destruction', dutchLabel: 'Opzettelijke vernietiging', category: 'damage' },
+  { type: 'DestructivePhysicalModification', label: 'Damage', dutchLabel: 'Beschadiging', category: 'damage' },
+  { type: 'Transformation', label: 'Transformation', dutchLabel: 'Verandering', category: 'damage' },
   // Too general for a category of #149
-  { type: 'InternalChange', label: 'Internal change' },
-  { type: 'InternalState', label: 'Internal state' },
-  { type: 'SymbolicAct', label: 'Symbolic act' },
-  { type: 'Event', label: 'Other event' },
+  { type: 'InternalChange', label: 'Internal change', dutchLabel: 'Interne verandering' },
+  { type: 'InternalState', label: 'Internal state', dutchLabel: 'Interne toestand' },
+  { type: 'SymbolicAct', label: 'Symbolic act', dutchLabel: 'Symbolische handeling' },
+  { type: 'Event', label: 'Other event', dutchLabel: 'Overige gebeurtenis' },
 ];
 
 // The annotation types that are no events: persons, places, things and measures
@@ -79,11 +81,12 @@ export function findAnnotationType(name: string): string | undefined {
 
 /**
  * The annotation types of an event type or an event category, by name or label in English or Dutch:
- * `Payment`, `Correspondence`, `Movement & transport`, `Handel en financiën`
+ * `Payment`, `Betaling`, `Correspondence`, `Movement & transport`, `Handel en financiën`
  */
 export function findEventTypes(value: string): string[] | undefined {
   const wanted = normalize(value);
-  const eventType = eventTypes.find(({ type, label }) => normalize(type) === wanted || normalize(label) === wanted);
+  const eventType = eventTypes.find(({ type, label, dutchLabel }) =>
+    [type, label, dutchLabel].some((name) => normalize(name) === wanted));
   if (eventType) {
     return [eventType.type];
   }

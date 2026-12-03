@@ -3,6 +3,8 @@ import type { Client } from '@elastic/elasticsearch';
 import type {
   AggregationsStringTermsAggregate, AggregationsStringTermsBucket, QueryDslQueryContainer,
 } from '@elastic/elasticsearch/lib/api/types';
+import { escapeRegex } from '../../elasticsearch/escapeRegex';
+import { createTimedCache, oneHour } from '../../elasticsearch/timedCache';
 import { type ConceptPaths, type DocumentsSearch, findField, type RecordIndex } from '../../fields/fieldRegistry';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
@@ -162,28 +164,5 @@ function toTitleQuery(value: Extract<PillValue, { kind: 'text' }>): QueryDslQuer
 
 const normalize = (text: string) => text.trim().toLowerCase();
 
-const escapeRegex = (text: string) => text.replace(/[.?+*|{}[\]()"\\#@&<>~]/g, '\\$&');
-
 // What was looked up is kept for an hour: the indexes change, but not often
-const cache = new Map<string, { answer: Promise<unknown>; at: number }>();
-const maxCached = 2000;
-const maxAge = 60 * 60 * 1000;
-const maxKeyLength = 200;
-
-function cached<T>(key: string, lookup: () => Promise<T>): Promise<T> {
-  const kept = cache.get(key);
-  if (kept && Date.now() - kept.at < maxAge) {
-    return kept.answer as Promise<T>;
-  }
-  const answer = lookup();
-  // A text that long is no label or name that is asked for twice
-  if (key.length <= maxKeyLength) {
-    if (cache.size >= maxCached) {
-      cache.clear();
-    }
-    cache.set(key, { answer, at: Date.now() });
-    // A failed lookup is tried again the next time
-    void answer.catch(() => cache.delete(key));
-  }
-  return answer;
-}
+const cached = createTimedCache({ maxAge: oneHour, maxEntries: 2000, maxKeyLength: 200 });
