@@ -16,7 +16,15 @@ export type TabDefinition = {
   index: string;
   // A field with other names by which a record is found, held as whole values
   alsoNamed?: string;
+  // The fields with its first and its last dates, when it has dates: shown, and to sort by
+  dates?: { begin: string; end: string };
+  // What a result says under its name (glob-portal-infomodel#159): the fields with its types, as ids
+  details?: readonly string[];
+  // The field with the places that a place is part of, as ids
+  partOf?: string;
 };
+
+const recordDates = { begin: 'dateBegin', end: 'dateEnd' };
 
 /**
  * The tabs of the search results (glob-portal-infomodel#141): the object types that the reference
@@ -24,16 +32,46 @@ export type TabDefinition = {
  * are part of their ship. A tab whose index has no records is not shown.
  */
 export const tabDefinitions: Record<Tab, TabDefinition> = {
-  documents: { label: 'Documents', results: 'documents', icon: 'document', index: 'documents' },
-  persons: { label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects' },
-  places: { label: 'Places', results: 'places', icon: 'place', index: 'place-objects' },
-  ships: { label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects' },
+  documents: {
+    label: 'Documents', results: 'documents', icon: 'document', index: 'documents',
+    dates: { begin: 'startDate', end: 'endDate' },
+  },
+  persons: {
+    label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',
+    dates: recordDates,
+    // Every occupation of a person is among the statuses too; a result says it once
+    details: ['personOccupation', 'personStatus'],
+  },
+  places: {
+    label: 'Places', results: 'places', icon: 'place', index: 'place-objects',
+    details: ['placeClassification'],
+    partOf: 'placeHierarchy',
+  },
+  ships: {
+    label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects',
+    dates: recordDates,
+    details: ['shipClassification'],
+  },
   // Of the two indexes with organisations, this one has the records as the other object indexes have them
-  organisations: { label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects' },
-  // `related` has the names of the rulers of a polity
-  polities: { label: 'Polities & rulers', results: 'polities', icon: 'polity', index: 'polity-objects', alsoNamed: 'related' },
+  organisations: {
+    label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects',
+    dates: recordDates,
+    // Stored with the record, but not searchable yet
+    details: ['organizationClassification'],
+  },
+  polities: {
+    label: 'Polities & rulers', results: 'polities', icon: 'polity', index: 'polity-objects',
+    // `related` has the names of the rulers of a polity
+    alsoNamed: 'related',
+    dates: recordDates,
+    details: ['polityType'],
+  },
+  // The concept above a concept is not in the index yet; until it is, a concept has no second line
   concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects' },
-  conversions: { label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects' },
+  conversions: {
+    label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects',
+    dates: recordDates,
+  },
 };
 
 export const tabs: readonly Tab[] = searchTabs;

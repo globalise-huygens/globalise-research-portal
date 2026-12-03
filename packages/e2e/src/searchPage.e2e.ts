@@ -1,5 +1,7 @@
 import { expect, type Page, test as it } from '@playwright/test';
-import { facet, facetLabels, facetValue, queryProblems, results, search, searchField, snippets } from './searchPage.ts';
+import {
+  facet, facetLabels, facetValue, queryProblems, resultPages, resultRange, results, search, searchField, snippets,
+} from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -66,31 +68,17 @@ describe('search page', () => {
     await expect(page.getByText('No documents found.')).toBeVisible();
   });
 
-  it('loads more results at the end of the list, also after a search that found nothing', async ({ page }) => {
+  it('shows the pages of the results, also after a search that found nothing', async ({ page }) => {
     await page.goto('/search?q=qqqzzzxxy');
     await expect(page.getByText('No documents found.')).toBeVisible();
+    await expect(resultPages(page)).toHaveCount(0);
 
     await search(page, 'paard');
     await expect(results(page)).toHaveCount(10);
-    await scrollToEndOfResults(page);
+    await resultPages(page).getByRole('button', { name: /Next/ }).click();
 
-    await expect(results(page)).toHaveCount(20);
-  });
-
-  it('tells when more results cannot be loaded, and loads them with "Try again"', async ({ page }) => {
-    const message = page.getByRole('alert').filter({ hasText: 'More results could not be loaded.' });
-    await page.goto('/search?q=paard');
+    await expect(resultRange(page)).toHaveText(/^11–20 of /);
     await expect(results(page)).toHaveCount(10);
-
-    await page.route(serverFunctions, (route) => route.abort());
-    await scrollToEndOfResults(page);
-    await expect(message).toBeVisible();
-    await expect(results(page)).toHaveCount(10);
-
-    await page.unroute(serverFunctions);
-    await message.getByRole('button', { name: 'Try again' }).click();
-
-    await expect(results(page)).toHaveCount(20);
   });
 
   it('does not run a query with an error from the address bar, says why, and searches again', async ({ page }) => {
@@ -139,9 +127,4 @@ describe('search page', () => {
 async function expectPageAroundTheSearch(page: Page) {
   await expect(page.getByRole('link', { name: 'Search', exact: true })).toBeVisible();
   await expect(searchField(page)).toBeVisible();
-}
-
-async function scrollToEndOfResults(page: Page) {
-  await results(page).first().hover();
-  await page.mouse.wheel(0, 100_000);
 }

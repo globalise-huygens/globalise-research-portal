@@ -13,6 +13,12 @@ describe(toSearchUrlParams.name, () => {
     expect(urlParams.sort).toBe('date');
   });
 
+  it('keeps the tab and the size of a page, which the search state does not have', () => {
+    const urlBefore = { q: 'Formosa', tab: 'ships', size: 25 } as const;
+    const urlParams = toSearchUrlParams({ query: 'Batavia', facetValues: {}, page: 2 }, urlBefore);
+    expect(urlParams).toEqual({ q: 'Batavia', page: 2, tab: 'ships', size: 25 });
+  });
+
   it('leaves out the first page', () => {
     const urlParams = toSearchUrlParams({ query: 'Batavia', facetValues: {}, page: 1 });
     expect(urlParams.page).toBeUndefined();
@@ -24,6 +30,10 @@ describe(toSearchState.name, () => {
     const urlParams = { q: 'Batavia', ead: ['1.04.02'] };
     const state = toSearchState(urlParams);
     expect(state).toEqual({ query: 'Batavia', sort: undefined, facetValues: { ead: ['1.04.02'] }, page: 1 });
+  });
+
+  it('has no facet for the tab and the size of a page', () => {
+    expect(toSearchState({ q: 'Batavia', tab: 'ships', size: 25 }).facetValues).toEqual({});
   });
 
   it('maps the sort of the url params', () => {

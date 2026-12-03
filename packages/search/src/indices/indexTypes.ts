@@ -17,14 +17,21 @@ export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = 
   rangeFacets: Record<string, RangeFacet>;
   source: string[];
   highlight?: SearchHighlight;
-  toResult(hit: SearchHit<Hit>): Result;
+  // The ids in a hit that its result shows by their labels
+  getLabelledIds?(hit: SearchHit<Hit>): string[];
+  // `labels` has the labels of those ids, of all the hits of a page of results
+  toResult(hit: SearchHit<Hit>, labels: Labels): Result;
 };
+
+/** The labels of records, by the id of the record */
+export type Labels = ReadonlyMap<string, string>;
 
 // What the browser needs to show an index: tab label, icon and result card.
 export type SearchIndexView<Result extends DocumentIndexModel = DocumentIndexModel> = {
   label: string;
   icon: EntityTagType;
-  ResultComponent: ComponentType<{ result: Result }>;
+  // What a result shows below its two lines; the records show nothing more
+  ResultComponent?: ComponentType<{ result: Result }>;
 };
 
 export type QueryExpansions = Record<string, string[]>;
@@ -51,4 +58,8 @@ export type DocumentIndexModel = {
   id: string;
   type: EntityTagType;
   title: string;
+  // When it is from: a year, a day or a period. None when the index has no dates for it
+  date?: string;
+  // What is under the title, as the parts of one line
+  subline: string[];
 };

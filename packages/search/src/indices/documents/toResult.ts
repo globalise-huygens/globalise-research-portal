@@ -1,25 +1,22 @@
 import type { SearchHit } from '@elastic/elasticsearch/lib/api/types';
+import { toPeriodText } from '../dateText';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
 
+const archiveSeparator = '•';
+
 export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearchResult {
+  const { identifier, name, title, settlement, scanCount, archiveDescription = '', startDate, endDate } = hit._source!;
   return {
-    id: hit._source!.identifier,
+    id: identifier,
     type: 'document',
-    title: hit._source!.title,
-    archive: [
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
+    title,
+    date: toPeriodText(startDate, endDate),
+    subline: [
+      ...(scanCount ? [`${scanCount} ${scanCount === 1 ? 'scan' : 'scans'}`] : []),
+      ...(settlement ? [settlement] : []),
     ],
-    name: hit._source!.name,
-    inventoryNumber: hit._source!.inventoryNumber,
-    settlement: hit._source!.settlement,
-    startDate: hit._source!.startDate,
-    endDate: hit._source!.endDate,
+    archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
+    name,
     mentions: hit.highlight?.annotatedText ?? [],
   };
 }

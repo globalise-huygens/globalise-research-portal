@@ -1,27 +1,43 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
+import { defaultSearchPageSize, searchPageSizes } from '@globalise/router';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import findLabels from './findLabels';
+import { maxResultWindow } from './resultWindow';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 
 import type { DocumentIndexModel, SearchIndexQuery } from '../indices/indexTypes';
 import { indices, indexKeys } from '../indices';
+import { sorts, toElasticSort, toSort } from '../indices/sorts';
 
 const SearchRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
-  offset: z.number().min(0).optional(),
-  limit: z.number().min(1).optional(),
-}).superRefine(validateFacets);
+  offset: z.number().int().min(0).optional(),
+  limit: z.number().int().min(1).max(Math.max(...searchPageSizes)).optional(),
+  sort: z.enum(sorts).optional(),
+}).superRefine(validateFacets)
+  .refine(({ offset = 0, limit = defaultSearchPageSize }) => offset + limit <= maxResultWindow,
+    `Only the first ${maxResultWindow} results can be asked for`);
+
+/** A page of results, and how many results the search has in all */
+export type SearchResults = {
+  results: DocumentIndexModel[];
+  total: number;
+};
 
 const search = createServerFn({ method: 'POST' })
   .validator(SearchRequestSchema)
-  .handler(async ({ data }): Promise<DocumentIndexModel[]> => {
+  .handler(async ({ data }): Promise<SearchResults> => {
     const index: SearchIndexQuery = indices[data.index];
 
     const result = await elastic.search({
       index: index.esIndex,
       from: data.offset ?? 0,
-      size: data.limit ?? 10,
+      size: data.limit ?? defaultSearchPageSize,
+      sort: toElasticSort(toSort(data.sort, data.index), data.index),
+      // The pages are counted from the number of results, so all of them are counted
+      track_total_hits: true,
       highlight: index.highlight,
       _source: index.source,
       // Elasticsearch stops and answers with what it has, rather than letting the user wait
@@ -32,7 +48,13 @@ const search = createServerFn({ method: 'POST' })
       throw new Error(toTimeoutMessage(data.query));
     }
 
-    return result.hits.hits.map((hit) => index.toResult(hit));
+    const { hits, total = 0 } = result.hits;
+    // What a result names by an id, such as its types, is shown by the label: looked up once for the page
+    const labels = await findLabels(elastic, hits.flatMap((hit) => index.getLabelledIds?.(hit) ?? []));
+    return {
+      results: hits.map((hit) => index.toResult(hit, labels)),
+      total: typeof total === 'number' ? total : total.value,
+    };
   });
 
 export default search;

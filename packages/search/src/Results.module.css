@@ -14,8 +14,20 @@
         padding: 0;
     }
 
-    > .loading-results {
-        height: 1px;
+    /* The page before, while another page of the same search loads */
+    &.loading > ul {
+        opacity: 0.5;
+        transition: opacity 100ms ease-out;
+    }
+
+    .first-page {
+        border: 0;
+        border-bottom: 1px solid currentColor;
+        padding: 0;
+        background: transparent;
+        color: var(--color-brand-turquoise, #29bfcc);
+        cursor: pointer;
+        font: inherit;
     }
 }
 

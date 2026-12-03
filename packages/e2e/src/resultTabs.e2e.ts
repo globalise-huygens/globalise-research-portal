@@ -188,9 +188,7 @@ describe('result tabs', () => {
     it('opens the object card of a record', async ({ page }) => {
       await page.goto('/search?q=batavia&tab=places');
 
-      const first = results(page).first();
-      await expect(first.getByText('place', { exact: true })).toBeVisible();
-      await first.getByRole('link').first().click();
+      await results(page).first().getByRole('link').first().click();
 
       await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/place:/);
     });
@@ -235,15 +233,6 @@ describe('result tabs', () => {
       await expect(page.getByTestId('results-loading')).toHaveCount(0);
     });
 
-    it('loads more records when the list is scrolled to its end', async ({ page }) => {
-      await page.goto('/search?q=batavia&tab=ships');
-      await expect(results(page)).toHaveCount(10);
-
-      await results(page).last().scrollIntoViewIfNeeded();
-
-      await expect(results(page)).toHaveCount(20);
-    });
-
     it('shows only the filters of the open tab', async ({ page }) => {
       await page.goto('/search?q=batavia&date=1700:1710');
       await expect(page.getByRole('region', { name: 'Selected filters' })).toBeVisible();
@@ -275,14 +264,14 @@ describe('result tabs', () => {
       await expect(results(page).getByRole('link').first()).toHaveAttribute('href', /person:Person_26454$/);
     });
 
-    it('shows a concept that is not in the texts on the Concepts tab, with its definition, and 0 documents', async ({ page }) => {
+    it('shows a concept that is not in the texts on the Concepts tab, linked to its card with the definition, and 0 documents', async ({ page }) => {
       await page.goto('/search?q=concept:binna&tab=concepts');
       await expectTabsCounted(page);
 
       expect(await tabCount(page, 'Documents')).toBe('0');
       expect(await tabCount(page, 'Concepts')).toBe('1');
       await expect(resultTitles(page)).toHaveText('binna');
-      await expect(results(page).getByTestId('result-description')).toContainText(/marriage/i);
+      await expect(results(page).getByRole('link')).toHaveAttribute('href', /\/hdl:20\.500\.14722\/thesaurus:77923398-/);
     });
 
     it('finds an occupation with its narrower occupations in the documents, the persons and the concepts', async ({ page }) => {

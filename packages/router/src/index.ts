@@ -3,9 +3,12 @@ export { toContentHref } from './href/toContentHref.ts';
 export { toHref } from './href/toHref.ts';
 export { defaultInventory, toCanvasHref, toManifestHref, toViewerHref } from './href/viewerHref.ts';
 export {
+  defaultSearchPageSize,
   isTabFacetKey,
+  searchPageSizes,
   validateFacets,
   validateSearchUrlParams,
+  type SearchPageSize,
   type SearchUrlParams,
   type TabFacetKey,
 } from './params/searchUrlParams.ts';

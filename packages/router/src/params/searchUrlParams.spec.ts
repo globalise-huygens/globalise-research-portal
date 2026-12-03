@@ -27,6 +27,14 @@ describe(validateSearchUrlParams.name, () => {
     expect(validateSearchUrlParams({ page: 'foo' }).page).toBeUndefined();
   });
 
+  it('reads the size of a page, dropping the size that a search has without one and sizes that are none', () => {
+    expect(validateSearchUrlParams({ size: '25' }).size).toBe(25);
+    expect(validateSearchUrlParams({ size: 50 }).size).toBe(50);
+    expect(validateSearchUrlParams({ size: '10' }).size).toBeUndefined();
+    expect(validateSearchUrlParams({ size: '1000' }).size).toBeUndefined();
+    expect(validateSearchUrlParams({ size: 'foo' }).size).toBeUndefined();
+  });
+
   it('reads a numeric query as text', () => {
     const validated = validateSearchUrlParams({ q: 1053 });
     expect(validated.q).toBe('1053');

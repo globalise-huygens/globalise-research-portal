@@ -20,7 +20,9 @@
         box-sizing: border-box;
     }
 
-    button {
+    /* The buttons of the search itself; those of the design package keep the look they come with.
+       `:where` leaves the rule as weak as it was, so that every button can still set its own look */
+    button:where(:not(:global(.toggle), :global(.tool-button))) {
         border: 0;
         margin: 0;
         padding: 0;

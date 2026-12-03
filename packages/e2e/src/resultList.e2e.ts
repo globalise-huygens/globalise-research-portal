@@ -1,0 +1,348 @@
+import { expect, test as it, type Page } from '@playwright/test';
+import {
+  expectResultsLoaded,
+  expectUrlParams,
+  isServerFunction,
+  pageSize,
+  resultDates,
+  resultOrder,
+  resultPages,
+  resultRange,
+  results,
+  resultSubline,
+  resultTab,
+  resultTitles,
+} from './searchPage.ts';
+
+const describe = it.describe;
+
+const years = /^\d{4}(–\d{4})?$/;
+const searchRequests = (url: URL) => isServerFunction(url.href, 'search');
+
+// The first or the last year of the date of each result that has one
+async function shownYears(page: Page, which: 'first' | 'last'): Promise<number[]> {
+  const dates = await resultDates(page).allInnerTexts();
+  return dates.flatMap((date) => {
+    const found = date.match(/\d{4}/g) ?? [];
+    return found.length > 0 ? [Number(which === 'first' ? found[0] : found[found.length - 1])] : [];
+  });
+}
+
+describe('result list', () => {
+  describe('a row', () => {
+    it('shows a document with its date, scans, where it is from, its place in the archive and its hits', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const first = results(page).first();
+
+      await expect(first.getByTestId('result-date')).toHaveText(/^(\d{1,2} \w{3} )?\d{4}/);
+      await expect(resultSubline(first).first()).toHaveText(/^\d+ scans?$/);
+      await expect(first.getByTestId('result-archive').getByRole('listitem').first()).toHaveText('NL-HaNA 1.04.02');
+      await expect(first.getByTestId('snippet').first()).toBeVisible();
+      // Nothing is left of the placeholder that the list had
+      await expect(page.getByText('TODO')).toHaveCount(0);
+      await expect(page.locator('pre')).toHaveCount(0);
+    });
+
+    it('opens the viewer from the title of a document, with the search', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+
+      await results(page).first().getByRole('heading').getByRole('link').click();
+
+      await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/inventory:[^?]+\?.*q=batavia/);
+    });
+
+    it('shows a person by the first name, with the years and the occupations and statuses, three at most', async ({ page }) => {
+      await page.goto('/search?q=person:"Hendrick Swaardecroon"&tab=persons');
+      const person = results(page).first();
+
+      await expect(resultTitles(page)).toHaveText('Hendrick Swaardecroon');
+      await expect(person.getByTestId('result-date')).toHaveText('1684–1725');
+      await expect(resultSubline(person)).toHaveCount(4);
+      await expect(resultSubline(person).first()).toHaveText('director');
+      await expect(resultSubline(person).last()).toHaveText(/^\+\d+$/);
+    });
+
+    it('shows a place with its type and what it is part of, and leaves the room for the date empty', async ({ page }) => {
+      await page.goto('/search?q="Batavia Castle"&tab=places');
+      const place = results(page).first();
+
+      await expect(resultTitles(page).first()).toHaveText('Batavia Castle');
+      await expect(resultSubline(place)).toHaveText(['fortifications', 'part of Jakarta']);
+      await expect(place.getByTestId('result-date')).toBeEmpty();
+      // The room is there, so that the titles of a list are in line
+      expect((await place.getByTestId('result-date').boundingBox())?.width).toBeGreaterThan(50);
+    });
+
+    it('shows a ship, an organisation and a polity with their years and their type', async ({ page }) => {
+      const expected = [
+        { tab: 'ships', query: 'Mijdrecht&sort=oldest', title: 'Mijdrecht' },
+        { tab: 'organisations', query: 'Trincomale', title: 'Trincomale' },
+        { tab: 'polities', query: 'Travancore', title: 'Travancore' },
+      ];
+      for (const { tab, query, title } of expected) {
+        await page.goto(`/search?q=${query}&tab=${tab}`);
+        const row = results(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
+
+        await expect(row.getByTestId('result-date'), tab).toHaveText(years);
+        await expect(resultSubline(row).first(), tab).toHaveText(/^[^:/]+$/);
+      }
+    });
+
+    it('shows a concept and a conversion by their label alone', async ({ page }) => {
+      await page.goto('/search?q=concept:binna&tab=concepts');
+      await expect(resultTitles(page)).toHaveText('binna');
+      await expect(resultDates(page)).toBeEmpty();
+      await expect(page.getByTestId('result-subline')).toHaveCount(0);
+
+      await page.goto('/search?q=gulden&tab=conversions');
+      await expect(resultTitles(page).first()).toHaveText(/gulden/);
+      await expect(resultDates(page).first()).toHaveText(years);
+      await expect(page.getByTestId('result-subline')).toHaveCount(0);
+      await expect(results(page).first().getByRole('link')).toHaveAttribute('href', /\/hdl:20\.500\.14722\/conversion:/);
+    });
+
+    it('shows labels, never ids, on every tab', async ({ page }) => {
+      for (const tab of ['persons', 'places', 'ships', 'organisations', 'polities', 'concepts', 'conversions']) {
+        await page.goto(`/search?tab=${tab}&size=50`);
+        await expectResultsLoaded(page);
+
+        await expect(results(page).first(), tab).toBeVisible();
+        await expect(page.getByTestId('result-page'), tab).not.toContainText(/https?:|thesaurus:|Identified by/);
+      }
+    });
+  });
+
+  describe('pages', () => {
+    it('shows ten results, says which, and lists the pages', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships');
+
+      await expect(results(page)).toHaveCount(10);
+      await expect(resultRange(page)).toHaveText(/^1–10 of \d+ ships$/);
+      await expect(resultPages(page).getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(resultPages(page).getByRole('button', { name: /Previous/ })).toBeDisabled();
+    });
+
+    it('does not load more results at the end of the list', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expect(results(page)).toHaveCount(10);
+
+      await pageSize(page, 10).scrollIntoViewIfNeeded();
+      await page.mouse.wheel(0, 100_000);
+      await page.waitForTimeout(1000);
+
+      await expect(results(page)).toHaveCount(10);
+    });
+
+    it('goes to the next page and back, with the page in the url', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships');
+      await expect(results(page)).toHaveCount(10);
+      const firstPage = await resultTitles(page).allInnerTexts();
+      const firstLinks = await results(page).getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+
+      await resultPages(page).getByRole('button', { name: /Next/ }).click();
+
+      await expectUrlParams(page, { q: 'batavia', tab: 'ships', page: '2' });
+      await expect(resultRange(page)).toHaveText(/^11–20 of \d+ ships$/);
+      await expectResultsLoaded(page);
+      const secondLinks = await results(page).getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+      expect(secondLinks.filter((link) => firstLinks.includes(link))).toEqual([]);
+
+      await resultPages(page).getByRole('button', { name: /Previous/ }).click();
+
+      await expectUrlParams(page, { page: null });
+      await expect(resultTitles(page)).toHaveText(firstPage);
+    });
+
+    it('opens the page of the url, and another page by its number', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=persons&page=3');
+
+      await expect(resultRange(page)).toHaveText(/^21–30 of /);
+      await expect(resultPages(page).getByRole('button', { name: 'Page 3', exact: true })).toHaveAttribute('aria-current', 'page');
+
+      await resultPages(page).getByRole('button', { name: 'Page 5', exact: true }).click();
+
+      await expectUrlParams(page, { page: '5' });
+      await expect(resultRange(page)).toHaveText(/^41–50 of /);
+    });
+
+    it('shows 25 or 50 results on a page when asked, from the first page on', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&page=2');
+      await expect(results(page)).toHaveCount(10);
+
+      await pageSize(page, 25).click();
+
+      await expectUrlParams(page, { size: '25', page: null, tab: 'ships' });
+      await expect(results(page)).toHaveCount(25);
+      await expect(resultRange(page)).toHaveText(/^1–25 of /);
+
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+
+      await pageSize(page, 10).click();
+      await expectUrlParams(page, { size: null });
+      await expect(results(page)).toHaveCount(10);
+    });
+
+    it('keeps the size of a page for another tab and another query', async ({ page }) => {
+      await page.goto('/search?q=batavia&size=25');
+      await expect(results(page)).toHaveCount(25);
+
+      await resultTab(page, 'Persons').click();
+      await expect(results(page)).toHaveCount(25);
+      await expectUrlParams(page, { size: '25', tab: 'persons' });
+    });
+
+    it('ends at the last page', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&size=50&page=2');
+      await expectResultsLoaded(page);
+
+      const [, last, total] = /^51–(\d+) of (\d+) ships$/.exec(await resultRange(page).innerText()) ?? [];
+      expect(last).toBe(total);
+      await expect(results(page)).toHaveCount(Number(total) - 50);
+      await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeDisabled();
+    });
+
+    it('has no pages to go to for results that fit on one, and still the choice of how many', async ({ page }) => {
+      await page.goto('/search?q=person:"Hendrick Swaardecroon"&tab=persons');
+
+      await expect(resultRange(page)).toHaveText('1 of 1 persons');
+      await expect(resultPages(page)).toHaveCount(0);
+      await expect(pageSize(page, 25)).toBeVisible();
+    });
+
+    it('says so for a page beyond the last, and offers the first', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&page=99');
+
+      await expect(page.getByTestId('no-such-page')).toContainText('There is no page 99 of these results.');
+
+      await page.getByRole('button', { name: 'Go to the first page' }).click();
+
+      await expect(results(page)).toHaveCount(10);
+      await expectUrlParams(page, { page: null });
+    });
+
+    it('says how far a search with more than 10,000 results can be paged through', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+
+      await expect(page.getByTestId('result-window')).toContainText('the first 10,000 can be paged through');
+      await expect(resultPages(page).getByRole('button', { name: 'Page 1000', exact: true })).toBeVisible();
+
+      await page.goto('/search?q=batavia&page=1000');
+      await expect(resultRange(page)).toHaveText(/^9,991–10,000 of /);
+      await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeDisabled();
+
+      await page.goto('/search?q=batavia&page=1001');
+      await expect(page.getByTestId('no-such-page')).toBeVisible();
+    });
+
+    it('starts at the first page again for a new query and for another tab', async ({ page }) => {
+      await page.goto('/search?q=batavia&page=4');
+      await expect(resultRange(page)).toHaveText(/^31–40 of /);
+
+      await resultTab(page, 'Persons').click();
+      await expectUrlParams(page, { page: null, tab: 'persons' });
+      await expect(resultRange(page)).toHaveText(/^1–10 of /);
+    });
+
+    it('tells when another page cannot be loaded, and loads it with "Try again"', async ({ page }) => {
+      const message = page.getByRole('alert').filter({ hasText: 'This search could not be run.' });
+      await page.goto('/search?q=paard');
+      await expect(results(page)).toHaveCount(10);
+
+      await page.route(searchRequests, (route) => route.abort());
+      await resultPages(page).getByRole('button', { name: /Next/ }).click();
+      await expect(message).toBeVisible({ timeout: 20_000 });
+
+      await page.unroute(searchRequests);
+      await message.getByRole('button', { name: 'Try again' }).click();
+
+      await expect(resultRange(page)).toHaveText(/^11–20 of /);
+    });
+  });
+
+  describe('order', () => {
+    it('is by relevance at first, which the url does not say', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+
+      await expect(resultOrder(page, 'Relevance')).toBeChecked();
+      await expectUrlParams(page, { sort: null });
+    });
+
+    it('shows the oldest documents first, or the newest', async ({ page }) => {
+      await page.goto('/search?q=paard');
+      await expect(results(page)).toHaveCount(10);
+
+      await resultOrder(page, 'Oldest first').click();
+      await expectUrlParams(page, { q: 'paard', sort: 'oldest' });
+      await expectResultsLoaded(page);
+      const oldest = await shownYears(page, 'first');
+      expect(oldest).toEqual([...oldest].sort((a, b) => a - b));
+
+      await resultOrder(page, 'Newest first').click();
+      await expectUrlParams(page, { sort: 'newest' });
+      await expectResultsLoaded(page);
+      const newest = await shownYears(page, 'last');
+      expect(newest).toEqual([...newest].sort((a, b) => b - a));
+      expect(newest[0]).toBeGreaterThan(oldest[0]);
+    });
+
+    it('shows the ships in the order of their years, with the ships without years last', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&sort=oldest&size=50');
+      await expectResultsLoaded(page);
+      await expect(resultOrder(page, 'Oldest first')).toBeChecked();
+
+      const dates = await resultDates(page).allInnerTexts();
+      const dated = dates.filter(Boolean);
+      expect(dated.length).toBeGreaterThan(2);
+      // Every ship with years comes before the first without
+      expect(dates.slice(0, dated.length)).toEqual(dated);
+      const firstYears = await shownYears(page, 'first');
+      expect(firstYears).toEqual([...firstYears].sort((a, b) => a - b));
+    });
+
+    it('starts at the first page again in another order, and keeps the order on the next page', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=persons&page=3');
+      await expect(resultRange(page)).toHaveText(/^21–30 of /);
+
+      await resultOrder(page, 'Newest first').click();
+      await expectUrlParams(page, { sort: 'newest', page: null });
+
+      await resultPages(page).getByRole('button', { name: /Next/ }).click();
+      await expectUrlParams(page, { sort: 'newest', page: '2' });
+      await expect(resultOrder(page, 'Newest first')).toBeChecked();
+    });
+
+    it('has no order to pick on the tabs whose results have no dates', async ({ page }) => {
+      for (const tab of ['places', 'concepts']) {
+        await page.goto(`/search?q=batavia&tab=${tab}&sort=oldest`);
+        await expectResultsLoaded(page);
+
+        await expect(page.getByRole('radiogroup', { name: 'Order of the results' }), tab).toHaveCount(0);
+        await expect(results(page).first(), tab).toBeVisible();
+      }
+    });
+
+    it('goes back to relevance', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&sort=newest');
+      await expect(resultOrder(page, 'Newest first')).toBeChecked();
+
+      await resultOrder(page, 'Relevance').click();
+
+      await expectUrlParams(page, { sort: null });
+      await expect(resultOrder(page, 'Relevance')).toBeChecked();
+    });
+  });
+
+  describe('on a phone', () => {
+    it.use({ viewport: { width: 390, height: 760 } });
+
+    it('fits the rows, the order and the pages in the width of the screen', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=persons&page=3');
+      await expectResultsLoaded(page);
+
+      await pageSize(page, 50).scrollIntoViewIfNeeded();
+      await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+  });
+});

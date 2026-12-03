@@ -114,3 +114,38 @@ export function isServerFunction(url: string, file: string): boolean {
   const id = /\/_serverFn\/([^/?]+)/.exec(url)?.[1];
   return id !== undefined && Buffer.from(decodeURIComponent(id), 'base64url').toString().includes(`/${file}.server`);
 }
+
+// The date in front of each result; empty for a result without one
+export function resultDates(page: Page): Locator {
+  return page.getByTestId('result-date');
+}
+
+// The parts of the line under the title of a result
+export function resultSubline(result: Locator): Locator {
+  return result.getByTestId('result-subline').getByRole('listitem');
+}
+
+// Which of the results are shown, as in "11–20 of 92 ships"
+export function resultRange(page: Page): Locator {
+  return page.getByTestId('result-range');
+}
+
+// The buttons to go to another page of the results
+export function resultPages(page: Page): Locator {
+  return page.getByRole('navigation', { name: 'Pages of results' });
+}
+
+// The choice of how the results are ordered: "Relevance", "Oldest first" or "Newest first"
+export function resultOrder(page: Page, label: string): Locator {
+  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: label });
+}
+
+// The choice of how many results a page has
+export function pageSize(page: Page, size: number): Locator {
+  return page.getByRole('radiogroup', { name: 'Results per page' }).getByRole('radio', { name: String(size), exact: true });
+}
+
+// Waits until the list shows the page of results that the url asks for
+export async function expectResultsLoaded(page: Page) {
+  await expect(page.getByTestId('result-page')).toHaveAttribute('aria-busy', 'false');
+}

@@ -7,9 +7,16 @@ export type SearchUrlParams = {
   q?: string;
   sort?: string;
   page?: number;
+  // How many results a page has; without it, the first of the sizes
+  size?: SearchPageSize;
   // The open tab; without it, the documents
   tab?: SearchTab;
 } & FacetUrlParams & TabFacetUrlParams;
+
+/** How many results a page of the search can have; the first is the size of a url without `size` */
+export const searchPageSizes = [10, 25, 50] as const;
+export type SearchPageSize = typeof searchPageSizes[number];
+export const defaultSearchPageSize: SearchPageSize = searchPageSizes[0];
 
 export type FacetUrlParams = Partial<Record<FacetKey, string[]>>;
 
@@ -25,6 +32,7 @@ export function validateSearchUrlParams(params: Record<string, unknown>): Search
     q: asString(params.q),
     sort: asString(params.sort),
     page: asPage(params.page),
+    size: asPageSize(params.size),
     tab: asTab(params.tab),
     ...validateFacets(params),
     ...validateTabFacets(params),
@@ -72,6 +80,12 @@ function asValues(value: unknown): string[] {
 function asPage(value: unknown): number | undefined {
   const page = Number(asString(value));
   return Number.isInteger(page) && page > 1 ? page : undefined;
+}
+
+// The first size is that of a url without one, so it is not written
+function asPageSize(value: unknown): SearchPageSize | undefined {
+  const size = Number(asString(value));
+  return searchPageSizes.find((known) => known === size && known !== defaultSearchPageSize);
 }
 
 // The documents are the tab of a url without one, so they are not written

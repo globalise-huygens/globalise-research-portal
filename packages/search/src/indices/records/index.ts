@@ -2,9 +2,8 @@ import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
 import type { SearchIndex } from '../indexTypes';
 import resolveQuery from '../resolveQuery.server';
 import compileRecordsQuery from './compileRecordsQuery';
-import { RecordResultContent } from './RecordResultContent';
 import type { ElasticRecord, RecordSearchResult } from './recordsTypes';
-import { toRecordResult } from './toResult';
+import { getLabelledIds, toRecordResult } from './toResult';
 import whyNotSearched from './whyNotSearched';
 
 /**
@@ -13,7 +12,7 @@ import whyNotSearched from './whyNotSearched';
  * field registry and the tab definitions.
  */
 export default function createRecordsIndex(tab: RecordsTab): SearchIndex<ElasticRecord, RecordSearchResult> {
-  const { label, icon, index } = tabDefinitions[tab];
+  const { label, icon, index, dates, details = [], partOf } = tabDefinitions[tab];
   return {
     key: tab,
     label,
@@ -25,8 +24,8 @@ export default function createRecordsIndex(tab: RecordsTab): SearchIndex<Elastic
     // The facets of the records are task 7
     hierarchyFacets: {},
     rangeFacets: {},
-    source: ['id', 'label', 'title', 'description'],
-    toResult: (hit) => toRecordResult(tab, hit),
-    ResultComponent: RecordResultContent,
+    source: ['id', 'label', 'title', ...(dates ? [dates.begin, dates.end] : []), ...details, ...(partOf ? [partOf] : [])],
+    getLabelledIds: (hit) => getLabelledIds(tab, hit),
+    toResult: (hit, labels) => toRecordResult(tab, hit, labels),
   };
 }
