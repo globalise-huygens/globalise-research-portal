@@ -8,6 +8,20 @@ const text = z.string({ error: (issue) => issue.input === undefined ? 'missing' 
   .min(1, { error: 'missing', abort: true });
 const slug = text.regex(slugPattern, 'use lowercase letters, digits and hyphens');
 
+const heroImageSource = z.string().superRefine((source, context) => {
+  const schema = source.startsWith('https://') ? z.url() : assetPathSchema;
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      context.addIssue({
+        code: 'custom',
+        message: issue.message,
+        path: issue.path,
+      });
+    }
+  }
+});
+
 export const requiredFrontmatterSchema = z.object({
   title: text,
   summary: text,
@@ -28,7 +42,7 @@ export const optionalFrontmatterSchema = z.object({
     date: z.iso.date(),
   })),
   hero: optional(z.object({
-    src: text.pipe(assetPathSchema),
+    src: text.pipe(heroImageSource),
     alt: optional(text),
     caption: optional(text),
     credit: optional(text),
