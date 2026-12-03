@@ -36,7 +36,9 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const activeIndex = useActiveIndex();
   const [facetSearch, setFacetSearch] = useState({ tab: activeIndex, text: '' });
   const facetText = facetSearch.tab === activeIndex ? facetSearch.text : '';
-  const facetFilter = useDebounced(facetText, facetSearchDelay);
+  // Searched a moment after the last key; an emptied field, and another tab, at once
+  const settledFacetText = useDebounced(facetText, facetSearchDelay);
+  const facetFilter = facetText === '' ? '' : settledFacetText;
   const facetSearchField = <FacetSearch value={facetText} onChange={(text) => setFacetSearch({ tab: activeIndex, text })}/>;
   // The bar reports its problems with every key; the page is only drawn again when the messages change
   const showProblems = useCallback((reported: QueryDiagnostic[]) => {

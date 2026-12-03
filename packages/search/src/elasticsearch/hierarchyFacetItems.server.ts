@@ -8,11 +8,8 @@ import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './el
 import type { FacetItem } from './facetItems';
 import { findFacet, type HierarchyFacet } from '../fields/facets';
 import { indexKeys, indices } from '../indices';
-import { toPill } from '../suggestions/pillText';
 
 type HierarchyFacetItemsRequest = z.infer<typeof HierarchyFacetItemsRequestSchema>;
-
-export type HierarchyFacetItem = FacetItem;
 
 const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
@@ -24,8 +21,7 @@ const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   }
 });
 
-const separator = pathSeparator;
-const cache = new Map<string, Promise<HierarchyFacetItem[]>>();
+const cache = new Map<string, Promise<FacetItem[]>>();
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .validator(HierarchyFacetItemsRequestSchema)
@@ -37,7 +33,7 @@ const hierarchyFacetItems = createServerFn({ method: 'POST' })
     return getHierarchyFacetItems(data);
   });
 
-function countMissing(items: HierarchyFacetItem[]) {
+function countMissing(items: FacetItem[]) {
   for (const item of items) {
     if (item.children && item.children.length > 0) {
       countMissing(item.children);
@@ -50,7 +46,7 @@ function countMissing(items: HierarchyFacetItem[]) {
 
 async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
   const index = indices[data.index];
-  const { tree: field, pill } = findFacet(data.index, data.key) as HierarchyFacet;
+  const { tree: field } = findFacet(data.index, data.key) as HierarchyFacet;
   const result = await elastic.search({
     index: index.esIndex,
     size: 0,
@@ -70,9 +66,9 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
 
   const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)
     ?.buckets as AggregationsStringTermsBucket[])
-    ?.reduce<HierarchyFacetItem[]>((tree, bucket) => {
-      (bucket.key as string).split(separator).reduce((children, id, idx, parts) => {
-        const path = parts.slice(0, idx + 1).join(separator);
+    ?.reduce<FacetItem[]>((tree, bucket) => {
+      (bucket.key as string).split(pathSeparator).reduce((children, id, idx, parts) => {
+        const path = parts.slice(0, idx + 1).join(pathSeparator);
         let item = children.find((x) => x.id === path);
         if (!item) {
           const label = getPathLabel(path);
@@ -81,8 +77,6 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
             label,
             count: 0,
             children: [],
-            // The whole path is the id of the pill: the field of the index holds every level of it
-            pill: pill && toPill(pill, path, label),
           };
           children.push(item);
         }

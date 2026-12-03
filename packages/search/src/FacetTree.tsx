@@ -26,15 +26,20 @@ type FacetTreeProps = {
   shown?: FacetItem[];
   // Open every level: for a tree that is narrowed to what was searched
   isOpen?: boolean;
+  // What "add to search" writes for a value, when the value does not come with it
+  toPill?: (item: FacetItem) => string | undefined;
 };
 
-type AddToSearch = (item: FacetItem) => void;
+// "Add to search" of a value, when it has one
+type AddToSearch = (item: FacetItem) => (() => void) | undefined;
+
+const ownPill = (item: FacetItem) => item.pill;
 
 /**
  * The values of a facet with a checkbox, their number of results and "add to search": a tree for
  * values in a hierarchy, a list for the others.
  */
-export default function FacetTree({ stateKey, items, shown = items, isOpen = false }: FacetTreeProps) {
+export default function FacetTree({ stateKey, items, shown = items, isOpen = false, toPill = ownPill }: FacetTreeProps) {
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
   const [opened, setOpened] = useState<Set<Key>>(new Set());
   const expandedKeys = useMemo(() => (isOpen ? new Set<Key>(toParentIds(shown)) : opened), [isOpen, shown, opened]);
@@ -42,7 +47,10 @@ export default function FacetTree({ stateKey, items, shown = items, isOpen = fal
 
   const addToSearch = useAddToSearch(stateKey);
   // The value itself is taken out of the selection: the query now asks for it
-  const addItem: AddToSearch = (item) => addToSearch(item.pill!, [item.id]);
+  const addItem: AddToSearch = (item) => {
+    const pill = toPill(item);
+    return pill === undefined ? undefined : () => addToSearch(pill, [item.id]);
+  };
 
   return (
     // The selection is kept by all values, also those that are not shown
@@ -112,23 +120,27 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
 
   const selected = useMemo(() => isSelected(item.id), [item, isSelected]);
   const indeterminate = useMemo(() => isPartial(item.id), [item, isPartial]);
+  const add = onAdd(item);
 
   return (
-    <div className={classes.item} data-levels={hasLevels || undefined} data-pill={item.pill ? true : undefined}
+    <div className={classes.item} data-levels={hasLevels || undefined} data-pill={add ? true : undefined}
       style={{ '--indent': level > 1 ? `${(level - 1) * 0.5}rem` : 0 } as CSSProperties}>
       <Checkbox slot="selection" className={classes.checkbox} name={item.id}
         indicatorClassName={classes.indicator}
         isSelected={selected} isIndeterminate={indeterminate}
         onChange={() => toggle(item.id)}>
         <span className={classes.inner}>
-          <span>{item.label}</span>
+          <span>
+            {item.label}
+            {item.also && <span className={classes.also} data-test="also-named"> {item.also}</span>}
+          </span>
           <span aria-label="Amount of results">{toNumberText(item.count)}</span>
         </span>
       </Checkbox>
 
-      {item.pill && (
+      {add && (
         <Button className={classes.add} aria-label={`Add ${item.label} to the search`} data-test="add-to-search"
-          onPress={() => onAdd(item)}>
+          onPress={add}>
           <span aria-hidden="true">+</span>
         </Button>
       )}

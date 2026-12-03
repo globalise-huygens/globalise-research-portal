@@ -1,11 +1,12 @@
-import { useDeferredValue, useMemo } from 'react';
+import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
-import { filterTree, isFilterText } from './elasticsearch/facetItems';
+import { type FacetItem, filterTree, isFilterText } from './elasticsearch/facetItems';
 import type { HierarchyFacet as HierarchyFacetDefinition } from './fields/facets';
 import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { toPill } from './suggestions/pillText';
 import Facet from './Facet';
 import FacetTree from './FacetTree';
 import NoFacetValues from './NoFacetValues';
@@ -42,9 +43,12 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
   const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
   // The whole tree is here, so it is searched here
   const shown = useMemo(() => filterTree(items, filter), [items, filter]);
+  // The whole path of a value is the id of its pill: the field of the index holds every level of it
+  const { pill } = facet;
+  const toItemPill = useCallback((item: FacetItem) => (pill ? toPill(pill, item.id, item.label) : undefined), [pill]);
 
   if (shown.length === 0) {
     return <NoFacetValues filter={filter}/>;
   }
-  return <FacetTree stateKey={stateKey} items={items} shown={shown} isOpen={isFilterText(filter)}/>;
+  return <FacetTree stateKey={stateKey} items={items} shown={shown} isOpen={isFilterText(filter)} toPill={toItemPill}/>;
 }

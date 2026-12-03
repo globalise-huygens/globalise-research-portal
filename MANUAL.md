@@ -2,12 +2,12 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 6 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+Status: task 7 of [TASKS.md](TASKS.md). The page searches the documents and the records of
 persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more, and the date filter. The results are in a tab per type, each with its count. The search bar
-shows how it reads a query and what is wrong with it, and suggests persons, places, concepts and
-more while you type. The facets of the other tabs come with task 7.
+more. The results are in a tab per type, each with its count, and each tab has its own filters
+next to the results. The search bar shows how it reads a query and what is wrong with it, and
+suggests persons, places, concepts and more while you type.
 
 ## Searching
 
@@ -151,13 +151,13 @@ with the number of results on each tab:
 | Tab | What it lists | What the query searches there |
 | --- | --- | --- |
 | Documents | The documents of the archives, with snippets | The text and its annotations, as described under "Query language" |
-| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `year:` |
-| Places | The places | Their names; `place:`, and `polity:` (the places with a name of the polity) |
-| Ships | The ships | Their names; `ship:`, `year:` |
-| Organisations | The organisations | Their names; `organisation:`, `year:` |
-| Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `year:` |
+| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `place:` (the persons with that place), `polity:` (its rulers and subjects), `year:` |
+| Places | The places | Their names; `place:`, `polity:` (the places with a name of the polity), `concept:` (the places of that type) |
+| Ships | The ships | Their names; `ship:`, `place:` (the ships with that place, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
+| Organisations | The organisations | Their names; `organisation:`, `place:`, `year:` |
+| Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
 | Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
-| Conversions | The conversions of money, weights and measures | Their names; `year:` |
+| Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
 
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
   is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
@@ -170,6 +170,11 @@ with the number of results on each tab:
   finds documents, the persons with a military occupation, and the military occupations among the
   concepts. `concept:binna` finds no documents, and the concept on the Concepts tab; its card has
   the definition.
+- **A place, a person, an organisation or a concept is also searched in the records that name
+  it.** `place:Batavia` finds the documents that mention Batavia, the places called Batavia, and
+  the persons, ships, organisations and conversions that have Batavia among their places.
+  `organisation:"Dutch East India Company"` finds the ships that it owned; `concept:fluyt` the
+  ships of that type.
 - **A dash instead of a number** means that the tab can't search this query: `doctype:letter` says
   nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
   to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
@@ -182,14 +187,16 @@ with the number of results on each tab:
 - With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
   one. On a small screen the row scrolls sideways.
 
-Not there yet: the tabs with records have no facets (task 7).
-
 Example queries (3 December 2026):
 
 | Query | Documents | Other tabs |
 | --- | --- | --- |
 | `batavia` | 188,154 | Persons 300, Places 25, Ships 92, Organisations 17, Concepts 10 |
-| `person:"Hendrick Swaardecroon"` | 131 | Persons 1; the others a dash |
+| `person:"Hendrick Swaardecroon"` | 131 | Persons 1, Polities & rulers 1, Ships 0; the others a dash |
+| `place:Batavia` | 184,373 | Persons 311, Places 25, Ships 12,767, Organisations 20, Conversions 71; Concepts a dash |
+| `polity:Siam` | 11,170 | Persons 45, Places 7, Polities & rulers 2; the others a dash |
+| `organisation:"Dutch East India Company"` | 17 | Ships 198, Organisations 2; the others a dash |
+| `concept:fluyt` | 0 | Ships 368, Concepts 1; Organisations a dash |
 | `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 146 |
 | `concept:binna` | 0 | Concepts 1 |
 | `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
@@ -256,26 +263,86 @@ Examples:
 
 ## Filters
 
-The facets and the chips are those of the open tab. Only the documents have facets so far; on the
-other tabs the sidebar says "No filters for … yet", and a filter of the documents is kept for when
-you go back to them.
+Next to the results are the filters of the open tab. They narrow down that tab; the query in the
+search bar says what you are looking for on all tabs.
 
+| Tab | Filters |
+| --- | --- |
+| Documents | Date, Archive, Document type |
+| Persons | Date, Place, Occupation, Status, Ethno-religious appellation, Relation, Polity |
+| Places | Place type, Part of |
+| Ships | Date, Place, Ship type, Owner, Departure, Arrival |
+| Organisations | Date, Place |
+| Polities & rulers | Date, Place, Polity type, Dynasty type, Dynasty, Ruler |
+| Concepts | Concept scheme, Collection |
+| Conversions | Date, Place, Unit, Commodity |
 
-The facets next to the results narrow the search:
+- **Tick a value** to keep only the results with that value. The number behind a value is how
+  many results it has, for the query and the other filters.
+- **Two values of one filter are alternatives**: ship type *sloop* and *pankor* finds the ships
+  that are either. **Two filters narrow each other down**: ship type *sloop* and place *Makassar*
+  finds the sloops of Makassar.
+- **A list shows its ten values with the most results.** "Show more" adds thirty, up to a hundred.
+  Search for the others in the field above the filters. What you ticked is always at the top of
+  its list.
+- **Archive and Document type are trees.** Open a value with its arrow to see the values below it.
+- **Date** is a period of years from 1600 to 1799, set with the slider or the two fields. The
+  bars show the number of results per 25 years; hold the pointer on a bar for the number. The
+  filter keeps what has dates that overlap the period. All years is no filter: what has no date
+  stays in the results. A period carries over to every tab that has dates; places and concepts
+  have none. `year:1700-1710` in the query does the same, and also takes years outside 1600–1799.
+- **The search field above the filters** ("Search the properties") searches the values of all
+  filters of the tab at once: type `texel` on the Ships tab, and Place, Departure and Arrival
+  show Texel, while the others say that they have no value with it. Every word you type has to
+  be in the label; capitals and accents don't matter. A value is also found by its other names:
+  `batavia` finds the place *Jakarta*, which then shows "Batavia" behind its label, and `soldaat`
+  finds the occupation *soldier*.
+- **The chips above the results** are the selected filters of the open tab. Remove one with its ×,
+  or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
+  another tab and back, and they are still there.
+- On a small screen the filters open with the filter button next to the search bar.
 
-- **Archive**, **Profession** and **Document Type** are trees. Tick a value to keep only the
-  documents with that value. Open a value with its arrow to see the values below it. The numbers
-  are the documents for the current query and the other filters.
-- **Date** is a range of years, set with the slider or the two fields.
+### Add to search
 
-The selected filters are shown as chips above the results. Remove one with its ×, or all with
-"Clear … filters"; the query stays. On a small screen the facets open with the filter button next to the search bar.
+Every value has a **+** behind its number. It writes the value in the search bar as a pill, takes
+it out of the filter, and searches again. Use it to combine a value with the rest of the query
+language (`OR`, `NOT`, `( … )~5`), or to keep it when you go to another tab: a filter is only for
+its own tab, a pill is searched on every tab.
 
-The date range keeps the documents whose dates overlap those years, in the results and in the
-numbers of the other facets. `year:1700-1710` in the query does the same.
+| From the filter | The search bar gets |
+| --- | --- |
+| Date, once a period is selected ("+ Add 1680–1690 to the search") | `year:1680-1690` |
+| Archive | A pill for that part of the archive |
+| Document type | A `doctype:` pill |
+| Occupation, Status, Ethno-religious appellation | A `profession:`, `status:` or `identity:` pill |
+| Relation; the types of places, ships and polities; Unit and Commodity | A `concept:` pill |
+| Place, Departure, Arrival | A `place:` pill |
+| Owner | A `person:` or an `organisation:` pill |
+| Ruler | A `person:` pill |
+| Polity (of a person), Dynasty | `polity:"…"` |
 
-Not working yet: the histogram above the date range shows example numbers (task 7). Document Type
-has few values, because only 24 documents have a document type in the index.
+- The pill is the thing itself, so it can find more than the filter did: *Departure: Texel*
+  becomes `place:Texel`, the ships with Texel as any of their places. An occupation pill also
+  finds the occupations below it.
+- "Part of", "Concept scheme" and "Collection" have no +: the query language has no field for them.
+- The back button returns to the search before the +.
+
+Good to know:
+
+- A place, owner or ruler is shown by its name. A value whose record the reference data does not
+  have is left out of its list. That is most of the birthplaces of the persons: they are places
+  outside the gazetteer, such as Stockholm.
+- Document type has few values, because only 24 documents have a document type in the index.
+- Not there yet, because the index can't filter on them: the country of a place, and the type of
+  an organisation.
+
+Example filters (3 December 2026):
+
+| Url | Finds |
+| --- | --- |
+| `/search?tab=ships` with Ship type *sloop* ticked | 1,233 ships |
+| `/search?date=1700:1710` | 23,883 documents, 56,986 persons, 124 ships, 117 organisations, 95 polities, 24 conversions |
+| `/search?tab=concepts` with Concept scheme *Occupations* ticked | 2,402 concepts |
 
 ## Query expansion
 
@@ -305,17 +372,17 @@ with for each word the number of variants that are searched.
 
 A search can be shared or bookmarked: the url holds everything. Every new query is a step in the
 history of the browser, and so is opening a tab, so the back button returns to the query or the
-tab before; changing a filter, the page or the order is not a step.
+tab before; changing a filter, the page or the order is not a step. The + of a filter value
+changes the query, so it is a step.
 
 | Parameter | Meaning | Example |
 | --- | --- | --- |
 | `q` | The query | `/search?q=paard` |
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
-| `profession` | Profession | |
 | `document_type` | Document type | |
-| `date` | Years, as `from:to` | `/search?q=paard&date=1650:1700` |
+| `date` | Years, as `from:to`. For every tab that has dates | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
-| `<tab>.<facet>` | A filter of a tab other than the documents. Those filters come with task 7; until then the parameter stays in the url and does nothing | `persons.occupation` |
+| `<tab>.<filter>` | A filter of a tab other than the documents, one per selected value: `persons.occupation`, `ships.type`, `ships.owner`, `polities.dynasty_type`, `concepts.scheme`, … The value is what the index holds, mostly the address of a record | `/search?tab=concepts&concepts.scheme=https://id.globalise.nl/hdl:20.500.14722/thesaurus:225cef07-5b8e-4a8b-a141-2471a0cffce8` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
 | `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
 | `sort` | The order: `oldest`, `newest`, or for the documents `inventory`. Without it: by relevance | `/search?q=batavia&sort=oldest` |

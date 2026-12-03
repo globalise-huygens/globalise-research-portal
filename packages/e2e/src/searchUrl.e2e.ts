@@ -67,7 +67,7 @@ describe('search url', () => {
 
     await expect(from).toHaveValue('1650');
     await expect(to).toHaveValue('1700');
-    await expect(selectedFilters(page)).toContainText('Date: 1650 - 1700');
+    await expect(selectedFilters(page)).toContainText('Date: 1650–1700');
 
     await to.fill('1750');
     await to.press('Enter');

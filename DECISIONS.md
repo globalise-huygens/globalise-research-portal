@@ -1641,3 +1641,236 @@ for unticked variants). The switch makes it easier to meet. It belongs with the 
 
 Kept as it is: "+0" behind a word of which every variant is unticked. It says what is searched.
 
+
+
+## Task 7: facets per tab (3 December 2026)
+
+Decision 97 is the merge of main into search-vibe of 3 December, in its own pull request (#14).
+
+### 98. Live indexes and index definitions: unchanged; no new hierarchy
+
+`/_cat/indices`, `/_cat/aliases` and the mappings are as in the snapshot of 2 December.
+`reference-data-pipeline/data/paths` on origin/main is unchanged since 1 December (a697aca). The
+check that Lodewijk asked for at the start of every task (decision 88):
+
+- **No new broader or path field.** `personOccupation.tree` and `placeHierarchy.tree` are made for
+  paths (they split on `|`), but hold single ids: no value in either has a `|`. So every facet of
+  the records is a list, and a concept still has no second line.
+- **For the date:** `dateBucket` of the documents is in the mapping and empty. `language` (in
+  #148) is not in the mapping. `documentTypeIdPaths` is filled for 24 documents, as before.
+
+### 99. Upstream pull requests
+
+No open or merged pull request in globalise-huygens/globalise-research-portal changes the facets.
+#289 (query expansion), #281 and #282 (the query guide) change `Layout.tsx`, where the search
+field of the facets was added: a small conflict when they are merged. #192 (a globe for the places
+of a person) changes `packages/map`, which this task looked at and does not use (decision 109).
+
+The facets build on #265 ("indices untangled"), which gave every index a `hierarchyFacets` and a
+`rangeFacets` record. An index now has one list, `facets`, with a third type for the lists of the
+records; `indices/documents/facets.ts` of #265 is replaced by `fields/facets.ts`.
+
+### 100. Which facets each tab has
+
+One place holds the facets of every tab, in their order: `fields/facets.ts`. They follow #148 and
+the list of Lodewijk of 3 December (decision 88), which is newer and wins where they differ.
+
+| Tab | Facets | Field in the index, and how filled |
+| --- | --- | --- |
+| Documents | Date, Archive, Document type | `startDate`/`endDate` (all), `eadIdPaths` (all), `documentTypeIdPaths` (24 documents) |
+| Persons | Date, Place, Occupation, Status, Ethno-religious appellation, Relation, Polity | `dateBegin`/`dateEnd` (94%), `place` (86%), `personOccupation` (94%), `personStatus` (97%), `personIdentity` (5,989), `personRelation` (19,161), `personPolity` (3,055) |
+| Places | Place type, Part of | `placeClassification` (91%), `placeHierarchy` (23%) |
+| Ships | Date, Place, Ship type, Owner, Departure, Arrival | dates (6%), `place` (94%), `shipClassification` (40%), `shipOwner` (24%), `shipDeparture` (82%), `shipArrival` (87%) |
+| Organisations | Date, Place | dates (76%), `place` (91%) |
+| Polities & rulers | Date, Place, Polity type, Dynasty type, Dynasty, Ruler | dates (95%), `place` (97%), `polityType` (16 polities), `polityDynastyClassification` (32%), `polityDynasty` (85%), `polityRuler` (84%) |
+| Concepts | Concept scheme, Collection | `conceptScheme` (all), `conceptCollection` (56 concepts) |
+| Conversions | Date, Place, Unit, Commodity | dates (all), `place` (97%), `conversionUnit` (all), `conversionCommodity` (33%) |
+
+**Hidden, to switch on when the index has them.** Each is one line in `tabFacets`:
+
+| Facet | Why it is not there |
+| --- | --- |
+| Places: country | `placeCountry` is stored with the record but not in the mapping, so it can't be filtered or counted |
+| Organisations: organisation type | The same for `organizationClassification` |
+| Documents: language (#148) | Not in the index |
+| Documents: settlement (#148) | In the index (`settlement`, empty for a third of the documents), but the list of Lodewijk has date, archive and document type only. `settlement:Ternate` searches it |
+| Places: date (#148) | The places have no dates |
+
+- **The documents lost their occupation facet**, as the list asks ("no occupation or other entity
+  facets"). `profession:` in the query still searches it. An old link with `profession=…` opens
+  without that filter: the router no longer knows the parameter.
+- **"Ethno-religious appellation"** is the label of the identity facet, as the field of the query
+  language and the suggestions have it.
+- **Polity type is one facet** (`polityType`): `polityPolityClassification` holds the same.
+- **Status shows the index as it is**, with the occupations among the statuses (decision 88).
+
+### 101. The date
+
+- **1600 to 1799, in bars of 25 years**, as #66 asks, on every tab with dates. The slider and the
+  two fields have these bounds.
+- **A real count.** `dateBucket` is empty, so the bars are counted in one request with a filter
+  per period. A result counts in every period that its dates overlap, as the filter finds it in
+  each of them; so the bars together are more than the number of results.
+- **It filters every tab that has dates**: the documents by `startDate` and `endDate`, the records
+  by `dateBegin` and `dateEnd`. A record with only a first or only a last date counts by that
+  date, as `year:` and the result row read it (decision 90, point 5).
+- **One key in the url, `date`, for all tabs**, so a period carries over. Places and concepts have
+  no dates: they show no date facet and no chip, and are not filtered.
+- **All years is no filter.** Setting the slider back to 1600–1799 removes the filter instead of
+  filtering on it. Otherwise what has no date would go from the results, and what is wholly
+  outside these years: 399 persons before 1600 and 1,471 after 1799, 43 polities, 8 documents.
+  Those can't be picked with the slider; `year:1820` in the query finds them.
+- **The histogram is for the query and the other facets**, not for the selected period itself, so
+  it keeps showing every period.
+
+### 102. The lists of the records
+
+- **The values are ids; a list shows labels.** The label of a value is that of its record in an
+  object index, found in one request for all values of a list, by its id or by an identifier.
+  Not every field names a record by the address of the record itself:
+  - the owners of a ship are `…/actor:Person_726488`, the record is `person:Person_726488`;
+  - the rulers of a polity are the placeholder label "Person Identified by Person_24726";
+  - the places of a person are mostly GeoNames addresses with a slash at the end
+    (`http://sws.geonames.org/2759794/`); the record of Amsterdam has that address, without the
+    slash, among its identifiers.
+  A person is shown by the first name of the record, as in the result list (decision 61).
+- **A record is found by its own identifier only.** The records also list identifiers of other
+  records: a polity those of its rulers and dynasties. So a value is matched to the record whose
+  id ends with the identifier, or that has the value as an address elsewhere; without this, every
+  ruler of Bone was shown as "Bone" (found by an end-to-end test).
+- **A value without a record is left out**: there is nothing to show but an id. That is most of
+  the places of the persons: 416 of their 8,768 places have a record (60% of the uses); the
+  others are GeoNames places that the gazetteer does not have, such as Stockholm and Gdańsk. And
+  153 of the 280 values of "Part of" (`NEW_ADMIN_…`, decision 84). A question for the pipeline:
+  labels for these places.
+- **Ten values, then "Show more"** (thirty at a time), with "10 of 414" next to it, as the
+  snippets have it; no box that scrolls. A list has the hundred values with the most results at
+  most; the search field above the facets finds the others (decision 106). "Show fewer" makes the
+  list short again and keeps it on the screen: what was under it would otherwise come up in its
+  place. The keyboard then goes on from "Show more".
+- **The selected values are listed first**, also one without results for the search, so that it
+  can be seen and unticked.
+- **The labels are kept for ten minutes** on the server, also that a value has none. Counting all
+  values of the largest list (the places of the persons) takes 0.05 s, looking up their labels
+  0.06 s.
+- **The names of the concept schemes and collections** are not in an index. They are read from
+  their records in the thesaurus, which the concept card reads too (English label, else Dutch),
+  and kept for a day.
+
+### 103. What the numbers and the ticks mean
+
+As #122 section 3.1 has it. The values of one facet are alternatives (ship type *sloop* or
+*pankor*); every facet with a selection has to fit (and place Makassar). The number of a value is
+for the query and the other facets, not for the other values of its own facet: ticking *sloop*
+leaves the number of *pankor* as it is.
+
+- **Every tab remembers its own selection**, under its own keys in the url (`ships.type`); the
+  chips are those of the open tab. Only the date is shared.
+- **A facet value is the concept itself**: the object indexes hold no broader concepts
+  (decision 98). So "soldier" in the occupation facet is the persons with exactly that
+  occupation, while the pill `profession:soldier` also finds the occupations below it.
+
+### 104. The concept scheme is a list, not a tree
+
+The acceptance criterion says "hierarchical concept scheme facet (#156)". The index has the
+scheme of each concept, and no broader concepts: 17 schemes and 3 collections, flat. The list of
+Lodewijk says to show such a facet as a flat list of labels until the index has the hierarchy.
+The record of a scheme names its top concepts, but the index can't say which concepts are below
+one of them, so a tree could not filter. When the index gets a path of concepts, this facet
+becomes a `hierarchy` in `tabFacets`, like the archive.
+
+### 105. Add to search
+
+Every value has a "+" that writes it in the search bar and takes it out of the selection of its
+facet; the search then runs again. One step in the history, so the back button returns to the
+search before. A query with alternatives is put between brackets first: `(peper OR nagelen)
+year:1680-1690`.
+
+**A value becomes the thing it is**, as a pill, not the relation of the facet: the departure
+Texel becomes the place Texel. That is what #122 means by taking something from the sidebar to
+combine it or to keep it on the other tabs.
+
+| Facet | Written as |
+| --- | --- |
+| Date | `year:1680-1690`, with a button under the two years once a period is selected |
+| Archive | A pill of `archive:` with the path of the part; found by `eadIdPaths` |
+| Document type | A pill of `doctype:` |
+| Occupation, status, ethno-religious appellation | A pill of `profession:`, `status:`, `identity:` |
+| Relation, and the types, units and commodities of the other tabs | A pill of `concept:` |
+| Place, departure, arrival | A pill of `place:` |
+| Owner | A pill of `person:` or `organisation:`, whichever the owner is |
+| Ruler | A pill of `person:` |
+| Polity (of a person), dynasty | `polity:"…"`: these are names in the index, not ids |
+| Part of; concept scheme; collection | No "+": see below |
+
+- **The tab of the facet has to find the pill**, or it would show a dash after the "+". So the
+  field registry now says how the tabs with records search these fields (a unit test checks it
+  for every facet): `place:` on the persons, ships, organisations, polities and conversions (the
+  records with that place); `person:` on the ships (owner) and polities (ruler); `organisation:`
+  on the ships; `polity:` on the persons; `concept:` on the places, ships, polities and
+  conversions (their types, units and commodities). This replaces the last point of decision 77
+  ("`place:` is not searched on the Persons, Ships and other tabs"). A typed value works too:
+  `place:batavia` on the Ships tab is the ships with a place called Batavia.
+- **So these tabs now show a number where they showed a dash**: `polity:Siam` finds 45 persons.
+- **A pill can find more than the facet value did**: `place:Texel` is the ships with Texel as any
+  of their places, not only as departure; an occupation pill includes the narrower occupations.
+  Never less.
+- **No "+" where the query language has no field for it.** "Part of": `place:Ambon` on the Places
+  tab is Ambon itself, not the places within it. A concept scheme and a collection are no
+  concepts. Logged rather than given a pill that finds something else.
+
+### 106. The search field above the facets
+
+Added to the task on 3 December (decision 91). One field searches the values of all facets of the
+open tab; its placeholder is "Search the properties", as in the design of #158.
+
+- **It searches labels**: every word of the text has to be in the label, in any order, whatever
+  the capitals and accents (`curacao` finds Curaçao).
+- **And the other names of a record.** The label of the place that the archives call Batavia is
+  Jakarta, and a concept has its English label. So a value is also found by any other name of its
+  record (`batavia`, `soldaat`), and the row then shows that name behind the label.
+- **The lists are searched on the server**, which has the labels of all values and not only of
+  the hundred that a list gets. **The archive and document type trees are searched in the
+  browser**, which has the whole tree: what fits stays, with the path to it, opened.
+- **A facet without a value that fits says so**; the date has nothing to search and stays.
+- **The text is that of the tab**: another tab starts empty. The lists follow 250 ms after the
+  last key; an emptied field at once.
+- **What is ticked stays at the top of its list**, also when it does not have the text that is
+  searched: the list keeps the selection by the values it shows, and a value that was not there
+  would go from the selection with the next tick.
+
+### 107. The chips
+
+A chip names its facet and the label of the value ("Ship type: sloop", "Date: 1700–1710"). The
+chips ask the server for their labels themselves: on a narrow screen the facets are not on the
+page, and a list does not always have the value. Before, a chip took its label from the tree of
+its facet. A value without a label says "unknown" rather than an id.
+
+### 108. The url
+
+- `date`, `ead` and `document_type` as before; the facets of the other tabs as `<tab>.<key>`
+  (`ships.type`, `persons.occupation`, `polities.dynasty_type`), which the router accepted since
+  task 6. A value is what the index holds: mostly the address of a record.
+- **A parameter of that form that is no facet** (`ships.colour`) stays in the url and does
+  nothing, as before (decision 90, point 1).
+- **The router lost `profession`** from its list of facets (decision 100). That is the only
+  change outside `packages/search`.
+
+### 109. The globe is no coordinates facet
+
+Lodewijk asked to check whether the globe map of the repo can filter the places by area.
+`packages/map` (`WorldMap`) draws places and voyages on a globe that can be turned, with a click
+and a popover per place; it has no way to select an area. `place-objects` has the coordinates
+(`geoPoint`), so a filter by a box on the map is possible, but selecting an area is new work on
+the map. Not built; a facet for later.
+
+### 110. Known, and left
+
+- **The pill of a part of the archive has no icon or colour**: the pills take theirs from the
+  entity types of the design package, which has none for the archive.
+- **A ticked value of the archive tree that has no documents for a new query** is not in the tree,
+  and goes from the selection when another value is ticked: the library keeps the selection by
+  the tree it is given. This was so before. The lists don't have it: they always list what is
+  ticked.
+- **The place facet of the polities** has one polity per place for nearly all of its 261 values.
+  It is in the list of facets, so it is there.

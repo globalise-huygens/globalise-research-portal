@@ -3,6 +3,7 @@ import { Button } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { useFacets } from '@knaw-huc/faceted-search-react';
 import { toYears } from './elasticsearch/facetFilters';
+import { unknownLabel } from './elasticsearch/facetItems';
 import { type FacetDefinition, tabFacets, toStateKey } from './fields/facets';
 import facetValueLabelsQueryOptions from './queries/facetValueLabelsQueryOptions';
 import { useActiveIndex } from './utils/useActiveIndex';
@@ -65,7 +66,7 @@ function SelectedFacetValues({ facet, values, onRemove }: SelectedFacet & { onRe
       return toYears(value)?.join('–') ?? value;
     }
     // A value without a label is an id, which says nothing: the chip then says that it has none
-    return labels?.[value] ?? (isPending ? '…' : 'unknown');
+    return labels?.[value] ?? (isPending ? '…' : unknownLabel);
   };
 
   return values.map((value) => (

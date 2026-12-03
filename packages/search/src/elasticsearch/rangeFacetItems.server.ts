@@ -10,8 +10,6 @@ import { overlapsYears } from './yearRange';
 import { dateRange, findFacet, type RangeFacet } from '../fields/facets';
 import { indexKeys, indices } from '../indices';
 
-export type { Term } from './periods';
-
 type RangeFacetItemsRequest = z.infer<typeof RangeFacetItemsRequestSchema>;
 
 const RangeFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({

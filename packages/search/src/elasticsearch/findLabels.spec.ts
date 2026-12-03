@@ -91,6 +91,23 @@ describe(findRecords.name, () => {
     }));
   });
 
+  it('finds the person itself, not a polity that lists the identifier of the person as its ruler', async () => {
+    const bone = { _id: 'polity:Polity_43', _source: { id: uri('polity:Polity_43'), label: 'Bone', type: 'Polity', identifier: ['Polity_43', 'Person_7'] } };
+
+    for (const hits of [[todalima, bone], [bone, todalima]]) {
+      const records = await findRecords(elasticWith(hits).elastic, ['Person Identified by Person_7']);
+      expect(records.get('Person Identified by Person_7')?.label).toBe('Todalima');
+    }
+  });
+
+  it('gives the other names of a record, by which it can be found too', async () => {
+    const jakarta = { _id: 'place:GLOB2_894', _source: { id: uri('place:GLOB2_894'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
+
+    const records = await findRecords(elasticWith([jakarta]).elastic, [uri('place:GLOB2_894')]);
+
+    expect(records.get(uri('place:GLOB2_894'))).toEqual({ id: uri('place:GLOB2_894'), label: 'Jakarta', type: 'Place', names: ['Batavia'] });
+  });
+
   it('has no record for a value that no index knows, and fails when the lookup fails', async () => {
     expect((await findRecords(elasticWith([amsterdam]).elastic, ['http://sws.geonames.org/1/'])).size).toBe(0);
 

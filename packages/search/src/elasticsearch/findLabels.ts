@@ -1,6 +1,7 @@
 import type { Client } from '@elastic/elasticsearch';
 import { recordsTabs, tabDefinitions } from '../fields/tabs';
 import type { Labels } from '../indices/indexTypes';
+import { toRecordId } from '../indices/pills';
 import { type NamedRecord, toPreferredLabel } from '../indices/records/preferredLabel';
 import { searchTimeout } from './searchMessages';
 
@@ -14,6 +15,8 @@ export type FoundRecord = {
   id: string;
   label: string;
   type?: string;
+  // Its other names and spellings: Batavia for Jakarta
+  names?: string[];
 };
 
 type IdentifiedRecord = NamedRecord & { id?: string; type?: string; identifier?: string[] };
@@ -67,9 +70,13 @@ export async function findRecords(elastic: Client, values: readonly string[]): P
   for (const { _id, _source: source = {} } of found.hits.hits) {
     const label = toPreferredLabel(source);
     if (label) {
-      const record = { id: source.id ?? _id!, label, type: source.type };
+      const names = (source.title ?? []).filter((name) => name !== label);
+      const record: FoundRecord = { id: source.id ?? _id!, label, type: source.type, ...(names.length > 0 && { names }) };
       byDocumentId.set(_id!, record);
-      source.identifier?.forEach((identifier) => byIdentifier.set(identifier, record));
+      // Its own identifier is the one in its id. A record also lists identifiers of other records:
+      // a polity those of its rulers. Of those only an address elsewhere is a name of the record itself
+      byIdentifier.set(toRecordId(_id!).localId, record);
+      source.identifier?.filter(isAddress).forEach((address) => byIdentifier.set(address, record));
     }
   }
 
@@ -78,6 +85,8 @@ export async function findRecords(elastic: Client, values: readonly string[]): P
     return record ? [[value, record] as const] : [];
   }));
 }
+
+const isAddress = (identifier: string) => identifier.includes('://');
 
 // The names by which the record of a value can be found: its id in the index, and its identifiers
 function toReferences(value: string): { documentId: string; identifiers: string[] } {

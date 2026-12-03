@@ -3,10 +3,14 @@ export type FacetItem = {
   // The value as the index holds it, which is what a selection filters by
   id: string;
   label: string;
+  // Another name of the value, when that is the one that has the text that was searched: Batavia
+  // for Jakarta
+  also?: string;
   // The number of results with the value, for the query and the other facets
   count: number;
   children?: FacetItem[];
-  // The value as a part of a query, which "add to search" writes in the search bar
+  // The value as a part of a query, which "add to search" writes in the search bar. A list gets it
+  // from the server, which knows the record of the value; a tree makes it itself (FacetTree)
   pill?: string;
 };
 
@@ -21,29 +25,52 @@ export const maxListedValues = 100;
 
 type Counted = { value: string; count: number };
 
+/** The label of a selected value that has none: its record is not in an index */
+export const unknownLabel = 'unknown';
+
+// A value as it is listed, with the other names by which it can be found
+type Described = Pick<FacetItem, 'label' | 'pill'> & { names?: readonly string[] };
+
 /**
- * The values of a facet to list: those whose label has every word of `text`, the selected ones
- * first and then the ones with the most results, `maxListedValues` at most. A value without a
- * label is left out: its record is not in an index, so there is nothing to show but its id.
- * `selected` are listed whatever their number of results, so that they can be unticked.
+ * The values of a facet to list: those with every word of `text` in their label or in another of
+ * their names, the selected ones first and then the ones with the most results,
+ * `maxListedValues` at most. A value without a label is left out: its record is not in an
+ * index, so there is nothing to show but its id.
+ *
+ * `selected` are always listed: whatever their number of results, the text and their label. They
+ * have to be seen to be unticked, and the list keeps the selection by the values it is given.
  */
 export function listValues(
   counted: readonly Counted[],
-  toItem: (value: string) => Omit<FacetItem, 'id' | 'count'> | undefined,
+  describe: (value: string) => Described | undefined,
   { text = '', selected = [] }: { text?: string; selected?: readonly string[] } = {},
 ): FacetItemList {
   const counts = new Map(counted.map(({ value, count }) => [value, count]));
-  const values = [...new Set([...selected, ...counts.keys()])];
   const words = toWords(text);
+  const byCount = (a: FacetItem, b: FacetItem) => b.count - a.count || a.label.localeCompare(b.label);
+  const toItem = (value: string, { label, pill }: Described, also?: string): FacetItem =>
+    ({ id: value, label, ...(also && { also }), count: counts.get(value) ?? 0, ...(pill && { pill }) });
 
-  const items = values.flatMap((value): FacetItem[] => {
-    const item = toItem(value);
-    return item && hasWords(item.label, words) ? [{ id: value, count: counts.get(value) ?? 0, ...item }] : [];
-  });
-  const isSelected = (item: FacetItem) => selected.includes(item.id);
-  items.sort((a, b) => Number(isSelected(b)) - Number(isSelected(a)) || b.count - a.count || a.label.localeCompare(b.label));
+  const ticked = [...new Set(selected)]
+    .map((value) => toItem(value, describe(value) ?? { label: unknownLabel }))
+    .sort(byCount);
+  const others = [...counts.keys()]
+    .filter((value) => !selected.includes(value))
+    .flatMap((value): FacetItem[] => {
+      const described = describe(value);
+      if (!described) {
+        return [];
+      }
+      if (hasWords(described.label, words)) {
+        return [toItem(value, described)];
+      }
+      const also = described.names?.find((name) => hasWords(name, words));
+      return also ? [toItem(value, described, also)] : [];
+    })
+    .sort(byCount);
 
-  return { items: items.slice(0, maxListedValues), total: items.length };
+  const room = Math.max(maxListedValues - ticked.length, 0);
+  return { items: [...ticked, ...others.slice(0, room)], total: ticked.length + others.length };
 }
 
 /** The items of a tree whose label, or the label of an item below them, has every word of `text` */

@@ -23,10 +23,26 @@ describe(listValues.name, () => {
     expect(items.map(({ id, count }) => [id, count])).toEqual([['c', 5], ['d', 0], ['b', 50], ['a', 5]]);
   });
 
+  it('keeps what is ticked in the list when a text is searched, and when it has no label', () => {
+    const { items, total } = listValues(counted, toItem, { text: 'bata', selected: ['a', 'x'] });
+    expect(items.map(({ id, label }) => [id, label])).toEqual([['x', 'unknown'], ['a', 'Amsterdam'], ['b', 'Batavia']]);
+    expect(total).toBe(3);
+  });
+
   it('lists the values whose label has every word that is searched, whatever its capitals and accents', () => {
     expect(listValues(counted, toItem, { text: ' BATA ' }).items.map(({ id }) => id)).toEqual(['b']);
     expect(listValues([{ value: 'd', count: 1 }], toItem, { text: 'curacao' }).total).toBe(1);
     expect(listValues(counted, toItem, { text: 'bata zzz' })).toEqual({ items: [], total: 0 });
+  });
+
+  it('finds a value by another of its names, and says which', () => {
+    const describe = (value: string) => ({ a: { label: 'Jakarta', names: ['Batavia', 'Jacatra'] }, b: { label: 'Banten', names: ['Bantam'] } })[value];
+    const places = [{ value: 'a', count: 9 }, { value: 'b', count: 3 }];
+
+    expect(listValues(places, describe, { text: 'batav' }).items).toEqual([{ id: 'a', label: 'Jakarta', also: 'Batavia', count: 9 }]);
+    // A label that has the text needs no other name; the names themselves are not sent along
+    expect(listValues(places, describe, { text: 'ban' }).items).toEqual([{ id: 'b', label: 'Banten', count: 3 }]);
+    expect(listValues(places, describe).items).toEqual([{ id: 'a', label: 'Jakarta', count: 9 }, { id: 'b', label: 'Banten', count: 3 }]);
   });
 
   it('lists a hundred values at most, and says how many there are', () => {

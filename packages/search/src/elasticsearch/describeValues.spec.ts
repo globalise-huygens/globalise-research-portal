@@ -27,7 +27,7 @@ describe(describeValues.name, () => {
   });
 
   it('shows the id of a record by the label of its record, and adds it as a pill of that record', async () => {
-    const soldier = { _id: 'thesaurus:soldier-1', _source: { id: uri('thesaurus:soldier-1'), label: 'soldier', type: 'Concept' } };
+    const soldier = { _id: 'thesaurus:soldier-1', _source: { id: uri('thesaurus:soldier-1'), label: 'soldier', title: ['soldaat', 'soldier'], type: 'Concept' } };
     const { elastic } = elasticWith([soldier]);
 
     const describe = await describeValues(elastic, facetOf('persons', 'occupation'), [uri('thesaurus:soldier-1'), uri('thesaurus:gone-1')]);
@@ -35,6 +35,8 @@ describe(describeValues.name, () => {
     expect(describe(uri('thesaurus:soldier-1'))).toEqual({
       label: 'soldier',
       pill: `@{profession|${encodeURIComponent(uri('thesaurus:soldier-1'))}|soldier}`,
+      // By which the search field above the facets finds it too
+      names: ['soldaat'],
     });
     // Its record is in no index: there is nothing to show but an id
     expect(describe(uri('thesaurus:gone-1'))).toBeUndefined();
@@ -48,7 +50,7 @@ describe(describeValues.name, () => {
     const describe = await describeValues(elastic, facetOf('ships', 'owner'), [uri('group:ORG_91'), uri('actor:Person_91')]);
 
     expect(describe(uri('group:ORG_91'))?.pill).toMatch(/^@\{organisation\|.*group%3AORG_91\|The%20Company\}$/);
-    expect(describe(uri('actor:Person_91'))).toEqual({
+    expect(describe(uri('actor:Person_91'))).toMatchObject({
       label: 'Todalima',
       pill: `@{person|${encodeURIComponent(uri('person:Person_91'))}|Todalima}`,
     });
@@ -59,7 +61,7 @@ describe(describeValues.name, () => {
 
     const describe = await describeValues(elasticWith([island]).elastic, facetOf('places', 'part_of'), [uri('place:GLOB_91')]);
 
-    expect(describe(uri('place:GLOB_91'))).toEqual({ label: 'Ambon', pill: undefined });
+    expect(describe(uri('place:GLOB_91'))).toEqual({ label: 'Ambon', pill: undefined, names: undefined });
   });
 
   it('asks once for the record of a value, also when it has none', async () => {

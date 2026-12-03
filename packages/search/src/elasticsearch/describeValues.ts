@@ -8,8 +8,11 @@ import { findRecords, type FoundRecord } from './findLabels';
 import { fetchPrefLabels } from './thesaurusRecord';
 import { createTimedCache, oneHour } from './timedCache';
 
-/** How a value of a facet is shown: its label, and what "add to search" writes for it */
-export type ShownValue = Pick<FacetItem, 'label' | 'pill'>;
+/**
+ * How a value of a facet is shown: its label, and what "add to search" writes for it. And the
+ * other names of its record, by which the search field above the facets finds it too
+ */
+export type ShownValue = Pick<FacetItem, 'label' | 'pill'> & { names?: readonly string[] };
 
 /**
  * How the values of a list facet are shown (fields/facets.ts): a name as it is, the id of a record
@@ -28,7 +31,7 @@ export default async function describeValues(
       const records = await lookUpRecords(elastic, values);
       return (value) => {
         const record = records.get(value);
-        return record ? { label: record.label, pill: toRecordPill(facet, record) } : undefined;
+        return record ? { label: record.label, pill: toRecordPill(facet, record), names: record.names } : undefined;
       };
     }
     case 'schemes': {

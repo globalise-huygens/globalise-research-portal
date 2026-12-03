@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { maxListedValues } from './elasticsearch/facetItems';
@@ -49,6 +49,18 @@ function TermsFacetList({ facet, stateKey, filter, searchState }: TermsFacetProp
   const options = termsFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState), useDeferredValue(filter));
   const { data: { items, total } } = useSuspenseQuery(options);
   const [wanted, setWanted] = useState(shownAtFirst);
+  const moreRef = useRef<HTMLParagraphElement>(null);
+
+  // The list gets shorter, so what is under it comes up, and the button that was pressed goes.
+  // The line under the list stays on the screen, with the list above it, and the keyboard goes
+  // on from "Show more"
+  function showFewer() {
+    setWanted(shownAtFirst);
+    requestAnimationFrame(() => {
+      moreRef.current?.scrollIntoView({ block: 'center' });
+      moreRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    });
+  }
 
   if (items.length === 0) {
     return <NoFacetValues filter={filter}/>;
@@ -61,13 +73,13 @@ function TermsFacetList({ facet, stateKey, filter, searchState }: TermsFacetProp
       <FacetTree stateKey={stateKey} items={items} shown={shown}/>
 
       {total > shownAtFirst && (
-        <p className={classes.more} data-test="facet-more">
+        <p className={classes.more} data-test="facet-more" ref={moreRef}>
           <span>{toNumberText(shown.length)} of {toNumberText(total)}</span>
           {canShowMore && (
             <Button className={classes.button} onPress={() => setWanted(wanted + shownMore)}>Show more</Button>
           )}
           {wanted > shownAtFirst && (
-            <Button className={classes.button} onPress={() => setWanted(shownAtFirst)}>Show fewer</Button>
+            <Button className={classes.button} onPress={showFewer}>Show fewer</Button>
           )}
           {!canShowMore && total > maxListedValues && (
             <span className={classes.note}>These are the {maxListedValues} with the most results. Search above to find others.</span>

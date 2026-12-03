@@ -173,13 +173,18 @@
         font-size: var(--text-xs, 0.75rem);
         line-height: 1.1;
 
-        span:first-child {
+        > span:first-child {
             min-width: 0;
             flex-grow: 1;
             overflow-wrap: anywhere;
         }
 
-        span:last-child {
+        /* The other name of a value by which it was found */
+        .also {
+            color: var(--color-neutral-400, #999);
+        }
+
+        > span:last-child {
             flex-shrink: 0;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
