@@ -1,4 +1,4 @@
-import type { ContentPage, PageMeta } from '@globalise/content';
+import type { ContentIndex, ContentPage, PageMeta } from '@globalise/content';
 import {
   getContentIndexServer,
   getContentPageServer,
@@ -15,10 +15,22 @@ export type ContentPageLoaderData = {
   guides: PageMeta[];
 };
 
+export type HomeLoaderData = {
+  home: ContentPage;
+  pages: ContentIndex;
+  recentPosts: BlogPostMeta[];
+};
+
 export const routeLoaders: RouteLoaders = {
-  '/': async () => {
+  '/': async (): Promise<HomeLoaderData> => {
     const pages = await getContentIndexServer();
+    const homeMeta = pages.find((page) => page.path === 'pages/home.md');
+    if (!homeMeta) {
+      throw new Error('The landing page content is unavailable.');
+    }
+    const home = await getContentPageServer({ data: homeMeta.slug });
     return {
+      home,
       pages,
       recentPosts: recentBlogPosts(pages),
     };

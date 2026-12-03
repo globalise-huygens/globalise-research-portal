@@ -32,7 +32,7 @@ const CardFeatured = React.forwardRef<HTMLDivElement, CardFeaturedProps>(
     const [expandedIndex, setExpandedIndex] = React.useState(defaultExpanded);
 
     return (
-      <div ref={ref} className={cn('gds-card-featured', className)} {...props}>
+      <div ref={ref} className={cn('card-featured', className)} {...props}>
         {items.map((item, index) => {
           const isExpanded = index === expandedIndex;
 
@@ -43,38 +43,38 @@ const CardFeatured = React.forwardRef<HTMLDivElement, CardFeaturedProps>(
                 {item.image ? (
                   <>
                     {item.image}
-                    <div className="gds-card-featured__overlay" />
+                    <div className="overlay" />
                   </>
                 ) : (
                   <div
-                    className="gds-card-featured__solid"
+                    className="solid"
                     style={{ backgroundColor: item.color }}
                   />
                 )}
 
                 {/* Content */}
-                <div className="gds-card-featured__content">
-                  <div className="gds-card-featured__copy">
+                <div className="content">
+                  <div className="copy">
                     <span
-                      className="gds-card-featured__label"
+                      className="label"
                       data-on-dark={item.darkBackground ? 'true' : undefined}
                     >
                       {item.label}
                     </span>
                     <span
-                      className="gds-card-featured__title"
+                      className="title"
                       data-on-dark={item.darkBackground ? 'true' : undefined}
                     >
                       {item.title}
                     </span>
                   </div>
                   <span
-                    className="gds-card-featured__cta"
+                    className="cta"
                     data-on-dark={item.darkBackground ? 'true' : undefined}
                   >
                     {item.cta}{' '}
                     <IconArrowRight
-                      className="gds-card-featured__cta-icon"
+                      className="icon"
                       aria-hidden="true"
                     />
                   </span>
@@ -87,7 +87,7 @@ const CardFeatured = React.forwardRef<HTMLDivElement, CardFeaturedProps>(
                 <AriaLink
                   key={index}
                   href={item.href}
-                  className="gds-card-featured__expanded"
+                  className="expanded"
                 >
                   {expandedContent}
                 </AriaLink>
@@ -95,7 +95,7 @@ const CardFeatured = React.forwardRef<HTMLDivElement, CardFeaturedProps>(
             }
 
             return (
-              <div key={index} className="gds-card-featured__expanded">
+              <div key={index} className="expanded">
                 {expandedContent}
               </div>
             );
@@ -104,16 +104,16 @@ const CardFeatured = React.forwardRef<HTMLDivElement, CardFeaturedProps>(
           return (
             <AriaButton
               key={index}
-              className="gds-card-featured__collapsed"
+              className="collapsed"
               style={{ backgroundColor: item.color }}
               onPress={() => setExpandedIndex(index)}
               aria-label={`Expand ${item.label}: ${item.title.replace(/\n/g, ' ')}`}
             >
               <IconShowMore
-                className="gds-card-featured__collapsed-icon"
+                className="icon"
                 aria-hidden="true"
               />
-              <span className="gds-card-featured__collapsed-title">
+              <span className="title">
                 {item.title.replace(/\n/g, ' ')}
               </span>
             </AriaButton>

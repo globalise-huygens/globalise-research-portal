@@ -16,7 +16,7 @@ export type EventClassification = {
   classified_as?: EventClassification;
 };
 
-const eventTypology = 'https://github.com/globalise-huygens/nlp-event-detection/wiki#';
+const eventTypology = 'https://w3id.org/globalise/ontology/events/';
 
 export const isEventBody = (body: Body | undefined): body is EventBody => {
   const classificationId = (body as EventBody | undefined)?.classified_as?.id;
