@@ -1120,3 +1120,152 @@ Answered, not changed:
   measured, 0.3 s for a text that was asked before. Decision 69 says so; no test can show a first
   lookup, because the server keeps what it counted.
 
+
+## Task 6: tabs per object type (3 December 2026)
+
+### 73. Live indexes: unchanged; which index each tab uses
+
+`/_cat/indices`, `/_cat/aliases` and the mappings are as in the snapshot of 2 December. What this
+task found in the object indexes:
+
+- **They are built alike**: `id` (the address of the record, which opens its object card),
+  `label`, `title` (every name and spelling, as text), `identifier`, and where the type has them
+  `place`, `dateBegin` and `dateEnd`, plus fields of the type (`personOccupation`,
+  `shipClassification`, …). So the tabs with records share one compiler and one result.
+- **Persons: `person-objects`**, not the `persons` alias. Its names are text (`title`), so a word,
+  a phrase, a wildcard and a fuzzy word work as they do in the documents; `persons` has them as
+  whole values (`titles`, keyword). It has the address that the object card opens, dates and
+  places, and it is built as the other object indexes. `persons` is still read for one thing: the
+  paths of concept ids (`occupationIdPaths.tree` and the like), which give the narrower concepts.
+- **Organisations: `organization-objects`**. `organisation-objects` holds the same 270 records in
+  an older form, without label, place or dates.
+- **`personOccupation`, `personStatus` and `personIdentity` hold the concept itself**, not its
+  broader concepts, as an address (`https://id.globalise.nl/hdl:20.500.14722/thesaurus:<id>`).
+  Every occupation of a person is also in `personStatus`.
+- **Stored but not searchable**: `placeCountry`, `organizationClassification` and the `related` of
+  organisations are in the records but not in the mapping, so they can be shown and not filtered.
+- **`related` of a polity** holds the names of its rulers, as whole values (keyword).
+  `polityRuler` holds their labels, which are the "Person Identified by …" placeholders.
+- **Conversions** have their begin and end the other way round in most records
+  (`dateBegin` 1691-12-31, `dateEnd` 1691-01-01). A search by year still finds them.
+
+### 74. Upstream pull requests, and the dev team's draft plan
+
+No open pull request changes the url parameters of the search or adds tabs. #289 (query
+expansion), #281 and #282 (the query guide) change `Layout.tsx` and `Results.tsx`, where the tabs
+were added: a small conflict when they are merged. #293 and #294 (polity card) change the url
+parameters of the object card, not of the search.
+
+The draft plan for multiple indexes (`git show cf62fbd1:multi-index-search-plan.md`) was followed
+where it fits: an index per tab in `indices/`, one `_msearch` for the counts, a `tab` url
+parameter, facet parameters with the tab before their key and the date shared, and the query
+expansion banner above the tabs. Where this task differs:
+
+| The plan | This task | Why |
+| --- | --- | --- |
+| Persons from the `persons` alias, names by a case-insensitive wildcard | `person-objects`, names as text | Decision 73 |
+| A part of the query that a tab can't search is dropped | The tab shows "–" | The task and #122 ask for the dash; and `person:jan doctype:letter` is not a search for every Jan (decision 76) |
+| Plain words don't search the persons | Plain words search the names of the records of every tab | The design (#158) shows counts on every tab for a plain word |
+| The facet keys of every index are in the router | The router checks the form of a key (`persons.occupation`); the search checks the key | The router can't import the search, and task 7 would change both |
+| The open tab in a React context | Read from the url where it is needed (`useActiveIndex`) | The url is the one place where it is kept |
+
+### 75. The tabs follow the index definitions of the reference data
+
+The reference data pipeline defines the object indexes
+(`reference-data-pipeline/data/paths/*.yaml`: person, place, ship, organization, polity, concept,
+conversion). Each has a tab. Voyages have no definition: they are part of their ship (departure,
+arrival, dates), so they have no tab, and `voyage-objects` stays empty. The tabs and their order
+are in `@globalise/router` (`searchTabs`), because the tab is a url parameter; their label, icon
+and index are in `fields/tabs.ts`. A tab whose index has no records is not shown: the server
+looks that up once an hour.
+
+### 76. What a tab with records searches, and when it shows a dash
+
+- **Plain words are searched in the names of the records** (`title`): `batavia` finds the ships,
+  places and persons with that name. With the selected spelling variants, as in the documents.
+- **A field is searched as the registry says for that tab** (decision 77).
+- **Every part of the query has to apply to the tab.** If one does not, the tab shows "–" with the
+  reason on hover, and the reason in place of the results when it is opened: "“doctype:” is about
+  documents and concepts, so this query is not searched in the ships." This also holds inside OR
+  and NOT. Dropping the part instead would answer another question than was asked.
+- **`( … )~N`, `NOT IN` and `containing( … )` are about the text of documents**, so every tab with
+  records shows the dash for them.
+- **A query whose parts all apply but match nothing is 0**, not a dash: `person:jan peper` on the
+  Persons tab asks for a person named both.
+
+### 77. How each tab searches each field
+
+In `fields/fieldRegistry.ts`, as `search.<tab>` next to `search.documents`. The earlier list of
+tabs per field (`tabs`) is gone: a field applies to the tabs that have a search for it.
+
+| Field | Tab | How |
+| --- | --- | --- |
+| `person:`, `place:`, `ship:`, `organisation:`, `polity:` | Its own tab | The value in the names of the records; a picked record by its id |
+| `polity:` | Places | The places with a name of the polity, as in the documents |
+| `profession:`, `status:`, `identity:` | Persons | The persons with the concept or a narrower one, in the field of that property |
+| `concept:` | Persons | As above, in any of occupation, status, appellation and relation |
+| `profession:`, `status:`, `identity:`, `concept:`, `doctype:` | Concepts | The concept itself and its narrower concepts |
+| `title:` | Every tab | The value in the names of the records |
+| `year:` | Persons, ships, organisations, polities, conversions | The records whose dates overlap the years. Places and concepts have no dates |
+| Any other field | – | Not searched: the tab shows the dash |
+
+- **The narrower concepts** are read from the paths of concept ids of `persons` and `documents`
+  (`resolveQuery`), because the object indexes hold the concept itself only. A typed concept is at
+  most 20 concepts with that label, as in the documents (decision 30).
+- **`profession:*` on the Persons tab** is every person with an occupation. On the Concepts tab
+  "any occupation" has no meaning, so it shows the dash.
+- **`place:` is not searched on the Persons, Ships and other tabs**, although their records have
+  places. That is the place facet of task 7.
+
+### 78. A polity is found by its rulers, and the places by the names of a polity
+
+#122 says a rulership is found with `polity:Y`. The names of dynasties and reigns are in `title`;
+the names of the rulers are in `related`, as whole values. So on the Polities tab a word or phrase
+is also searched in `related`, as whole words: `polity:"Arung Palakka"` finds Bone, and `jan` does
+not find a ruler called Panjang. A wildcard or a fuzzy word is searched in `title` only.
+
+On the Places tab `polity:Siam` finds the places with a name of the polities called Siam: the same
+names as the place mentions that the documents search. The records link a polity to its places
+too (`place`); that would be more exact and is left for when it is needed.
+
+### 79. The counts
+
+One request counts all tabs (`elasticsearch/countTabs.ts`, one `_msearch`), so the counts appear
+together. A tab that can't search the query is not asked. A count that fails or takes longer than
+ten seconds shows "?" on its tab; the other tabs keep their count. Each tab is counted with its
+own facets, so the number on the tab is the number of results in its list. While a new search is
+counted, the counts of the search before stay, dimmed.
+
+### 80. The url, and the tab after a new query
+
+- **`tab`** is the open tab; the documents are the tab of a url without it, so existing links
+  keep working and `/search?tab=ships` opens the ships (for the Explore tiles, #129).
+- **Facets of a tab** have the tab before their key (`persons.occupation`); those of the documents
+  keep their own key (`ead`), as they had. The router accepts every key of that form; which keys a
+  tab has is for task 7. A shared key, the date, has no tab before it.
+- **Opening a tab is a new entry in the history**, so back and forward go through the tabs.
+- **A new query from the bar keeps the open tab.** #122 says that a search from the homepage or
+  the bar opens the documents "always". A link from another page has no `tab`, so it opens the
+  documents. On the search page itself, someone who is looking at ships and changes the query
+  stays with the ships: going back to the documents on every Enter would undo their choice. Asked
+  Lodewijk in the pull request whether that is what he meant.
+
+### 81. The tabs are the segmented buttons of the viewer
+
+As the design asks (#141, #158). They use the classes of the toggle group of `@globalise/design`,
+on the tabs of `react-aria-components`, which gives the roles and the keyboard: the arrow keys
+move through the tabs, Enter or space opens one. The reason for a dash is the `title` of the tab
+(shown on hover) and its description for a screen reader. On a narrow screen the row scrolls
+sideways.
+
+The facets and the chips of the selected filters are those of the open tab. The records have no
+facets until task 7: the sidebar says so.
+
+### 82. The result of a record is provisional
+
+Task 6 says to ask Lodewijk for the fields per type (#159) and to build the tabs first. Asked on
+3 December; he asked for a list of what the indexes will hold (given, from the pipeline
+definitions and the live indexes) and will then say what to show. Until then a record shows its
+label, its other names, and for a concept its definition, which the acceptance criteria name. Its
+title opens the object card. A person has no label in the index: the first name stands in
+(decision 61).

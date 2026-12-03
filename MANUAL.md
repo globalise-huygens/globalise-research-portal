@@ -2,10 +2,12 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 5 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
+Status: task 6 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more, and the date filter. The search bar shows how it reads a query and what is wrong with it, and
-suggests persons, places, concepts and more while you type. The other result tabs come with task 6.
+more, and the date filter. The results are in a tab per type, each with its count. The search bar
+shows how it reads a query and what is wrong with it, and suggests persons, places, concepts and
+more while you type. The facets of the other tabs come with task 7.
 
 ## Searching
 
@@ -17,6 +19,9 @@ suggests persons, places, concepts and more while you type. The other result tab
    highlighted.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
+
+5. The tabs above the results show where else the query finds something: persons, places, ships
+   and more. See "Tabs" below.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
 says "This search could not be run. Check the query, or try again." Change the query, or use
@@ -137,7 +142,66 @@ Good to know:
 - Type accented letters as they are written: `perzië` finds *Perzië*, `perzie` does not.
 - Words in the text itself (not names) have no suggestions.
 
+## Tabs
+
+One query searches everything at once. The tabs above the results show what it found per type,
+with the number of results on each tab:
+
+| Tab | What it lists | What the query searches there |
+| --- | --- | --- |
+| Documents | The documents of the archives, with snippets | The text and its annotations, as described under "Query language" |
+| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `year:` |
+| Places | The places | Their names; `place:`, and `polity:` (the places with a name of the polity) |
+| Ships | The ships | Their names; `ship:`, `year:` |
+| Organisations | The organisations | Their names; `organisation:`, `year:` |
+| Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `year:` |
+| Concepts | The concepts of the thesaurus, with their definition | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
+| Conversions | The conversions of money, weights and measures | Their names; `year:` |
+
+- **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
+  is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
+  a link opens the same tab. A new query keeps the tab you are on.
+- **Plain words are searched in the names of the records.** `batavia` finds the documents with
+  that word, and the ships, places and persons called Batavia. `title:batavia` does the same on
+  the tabs with records.
+- **A pill is searched where it applies.** `person:"Hendrick Swaardecroon"` finds the documents
+  that mention that person, and the Persons tab shows the record (1). `profession:"Military occupations"`
+  finds documents, the persons with a military occupation, and the military occupations among the
+  concepts. `concept:binna` finds no documents, and the concept with its definition on the
+  Concepts tab.
+- **A dash instead of a number** means that the tab can't search this query: `doctype:letter` says
+  nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
+  to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
+  dash on Ships as well. Words near each other, `( … )~N`, and `NOT IN` are about the text of
+  documents, so every other tab shows the dash for them.
+- **0** means that the tab searched the query and found nothing.
+- **A question mark** means that the count could not be made; the other tabs still show theirs.
+- **Click the title of a record** to open its object card. A document opens in the viewer, by
+  its snippets.
+- With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
+  one. On a small screen the row scrolls sideways.
+
+Not there yet: what a record shows in the list is provisional (its names, and the definition of a
+concept), and the tabs with records have no facets (task 7).
+
+Example queries (3 December 2026):
+
+| Query | Documents | Other tabs |
+| --- | --- | --- |
+| `batavia` | 188,154 | Persons 300, Places 25, Ships 92, Organisations 17, Concepts 10 |
+| `person:"Hendrick Swaardecroon"` | 131 | Persons 1; the others a dash |
+| `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 146 |
+| `concept:binna` | 0 | Concepts 1 |
+| `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
+| `doctype:letter` | 18 | Concepts 1; the others a dash |
+| `jan year:1700-1710` | 9,961 | Persons 13,467, Ships 1; Places and Concepts a dash |
+
 ## Filters
+
+The facets and the chips are those of the open tab. Only the documents have facets so far; on the
+other tabs the sidebar says "No filters for … yet", and a filter of the documents is kept for when
+you go back to them.
+
 
 The facets next to the results narrow the search:
 
@@ -176,8 +240,8 @@ a whole term to search without it. The results and the numbers of the facets fol
 ## The url
 
 A search can be shared or bookmarked: the url holds everything. Every new query is a step in the
-history of the browser, so the back button returns to the query before; changing a filter is not a
-step.
+history of the browser, and so is opening a tab, so the back button returns to the query or the
+tab before; changing a filter is not a step.
 
 | Parameter | Meaning | Example |
 | --- | --- | --- |
@@ -186,6 +250,8 @@ step.
 | `profession` | Profession | |
 | `document_type` | Document type | |
 | `date` | Years, as `from:to` | `/search?q=paard&date=1650:1700` |
+| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
+| `<tab>.<facet>` | A filter of a tab other than the documents, for task 7 | `persons.occupation` |
 | `sort`, `page` | Kept in the url. They do not change the results yet | |
 
 `/search#archive-search` opens the page with the cursor in the search bar.
