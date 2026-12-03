@@ -2337,3 +2337,25 @@ does the same for the facets:
   true: a level is the sum of its rows.
 - The archive tree and the lists use the same code, with every row only itself: they behave as
   they did.
+
+### 131. The index plan in reference-data-pipeline#5, and what the portal adds (corrects decision 128)
+
+Lodewijk pointed to the issue he made on 3 December,
+[reference-data-pipeline#5](https://github.com/globalise-huygens/reference-data-pipeline/issues/5)
+(no comments yet). It says what decision 128 missed: the indexer fills the hierarchy fields
+itself. It picks up the `# hierarchy` markers of the yaml files and writes paths from a file with
+the hierarchy per concept (`concept-index.json`), and for places from a file that Leon will
+provide (`place id → paths`, steps joined with `|`). So point 1 and 2 of decision 128, the value
+as a way and one value per way, are planned. The model is there already: `occupationIdPaths`,
+`statusIdPaths` and `identityIdPaths` of the index `persons`, and `professionIdPaths`,
+`documentTypeIdPaths` and `eadIdPaths` of `documents`.
+
+Not in the plan, and written as a comment for the issue (to be posted by Lodewijk, or on his word):
+
+1. A `keyword` next to `.tree`, for the concept itself (decision 128, point 3).
+2. The way of the concept itself in `thesaurus-objects`, for the tree of the Concepts tab
+   (decision 128, point 6).
+3. `place_hierarchy` and `place_country`, which the facets "Part of" and "Country" read and
+   which are no longer in `place.yaml` (decision 128, point 7).
+
+And one check: the form of the ids in a way; any form works when it is the id of a record.
