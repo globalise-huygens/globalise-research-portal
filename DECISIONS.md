@@ -3091,3 +3091,45 @@ the keyboard can read why. It works as soon as the registry says that the field 
 - **`ship:` in the menu is every object that people made**, as everywhere (decision 30).
 - **On a touch screen the line under the items is about the last item that was tapped**, and
   that item is written at the same time (decision 162).
+
+### 171. Code review of task 9
+
+`/code-review` on the branch found eight things. Fixed:
+
+1. **The example could not be reached with Tab.** The toolbar of `react-aria-components` moves
+   the focus to its last item before Tab leaves it, and the line under the items followed that
+   focus to `translation:( … )`, which has no example. The items are now a toolbar of their
+   own: one stop for Tab (the item that had the focus last), and ← → ↑ ↓ in
+   `QueryBuilder.tsx`. This replaces the toolbar of decision 167; the keys are the same.
+2. **An item after a field without a value was glued to it**: `place:` and then `person:` gave
+   `place:person:`. An item that is chosen while a field waits for its value now takes the
+   place of that field: another field instead of it, or an operator after all. Quotes, brackets
+   and `*` are still written after the colon: they are a value.
+3. **"not as a …" with no term before it wrote a `NOT IN` that the parser reads as `NOT` and the
+   word *IN*.** There the cursor now stays before `NOT IN`, for the term. The list of kinds
+   (decision 165) is only shown where the parser reads `NOT IN` as the operator: after a term.
+   It also takes more than one space between `NOT` and `IN`, as the parser does.
+4. **A field made only the first word of a selection its value**: `archive:kamer zeeland`.
+   Words now get quotes (`archive:"kamer zeeland"`, with the cursor before the closing quote,
+   so the suggestions are for all of it), and anything else brackets (`place:(ternate OR
+   ambon)`). This adds to decision 164.
+5. **Every item opened the list of suggestions**, also after `OR` between two words, where the
+   list was for the last word and took Escape and Tab. The list now opens where something is
+   to be picked: after a field, and after `NOT IN`.
+6. **An example that was the query searched last did not come back in the bar** when the bar
+   had other text. The example is now written in the bar and searched by the bar
+   (`searchFor`), as a typed query is; `Layout.tsx` no longer searches itself.
+
+Answered, not changed:
+
+7. **A field written before a word takes that word as its value when no value is typed**:
+   with the cursor before *zadel*, `title:` gives `peper title: zadel`, which the parser reads
+   as `title:zadel`, because a space after the colon is skipped. Typing the value makes it
+   right (`title:missive zadel`). A message for a space after a colon would also show for
+   everyone who types `title: missive` and means it, so the parser is left as it is.
+8. **`*`, `?` and `~1` are written after the last word of a selection of more words.** They are
+   part of a word, and are written where the cursor or the selection ends; the manual says so.
+
+The complete end-to-end run had one failure and one retry outside this task, both passing on
+their own (twice each): the card of a facet value that is clicked while it loads, and the
+viewer that does not always scroll to its hit (decision 10).

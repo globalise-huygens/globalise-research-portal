@@ -10,6 +10,7 @@ export type SearchFieldRef = {
   clear: () => void;
   focus: () => void;
   edit: (edit: QueryEdit) => void;
+  searchFor: (query: string) => void;
 };
 
 export type SearchFieldProps = {
@@ -53,6 +54,7 @@ export default function SearchField({ className, ref, ...config }: SearchFieldPr
     clear: () => instanceRef.current?.clear(),
     focus: () => instanceRef.current?.focus(),
     edit: (edit) => instanceRef.current?.edit(edit),
+    searchFor: (query) => instanceRef.current?.searchFor(query),
   }), []);
 
   return (

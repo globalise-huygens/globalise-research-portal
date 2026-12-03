@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTyping, getWordsAfterValue } from './typing';
+import { endsWithTerm, getTyping, getWordsAfterValue } from './typing';
 import type { QueryField } from './lucene/ast/types';
 
 const fields: QueryField[] = [
@@ -114,6 +114,13 @@ describe(getTyping.name, () => {
     expect(typing('batavia NOT IN pla')).toEqual({ kind: 'container', text: 'pla', covers: 'pla' });
     expect(typing('person:adriaan NOT IN pla')).toEqual({ kind: 'container', text: 'pla', covers: 'pla' });
     expect(typing('(batavia NOT IN ', ')~5')).toEqual({ kind: 'container', text: '', covers: '' });
+    expect(typing('batavia NOT  IN pla')).toEqual({ kind: 'container', text: 'pla', covers: 'pla' });
+  });
+
+  it('reads no field after a NOT IN that follows no term: there it is NOT and the word IN', () => {
+    expect(typing(' NOT IN ')).toBeNull();
+    expect(typing('peper AND NOT IN pla')?.kind).toBe('words');
+    expect(typing('(peper OR ( NOT IN pla')?.kind).toBe('words');
   });
 
   it('reads no field after NOT IN once it is written, in a phrase, or after words that only look like it', () => {
@@ -138,5 +145,24 @@ describe(getWordsAfterValue.name, () => {
     expect(getWordsAfterValue(getTyping('person:jan ', fields)!)).toBeNull();
     expect(getWordsAfterValue(getTyping('person:"jan pietersz co', fields)!)).toBeNull();
     expect(getWordsAfterValue(getTyping('jan pietersz', fields)!)).toBeNull();
+  });
+});
+
+describe(endsWithTerm.name, () => {
+  it('is true after a word, a phrase, a pill and a closing bracket', () => {
+    expect(endsWithTerm('peper')).toBe(true);
+    expect(endsWithTerm('peper "wilde paarden" ')).toBe(true);
+    expect(endsWithTerm('(peper zadel)~5')).toBe(true);
+    expect(endsWithTerm('place:batavia')).toBe(true);
+    expect(endsWithTerm('@{place|place%3AGLOB2_894|Jakarta} ')).toBe(true);
+  });
+
+  it('is false at the start, and after an operator, an opening bracket or the name of a field', () => {
+    expect(endsWithTerm('')).toBe(false);
+    expect(endsWithTerm('  ')).toBe(false);
+    expect(endsWithTerm('peper OR ')).toBe(false);
+    expect(endsWithTerm('peper NOT IN')).toBe(false);
+    expect(endsWithTerm('(peper zadel) (')).toBe(false);
+    expect(endsWithTerm('peper place:')).toBe(false);
   });
 });

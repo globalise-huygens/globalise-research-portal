@@ -103,17 +103,22 @@ the mouse or with Shift and the arrow keys, then click:
 | Item | With a selection | With nothing selected |
 | --- | --- | --- |
 | within N words | Puts `( … )~5` around it, with the 5 selected: type another number to change it | Writes `( )~5` with the cursor between the brackets |
-| not as a … | Writes `NOT IN` after it, and lists what the text can be tagged as: pick Place for `batavia NOT IN place` | The same, at the cursor |
+| not as a … | Writes `NOT IN` after it, and lists what the text can be tagged as: pick Place for `batavia NOT IN place` | The same, after the term at the cursor. In an empty bar: `NOT IN` with the cursor before it, for the word |
 | `NOT` | Writes `NOT` before it, with brackets around more than one term: `NOT (zadel mast)` | Writes `NOT` for the term that you type next |
 | `OR`, `AND` | Writes it between the terms: *paard ezel* becomes `paard OR ezel`. After a single term: `paard OR`, for the next term | Writes it for the term that you type next |
 | `( )`, `"exact phrase"` | Puts the brackets or the quotes around it | Writes both, with the cursor between them |
-| A field, such as `place:` | Makes the selection its value, and opens the suggestions for it | Writes `place:` |
-| `* any letters`, `? one letter`, `similar~1` | Writes it right after the selection | Writes it right where the cursor is: after *slav* it makes `slav*` |
+| A field, such as `place:` | Makes the selection its value, and opens the suggestions for it. More than one word gets quotes (`place:"goede hoop"`), anything else brackets (`place:(ternate OR ambon)`) | Writes `place:` |
+| `* any letters`, `? one letter`, `similar~1` | Writes it right after the selection: after its last word | Writes it right where the cursor is: after *slav* it makes `slav*` |
 
 Good to know:
 
 - An item is written after the word that the cursor is in, never in the middle of it. Between
   brackets it is written where the cursor is.
+- Clicked the wrong field? Click another item: it takes the place of a field that has no value
+  yet. Quotes, brackets and `*` don't: they are written after the colon, as its value
+  (`place:*` is any place).
+- A field that you put in front of a word takes that word as its value until you type one:
+  `title:` before *zadel* reads as `title:zadel`.
 - `year:`, `title:` and the other fields of Documents say something about the whole document,
   so they can't be inside `( … )~N`. With the cursor between such brackets, the menu writes
   them after the brackets.
@@ -135,7 +140,7 @@ Good to know:
 | ← → | The item before and after |
 | ↑ ↓ | The item above and below |
 | Enter or Space on an item | Write it in the bar. The cursor is in the bar then, for its value |
-| Tab | From the items to the example and the search guide; from the bar, past its buttons, back to the items |
+| Tab | From the item to its example ("Try …"), where Enter searches it, and on to the rest of the page. Shift+Tab goes back to the item. From the bar, Tab goes past its buttons and the link to the search guide to the items |
 | Escape | In the menu: close it and go back to the bar. In the bar: close the suggestions, then the menu, then clear the bar |
 
 ## Suggestions

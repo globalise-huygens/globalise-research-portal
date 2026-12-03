@@ -17,7 +17,7 @@ const maxWords = 5;
 
 const fieldPrefix = /(^|[\s(])([\p{L}_]+):/gu;
 // The start of a field name after `NOT IN`, at the end of the text
-const afterNotIn = /\sNOT IN\s+([\p{L}_]*)$/u;
+const afterNotIn = /\sNOT\s+IN\s+([\p{L}_]*)$/u;
 const word = /^[\p{L}\p{N}'.-]+$/u;
 const operators = ['AND', 'OR', 'NOT', 'IN'];
 // What ends a run of words, besides a token that is no word: brackets, quotes, the end of a pill, a comma
@@ -38,9 +38,23 @@ export function getTyping(before: string, fields?: readonly QueryField[], after 
     ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
 }
 
+// `NOT IN` is that operator after a term, as the parser reads it; elsewhere it is NOT and the word IN
 function getContainerTyping(before: string): Typing | null {
-  const name = isInPhrase(before) ? undefined : afterNotIn.exec(before)?.[1];
-  return name === undefined ? null : { kind: 'container', text: name, from: before.length - name.length, to: before.length };
+  const match = isInPhrase(before) ? null : afterNotIn.exec(before);
+  if (!match || !endsWithTerm(before.slice(0, match.index))) {
+    return null;
+  }
+  const name = match[1];
+  return { kind: 'container', text: name, from: before.length - name.length, to: before.length };
+}
+
+/**
+ * Whether a text ends with a term: a word, a phrase, a pill or a closing bracket. Not after an
+ * operator, an opening bracket, a comma or the name of a field, and not at the start
+ */
+export function endsWithTerm(text: string): boolean {
+  const last = text.trimEnd().split(/\s+/).pop() ?? '';
+  return last !== '' && !/[(:,]$/.test(last) && !operators.includes(last);
 }
 
 function getValueTyping(before: string, after: string, fields: FieldList): Typing | null {

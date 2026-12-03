@@ -279,6 +279,7 @@ packages/searchfield/src/
   queryEdits.ts             an edit (a field, a text around the selection, a text after it, an
                             operator between its terms) → a change of the text and the cursor
   SearchField.ts            `edit()` applies one, as a step of undo, and asks for suggestions
+                            where a value is to be picked; `searchFor()` searches an example
 ```
 
 - **The menu is data.** An item (`MenuItem`) is its label, its explanation, its example and
@@ -292,14 +293,22 @@ packages/searchfield/src/
   `( … )~N` that the cursor is in: the kinds of the fields say which those are
   (`isPositional`), as they do for the parser.
 - **The editor of the bar is a ref of `Layout.tsx`**, which the bar and the menu both get. An
-  item calls `edit`; the editor writes, takes the focus and asks for the suggestions of what
-  is at the cursor then, so a field opens the list for its value.
+  item calls `edit`; the editor writes and takes the focus. `toQueryChange` says whether what is
+  at the cursor then is to be picked (`suggest`): after a field and after `NOT IN` the editor
+  asks for the suggestions. An example is written in the bar and searched by the bar
+  (`searchFor`), so it is checked and searched as a typed query is.
+- **An item never leaves a text that the parser reads in another way**: an item takes the place
+  of a field that still waits for its value, `NOT IN` without a term before it keeps the cursor
+  before it (`endsWithTerm` of `typing.ts`), and a selection of more than one term that becomes
+  a value gets quotes or brackets.
 - **Open or closed is state of `Layout.tsx`.** The bar is given its functions once, when the
   editor is made, so the ones about the menu don't change (`useCallback`), and Escape asks
   whether the menu is open by its element.
-- **Keys.** The items are a `Toolbar` of `react-aria-components` (← →, one stop for Tab);
-  `lines.ts` finds the item for ↑ and ↓ from where the items are on the page, because the rows
-  wrap.
+- **Keys.** The items are a toolbar with one stop for Tab: the item that had the focus last.
+  `QueryBuilder.tsx` moves the focus for ← and →, and for ↑ and ↓ `lines.ts` finds the item
+  from where the items are on the page, because the rows wrap. The toolbar of
+  `react-aria-components` is not used: on Tab it moves the focus to its last item first, which
+  the line under the items would follow.
 - **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The documents query
@@ -697,7 +706,7 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages), `IconInfo` (the search guide) and more |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
 | `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
-| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field, toolbar |
+| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field, group |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 

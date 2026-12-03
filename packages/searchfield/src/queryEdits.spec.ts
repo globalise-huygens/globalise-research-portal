@@ -1,3 +1,4 @@
+import { EditorState } from '@codemirror/state';
 import { describe, expect, it } from 'vitest';
 import { toQueryChange, type QueryEdit } from './queryEdits';
 import type { QueryField } from './lucene/ast/types';
@@ -12,14 +13,15 @@ const fields: QueryField[] = [
 
 const place: QueryEdit = { do: 'field', name: 'place' };
 const year: QueryEdit = { do: 'field', name: 'year' };
-const phrase: QueryEdit = { do: 'wrap', before: '"', after: '"' };
-const group: QueryEdit = { do: 'wrap', before: '(', after: ')' };
+const phrase: QueryEdit = { do: 'wrap', before: '"', after: '"', asValue: true };
+const group: QueryEdit = { do: 'wrap', before: '(', after: ')', asValue: true };
 const near: QueryEdit = { do: 'wrap', before: '(', after: ')~5', selects: '5' };
 const not: QueryEdit = { do: 'wrap', before: 'NOT ', asOne: true };
 const notIn: QueryEdit = { do: 'append', text: 'NOT IN' };
 const or: QueryEdit = { do: 'join', operator: 'OR' };
 
-// The text after an edit. In the text before and after, `|` is the cursor and `[ … ]` the selection
+// The text after an edit, as the editor makes it. In the text before and after, `|` is the cursor
+// and `[ … ]` the selection
 function edit(edit: QueryEdit, marked: string): string {
   const cursor = marked.indexOf('|');
   const from = cursor >= 0 ? cursor : marked.indexOf('[');
@@ -27,12 +29,11 @@ function edit(edit: QueryEdit, marked: string): string {
   const text = marked.replace(/[|[\]]/g, '');
 
   const { changes, selection } = toQueryChange(edit, text, { from, to }, fields);
-  const changed = [...changes].reverse()
-    .reduce((result, change) => `${result.slice(0, change.from)}${change.insert}${result.slice(change.from)}`, text);
-  const { anchor, head } = selection;
-  return head === undefined
-    ? `${changed.slice(0, anchor)}|${changed.slice(anchor)}`
-    : `${changed.slice(0, anchor)}[${changed.slice(anchor, head)}]${changed.slice(head)}`;
+  const { doc, selection: { main } } = EditorState.create({ doc: text }).update({ changes, selection }).state;
+  const changed = doc.toString();
+  return main.empty
+    ? `${changed.slice(0, main.head)}|${changed.slice(main.head)}`
+    : `${changed.slice(0, main.from)}[${changed.slice(main.from, main.to)}]${changed.slice(main.to)}`;
 }
 
 describe(toQueryChange.name, () => {
@@ -64,6 +65,28 @@ describe(toQueryChange.name, () => {
     expect(edit(place, '[batavia]')).toBe('place:batavia|');
     expect(edit(place, 'peper [batavia] zadel')).toBe('peper place:batavia| zadel');
     expect(edit(place, 'peper[ batavia ]zadel')).toBe('peper place:batavia| zadel');
+    expect(edit(place, '["de kaap"] zadel')).toBe('place:"de kaap"| zadel');
+  });
+
+  it('puts quotes around words that become a value, and brackets around anything else', () => {
+    expect(edit({ do: 'field', name: 'title' }, 'peper [generale missive]')).toBe('peper title:"generale missive|"');
+    expect(edit(place, '[de kaap] zadel')).toBe('place:"de kaap|" zadel');
+    expect(edit(place, '[ternate OR ambon] zadel')).toBe('place:(ternate OR ambon|) zadel');
+    expect(edit(place, '[batav* ambon]')).toBe('place:(batav* ambon|)');
+  });
+
+  it('writes a value after a field that waits for it, and any other item in place of that field', () => {
+    expect(edit(phrase, 'peper place:|')).toBe('peper place:"|"');
+    expect(edit(group, 'place:|')).toBe('place:(|)');
+    expect(edit({ do: 'append', text: '*', glued: true }, 'place:|')).toBe('place:*|');
+    // Another field instead, or an operator after all
+    expect(edit({ do: 'field', name: 'event' }, 'peper place:|')).toBe('peper event:|');
+    expect(edit(year, '(peper place:|)~5 zadel')).toBe('(peper )~5 year:| zadel');
+    expect(edit(or, 'peper place:| zadel')).toBe('peper OR | zadel');
+    expect(edit(not, 'place:|')).toBe('NOT |');
+    expect(edit(near, 'peper place:|')).toBe('peper (|)~5');
+    // A field with a value is left as it is
+    expect(edit(place, 'peper title:missive|')).toBe('peper title:missive place:|');
   });
 
   it('writes a field that is about the whole document after the ( … )~N that the cursor is in', () => {
@@ -86,7 +109,6 @@ describe(toQueryChange.name, () => {
     expect(edit(phrase, 'peper |')).toBe('peper "|"');
     expect(edit(phrase, '[wilde paarden] zadel')).toBe('"wilde paarden|" zadel');
     expect(edit(group, 'zadel [paard OR ezel]')).toBe('zadel (paard OR ezel|)');
-    expect(edit(group, 'place:|')).toBe('place:(|)');
   });
 
   it('puts the selection within N words, with the number selected', () => {
@@ -119,10 +141,27 @@ describe(toQueryChange.name, () => {
     expect(edit(or, 'pe|per zadel')).toBe('peper OR | zadel');
   });
 
-  it('writes NOT IN after the selection or at the cursor', () => {
+  it('writes NOT IN after the selection or after the term at the cursor', () => {
     expect(edit(notIn, '[batavia] zadel')).toBe('batavia NOT IN | zadel');
     expect(edit(notIn, 'batavia|')).toBe('batavia NOT IN |');
     expect(edit(notIn, 'bata|via')).toBe('batavia NOT IN |');
+  });
+
+  it('leaves the cursor before NOT IN where no term is before it', () => {
+    expect(edit(notIn, '|')).toBe('| NOT IN ');
+    expect(edit(notIn, 'peper OR |')).toBe('peper OR | NOT IN ');
+    expect(edit(notIn, 'place:|')).toBe('| NOT IN ');
+  });
+
+  it('says whether what is at the cursor is to be picked: the value of a field, the field after NOT IN', () => {
+    const suggests = (item: QueryEdit, text: string) => toQueryChange(item, text, { from: text.length, to: text.length }, fields).suggest;
+
+    expect(suggests(place, 'peper')).toBe(true);
+    expect(suggests(notIn, 'batavia')).toBe(true);
+    expect(suggests(notIn, '')).toBe(false);
+    expect(suggests(or, 'peper')).toBe(false);
+    expect(suggests(group, 'peper')).toBe(false);
+    expect(toQueryChange(or, 'peper nagelen', { from: 0, to: 13 }, fields).suggest).toBe(false);
   });
 
   it('writes a wildcard or a distance right where the cursor is', () => {

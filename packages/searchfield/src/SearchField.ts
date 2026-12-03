@@ -123,14 +123,23 @@ export default class SearchField {
   }
 
   // Writes what a query builder asks for around the selection or at the cursor, as one step to
-  // undo, and shows the suggestions for what is at the cursor then: the value of a field
+  // undo. Where that leaves something to pick, the value of a field, the suggestions are shown
   public edit(edit: QueryEdit) {
     const { doc, selection } = this.view.state;
-    const change = toQueryChange(edit, doc.toString(), selection.main, this.config.fields);
+    const { suggest, ...change } = toQueryChange(edit, doc.toString(), selection.main, this.config.fields);
     this.view.dispatch({ ...change, scrollIntoView: true, annotations: isolateHistory.of('full'), userEvent: 'input' });
     this.view.focus();
-    // After the text is in the bar
-    setTimeout(() => startCompletion(this.view));
+    if (suggest) {
+      // After the text is in the bar
+      setTimeout(() => startCompletion(this.view));
+    }
+  }
+
+  // Puts a query in the bar in place of what is there, as one step to undo, and searches it
+  public searchFor(query: string) {
+    const changes = { from: 0, to: this.view.state.doc.length, insert: query };
+    this.view.dispatch({ changes, annotations: isolateHistory.of('full'), userEvent: 'input' });
+    this.search();
   }
 
   public focus() {

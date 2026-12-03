@@ -1,5 +1,5 @@
 import { type CSSProperties, type KeyboardEvent, type Ref, useEffect, useRef, useState } from 'react';
-import { Button, Group, Toolbar } from 'react-aria-components';
+import { Button, Group } from 'react-aria-components';
 import { IconInfo } from '@globalise/design';
 import { toContentHref } from '@globalise/router';
 import type { QueryEdit } from '@knaw-huc/searchfield';
@@ -34,6 +34,8 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
   onClose: () => void;
 }) {
   const [shown, setShown] = useState<MenuItem>();
+  // The items are one stop for Tab: the item that had the focus last, and at first the first
+  const [tabStop, setTabStop] = useState(menu[0].items[0]);
   const itemsRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef<number>(undefined);
 
@@ -64,19 +66,17 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
     }
   }
 
-  // ← and → are those of the toolbar; ↑ and ↓ go to the line above and below
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
       onClose();
-    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const items = getItems();
-      const from = items.indexOf(document.activeElement as HTMLButtonElement);
-      const boxes = items.map((item) => item.getBoundingClientRect());
-      const next = from < 0 ? undefined : findInNextLine(boxes, from, event.key === 'ArrowDown' ? 'down' : 'up');
-      if (next !== undefined) {
-        items[next].focus();
-        event.preventDefault();
-      }
+      return;
+    }
+    const items = getItems();
+    const from = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = from < 0 ? undefined : findItem(items, from, event.key);
+    if (next) {
+      next.focus();
+      event.preventDefault();
     }
   }
 
@@ -93,7 +93,7 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
         </a>
       </p>
 
-      <Toolbar ref={itemsRef} className={classes.rows} aria-label="What to search with">
+      <div ref={itemsRef} role="toolbar" className={classes.rows} aria-label="What to search with">
         {menu.map((row) => (
           <Group key={row.label} className={classes.row} aria-label={row.label}>
             <span className={classes.rowLabel} aria-hidden="true">{row.label}</span>
@@ -103,7 +103,12 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
                   style={{ '--item-color': item.field && getPillColor(item.field) } as CSSProperties}
                   aria-disabled={item.unavailable ? true : undefined}
                   data-shown={item === shown || undefined}
-                  onPress={() => choose(item)} onFocus={() => show(item)}
+                  excludeFromTabOrder={item !== tabStop}
+                  onPress={() => choose(item)}
+                  onFocus={() => {
+                    setTabStop(item);
+                    show(item);
+                  }}
                   onHoverStart={() => showAfterDelay(item)} onHoverEnd={() => window.clearTimeout(hoverTimer.current)}>
                   {item.label}
                 </Button>
@@ -111,7 +116,7 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
             </span>
           </Group>
         ))}
-      </Toolbar>
+      </div>
 
       <div className={classes.detail} data-test="query-builder-detail">
         <p aria-live="polite">
@@ -130,4 +135,23 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
       </div>
     </section>
   );
+}
+
+// The item that an arrow key goes to: ← and → the one before and after, ↑ and ↓ the one in the
+// line above and below. The rows wrap, so the line of an item is read from where it is on the page
+function findItem(items: HTMLElement[], from: number, key: string): HTMLElement | undefined {
+  switch (key) {
+    case 'ArrowRight':
+      return items[from + 1];
+    case 'ArrowLeft':
+      return items[from - 1];
+    case 'ArrowDown':
+    case 'ArrowUp': {
+      const boxes = items.map((item) => item.getBoundingClientRect());
+      const next = findInNextLine(boxes, from, key === 'ArrowDown' ? 'down' : 'up');
+      return next === undefined ? undefined : items[next];
+    }
+    default:
+      return undefined;
+  }
 }

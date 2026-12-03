@@ -12,7 +12,6 @@ import {
   ModalOverlay,
 } from 'react-aria-components';
 import { useCallback, useId, useRef, useState } from 'react';
-import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import type { QueryDiagnostic } from '@knaw-huc/searchfield';
 import type { SearchFieldRef } from '@knaw-huc/searchfield/react';
 import Facets from './Facets';
@@ -43,7 +42,6 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const menuId = useId();
   const menuRef = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState(closedMenu);
-  const { onSearch } = useSearchFacet();
   // The text of the search field above the facets is that of the open tab: another tab starts without
   const activeIndex = useActiveIndex();
   const [facetSearch, setFacetSearch] = useState({ tab: activeIndex, text: '' });
@@ -72,9 +70,10 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
     editorRef.current?.focus();
   }
 
+  // The bar searches the example, as it searches what is typed: that closes the menu
   function runExample(example: string) {
-    onSearch(example);
-    leaveMenu();
+    editorRef.current?.searchFor(example);
+    editorRef.current?.focus();
   }
 
   return (

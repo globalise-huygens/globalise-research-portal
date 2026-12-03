@@ -26,7 +26,7 @@ export type MenuRow = {
 const matchItems: MenuItem[] = [
   {
     label: '"exact phrase"', explanation: 'These words, in this order.',
-    example: '"wilde paarden"', edit: { do: 'wrap', before: '"', after: '"' },
+    example: '"wilde paarden"', edit: { do: 'wrap', before: '"', after: '"', asValue: true },
   },
   {
     label: '* any letters',
@@ -60,7 +60,7 @@ const combineItems: MenuItem[] = [
   },
   {
     label: '( )', explanation: 'Terms that belong together, for example to combine OR with other terms.',
-    example: '(paard OR ezel) zadel', edit: { do: 'wrap', before: '(', after: ')' },
+    example: '(paard OR ezel) zadel', edit: { do: 'wrap', before: '(', after: ')', asValue: true },
   },
   {
     label: 'within N words',

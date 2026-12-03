@@ -67,6 +67,18 @@ describe('query builder', () => {
     expect(await textOf(page)).toBe('paard title:missive');
   });
 
+  it('writes another field in place of a field that still waits for its value', async ({ page }) => {
+    await openMenu(page, 'paard');
+
+    await menuItem(page, 'place:').click();
+    await expect(suggestions(page).first()).toContainText('Type a value for “place:”');
+    await page.keyboard.press('Escape');
+    await menuItem(page, 'settlement:').click();
+
+    await expect(suggestions(page).first()).toContainText('Type a value for “settlement:”');
+    expect(await textOf(page)).toBe('paard settlement:');
+  });
+
   it('opens the hierarchy of the events and of the concepts', async ({ page }) => {
     await openMenu(page);
 
@@ -132,6 +144,28 @@ describe('query builder', () => {
       await expect(suggestions(page, 'Jakarta')).toBeVisible();
       expect(await textOf(page)).toBe('paard place:batavia');
     });
+
+    it('puts quotes around more than one word that becomes a value, and suggests for all of it', async ({ page }) => {
+      await openMenu(page, 'paard goede hoop');
+      await select(page, 'paard '.length, 'goede hoop'.length);
+
+      await menuItem(page, 'place:').click();
+
+      await expect(suggestions(page, 'Cape of Good Hope')).toBeVisible();
+      expect(await textOf(page)).toBe('paard place:"goede hoop"');
+    });
+
+    it('opens no suggestions after an operator, which leaves nothing to pick', async ({ page }) => {
+      await openMenu(page, 'paard ezel');
+      await select(page, 0, 'paard ezel'.length);
+
+      await menuItem(page, 'OR').click();
+
+      await expect(searchField(page)).toBeFocused();
+      // Long enough for a list to open
+      await page.waitForTimeout(1000);
+      await expect(suggestionList(page)).toBeHidden();
+    });
   });
 
   describe('with nothing selected', () => {
@@ -148,6 +182,15 @@ describe('query builder', () => {
       await page.keyboard.type('ezel');
 
       expect(await textOf(page)).toBe('(paard zadel)~5 "wilde paarden" NOT ezel');
+    });
+
+    it('leaves the cursor before NOT IN when no term is there yet', async ({ page }) => {
+      await openMenu(page);
+
+      await menuItem(page, 'not as a …').click();
+      await page.keyboard.type('batavia');
+
+      expect(await textOf(page)).toBe('batavia NOT IN ');
     });
 
     it('writes a wildcard right after the letters before the cursor', async ({ page }) => {
@@ -222,6 +265,18 @@ describe('query builder', () => {
     // The query before is a step back
     await page.goBack();
     await expectUrlParams(page, { q: 'paard' });
+  });
+
+  it('puts the example in the bar also when it is the query that was searched last', async ({ page }) => {
+    await openMenu(page, 'slav*');
+    await searchField(page).press('End');
+    await page.keyboard.type(' zadel');
+
+    await menuItem(page, '* any letters').hover();
+    await detail(page).getByRole('button', { name: 'Try slav*' }).click();
+
+    await expect(menu(page)).toBeHidden();
+    expect(await textOf(page)).toBe('slav*');
   });
 
   it('shows the translation as not searchable yet, and leaves the bar as it is', async ({ page }) => {
@@ -306,6 +361,25 @@ describe('query builder', () => {
 
       await page.keyboard.press('Escape');
       await expect(searchField(page)).toHaveText('');
+    });
+
+    it('goes from an item to its example with Tab, and searches it with Enter', async ({ page }) => {
+      await openMenu(page);
+
+      await menuItem(page, 'settlement:').focus();
+      await page.keyboard.press('Tab');
+
+      await expect(detail(page).getByRole('button', { name: 'Try settlement:Ternate' })).toBeFocused();
+
+      // Back to the item that had the focus, not to the first
+      await page.keyboard.press('Shift+Tab');
+      await expect(menuItem(page, 'settlement:')).toBeFocused();
+
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+
+      await expectUrlParams(page, { q: 'settlement:Ternate' });
+      await expect(searchField(page)).toBeFocused();
     });
 
     it('closes with Escape in the menu, and goes back to the bar', async ({ page }) => {
