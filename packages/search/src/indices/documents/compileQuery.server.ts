@@ -250,6 +250,12 @@ class Compiler {
     if (search.by === 'concept') {
       return this.conceptQuery(query.field, search, toPillValue(query)!);
     }
+    if (search.by === 'keyword') {
+      // By its id where the index has one, as a part of the archive has; else by its label
+      return search.picked
+        ? { term: { [search.picked]: query.id } }
+        : keywordQuery(search.field, search.match, toPillValue(query)!);
+    }
     return { intervals: { [annotatedText]: this.pickedInterval(query) } };
   }
 

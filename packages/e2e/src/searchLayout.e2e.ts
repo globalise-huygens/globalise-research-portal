@@ -1,0 +1,125 @@
+import { expect, test as it, type Locator, type Page } from '@playwright/test';
+import {
+  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, resultOrder, results, resultTab, resultTabs, tabLabels,
+} from './searchPage.ts';
+
+const describe = it.describe;
+
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+const right = async (locator: Locator) => { const { x, width } = await box(locator); return Math.round(x + width); };
+
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await expectTabsCounted(page);
+  await expectResultsLoaded(page);
+}
+
+// How the parts of the page line up (Lodewijk, 3 December; DECISIONS.md 116)
+describe('search layout', () => {
+  for (const width of [1920, 1440, 1100]) {
+    describe(`at ${width} px`, () => {
+      it.use({ viewport: { width, height: 900 } });
+
+      it('shows every tab without scrolling, and ends the order, the results and the page sizes where the tabs end', async ({ page }) => {
+        await open(page, '/search?tab=ships');
+        const tabsRight = await right(resultTabs(page));
+
+        for (const label of tabLabels) {
+          const tab = await box(resultTab(page, label));
+          expect(tab.x + tab.width, label).toBeLessThanOrEqual(tabsRight + 1);
+          await expect(resultTab(page, label), label).toBeInViewport();
+        }
+        expect(await right(resultTab(page, width >= 1920 ? 'Conversions' : 'Ships'))).toBeCloseTo(tabsRight, -1);
+        expect(await right(page.getByRole('radiogroup', { name: 'Order of the results' }))).toBeCloseTo(tabsRight, -1);
+        expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(tabsRight, -1);
+        expect(await right(results(page).first())).toBeCloseTo(tabsRight, -1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      });
+
+      it('has the search field of the filters on one line with the tabs', async ({ page }) => {
+        await open(page, '/search?q=batavia');
+
+        const field = await box(page.getByTestId('facet-search'));
+        const tab = await box(resultTab(page, 'Documents'));
+        expect(Math.abs(field.y - tab.y)).toBeLessThanOrEqual(2);
+        expect(Math.abs(field.height - tab.height)).toBeLessThanOrEqual(2);
+        await expect(facetSearch(page)).toHaveAttribute('placeholder', 'Search the filters');
+      });
+    });
+  }
+
+  it('has the facets and the results in the middle of a wide screen, and the search bar above the results', async ({ page }) => {
+    await page.setViewportSize({ width: 2200, height: 900 });
+    await open(page, '/search?q=batavia');
+    const tabs = await box(resultTabs(page));
+    const filters = await box(page.getByTestId('facet-search'));
+    const bar = await box(page.getByTestId('search-field'));
+
+    // As much room left of the facets as right of the results
+    const roomLeft = filters.x;
+    const roomRight = 2200 - (tabs.x + tabs.width);
+    expect(roomLeft).toBeGreaterThan(200);
+    expect(Math.abs(roomLeft - roomRight)).toBeLessThanOrEqual(48);
+    // The bar starts and ends where the results do, not above the facets
+    expect(Math.abs(bar.x - tabs.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.x + bar.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
+  });
+
+  it('puts the tabs in one row on a wide screen, and four next to each other on a narrower one', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 900 });
+    await open(page, '/search');
+    expect((await box(resultTab(page, 'Conversions'))).y).toBe((await box(resultTab(page, 'Documents'))).y);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(async () => (await box(resultTab(page, 'Organisations'))).y).toBeGreaterThan((await box(resultTab(page, 'Documents'))).y);
+    expect((await box(resultTab(page, 'Ships'))).y).toBe((await box(resultTab(page, 'Documents'))).y);
+    expect((await box(resultTab(page, 'Organisations'))).x).toBe((await box(resultTab(page, 'Documents'))).x);
+  });
+
+  // The largest counts are those of a search for everything
+  it('shows the name and the count of every tab whole, at every width between a phone and a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/search');
+
+    for (const width of [320, 360, 520, 620, 700, 800, 920, 1000, 1040, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => resultTabs(page).getByRole('tab').evaluateAll((tabs) => tabs
+        .filter((tab) => [...tab.querySelectorAll('span')].some((text) => text.scrollWidth > text.clientWidth + 1))
+        .map((tab) => tab.textContent)), `at ${width} px`).toEqual([]);
+    }
+  });
+
+  it('shows no dark bar behind a bar of the date histogram under the pointer, and names its years in the sans', async ({ page }) => {
+    await open(page, '/search?tab=ships');
+    const bar = facet(page, 'Date').locator('svg g[role="button"]').nth(4);
+
+    await bar.hover();
+    await expect(bar.locator('rect').first()).toHaveCSS('fill', 'none');
+    await bar.focus();
+    await expect(page.getByRole('tooltip')).toHaveCSS('font-family', /Noto Sans/);
+  });
+
+  describe('on a phone-width screen', () => {
+    it.use({ viewport: { width: 390, height: 760 } });
+
+    it('opens the filters on the right, where their button is', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+      const button = page.getByRole('button', { name: 'Open filters' });
+      expect((await box(button)).x).toBeGreaterThan(195);
+
+      await button.click();
+
+      const filters = await box(page.getByRole('dialog'));
+      expect(Math.round(filters.x + filters.width)).toBe(390);
+      expect(filters.x).toBeGreaterThan(0);
+    });
+
+    it('keeps the order and the page sizes within the screen', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+
+      await expect(resultOrder(page, 'Newest first')).toBeInViewport();
+      await pageSize(page, 50).scrollIntoViewIfNeeded();
+      expect(await right(pageSize(page, 50))).toBeLessThanOrEqual(390);
+    });
+  });
+});

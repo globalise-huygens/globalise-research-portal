@@ -34,8 +34,9 @@ export type DocumentsSearch =
   | { by: 'event' }
   // The words of the value in a text field of the document
   | { by: 'text'; field: string }
-  // The value as it is in a field, regardless of case; `contains` for a value that is part of the field
-  | { by: 'keyword'; field: string; match: 'exact' | 'contains' }
+  // The value as it is in a field, regardless of case; `contains` for a value that is part of the field.
+  // A picked value is found by its id in the field `picked`
+  | { by: 'keyword'; field: string; match: 'exact' | 'contains'; picked?: string }
   // Documents whose dates overlap the years
   | { by: 'years'; start: string; end: string }
   // The English translation. `available` goes to true when the index has the field
@@ -53,12 +54,17 @@ export type RecordsSearch =
   | { by: 'record' }
   // The value in the names of the records, as plain words are: `title:`
   | { by: 'name' }
-  // The records with a name of the records of another index: the places with a name of a polity
-  | { by: 'names'; records: RecordIndex }
+  // The records with a name of the records of another index: the places with a name of a polity.
+  // With `field`: the records that have such a name as a whole value in that field
+  | { by: 'names'; records: RecordIndex; field?: string }
+  // The records that name a record of another index in one of these fields: the ships with a place.
+  // The fields hold ids. A value is a name of such records; a picked record is the record itself
+  | { by: 'link'; records: RecordIndex; fields: readonly string[] }
   // The records with the concept or a narrower one in one of these fields, which hold the concept
-  // itself. So the narrower concepts are looked up in `narrower`
+  // itself. So the narrower concepts are looked up: in the hierarchy of the thesaurus, and in `narrower`
   | { by: 'concept'; fields: readonly string[]; narrower: readonly ConceptPaths[] }
-  // On the Concepts tab: the concept itself, with its narrower concepts as far as `narrower` has them
+  // On the Concepts tab: the concept itself with its narrower concepts, from the hierarchy of the
+  // thesaurus and from `narrower`
   | { by: 'conceptRecord'; narrower: readonly ConceptPaths[] }
   // The records whose dates overlap the years
   | { by: 'years'; start: string; end: string };
@@ -104,6 +110,8 @@ const identitiesOfPersons: ConceptPaths = { index: 'persons', field: 'identityId
 const recordYears: RecordsSearch = { by: 'years', start: 'dateBegin', end: 'dateEnd' };
 const recordName: RecordsSearch = { by: 'name' };
 const ownRecord: RecordsSearch = { by: 'record' };
+// The records of every object type but the places and the concepts name the places they have to do with
+const recordPlace: RecordsSearch = { by: 'link', records: 'place-objects', fields: ['place'] };
 
 /**
  * Every field of the query language (glob-portal-infomodel#122, section 1.3): its name, the other
@@ -118,6 +126,9 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: {
       documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' },
       persons: ownRecord,
+      // The ships that the person owned, and the polities that the person ruled
+      ships: { by: 'link', records: 'person-objects', fields: ['shipOwner'] },
+      polities: { by: 'link', records: 'person-objects', fields: ['polityRuler'] },
     },
     suggest: { heading: 'Persons', from: 'records', index: 'person-objects' },
   },
@@ -126,6 +137,12 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: {
       documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' },
       places: ownRecord,
+      persons: recordPlace,
+      // The places of a ship include those of its voyages
+      ships: { by: 'link', records: 'place-objects', fields: ['place', 'shipDeparture', 'shipArrival'] },
+      organisations: recordPlace,
+      polities: recordPlace,
+      conversions: recordPlace,
     },
     suggest: { heading: 'Places', from: 'records', index: 'place-objects' },
   },
@@ -145,6 +162,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: {
       documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' },
       organisations: ownRecord,
+      // The ships that the organisation owned
+      ships: { by: 'link', records: 'organization-objects', fields: ['shipOwner'] },
     },
     suggest: { heading: 'Organisations', from: 'records', index: 'organization-objects' },
   },
@@ -158,6 +177,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
       polities: ownRecord,
       // The places with a name of the polity, as in the documents
       places: { by: 'names', records: 'polity-objects' },
+      // The persons who ruled the polity or were its subjects: their records name it by a name
+      persons: { by: 'names', records: 'polity-objects', field: 'personPolity' },
     },
     suggest: { heading: 'Polities', from: 'records', index: 'polity-objects' },
   },
@@ -227,6 +248,13 @@ export const fieldRegistry: readonly FieldDefinition[] = [
         by: 'conceptRecord',
         narrower: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons, typesOfDocuments],
       },
+      // The types of the other records, and the units and commodities of a conversion. The
+      // concepts below them come from the hierarchy of the thesaurus, as on every tab with records
+      places: { by: 'concept', fields: ['placeClassification'], narrower: [] },
+      ships: { by: 'concept', fields: ['shipClassification'], narrower: [] },
+      organisations: { by: 'concept', fields: ['organizationClassification'], narrower: [] },
+      polities: { by: 'concept', fields: ['polityType', 'polityDynastyClassification'], narrower: [] },
+      conversions: { by: 'concept', fields: ['conversionUnit', 'conversionCommodity'], narrower: [] },
     },
     suggest: {
       heading: 'Concepts',
@@ -272,7 +300,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'archive', label: 'Archive', kind: 'metadata',
-    search: { documents: { by: 'keyword', field: 'archiveDescription', match: 'contains' } },
+    // A picked part of the archive is the path to it, from the archive facet
+    search: { documents: { by: 'keyword', field: 'archiveDescription', match: 'contains', picked: 'eadIdPaths.tree' } },
   },
   {
     // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used

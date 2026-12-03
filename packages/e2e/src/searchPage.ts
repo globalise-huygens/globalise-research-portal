@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export const facetLabels = ['Date', 'Archive', 'Profession', 'Document Type'];
-export const hierarchyFacetLabels = ['Archive', 'Profession', 'Document Type'];
+// The facets of the documents; those of every tab are in facets.e2e.ts
+export const facetLabels = ['Date', 'Archive', 'Document type'];
 
 export function searchField(page: Page): Locator {
   return page.getByTestId('search-field').getByRole('textbox');
@@ -62,12 +62,54 @@ export function snippets(page: Page): Locator {
   return page.getByTestId('snippet');
 }
 
+// The facet with exactly this label: "Place" is not "Place type"
 export function facet(page: Page, label: string): Locator {
-  return page.locator('button[slot="trigger"]', { hasText: label }).locator('xpath=..');
+  return page.locator(`[data-test="facet"][data-facet="${label}"]`);
+}
+
+// The labels of the facets in the sidebar, in their order
+export function facetHeadings(page: Page): Locator {
+  return page.getByTestId('facet').locator('> button[slot="trigger"]');
 }
 
 export function facetValue(page: Page, facetLabel: string, value: string): Locator {
   return facet(page, facetLabel).getByRole('row', { name: value });
+}
+
+// The values that a facet lists
+export function facetValues(page: Page, facetLabel: string): Locator {
+  return facet(page, facetLabel).getByRole('row');
+}
+
+// The label of each value that a facet lists
+export async function facetValueLabels(page: Page, facetLabel: string): Promise<string[]> {
+  await expect(facetValues(page, facetLabel).first()).toBeVisible();
+  // A row is named by the label of its value
+  return facetValues(page, facetLabel).evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label') ?? ''));
+}
+
+// How many results a value of a facet has, with the query and the other filters
+export async function facetCount(value: Locator): Promise<number> {
+  const count = value.getByLabel('Amount of results');
+  await expect(count).toHaveText(/\d/);
+  return Number((await count.innerText()).replaceAll(',', ''));
+}
+
+// Ticks a value of a facet as a user does: with a click on its row. The checkbox itself is not
+// on the screen, and a list redraws its rows while the page scrolls to it
+export async function tick(value: Locator) {
+  await value.locator('label').click();
+  await expect(value.getByRole('checkbox')).toBeChecked();
+}
+
+// The "+" of a value of a facet, which writes the value in the search bar
+export function addToSearch(value: Locator): Locator {
+  return value.getByTestId('add-to-search');
+}
+
+// The search field above the facets
+export function facetSearch(page: Page): Locator {
+  return page.getByTestId('facet-search').getByRole('searchbox');
 }
 
 export function selectedFilters(page: Page): Locator {

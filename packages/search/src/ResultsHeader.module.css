@@ -1,9 +1,14 @@
+/* What is said about the query, with room under it before the tabs */
 .results-header {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--s8, 8px);
     width: 100%;
+
+    &:not(:empty) {
+        margin-bottom: var(--s24, 24px);
+    }
 
     .notice {
         margin: 0;

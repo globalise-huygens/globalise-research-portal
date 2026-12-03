@@ -4,7 +4,8 @@ import { TooltipTrigger, Tooltip, Focusable } from 'react-aria-components/Toolti
 import { cn } from '@globalise/design';
 import classes from './Histogram.module.css';
 
-import type { Term } from './elasticsearch/rangeFacetItems.server';
+import type { Term } from './elasticsearch/periods';
+import { toNumberText } from './utils/pages';
 
 const width = 300;
 const height = 150;
@@ -59,7 +60,7 @@ function TermTooltip({ term, offset }: { term: Term, offset: number }) {
   return (
     <Tooltip className={classes.tooltip} offset={offset}>
       <div className={classes.years}>{term.start} - {term.end}</div>
-      {term.count} results
+      {toNumberText(term.count)} {term.count === 1 ? 'result' : 'results'}
     </Tooltip>
   );
 }

@@ -3,8 +3,11 @@ import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
-import { overlapsYears } from './yearRange';
-import { type IndexKey, indices } from '../indices';
+import { type ConceptsFacet, findFacet } from '../fields/facets';
+import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
+import type { IndexKey } from '../indices';
+import { type SelectedFacets, type ToConceptValues, toFacetFilters, toYears } from './facetFilters';
+import { findHeldConcepts, toHeldValues } from './heldConcepts';
 
 const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
 
@@ -13,9 +16,14 @@ const maxTermLength = 200;
 const maxVariants = 200;
 const maxExpandedTerms = 50;
 
+// More values than a selection ever has; a request with more is not a search. Unticking one
+// part of a level of the archive leaves all its other parts selected, and the largest level has 2,924
+export const maxFacetValues = 3000;
+export const maxFacetValueLength = 500;
+
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
-  facets: z.record(z.string(), z.array(z.string())).optional(),
+  facets: z.record(z.string(), z.array(z.string().max(maxFacetValueLength)).max(maxFacetValues)).optional(),
   // The selected spelling variants per word or phrase of the query
   queryExpansions: z.record(z.string().max(maxTermLength), z.array(z.string().max(maxTermLength)).max(maxVariants))
     .refine((expansions) => Object.keys(expansions).length <= maxExpandedTerms, 'Too many terms with variants')
@@ -23,37 +31,36 @@ export const GlobaliseSearchStateSchema = z.object({
 });
 
 export type SearchQueryOptions = {
-  selected?: Record<string, string[]>;
+  selected?: SelectedFacets;
   documentName?: string;
   expansions?: QueryExpansions;
 };
 
 export function validateFacets(
-  data: { index: IndexKey; facets?: Record<string, string[]> },
+  data: { index: IndexKey; facets?: SelectedFacets },
   ctx: z.RefinementCtx,
 ) {
-  const { hierarchyFacets, rangeFacets } = indices[data.index];
   for (const [key, values] of Object.entries(data.facets ?? {})) {
-    if (Object.hasOwn(rangeFacets, key)) {
-      // Years: a date filter is built from them (overlapsYears)
-      if (values.length !== 1 || !/^\d{1,4}:\d{1,4}$/.test(values[0])) {
-        ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end", in years` });
-      }
-    } else if (!Object.hasOwn(hierarchyFacets, key)) {
+    const facet = findFacet(data.index, key);
+    if (!facet) {
       ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Invalid facet key '${key}' for index '${data.index}'` });
+    } else if (facet.type === 'range' && (values.length !== 1 || !toYears(values[0]))) {
+      // Years: a date filter is built from them (overlapsYears)
+      ctx.addIssue({ code: 'custom', path: ['facets', key], message: `Range facet '${key}' must have format "start:end", in years` });
     }
   }
 }
 
+/** The query of a search: the query of the search bar, filtered by the selected values of the facets */
 export async function getSearchQuery(
   elastic: Client,
   index: SearchIndexQuery,
   query?: TreeQuery,
   { selected, documentName, expansions }: SearchQueryOptions = {},
 ): Promise<QueryDslQueryContainer | null> {
-  const selectedHierarchies = getSelectedForFacet(selected, index.hierarchyFacets);
-  const selectedRanges = getSelectedForFacet(selected, index.rangeFacets);
-  if (!query && !selectedHierarchies && !selectedRanges && !documentName) {
+  const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
+  const filters = [...toFacetFilters(index.facets, selected, await findConceptValues(elastic, index, selected)), ...documentFilters];
+  if (!query && filters.length === 0) {
     return null;
   }
 
@@ -61,18 +68,6 @@ export async function getSearchQuery(
   if (esQuery === null) {
     return { match_none: {} };
   }
-  const hierarchyFilters = selectedHierarchies ? Object.entries(selectedHierarchies).map(([key, value]) => ({
-    terms: {
-      [index.hierarchyFacets[key].tree]: value,
-    },
-  })) : [];
-  // A range is `from:to` in years (see validateFacets); it keeps what overlaps those years
-  const rangeFilters = selectedRanges ? Object.entries(selectedRanges).map(([key, [range]]) => {
-    const [from, to] = range.split(':').map(Number);
-    return overlapsYears(index.rangeFacets[key].start, index.rangeFacets[key].end, from, to);
-  }) : [];
-  const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
-  const filters = [...hierarchyFilters, ...rangeFilters, ...documentFilters];
 
   return {
     bool: {
@@ -82,16 +77,19 @@ export async function getSearchQuery(
   };
 }
 
-function getSelectedForFacet(selected: Record<string, string[]> | undefined, facet: Record<string, unknown>) {
-  if (selected) {
-    const filtered = Object.fromEntries(
-      Object.entries(selected).filter(([key]) =>
-        Object.keys(facet).includes(key)));
-
-    if (Object.keys(filtered).length > 0) {
-      return filtered;
-    }
+// What the ticked levels of the trees of concepts stand for: the concepts at and below a level,
+// from the hierarchy of the thesaurus, as far as the field of the tree holds them. Only a tree
+// with a selection needs the two
+async function findConceptValues(
+  elastic: Client,
+  index: SearchIndexQuery,
+  selected: SelectedFacets = {},
+): Promise<ToConceptValues | undefined> {
+  const trees = index.facets.filter((facet): facet is ConceptsFacet => facet.type === 'concepts' && selected[facet.key]?.length > 0);
+  if (trees.length === 0) {
+    return undefined;
   }
-
-  return null;
+  const hierarchy = await getConceptHierarchy();
+  const held = new Map(await Promise.all(trees.map(async ({ field }) => [field, await findHeldConcepts(elastic, index, field)] as const)));
+  return ({ field }, { id, itself }) => toHeldValues(held.get(field)!, itself ? [id] : hierarchy.withNarrower(id));
 }

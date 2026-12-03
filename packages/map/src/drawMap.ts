@@ -26,6 +26,8 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
   canvas: HTMLCanvasElement,
   places?: FeatureCollection<Point, P>,
   voyages?: FeatureCollection<LineString, P>,
+  // The radius of the dot of a place, in pixels
+  placeRadius = 5,
 ): MapInteraction<P> {
   const renderLowScale = () => render(false);
   const renderAutoScale = () => render(true);
@@ -150,7 +152,7 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
     .fitExtent([[1, 1], [width - 1, height - 1]], sphere)
     .rotate([-110, 0]);
   const scale = projection.scale();
-  const path = geoPath(projection, context).pointRadius(5);
+  const path = geoPath(projection, context).pointRadius(placeRadius);
 
   select(canvas)
     .call(handleDrag(projection)

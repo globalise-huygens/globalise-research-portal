@@ -19,6 +19,7 @@ const resolved: ResolvedQuery = {
     'person|record|Person_100901': ['Hendrick Swaardecroon', 'Hendrik Swaardecroon'],
     'polity|text|siam': ['Ayutthaya', 'Siam'],
   },
+  records: {},
 };
 
 function compile(source: string, options: CompileOptions = {}) {
@@ -236,6 +237,10 @@ describe('pills', () => {
     expect(compile('archive:"kamer zeeland"')).toEqual({
       wildcard: { archiveDescription: { value: '*kamer zeeland*', case_insensitive: true } },
     });
+  });
+
+  it('finds a picked part of the archive, from the archive facet, by its path', () => {
+    expect(compile('@{archive|a%7Cb%7Cc|Deel II Kamer Zeeland}')).toEqual({ term: { 'eadIdPaths.tree': 'a|b|c' } });
   });
 
   it('finds "any" of a metadata field as the documents with a value in it', () => {

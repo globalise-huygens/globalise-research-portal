@@ -148,7 +148,17 @@ describe('result list', () => {
       }
     });
 
-    it('shows a concept and a conversion by their label alone', async ({ page }) => {
+    it('names the other labels of a concept under its label', async ({ page }) => {
+      await page.goto('/search?q=soldier&tab=concepts');
+      const soldier = results(page).filter({ has: page.getByRole('heading', { name: 'soldier', exact: true }) }).first();
+
+      await expect(resultSubline(soldier).filter({ hasText: /^soldaat$/ })).toHaveCount(1);
+      // Eight of them, and how many more there are
+      await expect(resultSubline(soldier)).toHaveCount(9);
+      await expect(resultSubline(soldier).last()).toHaveText(/^\+\d+$/);
+    });
+
+    it('shows a concept without other labels and a conversion by their label alone', async ({ page }) => {
       await page.goto('/search?q=concept:binna&tab=concepts');
       await expect(resultTitles(page)).toHaveText('binna');
       await expect(resultDates(page)).toBeEmpty();
@@ -620,12 +630,14 @@ describe('result list', () => {
   describe('on a wide screen', () => {
     it.use({ viewport: { width: 1920, height: 1000 } });
 
-    it('is no wider than reads easily', async ({ page }) => {
+    it('is no wider than the tabs need for one row, with its snippets inside it', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
 
-      expect((await results(page).first().boundingBox())!.width).toBeLessThanOrEqual(57 * 16);
-      expect((await page.getByTestId('snippet').first().boundingBox())!.width).toBeLessThanOrEqual(46 * 16);
+      const row = (await results(page).first().boundingBox())!;
+      const snippet = (await page.getByTestId('snippet').first().boundingBox())!;
+      expect(row.width).toBeLessThanOrEqual(72 * 16);
+      expect(snippet.x + snippet.width).toBeLessThanOrEqual(row.x + row.width);
     });
   });
 });

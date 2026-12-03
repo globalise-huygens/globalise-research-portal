@@ -14,18 +14,31 @@ import {
 import { useCallback, useId, useState } from 'react';
 import type { QueryDiagnostic } from '@knaw-huc/searchfield';
 import Facets from './Facets';
+import FacetSearch from './FacetSearch';
 import QueryProblems from './QueryProblems';
 import Selection from './Selection';
 import SearchField from './SearchField';
 import Results from './Results';
 import ResultsHeader from './ResultsHeader';
 import ResultTabs from './ResultTabs';
+import { useActiveIndex } from './utils/useActiveIndex';
+import { useDebounced } from './utils/useDebounced';
 import classes from './Layout.module.css';
+
+// How long after the last key the values of the facets are searched
+const facetSearchDelay = 250;
 
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
   const problemsId = useId();
   const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
+  // The text of the search field above the facets is that of the open tab: another tab starts without
+  const activeIndex = useActiveIndex();
+  const [facetSearch, setFacetSearch] = useState({ tab: activeIndex, text: '' });
+  const facetText = facetSearch.tab === activeIndex ? facetSearch.text : '';
+  // Searched a moment after the last key; an emptied field, and another tab, at once
+  const facetFilter = useDebounced(facetText, facetSearchDelay, '');
+  const facetSearchField = <FacetSearch value={facetText} onChange={(text) => setFacetSearch({ tab: activeIndex, text })}/>;
   // The bar reports its problems with every key; the page is only drawn again when the messages change
   const showProblems = useCallback((reported: QueryDiagnostic[]) => {
     setProblems((shown) => (hasSameMessages(shown, reported) ? shown : reported));
@@ -40,7 +53,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
           {isMobile && (
             <DialogTrigger>
               <ToolButton size="touch" aria-label="Open filters"
-                icon={<IconLeftPanelOpen aria-hidden="true" />}
+                icon={<IconLeftPanelOpen aria-hidden="true" className={classes.opensOnTheRight} />}
               />
               <ModalOverlay isDismissable className={classes.filterOverlay}>
                 <Modal className={classes.filterDrawer}>
@@ -54,7 +67,8 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
                             onPress={close}
                           />
                         </header>
-                        <div className={classes.filterList}><Facets /></div>
+                        <div className={classes.filterSearch}>{facetSearchField}</div>
+                        <div className={classes.filterList}><Facets filter={facetFilter}/></div>
                       </>
                     )}
                   </Dialog>
@@ -71,12 +85,21 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
         </div>
       </div>
 
-      <div className={classes.facetSearch} aria-hidden="true"/>
+      <div className={classes.selectionSpacer} aria-hidden="true"/>
 
-      {!isMobile && <div className={classes.facets}><Facets /></div>}
+      {/* What is said about the query is above the two columns, so that the search field of the
+          facets and the tabs start on one line */}
+      {!isMobile && <div className={classes.resultsIntro}><ResultsHeader/></div>}
+
+      {!isMobile && (
+        <div className={classes.facets}>
+          <div className={classes.facetSearch}>{facetSearchField}</div>
+          <Facets filter={facetFilter}/>
+        </div>
+      )}
 
       <div className={classes.resultList}>
-        <ResultsHeader/>
+        {isMobile && <ResultsHeader/>}
         <ResultTabs>
           <Results/>
         </ResultTabs>

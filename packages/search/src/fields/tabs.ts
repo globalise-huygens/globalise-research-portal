@@ -22,6 +22,11 @@ export type TabDefinition = {
   details?: readonly string[];
   // The field with the places that a place is part of, as ids
   partOf?: string;
+  // A result says its other names under its name: the other labels of a concept
+  otherNames?: boolean;
+  // The key of the facet whose values, which are places, are the dots of the globe next to the
+  // results. A click on a dot sets that facet. A tab without it has no globe
+  globe?: string;
   // How its results are ordered in the archive: by a number with at times a letter after it
   // ("1053", "11008B"), and within one number by a field that sorts as text
   archiveOrder?: { number: string; within: string };
@@ -44,6 +49,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   persons: {
     label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',
     dates: recordDates,
+    globe: 'place',
     // Every occupation of a person is among the statuses too; a result says it once
     details: ['personOccupation', 'personStatus'],
   },
@@ -51,16 +57,19 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     label: 'Places', results: 'places', icon: 'place', index: 'place-objects',
     details: ['placeClassification'],
     partOf: 'placeHierarchy',
+    globe: 'place',
   },
   ships: {
     label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects',
     dates: recordDates,
+    globe: 'place',
     details: ['shipClassification'],
   },
   // Of the two indexes with organisations, this one has the records as the other object indexes have them
   organisations: {
     label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects',
     dates: recordDates,
+    globe: 'place',
     // Stored with the record, but not searchable yet
     details: ['organizationClassification'],
   },
@@ -69,13 +78,15 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     // `related` has the names of the rulers of a polity
     alsoNamed: 'related',
     dates: recordDates,
+    globe: 'place',
     details: ['polityType'],
   },
-  // The concept above a concept is not in the index yet; until it is, a concept has no second line
-  concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects' },
+  // Under the label of a concept are its other labels: the alternative ones, in every language
+  concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects', otherNames: true },
   conversions: {
     label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects',
     dates: recordDates,
+    globe: 'place',
   },
 };
 

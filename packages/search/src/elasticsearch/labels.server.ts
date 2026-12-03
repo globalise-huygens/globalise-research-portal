@@ -12,6 +12,8 @@ globalise.db-> select * from facet_value_titles;
 ╰──┴────────────────────────────────────┴───────────────────────────────────────────────────────────────╯
  */
 
+import { pathSeparator } from '../fields/facets';
+
 const url = 'https://objectstore.surf.nl/87435b768620494e8e911c83d1997f24:globalise-data/objects/inventory/facets.json';
 // const facets: Map<string, string[]> = Record<string, Facet> = {};
 let facets = new Map<string, string[]>();
@@ -54,6 +56,13 @@ type FacetData = {
 export function getLabel(facet: string, identifier: string) {
   // return getLabels(facet).get(identifier) ?? [];
   return facets.get(identifier) ?? [];
+}
+
+/** The label of a value of a hierarchy facet, which is that of the last level of its path; its id without one */
+export function getPathLabel(path: string): string {
+  const id = path.slice(path.lastIndexOf(pathSeparator) + 1);
+  const label = getLabel('', id).join(' ').trim();
+  return label.length > 0 ? label : id;
 }
 
 async function obtainFacets() {

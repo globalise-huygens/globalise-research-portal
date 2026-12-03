@@ -6,7 +6,7 @@ import { findSearch, type RecordsSearch } from '../../fields/fieldRegistry';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
-import { nothingResolved, type ResolvedQuery } from '../resolvedQuery';
+import { nothingResolved, type RecordReference, type ResolvedQuery } from '../resolvedQuery';
 import { toConceptUris } from './recordUris';
 import whyNotSearched from './whyNotSearched';
 
@@ -123,6 +123,7 @@ class RecordsCompiler {
       case 'name':
         return this.inNames(clause, false);
       case 'names':
+      case 'link':
       case 'concept':
       case 'conceptRecord':
         return distribute(clause, (value) => this.valueQuery(field, search, value));
@@ -139,6 +140,7 @@ class RecordsCompiler {
       case 'record':
         return this.recordQuery(query);
       case 'names':
+      case 'link':
       case 'concept':
       case 'conceptRecord':
         return this.valueQuery(query.field!, search, toPillValue(query)!);
@@ -154,18 +156,31 @@ class RecordsCompiler {
 
   private valueQuery(
     field: string,
-    search: Extract<RecordsSearch, { by: 'names' | 'concept' | 'conceptRecord' }>,
+    search: Extract<RecordsSearch, { by: 'names' | 'link' | 'concept' | 'conceptRecord' }>,
     value: PillValue,
   ): Query {
     const key = toLookupKey(field, value);
     switch (search.by) {
       case 'names': {
         const known = this.resolved.names[key] ?? [value.kind === 'record' ? value.label : value.text];
-        return oneOf(known.map((name) => ({ match_phrase: { [names]: { query: name } } })));
+        const { field: wholeNames } = search;
+        return oneOf(known.map((name): Query => (wholeNames
+          ? { term: { [wholeNames]: { value: name, case_insensitive: true } } }
+          : { match_phrase: { [names]: { query: name } } })));
       }
+      case 'link':
+        return oneOf((this.resolved.records[key] ?? []).flatMap((record) =>
+          search.fields.flatMap((linked) => toReferenceQueries(linked, record))));
       case 'concept': {
-        const uris = (this.resolved.concepts[key]?.withNarrower ?? []).flatMap(toConceptUris);
-        return uris.length > 0 ? oneOf(search.fields.map((path) => ({ terms: { [path]: uris } }))) : noMatch;
+        const concepts = this.resolved.concepts[key];
+        // By what each field holds of the concepts, when that was looked up; or else by the
+        // concepts themselves, under either address
+        const uris = (concepts?.withNarrower ?? []).flatMap(toConceptUris);
+        const queries = search.fields.flatMap((path): Query[] => {
+          const values = concepts?.held?.[path] ?? uris;
+          return values.length > 0 ? [{ terms: { [path]: values } }] : [];
+        });
+        return queries.length > 0 ? oneOf(queries) : noMatch;
       }
       case 'conceptRecord': {
         const ids = this.resolved.concepts[key]?.withNarrower ?? [];
@@ -183,6 +198,9 @@ class RecordsCompiler {
         return { match_all: {} };
       case 'concept':
         return oneOf(search.fields.map((path) => ({ exists: { field: path } })));
+      // `place:*` on the ships is every ship with a place
+      case 'link':
+        return oneOf(search.fields.map((linked) => ({ exists: { field: linked } })));
       case 'years':
         return oneOf([{ exists: { field: search.start } }, { exists: { field: search.end } }]);
       default:
@@ -193,4 +211,17 @@ class RecordsCompiler {
   private variants(value: string, expand: boolean): string[] {
     return expand ? this.expansions.get(lower(value)) ?? [] : [];
   }
+}
+
+/**
+ * A record as a field of another record names it. By its identifier at the end of an address or of
+ * a placeholder label, whatever is before it: `…/place:GLOB2_894`, `…/actor:Person_1`, "Person
+ * Identified by Person_1". Or by an address of it elsewhere, with or without a slash at the end.
+ */
+function toReferenceQueries(field: string, { localId, identifiers }: RecordReference): Query[] {
+  const addresses = identifiers.filter((identifier) => identifier.includes('://'));
+  return [
+    { regexp: { [field]: { value: `.*[: ]${escapeRegex(localId)}` } } },
+    ...(addresses.length > 0 ? [{ terms: { [field]: addresses.flatMap((address) => [address, `${address}/`]) } }] : []),
+  ];
 }

@@ -36,7 +36,7 @@ export default async function countTabs(
     const index: SearchIndexQuery = indices[tab];
     try {
       const search = await getSearchQuery(elastic, index, query, { selected: toTabFacets(facets, tab), expansions: queryExpansions });
-      return toCount(index.esIndex, search ?? { match_all: {} });
+      return toCount(index, search ?? { match_all: {} });
     } catch {
       // A query that one index can't compile is still counted on the others
       return 'failed';
@@ -63,14 +63,14 @@ export default async function countTabs(
 // tab stays, rather than be gone for as long as this answer is kept
 async function findTabsWithRecords(elastic: Client): Promise<Tab[]> {
   const { responses } = await elastic.msearch({
-    searches: tabs.flatMap((tab) => toCount(indices[tab].esIndex, { match_all: {} })),
+    searches: tabs.flatMap((tab) => toCount(indices[tab], { match_all: {} })),
   });
   return tabs.filter((_tab, at) => toTotal(responses[at]) !== 0);
 }
 
-function toCount(index: string, query: object): [MsearchRequestItem, MsearchRequestItem] {
+function toCount({ esIndex, runtimeMappings }: SearchIndexQuery, query: object): [MsearchRequestItem, MsearchRequestItem] {
   // Elasticsearch stops a count that takes too long, as it does for the results
-  return [{ index }, { size: 0, track_total_hits: true, timeout: searchTimeout, query }];
+  return [{ index: esIndex }, { size: 0, track_total_hits: true, timeout: searchTimeout, runtime_mappings: runtimeMappings, query }];
 }
 
 // The number of hits of one search of the request, or null when that search failed or was stopped

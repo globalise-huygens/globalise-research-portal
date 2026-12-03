@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
-import findLabels from './findLabels';
+import findLabels, { findRecords } from './findLabels';
 
 const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
 
@@ -22,8 +22,11 @@ describe(findLabels.name, () => {
     expect(search).toHaveBeenCalledTimes(1);
     expect(search).toHaveBeenCalledWith(expect.objectContaining({
       index: expect.arrayContaining(['thesaurus-objects', 'place-objects']) as string[],
-      size: 2,
-      query: { ids: { values: ['thesaurus:fort', 'place:GLOB2_894'] } },
+      query: {
+        bool: expect.objectContaining({
+          should: expect.arrayContaining([{ ids: { values: ['thesaurus:fort', 'place:GLOB2_894'] } }]) as object[],
+        }) as object,
+      },
     }));
   });
 
@@ -60,5 +63,84 @@ describe(findLabels.name, () => {
 
     expect((await findLabels(elastic, [])).size).toBe(0);
     expect(search).not.toHaveBeenCalled();
+  });
+});
+
+describe(findRecords.name, () => {
+  const amsterdam = { _id: 'place:GLOB2_937', _source: { id: uri('place:GLOB2_937'), label: 'Amsterdam', type: 'Place', identifier: ['GLOB2_937', 'http://sws.geonames.org/2759794'] } };
+  const todalima = { _id: 'person:Person_7', _source: { id: uri('person:Person_7'), label: 'Person Identified by Person_7', title: ['Todalima'], type: 'Person', identifier: ['Person_7'] } };
+
+  it('finds a record by an address elsewhere that it has as an identifier, with or without a slash at the end', async () => {
+    const { elastic } = elasticWith([amsterdam]);
+
+    const records = await findRecords(elastic, ['http://sws.geonames.org/2759794/', 'http://sws.geonames.org/2759794']);
+
+    expect(records.get('http://sws.geonames.org/2759794/')).toEqual({ id: uri('place:GLOB2_937'), label: 'Amsterdam', type: 'Place' });
+    expect(records.get('http://sws.geonames.org/2759794')?.label).toBe('Amsterdam');
+  });
+
+  it('finds a person by an address with another word before its identifier, and by its placeholder label', async () => {
+    const { elastic, search } = elasticWith([todalima]);
+
+    const records = await findRecords(elastic, [uri('actor:Person_7'), 'Person Identified by Person_7']);
+
+    expect(records.get(uri('actor:Person_7'))).toEqual({ id: uri('person:Person_7'), label: 'Todalima', type: 'Person' });
+    expect(records.get('Person Identified by Person_7')?.label).toBe('Todalima');
+    expect(search).toHaveBeenCalledWith(expect.objectContaining({
+      query: { bool: expect.objectContaining({ should: expect.arrayContaining([{ terms: { identifier: expect.arrayContaining(['Person_7']) as string[] } }]) as object[] }) as object },
+    }));
+  });
+
+  it('finds the person itself, not a polity that lists the identifier of the person as its ruler', async () => {
+    const bone = { _id: 'polity:Polity_43', _source: { id: uri('polity:Polity_43'), label: 'Bone', type: 'Polity', identifier: ['Polity_43', 'Person_7'] } };
+
+    for (const hits of [[todalima, bone], [bone, todalima]]) {
+      const records = await findRecords(elasticWith(hits).elastic, ['Person Identified by Person_7']);
+      expect(records.get('Person Identified by Person_7')?.label).toBe('Todalima');
+    }
+  });
+
+  it('finds the place itself for an address that the forts and offices in it have too, whatever comes first', async () => {
+    const address = 'http://sws.geonames.org/1622786';
+    const makassar = { _id: 'place:GLOB_189', _source: { id: uri('place:GLOB_189'), label: 'Makassar', type: 'Place', identifier: ['GLOB_189', address] } };
+    const office = { _id: 'place:GLOB_189_HUM_1', _source: { id: uri('place:GLOB_189_HUM_1'), label: 'Maccassar (VOC area)', type: 'Place', identifier: ['GLOB_189_HUM_1', address] } };
+
+    for (const hits of [[makassar, office], [office, makassar]]) {
+      const records = await findRecords(elasticWith(hits).elastic, [`${address}/`]);
+      expect(records.get(`${address}/`)?.label).toBe('Makassar');
+    }
+  });
+
+  it('gives the other names of a record, by which it can be found too', async () => {
+    const jakarta = { _id: 'place:GLOB2_894', _source: { id: uri('place:GLOB2_894'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
+
+    const records = await findRecords(elasticWith([jakarta]).elastic, [uri('place:GLOB2_894')]);
+
+    expect(records.get(uri('place:GLOB2_894'))).toEqual({ id: uri('place:GLOB2_894'), label: 'Jakarta', type: 'Place', names: ['Batavia'] });
+  });
+
+  it('gives a place where it is, when its record says so', async () => {
+    const jakarta = { _id: 'place:GLOB2_894', _source: { id: uri('place:GLOB2_894'), label: 'Jakarta', geoPoint: { lon: 106.8, lat: -6.1 } } };
+    const nowhere = { _id: 'place:GLOB2_1', _source: { id: uri('place:GLOB2_1'), label: 'Nowhere' } };
+
+    const records = await findRecords(elasticWith([jakarta, nowhere]).elastic, [uri('place:GLOB2_894'), uri('place:GLOB2_1')]);
+
+    expect(records.get(uri('place:GLOB2_894'))?.point).toEqual([106.8, -6.1]);
+    expect(records.get(uri('place:GLOB2_1'))).not.toHaveProperty('point');
+  });
+
+  it('asks for many values in parts, which the search server takes', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    await findRecords(elastic, Array.from({ length: 4500 }, (_, at) => uri(`place:GLOB2_${at}`)));
+
+    expect(search).toHaveBeenCalledTimes(3);
+  });
+
+  it('has no record for a value that no index knows, and fails when the lookup fails', async () => {
+    expect((await findRecords(elasticWith([amsterdam]).elastic, ['http://sws.geonames.org/1/'])).size).toBe(0);
+
+    const failing = { search: vi.fn(() => Promise.reject(new Error('index_not_found_exception'))) } as unknown as Client;
+    await expect(findRecords(failing, [uri('place:GLOB2_937')])).rejects.toThrow();
   });
 });

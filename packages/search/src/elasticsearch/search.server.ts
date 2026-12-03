@@ -45,6 +45,7 @@ const search = createServerFn({ method: 'POST' })
       _source: index.source,
       // Elasticsearch stops and answers with what it has, rather than letting the user wait
       timeout: searchTimeout,
+      runtime_mappings: index.runtimeMappings,
       query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
     });
     if (result.timed_out) {

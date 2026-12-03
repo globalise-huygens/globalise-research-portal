@@ -1,5 +1,6 @@
-import { FacetedSearch, getReadableRange, type Facets } from '@knaw-huc/faceted-search-react';
-import { facets, getRouteApi } from '@globalise/router';
+import { FacetedSearch, type Facets } from '@knaw-huc/faceted-search-react';
+import { getRouteApi } from '@globalise/router';
+import { facetsByStateKey } from './fields/facets';
 import Layout from './Layout';
 import { TermSelectionProvider } from './queryExpansion/TermSelectionProvider';
 import { toSearchState, toSearchUrlParams } from './url';
@@ -9,13 +10,8 @@ import classes from './Search.module.css';
 
 const route = getRouteApi('/search');
 
-const facetsObj = facets.reduce<Facets>((acc, f) => {
-  acc[f.key] = {
-    label: f.label,
-    valueRenderer: f.type === 'range' ? (value) => getReadableRange(value, false, '-') : undefined,
-  };
-  return acc;
-}, {});
+// The facets of every tab, by their key in the url: the search state holds the selection of each tab
+const facetsObj: Facets = Object.fromEntries([...facetsByStateKey].map(([key, { label }]) => [key, { label }]));
 
 export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
   const urlParams = route.useSearch();

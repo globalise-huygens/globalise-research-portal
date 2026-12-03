@@ -2,6 +2,7 @@ import type { Client } from '@elastic/elasticsearch';
 import type { RecordIndex } from '../fields/fieldRegistry';
 import { toLookupKey } from '../indices/pills';
 import { toPreferredLabel, type NamedRecord } from '../indices/records/preferredLabel';
+import { nothingResolved } from '../indices/resolvedQuery';
 import countDocuments from './countDocuments.server';
 import { findMatchingName, matchScore } from './matchScore';
 import { toNameQuery } from './nameQuery';
@@ -42,7 +43,7 @@ export default async function findRecords(
   // The names of each record are here already: the search looks them up by the id of the pill
   const names = Object.fromEntries(records.map(({ id, label, names: known }) =>
     [toLookupKey(field, { kind: 'record', id, label }), known.length > 0 ? [...new Set(known)].slice(0, maxNames) : [label]]));
-  const counts = await countDocuments(elastic, records.map(({ id, label }) => toPill(field, id, label)), { concepts: {}, names });
+  const counts = await countDocuments(elastic, records.map(({ id, label }) => toPill(field, id, label)), { ...nothingResolved, names });
 
   const suggestions = records
     .map(({ id, label, names, also }, position) => ({

@@ -1,7 +1,7 @@
 import type { SearchIndex } from '../indexTypes';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
+import { tabFacets } from '../../fields/facets';
 import { tabDefinitions } from '../../fields/tabs';
-import { hierarchyFacets, rangeFacets } from './facets';
 import compileQuery from './compileQuery.server';
 import resolveQuery from '../resolveQuery.server';
 import { shownSnippets } from './snippets';
@@ -16,8 +16,7 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   esIndex: index,
   compile: async (query, { elastic, expansions }) =>
     compileQuery(query, { resolved: await resolveQuery(elastic, query), expansions }),
-  hierarchyFacets: hierarchyFacets,
-  rangeFacets: rangeFacets,
+  facets: tabFacets.documents,
   source: [
     'identifier',
     'name',

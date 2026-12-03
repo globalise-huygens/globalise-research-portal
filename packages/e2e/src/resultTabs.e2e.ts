@@ -168,16 +168,16 @@ describe('result tabs', () => {
       await expect(resultTitles(page).first()).toHaveText('Batavia');
     });
 
-    it('opens with a filter of a tab with records in the url, and keeps it there', async ({ page }) => {
-      // The tabs with records get their filters with task 7; a link with one must not break the page
-      await page.goto('/search?q=batavia&tab=ships&ships.type=fluit');
+    it('opens with a parameter that has the form of a filter of a tab but is none, and keeps it there', async ({ page }) => {
+      // The router lets every `<tab>.<name>` through; a link with one that no tab has must not break the page
+      await page.goto('/search?q=batavia&tab=ships&ships.colour=red');
 
       await expect(results(page)).toHaveCount(10);
       await expect(searchField(page)).toBeVisible();
 
       await resultTab(page, 'Places').click();
       await expect(resultTitles(page).first()).toBeVisible();
-      await expectUrlParams(page, { 'tab': 'places', 'ships.type': 'fluit' });
+      await expectUrlParams(page, { 'tab': 'places', 'ships.colour': 'red' });
     });
 
     it('keeps the open tab for a new query on the search page', async ({ page }) => {
@@ -271,15 +271,15 @@ describe('result tabs', () => {
     });
 
     it('shows only the filters of the open tab', async ({ page }) => {
-      await page.goto('/search?q=batavia&date=1700:1710');
+      const kamerZeeland = '05a67eb9-c02d-58de-9bd7-e39fea577b4c';
+      await page.goto(`/search?q=batavia&ead=${kamerZeeland}`);
       await expect(page.getByRole('region', { name: 'Selected filters' })).toBeVisible();
 
       await resultTab(page, 'Ships').click();
 
       await expect(page.getByRole('region', { name: 'Selected filters' })).toHaveCount(0);
-      await expect(page.getByTestId('no-facets')).toHaveText('No filters for ships yet.');
       // The filter is kept for the documents
-      await expectUrlParams(page, { date: '1700:1710', tab: 'ships' });
+      await expectUrlParams(page, { ead: kamerZeeland, tab: 'ships' });
     });
   });
 
@@ -330,21 +330,30 @@ describe('result tabs', () => {
       await expectTabsCounted(page);
 
       expect(toNumber(await tabCount(page, 'Places'))).toBeGreaterThan(0);
-      expect(await tabCount(page, 'Persons')).toBe('–');
+      // The persons who ruled the polity or were its subjects (task 7); a ship has no polity
+      expect(toNumber(await tabCount(page, 'Persons'))).toBeGreaterThan(0);
+      expect(await tabCount(page, 'Ships')).toBe('–');
     });
   });
 
   describe('on a phone', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('scrolls the tabs sideways, and not the page', async ({ page }) => {
+    it('shows every tab without scrolling sideways: two next to each other', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expectTabsCounted(page);
 
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(pageWidth).toBeLessThanOrEqual(390);
+      for (const label of tabLabels) {
+        const box = (await resultTab(page, label).boundingBox())!;
+        expect(box.x, label).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, label).toBeLessThanOrEqual(390);
+      }
+      const [documents, persons, places] = await Promise.all(['Documents', 'Persons', 'Places'].map((label) => resultTab(page, label).boundingBox()));
+      expect(persons!.y).toBe(documents!.y);
+      expect(places!.y).toBeGreaterThan(documents!.y);
 
-      await resultTab(page, 'Conversions').scrollIntoViewIfNeeded();
       await resultTab(page, 'Ships').click();
 
       await expectUrlParams(page, { tab: 'ships' });

@@ -1,21 +1,38 @@
-import { ReactNode } from 'react';
 import { IconClose, IconEntityDocument } from '@globalise/design';
 import { Button } from 'react-aria-components';
-import { useSelectedFacets } from '@knaw-huc/faceted-search-react';
-import type { Tab } from './fields/tabs';
-import { indices } from './indices';
+import { useQuery } from '@tanstack/react-query';
+import { useFacets } from '@knaw-huc/faceted-search-react';
+import { toYears } from './elasticsearch/facetFilters';
+import { unknownLabel } from './elasticsearch/facetItems';
+import { type FacetDefinition, tabFacets, toStateKey } from './fields/facets';
+import facetValueLabelsQueryOptions from './queries/facetValueLabelsQueryOptions';
 import { useActiveIndex } from './utils/useActiveIndex';
 import classes from './Selection.module.css';
 
+type SelectedFacet = {
+  facet: FacetDefinition;
+  // The key of the facet in the url
+  stateKey: string;
+  values: string[];
+};
+
+/**
+ * The chips of the selected filters. Only those of the open tab: every tab remembers its own, and
+ * the date is shared by the tabs that have dates.
+ */
 export default function Selection() {
   const activeIndex = useActiveIndex();
-  const [allSelectedFacets] = useSelectedFacets(false);
-  // Only the filters of the open tab: every tab remembers its own
-  const selectedFacets = allSelectedFacets.filter(({ itemKey }) => isFacetOfTab(itemKey, activeIndex));
+  const { facetValues, removeFacetValue } = useFacets();
+  const selected = tabFacets[activeIndex].flatMap((facet): SelectedFacet[] => {
+    const stateKey = toStateKey(activeIndex, facet);
+    const values = facetValues[stateKey] ?? [];
+    return values.length > 0 ? [{ facet, stateKey, values }] : [];
+  });
 
-  const filterCount = selectedFacets.length;
+  const filterCount = selected.reduce((count, { values }) => count + values.length, 0);
   // Removes the filters and leaves the query; the library's own "clear" empties the query as well
-  const clearFilters = () => selectedFacets.forEach(({ onRemove }) => onRemove());
+  const clearFilters = () => selected.forEach(({ stateKey, values }) =>
+    values.forEach((value) => removeFacetValue(stateKey, value)));
 
   if (!filterCount) {
     return null;
@@ -28,35 +45,47 @@ export default function Selection() {
       </Button>
 
       <div className={classes.facets}>
-        {selectedFacets.map((facet) =>
-          <SelectedFacetItem key={facet.itemKey} {...facet}/>)}
+        {selected.map((facet) =>
+          <SelectedFacetValues key={facet.stateKey} {...facet} onRemove={(value) => removeFacetValue(facet.stateKey, value)}/>)}
       </div>
     </section>
   );
 }
 
-function SelectedFacetItem({ name, label, onRemove }: {
-  name?: string,
-  label: ReactNode,
-  onRemove: () => void,
-}) {
-  return (
-    <div className={classes.facet}>
+function SelectedFacetValues({ facet, values, onRemove }: SelectedFacet & { onRemove: (value: string) => void }) {
+  const activeIndex = useActiveIndex();
+  // The labels are asked here and not taken from the list of the facet, which is not always on
+  // the page (a narrow screen), and does not always have the value
+  const { data: labels, isPending, isError } = useQuery({
+    ...facetValueLabelsQueryOptions(activeIndex, facet.key, values),
+    enabled: facet.type !== 'range',
+  });
+
+  const toLabel = (value: string) => {
+    if (facet.type === 'range') {
+      return toYears(value)?.join('–') ?? value;
+    }
+    if (labels?.[value]) {
+      return labels[value];
+    }
+    if (isPending || isError) {
+      return isError ? 'label not loaded' : '…';
+    }
+    // A value without a label is an id, which says nothing: the chip then says that it has none
+    return unknownLabel;
+  };
+
+  return values.map((value) => (
+    <div key={value} className={classes.facet} data-test="selected-filter">
       <IconEntityDocument aria-hidden="true"/>
 
       <span>
-        {name && <span className={classes.name}>{name}: </span>}{label}
+        <span className={classes.name}>{facet.label}: </span>{toLabel(value)}
       </span>
 
-      <Button aria-label="Click to remove from search filters" onClick={onRemove}>
+      <Button aria-label="Click to remove from search filters" onClick={() => onRemove(value)}>
         <IconClose aria-hidden="true"/>
       </Button>
     </div>
-  );
-}
-
-// The key of a selected value starts with the key of its facet, and two underscores
-function isFacetOfTab(itemKey: string, tab: Tab): boolean {
-  const { hierarchyFacets, rangeFacets } = indices[tab];
-  return [...Object.keys(hierarchyFacets), ...Object.keys(rangeFacets)].some((key) => itemKey.startsWith(`${key}__`));
+  ));
 }

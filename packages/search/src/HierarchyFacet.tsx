@@ -1,166 +1,76 @@
-import { CSSProperties, useEffect, useMemo, useState, useDeferredValue } from 'react';
+import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
-import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
-import {
-  Hierarchy,
-  useHierarchy,
-  useFilterFacet,
-  useFilterFacetSelection,
-  useUpdateFacetValueLabels,
-} from '@knaw-huc/faceted-search-react';
-import {
-  Tree,
-  TreeItem,
-  TreeItemContent,
-  TreeLoadMoreItem,
-  Button,
-  Collection,
-  Virtualizer,
-  ListLayout,
-  type Key,
-} from 'react-aria-components';
-import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
+import { type FacetItem, filterTree, findOpenLevels, findPathIds, isFilterText } from './elasticsearch/facetItems';
+import { type ConceptsFacet, type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
+import { toLastLevel, toRowKey } from './hierarchy/conceptTree';
+import treeFacetItemsQueryOptions, { treeFacetItemsQueryKey } from './queries/treeFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
-import Facet from './Facet';
-import classes from './HierarchyFacet.module.css';
-
-import type { HierarchyFacetItem } from './elasticsearch/hierarchyFacetItems.server';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { toPill } from './suggestions/pillText';
+import Facet from './Facet';
+import FacetTree from './FacetTree';
+import NoFacetValues from './NoFacetValues';
 
-function mapLabels(results: HierarchyFacetItem[]) {
-  return results.reduce<Record<string, string>>((acc, result) => {
-    if (result.label) {
-      acc[result.id] = result.label;
-    }
-    if (result.children) {
-      Object.assign(acc, mapLabels(result.children));
-    }
-    return acc;
-  }, {});
-}
+type HierarchyFacetProps = {
+  // Paths of the index, or concepts in the hierarchy of the thesaurus
+  facet: HierarchyFacetDefinition | ConceptsFacet;
+  // The key of the facet in the url
+  stateKey: string;
+  // The text of the search field above the facets: only the values with it are shown
+  filter: string;
+};
 
-export default function HierarchyFacet({ facetKey }: { facetKey: string }) {
+/** A facet whose values are in a hierarchy: a tree with the number of results per level */
+export default function HierarchyFacet(props: HierarchyFacetProps) {
   const activeIndex = useActiveIndex();
-  const { label } = useFilterFacet(facetKey);
-  const isFetching = useIsFetching({ queryKey: hierarchyFacetItemsQueryKey(activeIndex, facetKey) }) > 0;
+  const isFetching = useIsFetching({ queryKey: treeFacetItemsQueryKey(activeIndex, props.facet.key) }) > 0;
 
   return (
-    <Facet label={label} isPending={isFetching}>
-      <HierarchyFacetItems facetKey={facetKey}/>
+    <Facet label={props.facet.label} isPending={isFetching}>
+      <HierarchyFacetItems {...props}/>
     </Facet>
   );
 }
 
-function HierarchyFacetItems({ facetKey }: { facetKey: string }) {
+function HierarchyFacetItems(props: HierarchyFacetProps) {
   // The spelling variants of the query are part of the search. While they load, the tree of the
   // search before stays, as it does while the new values load
   const searchState = useLatestGlobaliseSearchState();
-  return searchState ? <HierarchyFacetTree facetKey={facetKey} searchState={searchState}/> : null;
+  return searchState ? <HierarchyFacetTree {...props} searchState={searchState}/> : null;
 }
 
-function HierarchyFacetTree({ facetKey, searchState }: { facetKey: string; searchState: GlobaliseSearchState }) {
+function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyFacetProps & { searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
-  const { selected, onSelect } = useFilterFacetSelection(facetKey);
-  const updateFacetValueLabels = useUpdateFacetValueLabels(facetKey);
-  const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
-  const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(new Set());
-
-  useEffect(() => updateFacetValueLabels(mapLabels(items)), [updateFacetValueLabels, items]);
-
-  return (
-    <Hierarchy items={items} selected={selected} setSelected={onSelect}
-      getKey={(item) => item.id} getChildren={(item) => item.children}>
-      <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: 24, gap: 8 }}>
-        <Tree
-          selectionMode="multiple"
-          aria-label="Facet items"
-          className={classes.tree}
-          items={items}
-          expandedKeys={expandedKeys}
-          onExpandedChange={setExpandedKeys}
-          dependencies={[expandedKeys]}
-        >
-          {(item) => <HierarchyFacetTreeItem
-            item={item}
-            expandedKeys={expandedKeys}
-          />}
-        </Tree>
-      </Virtualizer>
-    </Hierarchy>
+  const { data: items } = useSuspenseQuery(treeFacetItemsQueryOptions(activeIndex, facet, useDeferredValue(searchState)));
+  // The whole tree is here, so it is searched here
+  const shown = useMemo(() => filterTree(items, filter), [items, filter]);
+  // A searched tree is open down to what was found; a small tree is open altogether. From there
+  // it can be closed and opened
+  const openAtFirst = useMemo(
+    () => (isFilterText(filter) ? findPathIds(shown, filter) : findOpenLevels(shown)),
+    [shown, filter],
   );
-}
+  const toItemPill = useCallback((item: FacetItem) => {
+    // A concept scheme, the first level of some trees, is no concept. And a pill of a concept
+    // is also every concept below it, which the row of a level itself is not
+    const isScheme = facet.type === 'concepts' && facet.fromSchemes && !item.id.includes(pathSeparator);
+    const isOwnRow = facet.type === 'concepts' && item.id.endsWith(pathSeparator);
+    if (!facet.pill || isScheme || isOwnRow) {
+      return undefined;
+    }
+    // The pill of a part of the archive is its whole path; that of a concept the concept itself
+    const id = facet.type === 'hierarchy' && facet.pillOfPath ? item.id : toLastLevel(item.id);
+    return toPill(facet.pill, id, item.label);
+  }, [facet]);
 
-type HierarchyFacetTreeItemProps = {
-  item: HierarchyFacetItem,
-  expandedKeys: Set<Key>,
-};
-
-function HierarchyFacetTreeItem(
-  { item, expandedKeys }: HierarchyFacetTreeItemProps,
-) {
+  if (shown.length === 0) {
+    return <NoFacetValues filter={filter}/>;
+  }
   return (
-    <TreeItem
-      id={item.id}
-      textValue={item.label}
-      hasChildItems={item.children && item.children.length > 0}
-    >
-      <TreeItemContent>
-        {({ hasChildItems, isExpanded, level }) => <HierarchyFacetTreeItemContent
-          item={item}
-          level={level}
-          hasChildren={hasChildItems}
-          isExpanded={isExpanded}
-        />}
-      </TreeItemContent>
-
-      {item.children && item.children.length > 0 && (expandedKeys.has(item.id)
-        ? <Collection items={item.children} dependencies={[expandedKeys]}>
-          {(child) => <HierarchyFacetTreeItem
-            item={child}
-            expandedKeys={expandedKeys}
-          />}
-        </Collection>
-        : <TreeLoadMoreItem/>)}
-    </TreeItem>
-  );
-}
-
-function HierarchyFacetTreeItemContent({ item, level, hasChildren, isExpanded }: {
-  item: HierarchyFacetItem,
-  level: number,
-  hasChildren: boolean,
-  isExpanded: boolean,
-}) {
-  const { toggle, isSelected, isPartial } = useHierarchy();
-
-  const selected = useMemo(() => isSelected(item.id), [item, isSelected]);
-  const indeterminate = useMemo(() => isPartial(item.id), [item, isPartial]);
-
-  return (
-    <div className={classes.item}
-      style={{ '--indent': level > 1 ? `${(level - 1) * 0.5}rem` : 0 } as CSSProperties}>
-      <Checkbox slot="selection" className={classes.checkbox} name={item.id}
-        indicatorClassName={classes.indicator}
-        isSelected={selected} isIndeterminate={indeterminate}
-        onChange={() => toggle(item.id)}>
-        <ItemContent item={item}/>
-      </Checkbox>
-
-      {hasChildren && <Button slot="chevron" className={classes.toggle}>
-        <ExpandCollapseIcon isExpanded={isExpanded}/>
-      </Button>}
-    </div>
-  );
-}
-
-function ItemContent({ item }: { item: HierarchyFacetItem }) {
-  return (
-    <span className={classes.inner}>
-      <span>{item.label}</span>
-      <span aria-label="Amount of results">
-        {item.count?.toLocaleString()}
-      </span>
-    </span>
+    // The key: a tree with other levels open at first is another tree. A large tree without a text
+    // has none, so it stays as it was opened by hand, also after another search
+    <FacetTree key={`${filter.trim()}|${openAtFirst.join(' ')}`} label={facet.label} stateKey={stateKey} items={items} shown={shown}
+      openAtFirst={openAtFirst} toPill={toItemPill} toKey={facet.type === 'concepts' ? toRowKey : undefined}/>
   );
 }

@@ -1,8 +1,10 @@
-import { useEffect, useState, useDeferredValue, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, useDeferredValue, type CSSProperties } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { Slider, SliderTrack, SliderThumb, Group, Button, NumberField, Input, Label } from 'react-aria-components';
-import { useFacet, useNumericRangeFacet } from '@knaw-huc/faceted-search-react';
+import { useFacet } from '@knaw-huc/faceted-search-react';
 import { cn, IconExpandSection } from '@globalise/design';
+import { toYears } from './elasticsearch/facetFilters';
+import type { RangeFacet as RangeFacetDefinition } from './fields/facets';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
@@ -10,63 +12,80 @@ import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { useAddToSearch } from './utils/useAddToSearch';
 
 // Before the first search can run: its spelling variants are loading
 const noSearch: GlobaliseSearchState = {};
 
-export default function RangeFacet({ facetKey }: { facetKey: string }) {
-  const { label } = useFacet(facetKey, '');
+type RangeFacetProps = {
+  facet: RangeFacetDefinition;
+  // The key of the facet in the url
+  stateKey: string;
+};
+
+/** A facet for a period in years: a histogram of the results per period, a slider and two years */
+export default function RangeFacet(props: RangeFacetProps) {
   const activeIndex = useActiveIndex();
-  const isFetching = useIsFetching({ queryKey: rangeFacetItemsQueryKey(activeIndex, facetKey) }) > 0;
+  const isFetching = useIsFetching({ queryKey: rangeFacetItemsQueryKey(activeIndex, props.facet.key) }) > 0;
 
   return (
-    <Facet label={label} isPending={isFetching}>
-      <RangeSlider facetKey={facetKey}/>
+    <Facet label={props.facet.label} isPending={isFetching}>
+      <RangeSlider {...props}/>
     </Facet>
   );
 }
 
-function RangeSlider({ facetKey }: { facetKey: string }) {
+function RangeSlider({ facet, stateKey }: RangeFacetProps) {
   const activeIndex = useActiveIndex();
   const searchState = useLatestGlobaliseSearchState() ?? noSearch;
-  const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
+  const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
 
   const min = terms[0].start;
   const max = terms[terms.length - 1].end;
 
-  const { value, onChange } = useNumericRangeFacet(facetKey, min, max);
+  const { values, setValues } = useFacet(stateKey, '');
+  const [selected] = Array.isArray(values) ? values : [values];
+  // The period that is filtered on, as the url has it: a link can have years outside the slider
+  const period = useMemo(() => toYears(selected), [selected]);
+  const addToSearch = useAddToSearch(stateKey);
   const [curMinMax, setCurMinMax] = useState<[number, number]>([min, max]);
 
+  // The slider follows the selected period, also when its chip takes it away. It shows the part
+  // of the period that it has
   useEffect(() => {
-    if (value) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurMinMax(value);
-    }
-  }, [value]);
+    const within = (year: number) => Math.min(Math.max(year, min), max);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCurMinMax(period ? [within(period[0]), within(period[1])] : [min, max]);
+  }, [period, min, max]);
 
-  function onValueCommit(value: [number, number]) {
-    if (value[0] < min) {
-      value[0] = min;
+  function select(from: number, to: number) {
+    // An emptied field is no year
+    if (!Number.isFinite(from) || !Number.isFinite(to)) {
+      return;
     }
-    if (value[1] > max) {
-      value[1] = max;
-    }
-    setCurMinMax(value);
-    onChange(value[0], value[1]);
-  }
-
-  function onRangeChange(min: number, max: number) {
-    setCurMinMax([min, max]);
-    onChange(min, max);
+    const chosen: [number, number] = [Math.max(from, min), Math.min(to, max)];
+    setCurMinMax(chosen);
+    // All years is no filter: what has no date, or one outside these years, stays in the results
+    setValues(chosen[0] === min && chosen[1] === max ? [] : `${chosen[0]}:${chosen[1]}`);
   }
 
   return (
-    <Slider aria-label="Range slider" value={curMinMax} minValue={min} maxValue={max} step={1}
-      onChange={setCurMinMax} onChangeEnd={onValueCommit}>
-      <Histogram terms={terms} curMinMax={curMinMax}/>
-      <RangeSliderTrack/>
-      <RangeInputs min={min} max={max} curMinMax={curMinMax} onRangeChange={onRangeChange}/>
-    </Slider>
+    <>
+      <Slider aria-label="Range slider" value={curMinMax} minValue={min} maxValue={max} step={1}
+        onChange={setCurMinMax} onChangeEnd={([from, to]) => select(from, to)}>
+        <Histogram terms={terms} curMinMax={curMinMax}/>
+        <RangeSliderTrack/>
+        <RangeInputs min={min} max={max} curMinMax={curMinMax} onRangeChange={select}/>
+      </Slider>
+
+      {/* The years of the filter itself, not the part of them that the slider shows */}
+      {facet.pill && period && period[0] <= period[1] && (
+        <Button className={classes.add} data-test="add-to-search"
+          onPress={() => addToSearch(`${facet.pill}:${period[0]}-${period[1]}`)}>
+          <span aria-hidden="true">+</span> Add {period[0]}–{period[1]} to the search
+        </Button>
+      )}
+    </>
   );
 }
 

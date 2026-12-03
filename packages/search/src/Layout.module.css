@@ -13,7 +13,8 @@
 
     .search-header,
     .query-problems,
-    .facet-search,
+    .selection-spacer,
+    .results-intro,
     .facets,
     .selection-slot,
     .result-list {
@@ -29,28 +30,31 @@
         display: contents;
     }
 
-    .facet-search,
+    .selection-spacer,
     .selection-slot {
         min-height: var(--s80, 80px);
         border-bottom: 1px solid rgb(255 255 255 / 0.25);
     }
 
+    /* The search field of the facets, on one line with the tabs of the results */
     .facet-search {
-        display: flex;
-        align-items: center;
         padding:
-            var(--s20, 20px)
+            0
             var(--s16, 16px)
-            var(--s20, 20px)
+            var(--s24, 24px)
             var(--s32, 32px);
         background: var(--color-brand-black, #0c0a09);
+    }
+
+    .results-intro {
+        padding-top: var(--s24, 24px);
     }
 
     .facets {
         width: 100%;
         margin-bottom: var(--s32, 32px);
         overflow: hidden;
-        background: var(--color-neutral-900, #262626);
+        background: var(--color-brand-black, #0c0a09);
     }
 
     .facets > :first-child,
@@ -114,7 +118,7 @@
             }
         }
 
-        .facet-search,
+        .selection-spacer,
         .facets {
             display: none;
         }
@@ -141,33 +145,46 @@
     }
 
     @media (width >= 48rem) {
+        /* The facets and the results, which are no wider than their tabs need for one row
+           (ResultTabs.module.css) and their margin. On a wider screen the two are in the middle */
         grid-template-columns:
             clamp(
                 17rem,
                 var(--sidebar-width, 22rem),
                 22rem
             )
-            minmax(0, 1fr);
-        grid-template-rows: auto auto var(--s80, 80px) minmax(0, 1fr);
+            minmax(0, 74rem);
+        justify-content: center;
+        grid-template-rows: auto auto var(--s80, 80px) auto minmax(0, 1fr);
         padding:
             var(--s64, 64px)
             var(--shell-margin, 16px)
             0;
 
+        /* The search bar is above the results, and as wide as they are */
         .search-header {
-            grid-column: 1 / -1;
+            grid-column: 2;
             grid-row: 1;
+            box-sizing: border-box;
             margin-bottom: 0;
+            padding-left: var(--s32, 32px);
         }
 
         .query-problems {
-            grid-column: 1 / -1;
+            grid-column: 2;
             grid-row: 2;
+            padding-left: var(--s32, 32px);
         }
 
-        .facet-search {
+        .selection-spacer {
             grid-column: 1;
             grid-row: 3;
+        }
+
+        .results-intro {
+            grid-column: 2;
+            grid-row: 4;
+            padding-left: var(--s32, 32px);
         }
 
         .selection-slot {
@@ -180,7 +197,7 @@
             display: flex;
             flex-direction: column;
             grid-column: 1;
-            grid-row: 4;
+            grid-row: 5;
             height: 100%;
             min-height: 0;
             margin-bottom: 0;
@@ -189,9 +206,10 @@
 
         .result-list {
             grid-column: 2;
-            grid-row: 4;
+            grid-row: 5;
             min-height: 0;
             align-self: stretch;
+            padding-top: 0;
             padding-left: var(--s32, 32px);
         }
     }
@@ -204,9 +222,16 @@
     background: rgb(0 0 0 / 55%);
 }
 
+/* The icon of the button shows a panel on the left; the filters are on the right */
+.opens-on-the-right {
+    transform: scaleX(-1);
+}
+
+/* The filters come in from the right, where their button is */
 .filter-drawer {
     width: min(22rem, calc(100% - var(--s32)));
     height: 100%;
+    margin-left: auto;
     background: var(--color-neutral-800);
     color: var(--color-brand-white);
     font-family: var(--font-sans);
@@ -238,6 +263,12 @@
         height: var(--s20);
         flex-shrink: 0;
     }
+}
+
+.filter-search {
+    flex-shrink: 0;
+    padding: var(--s8) var(--s16) var(--s16) var(--s32);
+    background: var(--color-brand-black);
 }
 
 .filter-list {

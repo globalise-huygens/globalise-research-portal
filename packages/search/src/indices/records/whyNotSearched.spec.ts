@@ -26,11 +26,25 @@ describe(whyNotSearched.name, () => {
     expect(why('ship:batavia year:1700-1710', 'ships')).toBeUndefined();
   });
 
+  it('searches a field of another type on the tabs whose records name records of that type', () => {
+    for (const tab of ['persons', 'ships', 'organisations', 'polities', 'conversions'] as const) {
+      expect(why('place:Batavia', tab), tab).toBeUndefined();
+    }
+    expect(why('person:jan organisation:VOC', 'ships')).toBeUndefined();
+    expect(why('person:"Arung Palakka"', 'polities')).toBeUndefined();
+    expect(why('polity:Bone', 'persons')).toBeUndefined();
+    // Every tab with records has concepts: the types of its records, or the concepts themselves
+    for (const tab of ['persons', 'places', 'ships', 'organisations', 'polities', 'concepts', 'conversions'] as const) {
+      expect(why('concept:fluit', tab), tab).toBeUndefined();
+    }
+    expect(why('person:jan', 'conversions')).toContain('“person:”');
+  });
+
   it('says which tabs a field is about when the tab is not one of them', () => {
     expect(why('doctype:letter', 'ships'))
       .toBe('“doctype:” is about documents and concepts, so this query is not searched in the ships.');
     expect(why('person:jan', 'places'))
-      .toBe('“person:” is about documents and persons, so this query is not searched in the places.');
+      .toBe('“person:” is about documents, persons, ships and polities, so this query is not searched in the places.');
     expect(why('event:Payment', 'persons'))
       .toBe('“event:” is about documents, so this query is not searched in the persons.');
     expect(why('profession:koopman', 'ships'))
@@ -59,7 +73,7 @@ describe(whyNotSearched.name, () => {
 
   it('searches a picked suggestion as its field', () => {
     expect(why('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick Swaardecroon}', 'persons')).toBeUndefined();
-    expect(why('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick Swaardecroon}', 'ships'))
+    expect(why('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick Swaardecroon}', 'places'))
       .toContain('“person:”');
   });
 

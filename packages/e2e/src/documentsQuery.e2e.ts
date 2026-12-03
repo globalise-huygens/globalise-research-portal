@@ -1,5 +1,5 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
-import { facetValue, queryProblems, results, snippets } from './searchPage.ts';
+import { facetCount as countOf, facetValue, queryProblems, results, snippets } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -7,13 +7,6 @@ const marks = (page: Page): Locator => snippets(page).locator('mark');
 
 async function searchFor(page: Page, query: string, urlParams = '') {
   await page.goto(`/search?q=${encodeURIComponent(query)}${urlParams}`);
-}
-
-// How many documents a value of the Archive facet has, with the query and the other filters
-async function countOf(archive: Locator): Promise<number> {
-  await expect(archive).toContainText(/\d/);
-  const [, count] = /([\d,.]+)\s*$/.exec((await archive.innerText()).trim()) ?? [];
-  return Number(count.replace(/[,.]/g, ''));
 }
 
 // What each kind of pill finds in the documents (task 3). That the marked words fit the query is

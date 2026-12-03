@@ -6,11 +6,13 @@ import resolveQuery from './resolveQuery.server';
 
 type Request = { index: string; query?: object; aggs?: object };
 
-// An Elasticsearch that answers each request with what `answer` gives for it
-function elasticWith(answer: (request: Request) => { hits?: object[]; paths?: string[] }) {
+// An Elasticsearch that answers each request with what `answer` gives for it: hits, the paths of
+// concept ids of a field, or the values of a field
+function elasticWith(answer: (request: Request) => { hits?: object[]; paths?: string[]; values?: string[] }) {
+  const toBuckets = (keys: string[]) => ({ buckets: keys.map((key) => ({ key })) });
   const search = vi.fn((request: Request) => {
-    const { hits = [], paths = [] } = answer(request);
-    return Promise.resolve({ hits: { hits }, aggregations: { paths: { buckets: paths.map((key) => ({ key })) } } });
+    const { hits = [], paths = [], values = [] } = answer(request);
+    return Promise.resolve({ hits: { hits }, aggregations: { paths: toBuckets(paths), values: toBuckets(values) } });
   });
   return { elastic: { search } as unknown as Client, search };
 }
@@ -78,6 +80,28 @@ describe(resolveQuery.name, () => {
     ]);
   });
 
+  it('looks up how other records name a place, for the tabs whose records name places', async () => {
+    const amsterdam = { _id: 'place:GLOB2_937', _source: { identifier: ['GLOB2_937', 'http://sws.geonames.org/2759794'] } };
+    const { elastic, search } = elasticWith(() => ({ hits: [amsterdam] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const picked = await resolveQuery(elastic, query('@{place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937|Amsterdam}'), 'persons');
+    expect(Object.values(picked.records)).toEqual([[{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]]);
+    expect(search.mock.calls[0][0]).toMatchObject({ index: 'place-objects', query: { ids: { values: ['place:GLOB2_937'] } } });
+
+    const typed = await resolveQuery(elastic, query('place:amsterdam'), 'ships');
+    expect(typed.records['place|text|amsterdam']).toEqual([{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]);
+  });
+
+  it('names a picked record that is not in the index by its id, and has no record for a name that none has', async () => {
+    const { elastic } = elasticWith(() => ({ hits: [] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const picked = await resolveQuery(elastic, query('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_404|Gone}'), 'ships');
+    expect(Object.values(picked.records)).toEqual([[{ localId: 'Person_404', identifiers: [] }]]);
+    expect((await resolveQuery(elastic, query('place:nergensland'), 'ships')).records['place|text|nergensland']).toEqual([]);
+  });
+
   it('searches a record that is not in the index by the name it was written with', async () => {
     const { elastic } = elasticWith(() => ({ hits: [] }));
 
@@ -127,8 +151,32 @@ describe(resolveQuery.name, () => {
 
     const { concepts } = await resolveQuery(elastic, query, 'persons');
 
-    expect(concepts['profession|text|konstabel']).toEqual({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
+    expect(concepts['profession|text|konstabel']).toMatchObject({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
     expect(search.mock.calls[1][0]).toMatchObject({ index: 'persons', aggs: { paths: { terms: { field: 'occupationIdPaths.tree' } } } });
+  });
+
+  it('gives, for a tab with records, what each field of the tab holds of the concepts: the tab is searched by that', async () => {
+    const address = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/thesaurus:${id}`;
+    const { elastic, search } = elasticWith(({ index, aggs }) => {
+      if (index === 'thesaurus-objects') {
+        return { hits: [concept('vessel', 'vaartuig')] };
+      }
+      // The ships have this concept, and one that was not asked for
+      return aggs && 'values' in aggs ? { values: [address('vessel'), address('anchor')] } : {};
+    });
+    const query = getQuery('concept:vaartuig', { fields: fieldRegistry }).query!;
+
+    const { concepts } = await resolveQuery(elastic, query, 'ships');
+
+    expect(concepts['concept|text|vaartuig']).toEqual({
+      ids: ['vessel'], withNarrower: ['vessel'], held: { shipClassification: [address('vessel')] },
+    });
+    expect(search.mock.calls.at(-1)![0]).toMatchObject({
+      index: 'ship-objects', aggs: { values: { terms: { field: 'shipClassification' } } },
+    });
+    // The Concepts tab is searched by the concepts themselves, and the documents by their paths
+    expect((await resolveQuery(elastic, query, 'concepts')).concepts['concept|text|vaartuig'].held).toBeUndefined();
+    expect((await resolveQuery(elastic, query)).concepts['concept|text|vaartuig'].held).toBeUndefined();
   });
 
   it('reads the narrower concepts of a document type for the Concepts tab, which the documents do not need', async () => {
@@ -154,7 +202,7 @@ describe(resolveQuery.name, () => {
 
     search.mockClear();
     const forPolities = await resolveQuery(elastic, getQuery('polity:Pegu', { fields: fieldRegistry }).query!, 'polities');
-    expect(forPolities).toEqual({ concepts: {}, names: {} });
+    expect(forPolities).toEqual({ concepts: {}, names: {}, records: {} });
     expect(search).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,61 @@
+import { z } from 'zod';
+import { createServerFn } from '@tanstack/react-start';
+import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import elastic from './client.server';
+import { locateValues } from './describeValues';
+import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { searchTimeout, toTimeoutMessage } from './searchMessages';
+import { findFacet } from '../fields/facets';
+import { tabDefinitions } from '../fields/tabs';
+import { indexKeys, indices } from '../indices';
+
+/** A place on the globe: the value of the facet that it is, its label, and where it is */
+export type ResultPoint = [value: string, label: string, longitude: number, latitude: number];
+
+// Every place of the results is counted: the persons have the most, some 8,800
+const maxPlaces = 10000;
+
+const ResultPointsRequestSchema = GlobaliseSearchStateSchema.extend({
+  index: z.enum(indexKeys),
+}).superRefine((data, ctx) => {
+  validateFacets(data, ctx);
+  if (!toGlobeFacet(data.index)) {
+    ctx.addIssue({ code: 'custom', path: ['index'], message: `The tab '${data.index}' has no globe` });
+  }
+});
+
+// The facet of places that the globe of a tab shows and sets
+function toGlobeFacet(index: z.infer<typeof ResultPointsRequestSchema>['index']) {
+  const facet = findFacet(index, tabDefinitions[index].globe ?? '');
+  return facet?.type === 'terms' ? facet : undefined;
+}
+
+/**
+ * The places of the results of a search, for the globe next to them: the values of the place facet
+ * of the tab that the results have, with the query and all the filters of the list, as far as
+ * they have coordinates.
+ */
+const resultPoints = createServerFn({ method: 'POST' })
+  .validator(ResultPointsRequestSchema)
+  .handler(async ({ data }): Promise<ResultPoint[]> => {
+    const index = indices[data.index];
+    const facet = toGlobeFacet(data.index)!;
+
+    const result = await elastic.search({
+      index: index.esIndex,
+      size: 0,
+      timeout: searchTimeout,
+      runtime_mappings: index.runtimeMappings,
+      query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
+      aggs: { places: { terms: { field: facet.field, size: maxPlaces } } },
+    });
+    if (result.timed_out) {
+      throw new Error(toTimeoutMessage(data.query));
+    }
+
+    const buckets = (result.aggregations?.places as AggregationsStringTermsAggregate).buckets as AggregationsStringTermsBucket[];
+    const located = await locateValues(elastic, buckets.map((bucket) => bucket.key as string));
+    return [...located].map(([value, { label, point }]) => [value, label, ...point]);
+  });
+
+export default resultPoints;

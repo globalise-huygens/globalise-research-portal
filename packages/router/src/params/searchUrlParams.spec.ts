@@ -9,8 +9,8 @@ describe(validateSearchUrlParams.name, () => {
   });
 
   it('reads a single facet value as a list', () => {
-    const validated = validateSearchUrlParams({ profession: 'schipper' });
-    expect(validated.profession).toEqual(['schipper']);
+    const validated = validateSearchUrlParams({ document_type: 'missive' });
+    expect(validated.document_type).toEqual(['missive']);
   });
 
   it('drops empty facet values', () => {
@@ -48,11 +48,11 @@ describe(validateSearchUrlParams.name, () => {
   });
 
   it('keeps the facets of a tab, with the tab before their key', () => {
-    const urlParams = { q: 'jan', 'persons.occupation': 'schipper', 'ships.type': ['fluit', 'jacht'], profession: 'x' };
+    const urlParams = { q: 'jan', 'persons.occupation': 'schipper', 'ships.type': ['fluit', 'jacht'], document_type: 'x' };
     const validated = validateSearchUrlParams(urlParams);
     expect(validated).toEqual({
       q: 'jan',
-      profession: ['x'],
+      document_type: ['x'],
       'persons.occupation': ['schipper'],
       'ships.type': ['fluit', 'jacht'],
     });

@@ -1,13 +1,21 @@
 import { queryOptions } from '@tanstack/react-query';
+import { withoutFacet } from '../elasticsearch/facetFilters';
 import rangeFacetItems from '../elasticsearch/rangeFacetItems.server';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
+import { retryUnlessStopped } from './retryUnlessStopped';
 import type { IndexKey } from '../indices';
 
 export default function rangeFacetItemsQueryOptions(index: IndexKey, key: string, state: GlobaliseSearchState) {
+  // Without the period of this facet: its histogram shows every period, with the filters of the other facets
+  const facets = withoutFacet(state.facets, key);
+
   return queryOptions({
-    queryKey: [...rangeFacetItemsQueryKey(index, key), state.query, state.facets],
+    queryKey: [...rangeFacetItemsQueryKey(index, key), state.query, facets, state.queryExpansions],
     staleTime: 1000 * 60 * 5, // 5 minutes
-    queryFn: () => rangeFacetItems({ data: { index, key, query: state.query, facets: state.facets } }),
+    retry: retryUnlessStopped,
+    queryFn: () => rangeFacetItems({
+      data: { index, key, query: state.query, facets, queryExpansions: state.queryExpansions },
+    }),
   });
 }
 

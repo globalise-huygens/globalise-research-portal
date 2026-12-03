@@ -1,5 +1,4 @@
-import { isLanguageValue } from '@globalise/common';
-import { thesaurusBase } from '@globalise/common/uri';
+import { fetchPrefLabels } from '../elasticsearch/thesaurusRecord';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 
 const kept = createTimedCache({ maxAge: 24 * oneHour, maxEntries: 20000, maxKeyLength: 100 });
@@ -43,13 +42,6 @@ async function findDutchLabel(uuid: string): Promise<string | undefined> {
 }
 
 async function fetchDutchLabel(uuid: string): Promise<string | undefined> {
-  const response = await fetch(`${thesaurusBase}${encodeURIComponent(uuid)}`, {
-    headers: { accept: 'application/json' },
-    signal: AbortSignal.timeout(requestTimeout),
-  });
-  if (!response.ok) {
-    throw new Error(`The record of concept ${uuid} could not be read: ${response.status}`);
-  }
-  const { prefLabel = [] } = await response.json() as { prefLabel?: unknown[] };
-  return prefLabel.filter(isLanguageValue).find((label) => label['@language'] === 'nl')?.['@value'];
+  const labels = await fetchPrefLabels(uuid, requestTimeout);
+  return labels.find((label) => label['@language'] === 'nl')?.['@value'];
 }

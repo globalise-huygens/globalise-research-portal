@@ -4,17 +4,38 @@
 }
 
 .item {
+    /* The room at the end of a row for its buttons: "add to search", and in a tree the button that
+       opens a level */
+    --add-offset: 0px;
+    --actions-width: var(--s8, 8px);
+
+    /* Everything in a row is in the middle of its height: the box, the text, the number and the
+       buttons are on one line */
     display: flex;
     position: relative;
     width: 100%;
     min-height: var(--s24, 24px);
-    align-items: flex-start;
+    align-items: center;
+
+    &[data-pill] {
+        --actions-width: var(--s32, 32px);
+    }
+
+    &[data-levels] {
+        --add-offset: var(--s24, 24px);
+        --actions-width: var(--s32, 32px);
+    }
+
+    &[data-levels][data-pill] {
+        --actions-width: calc(var(--s32, 32px) + var(--s24, 24px));
+    }
 
     .toggle {
         display: inline-flex;
         position: absolute;
-        top: 0;
+        top: 50%;
         right: 0;
+        transform: translateY(-50%);
         width: var(--s24, 24px);
         height: var(--s24, 24px);
         flex-shrink: 0;
@@ -39,27 +60,62 @@
         }
     }
 
+    /* "Add to search": in front of the button that opens a level, or in its place in a list */
+    .add {
+        display: inline-flex;
+        position: absolute;
+        top: 50%;
+        right: var(--add-offset);
+        transform: translateY(-50%);
+        width: var(--s24, 24px);
+        height: var(--s24, 24px);
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--color-neutral-400, #999);
+        font-size: var(--text-base, 1rem);
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover,
+        &[data-hovered] {
+            background: rgb(255 255 255 / 0.12);
+            color: var(--color-brand-white, #fff);
+        }
+
+        &:focus-visible,
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring);
+            outline-offset: -2px;
+            color: var(--color-brand-white, #fff);
+        }
+    }
+
     .checkbox {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         min-width: 0;
         width: 100%;
         min-height: var(--s24, 24px);
         gap: 0;
-        padding: 0 var(--s32, 32px) 0 0;
+        padding: 0 var(--actions-width) 0 0;
         cursor: pointer;
 
         > span:last-child {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
+            align-self: stretch;
             min-width: 0;
             flex-grow: 1;
             margin-left: var(--indent, 0);
-            margin-right: calc(0px - var(--s32, 32px));
+            margin-right: calc(0px - var(--actions-width));
             border-left: 2px solid #41474f;
             padding:
                 0
-                var(--s32, 32px)
+                var(--actions-width)
                 0
                 var(--s8, 8px);
             transition: background-color 75ms ease-out;
@@ -115,20 +171,25 @@
         display: flex;
         min-width: 0;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         width: 100%;
         gap: 11px;
         color: var(--color-brand-white, #fff);
         font-size: var(--text-xs, 0.75rem);
         line-height: 1.1;
 
-        span:first-child {
+        > span:first-child {
             min-width: 0;
             flex-grow: 1;
             overflow-wrap: anywhere;
         }
 
-        span:last-child {
+        /* The other name of a value by which it was found */
+        .also {
+            color: var(--color-neutral-400, #999);
+        }
+
+        > span:last-child {
             flex-shrink: 0;
             font-weight: 700;
             font-variant-numeric: tabular-nums;

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { facets as routerFacets, isTabFacetKey } from '@globalise/router';
+import { byRecordType, facetsByStateKey, findFacet, pillOfRecordType, tabFacets, toStateKey } from './facets';
+import { findField, findSearch } from './fieldRegistry';
+import { isRecordsTab, tabDefinitions, tabs, type Tab } from './tabs';
+
+const everyFacet = tabs.flatMap((tab) => tabFacets[tab].map((facet) => ({ tab, facet })));
+
+// Whether a tab searches a field of the query language: a pill of it has results there, and not a dash
+const canSearch = (tab: Tab, field: string) => (isRecordsTab(tab) ? findSearch(field, tab) : findField(field)?.search.documents) !== undefined;
+
+describe('the facets of the tabs', () => {
+  it('have a key that the url takes: those of the documents by the router, the others with their tab', () => {
+    for (const { tab, facet } of everyFacet) {
+      const stateKey = toStateKey(tab, facet);
+      const isKnownToRouter = routerFacets.some(({ key }) => key === stateKey) || isTabFacetKey(stateKey);
+      expect(isKnownToRouter, stateKey).toBe(true);
+    }
+  });
+
+  it('have one key each within a tab', () => {
+    for (const tab of tabs) {
+      const keys = tabFacets[tab].map(({ key }) => key);
+      expect(new Set(keys).size, tab).toBe(keys.length);
+    }
+  });
+
+  it('share the date: it has the same key on every tab that has dates', () => {
+    const dated = tabs.filter((tab) => findFacet(tab, 'date'));
+    expect(dated).toEqual(['documents', 'persons', 'ships', 'organisations', 'polities', 'conversions']);
+    expect(dated.map((tab) => toStateKey(tab, findFacet(tab, 'date')!))).toEqual(dated.map(() => 'date'));
+    expect(toStateKey('persons', findFacet('persons', 'occupation')!)).toBe('persons.occupation');
+    expect(toStateKey('documents', findFacet('documents', 'ead')!)).toBe('ead');
+  });
+
+  it('are found by their key in the url', () => {
+    expect(facetsByStateKey.get('ships.owner')?.label).toBe('Owner');
+    expect(facetsByStateKey.get('date')?.type).toBe('range');
+    expect(facetsByStateKey.has('ships.colour')).toBe(false);
+  });
+
+  // "Add to search" writes a value as a pill; the tab of the facet has to find results for it
+  it('add their values to the search as a field that their own tab searches', () => {
+    for (const { tab, facet } of everyFacet) {
+      const fields = facet.pill === byRecordType ? ['person', 'organisation'] : [facet.pill].filter((pill) => pill !== undefined);
+      for (const field of fields) {
+        expect(canSearch(tab, field), `${field}: on the ${tab} tab, for its facet ${facet.key}`).toBe(true);
+      }
+    }
+  });
+
+  it('know the field of every type of record that a value can be', () => {
+    for (const field of Object.values(pillOfRecordType)) {
+      expect(findField(field), field).toBeDefined();
+    }
+  });
+
+  it('make the pill of a part of the archive from its path, and that of a document type from the concept', () => {
+    expect(findFacet('documents', 'ead')).toMatchObject({ pill: 'archive', pillOfPath: true });
+    expect(findFacet('documents', 'document_type')).toMatchObject({ pill: 'doctype' });
+    expect(findFacet('documents', 'document_type')).not.toHaveProperty('pillOfPath');
+  });
+
+  it('have a facet of places for the globe of every tab that has one', () => {
+    const withGlobe = tabs.filter((tab) => tabDefinitions[tab].globe);
+    expect(withGlobe).toEqual(['persons', 'places', 'ships', 'organisations', 'polities', 'conversions']);
+    for (const tab of withGlobe) {
+      expect(findFacet(tab, tabDefinitions[tab].globe!), tab).toMatchObject({ type: 'terms', values: 'records' });
+    }
+    // The places themselves are too many for a list: only the globe sets their facet
+    expect(findFacet('places', 'place')).toMatchObject({ field: 'id', hidden: true });
+  });
+
+  it('leave out the facets that the list of Lodewijk does not have for the documents', () => {
+    expect(tabFacets.documents.map(({ label }) => label)).toEqual(['Date', 'Archive', 'Document type']);
+  });
+});

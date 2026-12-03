@@ -15,7 +15,7 @@ export type FacetProps = {
 
 export default function Facet({ label, isPending = false, children }: FacetProps) {
   return (
-    <Disclosure className={classes.facet} aria-label={`Facet for ${label}`} defaultExpanded>
+    <Disclosure className={classes.facet} data-test="facet" data-facet={label} defaultExpanded>
       <FacetHeader label={label} isPending={isPending}/>
 
       <DisclosurePanel className={classes.body}>

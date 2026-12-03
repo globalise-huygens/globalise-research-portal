@@ -11,6 +11,8 @@ export type WorldMapProps<P extends GeoJsonProperties = GeoJsonProperties> = {
   style?: CSSProperties;
   places?: FeatureCollection<Point, P>;
   voyages?: FeatureCollection<LineString, P>;
+  // The radius of the dot of a place, in pixels; 5 without it
+  placeRadius?: number;
   renderPopoverPlace?: (place: Feature<Point, P>) => ReactNode;
   renderPopoverVoyage?: (voyage: Feature<LineString, P>) => ReactNode;
   onClickPlace?: (place: Feature<Point, P>) => void;
@@ -27,6 +29,7 @@ export default function WorldMap<P extends GeoJsonProperties = GeoJsonProperties
   style,
   places,
   voyages,
+  placeRadius,
   renderPopoverPlace,
   renderPopoverVoyage,
   onClickPlace,
@@ -82,9 +85,9 @@ export default function WorldMap<P extends GeoJsonProperties = GeoJsonProperties
 
   useEffect(() => {
     if (canvasRef.current) {
-      mapInteractionRef.current = drawMap(canvasRef.current, places, voyages);
+      mapInteractionRef.current = drawMap(canvasRef.current, places, voyages, placeRadius);
     }
-  }, [places, voyages]);
+  }, [places, voyages, placeRadius]);
 
   useImperativeHandle(ref, () => ({
     rotateTo: (coordinates: [number, number]) => {

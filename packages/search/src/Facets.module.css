@@ -1,7 +1,0 @@
-.no-facets {
-    margin: 0;
-    padding: var(--s16, 16px);
-    color: var(--color-neutral-400, #999);
-    font-family: var(--font-sans, "Noto Sans", sans-serif);
-    font-size: var(--text-sm, 0.875rem);
-}

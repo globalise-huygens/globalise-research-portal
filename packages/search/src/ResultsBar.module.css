@@ -4,7 +4,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s8, 8px) var(--s16, 16px);
-    padding: 0 1rem var(--s8, 8px);
+    /* The order ends where the tabs above it end */
+    padding: 0 0 var(--s8, 8px) 1rem;
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;

@@ -16,8 +16,8 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
 ## How a search runs
 
 1. **Url.** The route `/search` (in `@globalise/router`) validates the url parameters: `q`, `sort`,
-   `page`, `size`, the open `tab`, the facet keys `date`, `ead`, `profession` and `document_type`, and the
-   facets of the other tabs (`persons.occupation`). See "The tabs" below.
+   `page`, `size`, the open `tab`, the facet keys `date`, `ead` and `document_type`, and the
+   facets of the other tabs (`persons.occupation`). See "The tabs" and "The facets" below.
 2. **State.** `Search` gives these to `FacetedSearch` (`@knaw-huc/faceted-search-react`) as the
    search state (`url/searchUrlParams.ts`), and writes every change of the state back to the url:
    a new query as a new entry in the browser history, anything else in place of the current entry.
@@ -41,8 +41,8 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
 7. **Elasticsearch.** A server function looks up the index of the open tab in `indices/`. The
    index compiles the query tree to an Elasticsearch query (see "The documents query" and "The
    tabs" below);
-   `elasticsearch/elastic.server.ts` adds the selected facets and the date filter, and the function
-   queries `https://search.globalise.nl`. A search stops after ten seconds, with a message
+   `elasticsearch/elastic.server.ts` adds the filters of the selected facet values
+   (`elasticsearch/facetFilters.ts`), and the function queries `https://search.globalise.nl`. A search stops after ten seconds, with a message
    (`elasticsearch/searchMessages.ts`).
 8. **Results.** The server function asks for one page of results, in the order of the url
    (`indices/sorts.ts`), with the number of results. The index maps a hit to a result
@@ -63,12 +63,17 @@ packages/search/src/
   SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
                             gives the bar the registry, the colours and the pill icons
   QueryProblems.tsx         the problems of the query in the bar, under the bar
-  Selection.tsx             chips of the selected filters
-  Facets.tsx                the facets of the router's facet definitions
+  Selection.tsx             chips of the selected filters of the open tab, with their labels
+  FacetSearch.tsx           the search field above the facets
+  Facets.tsx                the facets of the open tab (see "The facets")
     Facet.tsx               the collapsible frame of a facet, with an error message
-    HierarchyFacet.tsx      tree of values with counts (archive, profession, document type)
-    RangeFacet.tsx          range with a histogram (date)
+    HierarchyFacet.tsx      a tree of values (archive, document type, concepts)
+    TermsFacet.tsx          a list of values (the facets of the records)
+    FacetTree.tsx           the rows of both: checkbox, count, "add to search"
+    RangeFacet.tsx          a period of years with a histogram (date)
     Histogram.tsx
+    NoFacetValues.tsx       in place of the values of a facet that has none
+    ResultsGlobe.tsx        the results with coordinates on a globe (the Places tab)
   ResultsHeader.tsx         query expansion
   ResultTabs.tsx            the tabs with their counts; the results of the open tab are inside
   Results.tsx               a page of the result list of the open tab
@@ -93,11 +98,13 @@ packages/search/src/
                             what the compilers share
   fields/                   the field registry: the fields of the query language, how each tab
                             searches them and how their pills look (pillPresentation.ts); the
-                            tabs (tabs.ts); the annotation types, event types and categories
+                            tabs (tabs.ts) and their facets (facets.ts); the annotation types,
+                            event types and categories
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
-                            useResultPage and pages (the page, its size and the order)
+                            useResultPage and pages (the page, its size and the order),
+                            useAddToSearch and addToQuery ("add to search"), useDebounced
 ```
 
 ## The query language
@@ -327,9 +334,14 @@ packages/search/src/
   tab is data: the tab definitions and the registry.
 - **The registry says how a tab searches a field** (`RecordsSearch`): `record` (the names of the
   records of the tab; a picked record by its id), `name`, `names` (the records with a name of
-  records in another index), `concept` (the records with the concept or a narrower one),
-  `conceptRecord` (the concepts themselves) and `years`. A field without a search for a tab can't
-  be searched there.
+  records in another index, in their own names or as a whole value of a field), `link` (the
+  records that name a record of another index in a field of ids: the ships with a place),
+  `concept` (the records with the concept or a narrower one), `conceptRecord` (the concepts
+  themselves) and `years`. A field without a search for a tab can't be searched there.
+- **A field of ids does not always name a record by the address of the record itself**: an owner
+  is `…/actor:Person_1` for `person:Person_1`, a ruler a placeholder label, a place of a person a
+  GeoNames address. So `resolveQuery` looks up the identifiers of the record that a `link` asks
+  for, and the compiler matches the identifier at the end of a value, or an address elsewhere.
 - **A tab searches a query only when every part of it applies** (`whyNotSearched`). That function
   runs in the browser for the dash and its reason, and on the server so that the tab is not
   counted or searched.
@@ -341,6 +353,128 @@ packages/search/src/
 - **The open tab is url state only**: `useActiveIndex` reads it, `ResultTabs` writes it with a new
   history entry. The search state of `faceted-search-react` holds the query and the facets of
   every tab; `getSearchState(state, expansions, tab)` picks those of a tab.
+
+## The facets
+
+Each tab has its own facets next to the results (task 7; glob-portal-infomodel#148 and
+`docs/search-results-per-tab.md`).
+
+```text
+packages/router/src/params/
+  facetDefinitions.ts       the facet keys of the documents, for the url (`date`, `ead`, `document_type`)
+  searchUrlParams.ts        lets every `<tab>.<name>` through; the search knows which are facets
+packages/search/src/
+  fields/facets.ts          per tab its facets, in order: key, label, type, field of the index,
+                            and the field of the query language for "add to search"
+  elasticsearch/
+    facetFilters.ts         selected values → Elasticsearch filters
+    facetItems.ts           a value as the sidebar lists it; which values a list shows; searching
+                            a tree
+    hierarchyFacetItems.server.ts
+                            the tree of a hierarchy facet, with counts and labels
+    conceptFacetItems.server.ts
+                            the tree of a facet of concepts, by the hierarchy of the thesaurus
+    heldConcepts.ts         the concepts that a field of an index holds: what a search asks for
+    storedFields.ts         the fields that an index has but can't search, read at search time
+    resultPoints.server.ts  where the results are, for the globe
+    termsFacetItems.server.ts
+                            the values of a list facet, with counts and labels
+    rangeFacetItems.server.ts, periods.ts
+                            the number of results per 25 years
+    facetValueLabels.server.ts
+                            the labels of selected values, for the chips
+    describeValues.ts       how a value of a list is shown: its label, and its pill
+    findLabels.ts           the records that values refer to, by id or identifier
+    thesaurusRecord.ts      the labels of a record of the thesaurus: a concept scheme, a collection
+    labels.server.ts        the labels of the archive and the document types (a file of the object store)
+  hierarchy/                the hierarchy of the thesaurus: the file, what is above and below a
+                            concept, the tree of a facet; `build/cli.ts` makes the file
+  places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file
+  data/                     conceptHierarchy.json, geonamesPlaces.json: made by the two scripts
+  queries/                  tree-, terms- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
+                            resultPointsQueryOptions
+  utils/tabFacets.ts        the selected values of a tab among those of all tabs
+```
+
+- **Four types** (`FacetDefinition`): `range` (a period of years over two date fields),
+  `hierarchy` (a field with paths, `a|b|c`: a tree), `concepts` (a field of concepts: a tree made
+  with the hierarchy of the thesaurus) and `terms` (a field of ids or names: a list). An index
+  has one list of them, `facets`. A new facet is a line in `tabFacets`.
+- **The hierarchy of the thesaurus** is not in the indexes. `hierarchy/build/cli.ts` reads it
+  from the records of the thesaurus into `data/conceptHierarchy.json` (per concept its broader
+  concepts and schemes); `hierarchy/conceptHierarchy.ts` answers what is below a concept and which
+  ways lead down to it; `hierarchy/conceptTree.ts` puts the values of a field under those ways.
+  `conceptFacetItems.server.ts` counts the values, and in a second request every level with the
+  values at or below it, so the number of a level is exact. A ticked level filters on the
+  concept and everything below it (`toFacetFilters`, `findConceptValues` in `elastic.server.ts`),
+  and a concept pill on a tab with records finds the same (`resolveQuery`). A concept scheme is
+  every concept in it and below those, for the count and the filter alike. The file is read as
+  text when a server function first asks for it. The build has it as a file of its own that the
+  page never asks for; its content is that of the public thesaurus.
+- **A search asks for the concepts that a field holds, not for all of the thesaurus.** A broad
+  concept has thousands of concepts below it, and a request with all of them under both their
+  addresses is larger than the search server takes (1 MB: nginx answers 413). `heldConcepts.ts`
+  asks an index once per ten minutes for every value of a field of concepts; the filters and the
+  concept pills of the tabs with records send the values that are among the wanted concepts, as
+  the field holds them. The level counts use the values of their own first request, in as many
+  requests as keep each under 4,000 values (`utils/toBatches.ts`). The client also zips its
+  requests (`compression` in `client.server.ts`), which the server takes.
+- **A level that is a value itself** (a person can be a *steward*, and a *steward's mate* below
+  it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `conceptTree.ts`): the
+  filter of that row is the concept without what is below it. A level is ticked when every row
+  below it is; with this row that says what is filtered. The tree of the Concepts tab has no such
+  rows: its values are the results.
+- **The ticks of a tree** (`utils/treeSelection.ts`, used by `FacetTree`) are kept as the menu of
+  entity tags in the viewer keeps its own: by the rows at the ends of the tree, with the levels
+  above them derived (ticked, or partly ticked with a dash). `toKey` says which rows are the same
+  thing in another place, for a tree of concepts the concept of a row (`toRowKey`): a concept
+  with two broader concepts is ticked in both places. The url holds as few rows as say the same;
+  a row stands for all below it. A selected value that the tree does not have stays selected,
+  and a concept without the way to it in the url is ticked where it is. This replaces
+  `Hierarchy` of `@knaw-huc/faceted-search-react`, which keeps ticks by the place of a row.
+- **Stored fields.** A facet with `stored` is on a field that the index has with its records but
+  not in its mapping. `storedFields.ts` makes a runtime field of it, which every request to that
+  index carries (`runtimeMappings` of the index).
+- **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
+  (`places/build/cli.ts`, from the files of GeoNames).
+- **The globe** (`ResultsGlobe.tsx`) is after the place facet of a tab whose definition has
+  `globe`, the key of that facet. `resultPoints.server.ts` counts the places of the results as
+  the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
+  `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
+  those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
+  is loaded when a tab with one is opened.
+- **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
+  the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
+  other tabs. A range has its key on every tab alike (`date`), so the period is shared. The
+  server functions get the facets of one tab, by their own keys (`toTabFacets`).
+- **Filters.** `toFacetFilters`: one `terms` filter per facet with a selection, so the values of a
+  facet are alternatives and the facets narrow each other down; a period keeps what overlaps it
+  (`overlapsYears`, for the records also by one date).
+- **Counts.** Each facet asks for its own values, with the query and the selected values of the
+  other facets (`withoutFacet`), so ticking a value does not ask for its own list again.
+- **Labels.** The values of the records are ids. `describeValues` gives each value of a list its
+  label: a name as it is, a record by `findRecords` (one request for all values of a list, kept
+  for ten minutes), a concept scheme by its record in the thesaurus (kept for a day). A value
+  without a label is not listed.
+- **Lists.** `termsFacetItems` counts every value of the field (the largest has 8,768), keeps
+  those whose label or another name of their record has the text of the search field, and gives
+  the selected ones and the hundred with the most results (`listValues`). The browser shows ten of them and more on
+  request.
+- **The search field** above the facets is state of `Layout.tsx`, per tab, debounced. The lists
+  ask the server with it; the trees, which the browser has whole, are searched there
+  (`filterTree`) and start open down to what was found (`findPathIds`).
+- **Selection.** The library keeps the selected values (`useFilterFacetSelection`) and works out a
+  tree selection (`Hierarchy`) from every value it is given, so a list always includes the
+  selected values, and a searched tree is given whole and shown in part.
+- **Add to search.** A value of a list comes with its pill as query text (`FacetItem.pill`), made
+  on the server from the facet definition and the record of the value. A tree makes the pills of
+  its values in the browser, from their path and label: it has thousands of values.
+  `useAddToSearch` writes it
+  to `q` and empties the selection of the facet, in one navigation. The field
+  registry has a search on the tab of the facet for every field that a facet writes
+  (`fields/facets.spec.ts` checks that).
+- **Chips.** `Selection.tsx` builds the chips from the search state and the facet definitions, and
+  asks `facetValueLabels` for the labels: the facets are not always on the page.
 
 ## The result list
 
@@ -390,9 +524,9 @@ packages/search/src/
   library's search state has a page and an order too, but it follows the url a render later and
   drops the order when a filter changes; so `toSearchUrlParams` takes the order, the tab and the
   size from the url as it is, and only the query, the facets and the page from the state.
-- **Facets of the tabs with records** (`ships.type`) pass through the url untouched and are kept
-  out of the library's state (`url/searchUrlParams.ts`) until task 7 defines them: the library
-  breaks on the chip of a facet that it does not know.
+- **A url parameter with the form of a facet of a tab that is none** (`ships.colour`) passes
+  through the url untouched and is kept out of the library's state (`url/searchUrlParams.ts`):
+  the library breaks on a facet that it does not know.
 - **Fonts.** The search is in the sans (`Search.module.css`); the title of a result and of a facet
   set the serif themselves.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
@@ -420,12 +554,13 @@ packages/search/src/
 
 | Package | What is used |
 | --- | --- |
-| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), the facet definitions (`facets`), `toViewerHref`, `useSearch` |
+| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref`, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
-| `@globalise/common` | `asArray`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
-| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs |
+| `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
+| `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
+| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 
@@ -453,6 +588,11 @@ packages/search/src/
     screen.
   - `resultList`: the rows of each tab (date, title, second line, labels instead of ids), the
     pages and their size, and the order.
+  - `facets`: the facets of task 7: which each tab has, labels instead of ids, the counts and
+    what ticking does, the selection per tab and the shared date, "add to search", the search
+    field above the facets, the trees of concepts, the globe, a phone-width screen.
+  - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
+    under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`. On Lodewijk's machine it is at `/Volumes/storage/globalise.db`.
@@ -466,13 +606,12 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for tasks 7–8
+## Plan for task 8
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions) and 6 (the tabs) are done: see "The query language", "The search bar", "Suggestions",
-"The documents query", "The tabs" and "The result list".
+suggestions), 6 (the tabs) and 7 (the facets) are done: see "The query language", "The search
+bar", "Suggestions", "The documents query", "The tabs", "The facets" and "The result list".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 7 | Facets per tab (which facets: DECISIONS.md, decision 88) | `hierarchyFacets` and `rangeFacets` of the indexes of `indices/records/`, with url keys as `<tab>.<key>` (the router accepts them already); `Facets.tsx` instead of the router's one list of facets; `elasticsearch/rangeFacetItems.server.ts` gets real counts; the date shared by the tabs |
 | 8 | Snippets, highlights and the viewer | `Mention.tsx`, `elasticsearch/parseAnnotatedText.ts`, `highlightDocument.server.ts` and `getManifestSearchState`, so the viewer highlights every query the search understands |

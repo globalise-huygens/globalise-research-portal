@@ -13,10 +13,16 @@ describe(toSearchUrlParams.name, () => {
     expect(toSearchUrlParams(afterFilter, { q: 'Batavia', sort: 'oldest' }).sort).toBe('oldest');
   });
 
-  it('keeps the facets of the tabs with records, which the state does not hold', () => {
-    const urlBefore = { 'q': 'Batavia', 'ead': ['1.04.01'], 'ships.type': ['fluit'] };
+  it('writes the facets of every tab, and drops one that is no longer selected', () => {
+    const urlBefore = { 'q': 'Batavia', 'ead': ['1.04.01'], 'ships.type': ['fluit'], 'ships.owner': ['voc'] };
+    const state = { query: 'Batavia', facetValues: { 'ead': ['1.04.02'], 'ships.type': ['fluit', 'jacht'] }, page: 1 };
+    expect(toSearchUrlParams(state, urlBefore)).toEqual({ 'q': 'Batavia', 'ead': ['1.04.02'], 'ships.type': ['fluit', 'jacht'] });
+  });
+
+  it('keeps a parameter with the form of a facet of a tab that is none, which the state does not hold', () => {
+    const urlBefore = { 'q': 'Batavia', 'ships.colour': ['red'] };
     const urlParams = toSearchUrlParams({ query: 'Batavia', facetValues: { ead: ['1.04.02'] }, page: 1 }, urlBefore);
-    expect(urlParams).toEqual({ 'q': 'Batavia', 'ead': ['1.04.02'], 'ships.type': ['fluit'] });
+    expect(urlParams).toEqual({ 'q': 'Batavia', 'ead': ['1.04.02'], 'ships.colour': ['red'] });
   });
 
   it('keeps the tab and the size of a page, which the search state does not have', () => {
@@ -42,9 +48,14 @@ describe(toSearchState.name, () => {
     expect(toSearchState({ q: 'Batavia', tab: 'ships', size: 25 }).facetValues).toEqual({});
   });
 
-  it('leaves out the facets of the tabs with records, which the search does not know yet', () => {
-    const state = toSearchState({ 'q': 'Batavia', 'tab': 'ships', 'ead': ['1.04.02'], 'ships.type': ['fluit'] });
-    expect(state.facetValues).toEqual({ ead: ['1.04.02'] });
+  it('has the facets of every tab, and the date that the tabs share', () => {
+    const state = toSearchState({ 'q': 'Batavia', 'tab': 'ships', 'ead': ['1.04.02'], 'ships.type': ['fluit'], 'date': ['1700:1710'] });
+    expect(state.facetValues).toEqual({ 'ead': ['1.04.02'], 'ships.type': ['fluit'], 'date': ['1700:1710'] });
+  });
+
+  it('leaves out a parameter that is no facet: the library breaks on a facet that it does not know', () => {
+    const state = toSearchState({ 'q': 'Batavia', 'tab': 'ships', 'ships.colour': ['red'], 'concepts.type': ['a'] });
+    expect(state.facetValues).toEqual({});
   });
 
   it('maps the sort of the url params', () => {
