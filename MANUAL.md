@@ -291,7 +291,7 @@ its scan with the English translation next to it. The viewer can already be open
 Good to know:
 
 - **Some documents open on the wrong scan, or with other words highlighted.** For the documents
-  of inventory numbers 1597 to 2038 (roughly the years 1697 to 1726) the data that says where a
+  of inventory numbers 1584 to 2041 (roughly the years 1697 to 1726) the data that says where a
   text is on its scans is wrong. This is known and waits for new data.
 - When the viewer can't find the hit, it opens the document with the message "Search result
   could not be located". That also happens when you open a link to the viewer with a query that

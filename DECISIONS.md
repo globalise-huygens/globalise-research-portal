@@ -2824,3 +2824,15 @@ facet value to the url". It fails on `search-vibe` without this branch too, sinc
 the page stay in view (decision 138): the test ticked the hidden checkbox of a value, which the
 page no longer scrolls to. It now ticks as a user does, with the helper that the tests of the
 facets use (`tick`). Nothing in the search was wrong.
+
+### 157. The inventory numbers with offsets per scan, counted per inventory number (refines decision 146)
+
+Decision 146 gave 1597 to 2038 from a sample. For the issue to the dev team the offset database
+was read per inventory number (up to 40 documents of more than one scan each):
+
+- **1655 to 2028:** every document checked has its offsets per scan.
+- **1584 to 1654 and 2029 to 2041:** some documents have, others not, within one inventory number.
+- **Before 1584 and from 2042:** none. Nor in any of the 6,341 other inventory numbers that have
+  such documents (up to 12 checked each). Inventory numbers with a letter (1430A) were not checked.
+
+The manual and the end-to-end tests now name 1584 to 2041.

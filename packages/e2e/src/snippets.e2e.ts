@@ -265,10 +265,10 @@ async function highlightedText(page: Page): Promise<string> {
 }
 
 // The documents of these inventory numbers have their scans and highlights in the wrong place:
-// the offset database counts their text per scan (DECISIONS.md, decision 146)
+// the offset database counts their text per scan (DECISIONS.md, decisions 146 and 157)
 function hasRightOffsets(href: string): boolean {
   const inventory = Number(/inventory:(\d+)/.exec(href)?.[1]);
-  return inventory < 1597 || inventory > 2038;
+  return inventory < 1584 || inventory > 2041;
 }
 
 // The first results by relevance are often of those inventory numbers, which are of 1697 to 1726
