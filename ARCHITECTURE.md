@@ -405,10 +405,11 @@ packages/search/src/
   the url changes: the query, a filter, the tab, the page, its size or the order.
 - **The number of results** comes with the page (`track_total_hits`), and gives the last page:
   no further than the 10,000th result, which is as far as Elasticsearch pages.
-- **The snippets of a document** come in two steps. The search gives the first three of each
-  document (`highlight`, four fragments, to know whether there are more). When a document comes
-  into view (`utils/useInView.ts`), `documentSnippets` gives its number of snippets, and as many
-  of them as are listed, each with its scan: the index gives all snippets of a document in one
+- **The snippets of a document** come after the list. The search of the list only says how many
+  a result will show (`highlight`, three fragments, counted and not shown: they are the best
+  passages of a document, not the first), so that a result keeps their room. When a document
+  comes into view, or nearly (`utils/useInView.ts`), `documentSnippets` gives its number of
+  snippets, and as many of them as are listed, in the order of the text, each with its scan: the index gives all snippets of a document in one
   request, each is found in the text of the document in order, and the offset database
   (`selectTextRangeMappings`, as for the viewer) gives the scan of that place.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before

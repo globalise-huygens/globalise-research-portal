@@ -39,25 +39,31 @@ describe('result list', () => {
       await expect(first.getByTestId('result-date')).toHaveText(/^(\d{1,2} \w{3} )?\d{4}/);
       await expect(resultSubline(first).first()).toHaveText(/^\d+ scans?$/);
       await expect(first.getByTestId('result-type')).toHaveText(/^document$/i);
-      await expect(first.getByTestId('result-archive').getByRole('listitem').first()).toHaveText('NL-HaNA 1.04.02');
+      await expect(first.getByTestId('result-archive').locator('span').first()).toHaveText('NL-HaNA 1.04.02');
       await expect(first.getByTestId('snippet').first()).toBeVisible();
       // Nothing is left of the placeholder that the list had
       await expect(page.getByText('TODO')).toHaveCount(0);
       await expect(page.locator('pre')).toHaveCount(0);
     });
 
-    it('keeps the place of a document in the archive on one line, with all of it in the tooltip', async ({ page }) => {
+    it('keeps the place of a document in the archive on one line, and shows all of it when it is pressed', async ({ page }) => {
       await page.goto('/search?q=batavia');
       const archive = results(page).first().getByTestId('result-archive');
       await expect(archive).toBeVisible();
-      const levels = await archive.getByRole('listitem').allInnerTexts();
+      const levels = archive.locator('span');
 
-      expect(levels.length).toBeGreaterThan(3);
+      expect(await levels.count()).toBeGreaterThan(3);
       expect((await archive.boundingBox())?.height).toBeLessThan(24);
-      // The whole path, also of the levels that are cut short
-      const whole = await archive.getAttribute('title');
-      expect(whole?.split(' › ')).toHaveLength(levels.length);
-      expect(whole).toMatch(/^NL-HaNA 1\.04\.02 › Deel I/);
+      // The whole path is its name, and the tooltip of what is cut short
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I/);
+      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I/);
+      const cut = await levels.nth(1).evaluate((level) => level.scrollWidth > level.clientWidth);
+      expect(cut).toBe(true);
+
+      await archive.press('Enter');
+
+      await expect(archive).toHaveAttribute('aria-expanded', 'true');
+      expect(await levels.evaluateAll((all) => all.every((level) => level.scrollWidth <= level.clientWidth))).toBe(true);
     });
 
     it('puts the first and the last date of a period under each other, with a dash between them', async ({ page }) => {
@@ -180,11 +186,11 @@ describe('result list', () => {
     it('shows three snippets of a document at most, and says how many there are', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
+      const document = await longDocument(page);
 
       const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
       expect(Math.max(...perDocument)).toBe(3);
 
-      const document = await longDocument(page);
       await expect(document.getByTestId('snippet-count')).toHaveText(count);
       const [, shown, total] = count.exec(await document.getByTestId('snippet-count').innerText()) ?? [];
       expect(shown).toBe('3');
@@ -222,7 +228,7 @@ describe('result list', () => {
       await page.goto('/search?q=batavia');
       const document = await longDocument(page);
       await expect(document.getByTestId('snippet-count')).toHaveText(count);
-      const total = Number(count.exec(await document.getByTestId('snippet-count').innerText())?.[2]);
+      const total = Number(count.exec(await document.getByTestId('snippet-count').innerText())?.[2].replaceAll(',', ''));
 
       while (await document.getByTestId('more-snippets').count() > 0) {
         await document.getByTestId('more-snippets').click();
@@ -230,7 +236,32 @@ describe('result list', () => {
       }
 
       await expect(document.getByTestId('snippet')).toHaveCount(total);
-      await expect(document.getByTestId('snippet-count')).toHaveText(`${total} of ${total} snippets`);
+      const all = total.toLocaleString('en-US');
+      await expect(document.getByTestId('snippet-count')).toHaveText(`${all} of ${all} snippets`);
+      // The button for more is gone; the keyboard is on the one that is left
+      await expect(document.getByTestId('fewer-snippets')).toBeFocused();
+    });
+
+    it('shows the first snippets of a document, in the order of its text, and keeps them', async ({ page }) => {
+      // The requests for the snippets are held, to see what a row shows before and after
+      const held = Promise.withResolvers<undefined>();
+      await page.route((url) => isServerFunction(url.href, 'documentSnippets'), async (route) => {
+        await held.promise;
+        await route.continue();
+      });
+      await page.goto('/search?q=peper');
+      const document = results(page).first();
+      await expect(document.getByRole('heading')).toBeVisible();
+
+      // Before: the room for the snippets, and no text that will be replaced by another
+      await expect(document.getByTestId('snippet')).toHaveCount(0);
+      held.resolve(undefined);
+
+      await expect(document.getByTestId('snippet')).toHaveCount(3);
+      const first = await document.getByTestId('snippet').allInnerTexts();
+      await document.getByTestId('more-snippets').click();
+      await expect(document.getByTestId('snippet').nth(3)).toBeVisible();
+      expect((await document.getByTestId('snippet').allInnerTexts()).slice(0, 3)).toEqual(first);
     });
 
     it('says on which scan each snippet is, in the order of the document', async ({ page }) => {
@@ -258,13 +289,20 @@ describe('result list', () => {
       await expect(short.getByTestId('snippet-count')).toHaveCount(0);
     });
 
-    it('shows the snippets of the search without their scans when the rest cannot be loaded, and says so', async ({ page }) => {
-      await page.route((url) => isServerFunction(url.href, 'documentSnippets'), (route) => route.abort());
+    it('says so when the snippets of a document cannot be loaded, and loads them with "Try again"', async ({ page }) => {
+      const snippetRequests = (url: URL) => isServerFunction(url.href, 'documentSnippets');
+      await page.route(snippetRequests, (route) => route.abort());
       await page.goto('/search?q=batavia');
+      const document = results(page).first();
+      const message = document.getByRole('alert').filter({ hasText: 'The snippets of this document could not be loaded.' });
 
-      await expect(results(page).first().getByTestId('snippet').first()).toBeVisible();
-      await expect(page.getByRole('alert').filter({ hasText: 'could not be loaded' }).first()).toBeVisible();
-      await expect(results(page).first().getByTestId('snippet-scan')).toHaveCount(0);
+      await expect(message).toBeVisible();
+      await expect(document.getByRole('heading')).toBeVisible();
+
+      await page.unroute(snippetRequests);
+      await message.getByRole('button', { name: 'Try again' }).click();
+
+      await expect(document.getByTestId('snippet')).toHaveCount(3);
     });
   });
 
@@ -529,7 +567,7 @@ describe('result list', () => {
       await expectResultsLoaded(page);
 
       // The last level of the place in the archive starts with the inventory number
-      const volumes = await page.getByTestId('result-archive').evaluateAll((paths) => paths.map((path) => path.getAttribute('title') ?? ''));
+      const volumes = await page.getByTestId('result-archive').evaluateAll((paths) => paths.map((path) => path.getAttribute('aria-label') ?? ''));
       const numbers = volumes.map((path) => Number(/(\d+)[A-Z]? [^›]*$/.exec(path)?.[1]));
       expect(numbers).toHaveLength(10);
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
@@ -571,10 +609,10 @@ describe('result list', () => {
     it('shows three snippets of a document at most, as on a wide screen', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
+      await expect(page.getByTestId('more-snippets').first()).toBeVisible();
 
       const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
       expect(Math.max(...perDocument)).toBe(3);
-      await expect(page.getByTestId('more-snippets').first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
   });

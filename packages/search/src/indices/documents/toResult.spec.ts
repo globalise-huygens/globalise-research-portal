@@ -38,21 +38,18 @@ describe(toDocumentResult.name, () => {
   it('leaves out what a document does not have', () => {
     const result = toDocumentResult(hit({ settlement: '', scanCount: undefined, archiveDescription: undefined, startDate: undefined, endDate: undefined }));
 
-    expect(result).toMatchObject({ period: [], subline: [], archive: [], mentions: [], hasMoreMentions: false });
+    expect(result).toMatchObject({ period: [], subline: [], archive: [], shownSnippets: 0 });
   });
 
   it('counts one scan as one', () => {
     expect(toDocumentResult(hit({ scanCount: 1 })).subline).toEqual(['1 scan', 'Malakka']);
   });
 
-  it('has the places in its text that match the search', () => {
-    expect(toDocumentResult(hit({}, { annotatedText: ['een [parthije](x) cadjangh'] })).mentions).toEqual(['een [parthije](x) cadjangh']);
-  });
-
-  it('has the first three snippets, and says whether the document has more', () => {
+  it('says how many snippets it will show: as many as its text has, three at most', () => {
     const snippets = (count: number) => Array.from({ length: count }, (_, at) => `snippet ${at + 1}`);
 
-    expect(toDocumentResult(hit({}, { annotatedText: snippets(3) }))).toMatchObject({ mentions: snippets(3), hasMoreMentions: false });
-    expect(toDocumentResult(hit({}, { annotatedText: snippets(4) }))).toMatchObject({ mentions: snippets(3), hasMoreMentions: true });
+    expect(toDocumentResult(hit()).shownSnippets).toBe(0);
+    expect(toDocumentResult(hit({}, { annotatedText: snippets(2) })).shownSnippets).toBe(2);
+    expect(toDocumentResult(hit({}, { annotatedText: snippets(3) })).shownSnippets).toBe(3);
   });
 });

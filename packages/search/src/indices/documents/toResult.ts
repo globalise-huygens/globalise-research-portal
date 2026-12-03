@@ -7,7 +7,6 @@ const archiveSeparator = '•';
 
 export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearchResult {
   const { identifier, name, title, settlement, scanCount, archiveDescription = '', startDate, endDate } = hit._source!;
-  const snippets = hit.highlight?.annotatedText ?? [];
   return {
     id: identifier,
     type: 'document',
@@ -19,7 +18,6 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
     ],
     archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
     name,
-    mentions: snippets.slice(0, shownSnippets),
-    hasMoreMentions: snippets.length > shownSnippets,
+    shownSnippets: Math.min(hit.highlight?.annotatedText.length ?? 0, shownSnippets),
   };
 }

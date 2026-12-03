@@ -5,10 +5,9 @@ export type DocumentSearchResult = DocumentIndexModel & {
   // Where it is in the archive, from the archive down to its inventory number
   archive: string[];
   name: string;
-  // The first snippets of its text that match the search, in the order of the text
-  mentions: string[];
-  // Whether its text has more snippets than those (documentSnippets.server.ts gives them)
-  hasMoreMentions: boolean;
+  // How many snippets of its text a result shows at first: none when its text does not match the
+  // search, and three at most. The snippets themselves are asked per document
+  shownSnippets: number;
 };
 
 export type ElasticDocument = {

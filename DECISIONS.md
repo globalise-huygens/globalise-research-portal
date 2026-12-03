@@ -1543,6 +1543,48 @@ needs a new index. It does not.
 - The index definition of the documents no longer names the component of a result: that
   component now asks the server for more, and the server functions load the index definitions.
 
+### 95. Second code review of task 6: what changed after the first
+
+A fresh session reviewed what changed after the first review (decisions 91–93), in the browser and
+on the live index. One important finding, the others small. Fixed, each with a test where a test
+can see it:
+
+1. **The three snippets of a document were replaced by three others when the row loaded.** The
+   search of the list gives the best passages of a document, not the first: for `peper` in one
+   document the passages 29, 50 and 53 of 60. The request per document gives them in the order of
+   the text. Decision 93 said that the search gives "the first three", which it does not, and the
+   highlighter has no way to ask for that. Now a row shows no snippet of the list search: it keeps
+   the room for them (the list search says how many, three at most) and shows the first three of
+   the request per document, in the order of the text, with their scans. So what "Show more" adds
+   comes after what is shown, and nothing is replaced. The request takes 0.06 s for a usual
+   document.
+2. **A row asked for its snippets only when it was in view**, so each row filled while it was
+   looked at. The margin around the window did nothing, because the list is inside an element
+   that scrolls. Rows up to 400 px outside the view now ask ahead (`scrollMargin`).
+3. **A request per document that Elasticsearch stopped showed a part of the snippets as all of
+   them**, for five minutes. It is a failure now, with "Try again".
+4. **The number on "Show more" was wrong while more were loading**, the button could ask for more
+   than can be listed, and the keyboard lost its place when the button went away after the last
+   snippets. The focus then goes to "Show fewer".
+5. **The place in the archive was only whole in a tooltip**: not for a finger or the keyboard, and
+   on a narrow screen the levels above the volume could not be reached at all. A press on the line
+   now shows all of it. A screen reader gets the path once, as the name of the line, and no longer
+   reads the signs between the parts ("›", "•").
+6. **The text of documents was kept on the server in a way that did not help** (emptied when
+   full, with fewer places than a page has rows). It is not kept any more: asking it again takes
+   less than 0.1 s for the longest document.
+
+Known, and left for task 8, which is about the viewer:
+
+- **A snippet whose text is in a document more than once opens at the first of them** in the
+  viewer, though its scan in the list is its own: the link gives the viewer the text to look for,
+  and the viewer takes the first place it finds. Measured: 1 to 4 in a hundred snippets.
+- **The viewer may mark its hits one character early** in a document whose text starts with a
+  line break (12 of 40 documents looked at): it counts in the highlighted text, which
+  Elasticsearch gives without that line break, and the offset database counts in the text as it
+  is stored. Found by the review, in code of before this task; not checked in the viewer itself.
+  The scans of the snippets count in the stored text and are right.
+
 ## Query expansion, as the prototype has it (3 December 2026)
 
 ### 94. The line and the list of the query expansion

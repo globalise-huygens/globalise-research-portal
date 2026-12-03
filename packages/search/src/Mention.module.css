@@ -45,3 +45,11 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
+
+/* The room of a snippet that is being asked for: as high as a line of text, without a text */
+.pending {
+    width: min(100%, 32rem);
+    height: 2rem;
+    opacity: 0.6;
+}
+
