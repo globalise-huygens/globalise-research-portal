@@ -6,6 +6,7 @@ import {
 } from '@globalise/content/serve';
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
+import { getHomeContent } from './homeContent.ts';
 import { homeResearchGuides } from './researchGuide.ts';
 import { routeLoaders } from './routeLoaders.ts';
 
@@ -24,6 +25,38 @@ const page: PageMeta = {
   featured: false,
   path: 'pages/about/archive/blog/post.md',
 };
+
+describe(getHomeContent.name, () => {
+  it.each(['Content warning.', 'Content warning'])(
+    'renders the warning heading without a period for %s',
+    (label) => {
+      const home: ContentPage = {
+        meta: page,
+        tree: {
+          type: 'root',
+          children: [
+            { type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: 'Introduction' }] },
+            { type: 'element', tagName: 'p', properties: {}, children: [
+              { type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: label }] },
+              { type: 'text', value: ' Warning text.' },
+              { type: 'element', tagName: 'a', properties: { href: '/context' }, children: [{ type: 'text', value: 'Read more' }] },
+            ] },
+          ],
+        },
+      };
+
+      const content = getHomeContent(home);
+      expect(content.warning?.title).toBe('Content warning');
+      expect(content.warning?.more).toEqual({ title: 'Read more', href: '/context' });
+      expect(content.warning?.body.children).toEqual([
+        { type: 'element', tagName: 'p', properties: {}, children: [
+          { type: 'text', value: ' Warning text.' },
+        ] },
+      ]);
+      expect(content.body.children).toHaveLength(0);
+    },
+  );
+});
 
 describe(isBlogPost.name, () => {
   it('selects archived posts in the blog directory and narrows their type', () => {

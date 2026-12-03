@@ -53,7 +53,7 @@ function getHomeWarning(node?: RootContent) {
     children: more ? body.slice(0, -1) : body,
   };
   return {
-    title: getText(label),
+    title: getText(label).replace(/\.$/, ''),
     body: toTree([paragraph]),
     more,
   };
@@ -94,7 +94,7 @@ function isContentWarning(node: RootContent): boolean {
   return (
     label?.type === 'element' &&
     label.tagName === 'strong' &&
-    getText(label) === 'Content warning.'
+    /^Content warning\.?$/.test(getText(label))
   );
 }
 
