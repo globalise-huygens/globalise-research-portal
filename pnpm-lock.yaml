@@ -441,6 +441,9 @@ importers:
       '@knaw-huc/osd-iiif-viewer':
         specifier: ^0.7.1
         version: 0.7.1(@iiif/helpers@4.0.0(@iiif/parser@4.0.3))(@iiif/parser@4.0.3)(openseadragon@6.1.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zustand@5.0.15(@types/react@19.3.0)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1)))
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: ^26.6.5
@@ -454,6 +457,9 @@ importers:
 
   packages/content:
     dependencies:
+      '@globalise/common':
+        specifier: workspace:*
+        version: link:../common
       '@tanstack/react-router':
         specifier: ^1.170.45
         version: 1.170.45(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

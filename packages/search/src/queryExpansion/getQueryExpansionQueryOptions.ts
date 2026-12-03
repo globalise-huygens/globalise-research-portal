@@ -1,7 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
 
-const url = 'https://kweepeer.dev.huc.knaw.nl';
-
 export type QueryExpansion = {
   original_query: string;
   query: string;
@@ -17,13 +15,16 @@ export type SourceExpansion = {
 
 const INCLUDED_MODULES = 'embeddings,inthislex';
 
-export default function getQueryExpansionQueryOptions(query: string) {
+export default function getQueryExpansionQueryOptions(
+  kweepeerUrl: string,
+  query: string,
+) {
   return queryOptions({
     queryKey: ['query_expansion', query],
     staleTime: 1000 * 60 * 5, // 5 minutes
     queryFn: async () => {
       try {
-        const result = await fetch(`${url}?q=${encodeURIComponent(query)}&include=${INCLUDED_MODULES}`);
+        const result = await fetch(`${kweepeerUrl}?q=${encodeURIComponent(query)}&include=${INCLUDED_MODULES}`);
         if (!result.ok) {
           throw new Error(`Failed to obtain query expansions for: ${query}`);
         }
@@ -31,8 +32,7 @@ export default function getQueryExpansionQueryOptions(query: string) {
         return await result.json() as QueryExpansion;
       }
       // TODO: Disable query expansion while using dev instance
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      catch (e: unknown) {
+      catch {
         return { original_query: query, query, query_expansion_template: query, terms: {} };
       }
     },

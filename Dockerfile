@@ -31,7 +31,7 @@ FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
-ENV GLOBALISE_CONTENT=/app/dist/content
+ENV GLOBALISE_CONFIG=/app/config.json
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 reactapp

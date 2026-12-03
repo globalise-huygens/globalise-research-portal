@@ -8,7 +8,8 @@
     "./annotation": "./src/annotation/index.ts",
     "./document": "./src/document/index.ts",
     "./uri": "./src/uri/index.ts",
-    "./document/browser": "./src/document/index.browser.ts"
+    "./document/browser": "./src/document/index.browser.ts",
+    "./config": "./src/config/index.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -17,7 +18,8 @@
   "dependencies": {
     "@iiif/helpers": "^4.0.0",
     "@iiif/parser": "^4.0.3",
-    "@knaw-huc/osd-iiif-viewer": "^0.7.1"
+    "@knaw-huc/osd-iiif-viewer": "^0.7.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
