@@ -52,7 +52,7 @@ import { ShipOverview } from './ship/ShipOverview.tsx';
 import { SourceList } from './SourceList.tsx';
 import { StatusSection } from './StatusSection.tsx';
 
-export function EntityCard({ voyage }: { voyage?: string }) {
+export function EntityCard({ focused }: { focused?: string }) {
   const { uri, entity } = useEntity();
 
   if (!uri || !entity) {
@@ -68,7 +68,7 @@ export function EntityCard({ voyage }: { voyage?: string }) {
     body = <PersonCardBody entity={entity} />;
     title = getPersonTitle(entity);
   } else if (entityType === 'ship') {
-    body = <ShipCardBody entity={entity} voyage={voyage} />;
+    body = <ShipCardBody entity={entity} focused={focused} />;
     title = getShipTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;
@@ -83,7 +83,7 @@ export function EntityCard({ voyage }: { voyage?: string }) {
     body = <OrganisationCardBody entity={entity} />;
     title = getOrganisationTitle(entity);
   } else if (entityType === 'polity') {
-    body = <PolityCardBody entity={entity} />;
+    body = <PolityCardBody entity={entity} focused={focused} />;
     title = getPolityTitle(entity);
   }
   const cardType = entityType === 'organization' ? 'organisation' : entityType;

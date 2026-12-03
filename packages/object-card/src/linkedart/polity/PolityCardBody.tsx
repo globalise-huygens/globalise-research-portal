@@ -7,7 +7,13 @@ import { RecordHierarchy } from '../RecordHierarchy.tsx';
 import { PolityRecord } from './PolityRecord.tsx';
 import { RulershipRecord } from './RulershipRecord.tsx';
 
-export function PolityCardBody({ entity }: { entity: LinkedArtNode }) {
+export function PolityCardBody({
+  entity,
+  focused,
+}: {
+  entity: LinkedArtNode;
+  focused?: string;
+}) {
   const rulerships = findByPath(entity, ['was_subject_population_of']);
   const records = polityDetailGroups.flatMap(({ key, label: title }) =>
     findByPath(entity, [key]).map((record) => ({ record, title })),
@@ -32,7 +38,13 @@ export function PolityCardBody({ entity }: { entity: LinkedArtNode }) {
           <ObjectCardSection title="Dynasties and reigns" collapsible>
             <RecordHierarchy
               records={rulerships}
-              renderRecord={(record) => <RulershipRecord record={record} />}
+              focused={focused}
+              renderRecord={(record, defaultExpanded) => (
+                <RulershipRecord
+                  record={record}
+                  defaultExpanded={defaultExpanded}
+                />
+              )}
             />
           </ObjectCardSection>
         )}

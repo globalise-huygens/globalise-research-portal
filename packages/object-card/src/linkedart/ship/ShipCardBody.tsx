@@ -14,10 +14,10 @@ import { ShipOwnership } from './ShipOwnership.tsx';
 import { ShipVoyageList } from './ShipVoyageList.tsx';
 export function ShipCardBody({
   entity,
-  voyage,
+  focused,
 }: {
   entity: LinkedArtNode;
-  voyage?: string;
+  focused?: string;
 }) {
   const title = getShipTitle(entity);
   const records = sortPersonNames(getEntityNameRecords(entity)).sort(
@@ -79,7 +79,7 @@ export function ShipCardBody({
             <ShipVoyageList
               voyages={voyages}
               identifiers={identifiers}
-              voyage={voyage}
+              focused={focused}
             />
           </ObjectCardSection>
         )}
