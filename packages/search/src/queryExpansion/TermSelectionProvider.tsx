@@ -13,8 +13,15 @@ type Selection = Record<string, Record<string, Set<string>>>;
 
 type TermSelection = {
   queryExpansion: QueryExpansion | undefined;
+  // The words and phrases of the query that can have variants: empty for a query of pills only
+  expandableTerms: string[];
   // Kweepeer did not answer, so the query is searched without spelling variants
   variantsFailed: boolean;
+  // Whether the variants are searched at all. Off leaves what is ticked as it is, for when it is on again
+  isExpanding: boolean;
+  setIsExpanding: (isExpanding: boolean) => void;
+  // How many different variants of a term are ticked: a variant of two methods counts once
+  countSelected: (term: string) => number;
   isSelected: (term: string, sourceId: string, expansion: string) => boolean;
   sourceIsSelected: (term: string, sourceId: string) => Selected;
   termIsSelected: (term: string) => Selected;
@@ -53,6 +60,7 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
 
   const [selectedFor, setSelectedFor] = useState<QueryExpansion | undefined>(undefined);
   const [selectedTerms, setSelectedTerms] = useState<Selection>({});
+  const [isExpanding, setIsExpanding] = useState(true);
 
   // Reset the selection while rendering when the expansions change,
   // so no child ever renders with the selection of a previous query
@@ -103,9 +111,13 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
 
     return Object.fromEntries(Object.entries(selectedTerms).map(([term, expansions]) => {
       const uniqueExpansions = new Set(Object.values(expansions).flatMap((source) => [...source]));
-      return [term, [...uniqueExpansions].sort()];
+      return [term, isExpanding ? [...uniqueExpansions].sort() : []];
     }));
-  }, [queryExpansion, selectedFor, selectedTerms]);
+  }, [queryExpansion, selectedFor, selectedTerms, isExpanding]);
+
+  const countSelected = useCallback((term: string) =>
+    new Set(Object.values(selectedTerms[term] ?? {}).flatMap((source) => [...source].map((variant) => variant.toLowerCase()))).size,
+  [selectedTerms]);
 
   const toggle = useCallback((term: string, sourceId: string, expansion: string) =>
     setSelectedTerms((selectedTerms) => {
@@ -167,8 +179,23 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
     }), [queryExpansion, setSelectedTerms]);
 
   const termSelection = useMemo(() => ({
-    queryExpansion, variantsFailed, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions,
-  }), [queryExpansion, variantsFailed, isSelected, sourceIsSelected, termIsSelected, toggle, toggleSource, toggleTerm, selectedExpansions]);
+    queryExpansion,
+    expandableTerms,
+    variantsFailed,
+    isExpanding,
+    setIsExpanding,
+    countSelected,
+    isSelected,
+    sourceIsSelected,
+    termIsSelected,
+    toggle,
+    toggleSource,
+    toggleTerm,
+    selectedExpansions,
+  }), [
+    queryExpansion, expandableTerms, variantsFailed, isExpanding, countSelected, isSelected, sourceIsSelected, termIsSelected,
+    toggle, toggleSource, toggleTerm, selectedExpansions,
+  ]);
 
   return (
     <SelectionContext.Provider value={termSelection}>

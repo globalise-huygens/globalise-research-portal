@@ -78,7 +78,8 @@ packages/search/src/
     Mention.tsx             snippet, links to the viewer
   RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
     RequestError.tsx        the message
-  queryExpansion/           spelling variants of the plain words (kweepeer.globalise.nl), and which
+  queryExpansion/           the line "Also searching variants of …" and its list (QueryExpansion.tsx);
+                            spelling variants of the plain words (kweepeer.globalise.nl), and which
                             are selected
   suggestions/              the suggestions of the search bar (see "Suggestions")
   queries/                  TanStack Query options, one per request

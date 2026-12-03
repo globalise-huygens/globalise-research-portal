@@ -279,9 +279,15 @@ has few values, because only 24 documents have a document type in the index.
 ## Query expansion
 
 A plain word or phrase is also searched in its spelling variants: *paard* also finds *paerd*,
-*peerd* and *paart*. A line above the results says "There are applied synonyms for the search
-term(s)". Click it to see the variants per term and per method, and untick a variant, a method or
-a whole term to search without it. The results and the numbers of the facets follow.
+*peerd* and *paart*. A line above the results says so: "Also searching variants of **paard** +29",
+with for each word the number of variants that are searched.
+
+- **Show variants** opens a list of every word with its variants, per method. Untick a variant, a
+  method or a whole word to search without it; the number in the line follows, and so do the
+  results and the numbers of the facets.
+- **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
+  the words as typed are searched". What you had unticked is kept for when you switch it on again.
+- When a word has no variants, the line says "No variants found for these words."
 
 - Variants are searched for plain words and phrases, also inside `( … )~N` and after `NOT`. Not
   for the value of a pill (`person:coen`), a word with a wildcard or a `~`, a number, or either
@@ -289,8 +295,8 @@ a whole term to search without it. The results and the numbers of the facets fol
 - The variants come from the kweepeer service (`https://kweepeer.globalise.nl`): a historical
   lexicon, and words that are used like the word in these archives. A variant that is not much like
   the word is left out. When the service does not answer within five seconds, the words are
-  searched as written, and a line says so: "The spelling variants could not be loaded. The words
-  are searched as written." The next search asks again.
+  searched as written, and the line says so: "The expansion service could not be reached; the
+  words are searched as typed." The next search asks again.
 - The viewer highlights every variant, also the ones that were unticked on the search page. When
   the service does not answer the viewer, it highlights the words as written only.
 

@@ -1543,3 +1543,39 @@ needs a new index. It does not.
 - The index definition of the documents no longer names the component of a result: that
   component now asks the server for more, and the server functions load the index definitions.
 
+## Query expansion, as the prototype has it (3 December 2026)
+
+### 94. The line and the list of the query expansion
+
+Lodewijk on 3 December: make the query expansion as in the prototype
+(`globalise-search-prototype/unified/proposal3`): its wording, and what it shows when it is
+opened; without the sentence "From kweepeer. Untick what you don't want; the search updates at
+once."; in the design of the portal, not that of the prototype; and with an overlay that fits
+what it holds. On its own branch and pull request, because it is not part of task 6 and the
+component is the dev team's.
+
+- **Upstream**: #289 (Sebastiaan, "Apply selected query expansions to the search query", open,
+  last changed 1 December) changes the same component. This rewrite keeps the state as #289 has
+  it (`TermSelectionProvider`) and adds to it; `QueryExpansion.tsx` and its styles are new, so
+  that file will conflict when #289 is merged and is then taken from here.
+- **The line** replaces the button "There are applied synonyms for the search term(s): paard":
+  a checkbox "Expand words", then "Also searching variants of **paard** +29, **zadel** +27", then
+  "Show variants" / "Hide variants". The number is that of the different variants that are
+  ticked.
+- **"In documents," is left out** of the prototype's sentence: here the variants are also
+  searched in the names of the records on the other tabs (decision 76). The tooltip of "Expand
+  words" likewise leaves out that the other tabs search names as typed.
+- **The other states, in the prototype's words**: "Off: only the words as typed are searched.",
+  "No variants found for these words.", "The expansion service could not be reached; the words
+  are searched as typed." (this replaces the sentence of decision 40, point 3). The prototype's
+  "(some words could not be expanded)" has no use here: the variants are asked in one request.
+- **"Expand words" off** searches no variants and keeps what was ticked. It is not in the url: a
+  reload starts with the variants on, as a link does.
+- **The list shows everything at once**: each word with its number of variants, under it each
+  method with its number, under that the variants, all with a checkbox. Before, a word and a
+  method had to be opened first, and "Term:" and "Method:" stood in front of them.
+- **The overlay is as large as what it holds**, up to 44rem wide and 60% of the height of the
+  screen, and then scrolls. It was half the screen in both directions, whatever it held.
+- **The line shows for every query with words**, also when they have no variants; a query of
+  pills only has none.
+

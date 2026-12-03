@@ -116,7 +116,7 @@ describe('documents query', () => {
   });
 
   describe('query expansion', () => {
-    const queryExpansion = (page: Page) => page.getByRole('button', { name: /applied synonyms/ });
+    const queryExpansion = (page: Page) => page.getByTestId('query-expansion');
     const amsterdam = (page: Page) => facetValue(page, 'Archive', 'Deel I Heren Zeventien');
 
     it('finds more with the spelling variants of a word, and less when they are deselected', async ({ page }) => {
@@ -124,12 +124,29 @@ describe('documents query', () => {
       await expect(queryExpansion(page)).toContainText('paard');
       const withVariants = await countOf(amsterdam(page));
 
-      await queryExpansion(page).click();
-      await page.getByRole('dialog').getByRole('checkbox', { name: /paard/ }).uncheck({ force: true });
+      await queryExpansion(page).getByRole('button', { name: 'Show variants' }).click();
+      await page.getByRole('dialog').getByRole('checkbox', { name: /^paard\s*\d+$/ }).uncheck({ force: true });
       await page.keyboard.press('Escape');
 
       await expect.poll(() => countOf(amsterdam(page))).toBeLessThan(withVariants);
       await expect(marks(page).first()).toHaveText(/^paard$/i);
+      await expect(queryExpansion(page)).toContainText('paard +0');
+    });
+
+    it('searches the words as typed when "Expand words" is off, and with their variants again when it is on', async ({ page }) => {
+      await searchFor(page, 'paard');
+      await expect(queryExpansion(page)).toContainText(/Also searching variants of paard \+\d+/);
+      const withVariants = await countOf(amsterdam(page));
+
+      await queryExpansion(page).getByRole('checkbox', { name: 'Expand words' }).uncheck({ force: true });
+
+      await expect(queryExpansion(page)).toContainText('Off: only the words as typed are searched.');
+      await expect(queryExpansion(page).getByRole('button', { name: 'Show variants' })).toHaveCount(0);
+      await expect.poll(() => countOf(amsterdam(page))).toBeLessThan(withVariants);
+
+      await queryExpansion(page).getByRole('checkbox', { name: 'Expand words' }).check({ force: true });
+
+      await expect.poll(() => countOf(amsterdam(page))).toBe(withVariants);
     });
 
     it('marks spelling variants in the snippets', async ({ page }) => {

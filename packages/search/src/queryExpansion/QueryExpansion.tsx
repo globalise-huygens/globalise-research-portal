@@ -1,134 +1,116 @@
-import { useContext } from 'react';
-import {
-  Button,
-  DisclosureGroup,
-  Disclosure,
-  DisclosurePanel,
-  DisclosureStateContext,
-} from 'react-aria-components';
+import { Fragment, useState } from 'react';
+import { Button, Dialog } from 'react-aria-components';
 import { DialogTrigger, Popover } from 'react-aria-components/Popover';
-import { Checkbox, ExpandCollapseIcon, IconExpandSection } from '@globalise/design';
+import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
 import type { QueryExpansion, SourceExpansion } from './getQueryExpansionQueryOptions';
 import { useTermSelection } from './TermSelectionProvider';
 import classes from './QueryExpansion.module.css';
 
+const explanation = 'Spelling variants and synonyms from kweepeer.globalise.nl, for the words you typed. '
+  + 'Fields, wildcards and fuzzy words are not expanded.';
+
+/**
+ * Above the results: whether the words of the query are also searched in their variants, of which
+ * words and how many, and a list to untick variants in. The wording and what the list shows are
+ * those of the prototype (`globalise-search-prototype/unified/proposal3`).
+ */
 export default function QueryExpansion() {
-  const { queryExpansion, variantsFailed } = useTermSelection();
+  const { queryExpansion, expandableTerms, variantsFailed, isExpanding, setIsExpanding, countSelected } = useTermSelection();
+  const [isOpen, setIsOpen] = useState(false);
 
-  if (variantsFailed) {
-    return (
-      <p role="status" className={classes.variantsFailed}>
-        The spelling variants could not be loaded. The words are searched as written.
-      </p>
-    );
-  }
-
-  const terms = Object.keys(queryExpansion?.terms ?? {});
-  if (!queryExpansion || terms.length === 0) {
+  // A query of pills only has no words to expand
+  if (expandableTerms.length === 0 || !queryExpansion) {
     return null;
   }
+  const terms = Object.keys(queryExpansion.terms);
+  const hasVariants = isExpanding && terms.length > 0;
 
   return (
-    <DialogTrigger>
-      <Button className={classes.queryExpansion}>
-        There are applied synonyms for the search term(s):
-        <span className={classes.terms}> {terms.join(', ')}</span>
-        <IconExpandSection className={classes.icon}/>
-      </Button>
+    <div className={classes.queryExpansion} data-test="query-expansion">
+      <span title={explanation}>
+        <Checkbox className={classes.checkbox} isSelected={isExpanding} onChange={setIsExpanding}>Expand words</Checkbox>
+      </span>
 
-      <Popover>
-        <TermsSelection queryExpansion={queryExpansion}/>
-      </Popover>
-    </DialogTrigger>
-  );
-}
+      <p role="status" className={classes.summary}>
+        {!isExpanding && 'Off: only the words as typed are searched.'}
+        {isExpanding && terms.length === 0 && (variantsFailed
+          ? 'The expansion service could not be reached; the words are searched as typed.'
+          : 'No variants found for these words.')}
+        {hasVariants && (
+          <>
+            Also searching variants of{' '}
+            {terms.map((term, at) => (
+              <Fragment key={term}>
+                {at > 0 && ', '}
+                <strong>{term}</strong> <span className={classes.count}>+{countSelected(term).toLocaleString('en-US')}</span>
+              </Fragment>
+            ))}
+          </>
+        )}
+      </p>
 
-function TermsSelection({ queryExpansion }: { queryExpansion: QueryExpansion }) {
-  return (
-    <DisclosureGroup className={classes.termsSelection}>
-      {Object.keys(queryExpansion.terms).map((term) =>
-        <TermSelection key={term} term={term} sourceExpansions={queryExpansion.terms[term]}/>,
+      {hasVariants && (
+        <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
+          <Button className={classes.showVariants}>
+            {isOpen ? 'Hide variants' : 'Show variants'}
+            <ExpandCollapseIcon isExpanded={isOpen} className={classes.icon}/>
+          </Button>
+
+          <Popover placement="bottom start" className={classes.popover}>
+            <Dialog aria-label="Variants of the words" className={classes.variants}>
+              {terms.map((term) => <TermVariants key={term} term={term} sources={queryExpansion.terms[term]}/>)}
+            </Dialog>
+          </Popover>
+        </DialogTrigger>
       )}
-    </DisclosureGroup>
+    </div>
   );
 }
 
-function TermSelection({ term, sourceExpansions }: { term: string, sourceExpansions: SourceExpansion[] }) {
+// A word with its variants per method. All of it is shown at once: nothing to open first
+function TermVariants({ term, sources }: { term: string; sources: SourceExpansion[] }) {
   const { termIsSelected, toggleTerm } = useTermSelection();
   const termState = termIsSelected(term);
-  const count = sourceExpansions.reduce((count, source) => count + source.expansions.length, 0);
+  // Counted once each, also when two methods give the same variant
+  const total = new Set(sources.flatMap((source) => source.expansions.map((variant) => variant.toLowerCase()))).size;
 
   return (
-    <Disclosure className={classes.selection}>
-      <Button slot="trigger" className={classes.header}>
-        <SelectionExpandCollapseIcon/>
-        <span className={classes.label}>Term:</span>
+    <section className={classes.term} aria-label={term}>
+      <Checkbox name={term} className={classes.checkbox}
+        isSelected={termState === 'all'} isIndeterminate={termState === 'some'} onChange={() => toggleTerm(term)}>
+        <strong>{term}</strong>
+        <span className={classes.count}>{total.toLocaleString('en-US')}</span>
+      </Checkbox>
 
-        <Checkbox name={term} className={classes.checkbox}
-          isSelected={termState === 'all'} isIndeterminate={termState === 'some'}
-          onChange={() => toggleTerm(term)}>
-          {term}
-          <span className={classes.count}>{count.toLocaleString()}</span>
-        </Checkbox>
-      </Button>
-
-      <DisclosurePanel>
-        <DisclosureGroup>
-          {sourceExpansions.map((sourceExpansion) =>
-            <MethodsSelection key={`${term}_${sourceExpansion.source_id}`} term={term}
-              sourceExpansion={sourceExpansion}/>,
-          )}
-        </DisclosureGroup>
-      </DisclosurePanel>
-    </Disclosure>
+      {sources.map((source) => <MethodVariants key={source.source_id} term={term} source={source}/>)}
+    </section>
   );
 }
 
-function MethodsSelection({ term, sourceExpansion }: { term: string, sourceExpansion: SourceExpansion }) {
-  const { sourceIsSelected, toggleSource } = useTermSelection();
-  const sourceState = sourceIsSelected(term, sourceExpansion.source_id);
+function MethodVariants({ term, source }: { term: string; source: SourceExpansion }) {
+  const { sourceIsSelected, toggleSource, isSelected, toggle } = useTermSelection();
+  const sourceState = sourceIsSelected(term, source.source_id);
 
   return (
-    <Disclosure className={classes.selection}>
-      <Button slot="trigger" className={classes.header}>
-        <SelectionExpandCollapseIcon/>
-        <span className={classes.label}>Method:</span>
+    <div className={classes.method}>
+      <Checkbox name={`${term}_${source.source_id}`} className={classes.checkbox}
+        isSelected={sourceState === 'all'} isIndeterminate={sourceState === 'some'}
+        onChange={() => toggleSource(term, source.source_id)}>
+        <span className={classes.methodName}>{source.source_name}</span>
+        <span className={classes.count}>{source.expansions.length.toLocaleString('en-US')}</span>
+      </Checkbox>
 
-        <Checkbox name={sourceExpansion.source_id} className={classes.checkbox}
-          isSelected={sourceState === 'all'} isIndeterminate={sourceState === 'some'}
-          onChange={() => toggleSource(term, sourceExpansion.source_id)}>
-          {sourceExpansion.source_name}
-          <span className={classes.count}>{sourceExpansion.expansions.length.toLocaleString()}</span>
-        </Checkbox>
-      </Button>
-
-      <ExpansionsSelection term={term} sourceExpansion={sourceExpansion}/>
-    </Disclosure>
-  );
-}
-
-function SelectionExpandCollapseIcon() {
-  const { isExpanded } = useContext(DisclosureStateContext)!;
-
-  return <ExpandCollapseIcon isExpanded={isExpanded} className={classes.icon}/>;
-}
-
-function ExpansionsSelection({ term, sourceExpansion }: { term: string, sourceExpansion: SourceExpansion }) {
-  const { isSelected, toggle } = useTermSelection();
-
-  return (
-    <DisclosurePanel>
-      <ul className={classes.terms}>
-        {sourceExpansion.expansions.map((expansion) => (
-          <li key={`${term}_${sourceExpansion.source_id}_${expansion}`}>
-            <Checkbox name={expansion} className={classes.checkbox}
-              isSelected={isSelected(term, sourceExpansion.source_id, expansion)}
-              onChange={() => toggle(term, sourceExpansion.source_id, expansion)}>
-              {expansion}
+      <ul className={classes.variantList}>
+        {source.expansions.map((variant) => (
+          <li key={variant}>
+            <Checkbox name={`${term}_${source.source_id}_${variant}`} className={classes.checkbox}
+              isSelected={isSelected(term, source.source_id, variant)}
+              onChange={() => toggle(term, source.source_id, variant)}>
+              {variant}
             </Checkbox>
           </li>
         ))}
       </ul>
-    </DisclosurePanel>
+    </div>
   );
 }

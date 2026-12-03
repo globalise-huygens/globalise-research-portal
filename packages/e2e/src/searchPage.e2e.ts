@@ -24,19 +24,32 @@ describe('search page', () => {
     await expect(facet(page, 'Date').getByRole('textbox', { name: 'From' })).toHaveValue('1600');
   });
 
-  it('shows the query expansions of the search terms', async ({ page }) => {
-    const queryExpansion = page.getByRole('button', { name: /applied synonyms/ });
-    const expansions = page.getByRole('dialog');
+  it('says which words are also searched in their variants, and lists the variants per word and method', async ({ page }) => {
+    const queryExpansion = page.getByTestId('query-expansion');
+    const variants = page.getByRole('dialog');
 
     await page.goto('/search?q=paard');
 
-    await expect(queryExpansion).toContainText('paard');
-    await queryExpansion.click();
-    await expect(expansions.getByRole('checkbox', { name: /paard/ })).toBeChecked();
-    await expansions.getByRole('button', { name: /Term:/ }).click();
-    await expect(expansions.getByRole('checkbox', { name: /INT Historisch Lexicon/ })).toBeChecked();
-    await expansions.getByRole('button', { name: /INT Historisch Lexicon/ }).click();
-    await expect(expansions.getByRole('checkbox', { name: 'paerd', exact: true })).toBeChecked();
+    await expect(queryExpansion.getByRole('checkbox', { name: 'Expand words' })).toBeChecked();
+    await expect(queryExpansion).toContainText(/Also searching variants of paard \+\d+/);
+    await queryExpansion.getByRole('button', { name: 'Show variants' }).click();
+
+    // Everything is shown at once: the word, its methods and their variants
+    await expect(variants.getByRole('checkbox', { name: /^paard\s*\d+$/ })).toBeChecked();
+    await expect(variants.getByRole('checkbox', { name: /INT Historisch Lexicon/ })).toBeChecked();
+    await expect(variants.getByRole('checkbox', { name: 'paerd', exact: true }).first()).toBeChecked();
+    await expect(queryExpansion.getByRole('button', { name: 'Hide variants' })).toBeVisible();
+  });
+
+  it('makes the list of variants as large as what it holds', async ({ page }) => {
+    await page.goto('/search?q=paard');
+    await page.getByTestId('query-expansion').getByRole('button', { name: 'Show variants' }).click();
+
+    const list = await page.getByRole('dialog').boundingBox();
+    const lastVariant = await page.getByRole('dialog').getByRole('checkbox').last().boundingBox();
+    // No wider than a part of the screen, and no empty room under the last variant
+    expect(list!.width).toBeLessThanOrEqual(44 * 16);
+    expect(list!.y + list!.height - (lastVariant!.y + lastVariant!.height)).toBeLessThan(40);
   });
 
   it('searches the words as written when the service for spelling variants is unavailable, and says so', async ({ page }) => {
@@ -45,8 +58,9 @@ describe('search page', () => {
     await page.goto('/search?q=paard');
 
     await expect(results(page)).toHaveCount(10);
-    await expect(page.getByText(/applied synonyms/)).toHaveCount(0);
-    await expect(page.getByRole('status')).toHaveText('The spelling variants could not be loaded. The words are searched as written.');
+    await expect(page.getByTestId('query-expansion').getByRole('button', { name: 'Show variants' })).toHaveCount(0);
+    await expect(page.getByTestId('query-expansion').getByRole('status'))
+      .toHaveText('The expansion service could not be reached; the words are searched as typed.');
   });
 
   it('focuses the search bar when opened by a link to the search bar', async ({ page }) => {
