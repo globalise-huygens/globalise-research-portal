@@ -10,6 +10,7 @@ export const landingPageContent = {
   },
   cards: {
     featuredLabel: 'Featured',
+    researchGuideLabel: 'Research guide',
   },
   sections: {
     title: 'Explore GLOBALISE',
