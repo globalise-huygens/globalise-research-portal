@@ -1,7 +1,10 @@
+import { getRouteApi } from '@globalise/router';
+import { defaultTab } from '../fields/tabs';
 import type { IndexKey } from '../indices';
 
-// In the future, the active index will come from the URL
-// This will be influenced by which tab the user is in
+const route = getRouteApi('/search');
+
+/** The index of the open tab, which is in the url; the documents without one */
 export function useActiveIndex(): IndexKey {
-  return 'documents';
+  return route.useSearch({ select: ({ tab }) => tab ?? defaultTab });
 }

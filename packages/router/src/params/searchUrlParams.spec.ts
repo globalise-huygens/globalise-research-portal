@@ -27,8 +27,39 @@ describe(validateSearchUrlParams.name, () => {
     expect(validateSearchUrlParams({ page: 'foo' }).page).toBeUndefined();
   });
 
+  it('reads the size of a page, dropping the size that a search has without one and sizes that are none', () => {
+    expect(validateSearchUrlParams({ size: '25' }).size).toBe(25);
+    expect(validateSearchUrlParams({ size: 50 }).size).toBe(50);
+    expect(validateSearchUrlParams({ size: '10' }).size).toBeUndefined();
+    expect(validateSearchUrlParams({ size: '1000' }).size).toBeUndefined();
+    expect(validateSearchUrlParams({ size: 'foo' }).size).toBeUndefined();
+  });
+
   it('reads a numeric query as text', () => {
     const validated = validateSearchUrlParams({ q: 1053 });
     expect(validated.q).toBe('1053');
+  });
+
+  it('reads the tab, and drops the documents tab and tabs that are no tab', () => {
+    expect(validateSearchUrlParams({ tab: 'ships' }).tab).toBe('ships');
+    expect(validateSearchUrlParams({ tab: 'documents' }).tab).toBeUndefined();
+    expect(validateSearchUrlParams({ tab: 'foo' }).tab).toBeUndefined();
+    expect(validateSearchUrlParams({ tab: ['ships', 'persons'] }).tab).toBeUndefined();
+  });
+
+  it('keeps the facets of a tab, with the tab before their key', () => {
+    const urlParams = { q: 'jan', 'persons.occupation': 'schipper', 'ships.type': ['fluit', 'jacht'], profession: 'x' };
+    const validated = validateSearchUrlParams(urlParams);
+    expect(validated).toEqual({
+      q: 'jan',
+      profession: ['x'],
+      'persons.occupation': ['schipper'],
+      'ships.type': ['fluit', 'jacht'],
+    });
+  });
+
+  it('drops facets of tabs that are no tab, and keys that are no facet of a tab', () => {
+    const urlParams = { 'foo.occupation': 'a', 'documents.ead': 'b', 'persons.': 'c', 'persons.a.b': 'd', 'persons.1': 'e', 'persons.x': '' };
+    expect(validateSearchUrlParams(urlParams)).toEqual({});
   });
 });

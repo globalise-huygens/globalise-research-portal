@@ -1120,3 +1120,524 @@ Answered, not changed:
   measured, 0.3 s for a text that was asked before. Decision 69 says so; no test can show a first
   lookup, because the server keeps what it counted.
 
+
+## Task 6: tabs per object type (3 December 2026)
+
+### 73. Live indexes: unchanged; which index each tab uses
+
+`/_cat/indices`, `/_cat/aliases` and the mappings are as in the snapshot of 2 December. What this
+task found in the object indexes:
+
+- **They are built alike**: `id` (the address of the record, which opens its object card),
+  `label`, `title` (every name and spelling, as text), `identifier`, and where the type has them
+  `place`, `dateBegin` and `dateEnd`, plus fields of the type (`personOccupation`,
+  `shipClassification`, …). So the tabs with records share one compiler and one result.
+- **Persons: `person-objects`**, not the `persons` alias. Its names are text (`title`), so a word,
+  a phrase, a wildcard and a fuzzy word work as they do in the documents; `persons` has them as
+  whole values (`titles`, keyword). It has the address that the object card opens, dates and
+  places, and it is built as the other object indexes. `persons` is still read for one thing: the
+  paths of concept ids (`occupationIdPaths.tree` and the like), which give the narrower concepts.
+- **Organisations: `organization-objects`**. `organisation-objects` holds the same 270 records in
+  an older form, without label, place or dates.
+- **`personOccupation`, `personStatus` and `personIdentity` hold the concept itself**, not its
+  broader concepts, as an address (`https://id.globalise.nl/hdl:20.500.14722/thesaurus:<id>`).
+  Every occupation of a person is also in `personStatus`.
+- **Stored but not searchable**: `placeCountry`, `organizationClassification` and the `related` of
+  organisations are in the records but not in the mapping, so they can be shown and not filtered.
+- **`related` of a polity** holds the names of its rulers, as whole values (keyword).
+  `polityRuler` holds their labels, which are the "Person Identified by …" placeholders.
+- **Conversions** have their begin and end the other way round in most records
+  (`dateBegin` 1691-12-31, `dateEnd` 1691-01-01). A search by year still finds them.
+
+### 74. Upstream pull requests, and the dev team's draft plan
+
+No open pull request changes the url parameters of the search or adds tabs. #289 (query
+expansion), #281 and #282 (the query guide) change `Layout.tsx` and `Results.tsx`, where the tabs
+were added: a small conflict when they are merged. #293 and #294 (polity card) change the url
+parameters of the object card, not of the search.
+
+The draft plan for multiple indexes (`git show cf62fbd1:multi-index-search-plan.md`) was followed
+where it fits: an index per tab in `indices/`, one `_msearch` for the counts, a `tab` url
+parameter, facet parameters with the tab before their key and the date shared, and the query
+expansion banner above the tabs. Where this task differs:
+
+| The plan | This task | Why |
+| --- | --- | --- |
+| Persons from the `persons` alias, names by a case-insensitive wildcard | `person-objects`, names as text | Decision 73 |
+| A part of the query that a tab can't search is dropped | The tab shows "–" | The task and #122 ask for the dash; and `person:jan doctype:letter` is not a search for every Jan (decision 76) |
+| Plain words don't search the persons | Plain words search the names of the records of every tab | The design (#158) shows counts on every tab for a plain word |
+| The facet keys of every index are in the router | The router checks the form of a key (`persons.occupation`); the search checks the key | The router can't import the search, and task 7 would change both |
+| The open tab in a React context | Read from the url where it is needed (`useActiveIndex`) | The url is the one place where it is kept |
+
+### 75. The tabs follow the index definitions of the reference data
+
+The reference data pipeline defines the object indexes
+(`reference-data-pipeline/data/paths/*.yaml`: person, place, ship, organization, polity, concept,
+conversion). Each has a tab. Voyages have no definition: they are part of their ship (departure,
+arrival, dates), so they have no tab, and `voyage-objects` stays empty. The tabs and their order
+are in `@globalise/router` (`searchTabs`), because the tab is a url parameter; their label, icon
+and index are in `fields/tabs.ts`. A tab whose index has no records is not shown: the server
+looks that up once an hour.
+
+### 76. What a tab with records searches, and when it shows a dash
+
+- **Plain words are searched in the names of the records** (`title`): `batavia` finds the ships,
+  places and persons with that name. With the selected spelling variants, as in the documents.
+- **A field is searched as the registry says for that tab** (decision 77).
+- **Every part of the query has to apply to the tab.** If one does not, the tab shows "–" with the
+  reason on hover, and the reason in place of the results when it is opened: "“doctype:” is about
+  documents and concepts, so this query is not searched in the ships." This also holds inside OR
+  and NOT. Dropping the part instead would answer another question than was asked.
+- **`( … )~N`, `NOT IN` and `containing( … )` are about the text of documents**, so every tab with
+  records shows the dash for them.
+- **A query whose parts all apply but match nothing is 0**, not a dash: `person:jan peper` on the
+  Persons tab asks for a person named both.
+
+### 77. How each tab searches each field
+
+In `fields/fieldRegistry.ts`, as `search.<tab>` next to `search.documents`. The earlier list of
+tabs per field (`tabs`) is gone: a field applies to the tabs that have a search for it.
+
+| Field | Tab | How |
+| --- | --- | --- |
+| `person:`, `place:`, `ship:`, `organisation:`, `polity:` | Its own tab | The value in the names of the records; a picked record by its id |
+| `polity:` | Places | The places with a name of the polity, as in the documents |
+| `profession:`, `status:`, `identity:` | Persons | The persons with the concept or a narrower one, in the field of that property |
+| `concept:` | Persons | As above, in any of occupation, status, appellation and relation |
+| `profession:`, `status:`, `identity:`, `concept:`, `doctype:` | Concepts | The concept itself and its narrower concepts |
+| `title:` | Every tab | The value in the names of the records |
+| `year:` | Persons, ships, organisations, polities, conversions | The records whose dates overlap the years. Places and concepts have no dates |
+| Any other field | – | Not searched: the tab shows the dash |
+
+- **The narrower concepts** are read from the paths of concept ids of `persons` and `documents`
+  (`resolveQuery`), because the object indexes hold the concept itself only. A typed concept is at
+  most 20 concepts with that label, as in the documents (decision 30).
+- **`profession:*` on the Persons tab** is every person with an occupation. On the Concepts tab
+  "any occupation" has no meaning, so it shows the dash.
+- **`place:` is not searched on the Persons, Ships and other tabs**, although their records have
+  places. That is the place facet of task 7.
+
+### 78. A polity is found by its rulers, and the places by the names of a polity
+
+#122 says a rulership is found with `polity:Y`. The names of dynasties and reigns are in `title`;
+the names of the rulers are in `related`, as whole values. So on the Polities tab a word or phrase
+is also searched in `related`, as whole words: `polity:"Arung Palakka"` finds Bone, and `jan` does
+not find a ruler called Panjang. A wildcard or a fuzzy word is searched in `title` only.
+
+On the Places tab `polity:Siam` finds the places with a name of the polities called Siam: the same
+names as the place mentions that the documents search. The records link a polity to its places
+too (`place`); that would be more exact and is left for when it is needed.
+
+### 79. The counts
+
+One request counts all tabs (`elasticsearch/countTabs.ts`, one `_msearch`), so the counts appear
+together. A tab that can't search the query is not asked. A count that fails or takes longer than
+ten seconds shows "?" on its tab; the other tabs keep their count. Each tab is counted with its
+own facets, so the number on the tab is the number of results in its list. While a new search is
+counted, the counts of the search before stay, dimmed.
+
+### 80. The url, and the tab after a new query
+
+- **`tab`** is the open tab; the documents are the tab of a url without it, so existing links
+  keep working and `/search?tab=ships` opens the ships (for the Explore tiles, #129).
+- **Facets of a tab** have the tab before their key (`persons.occupation`); those of the documents
+  keep their own key (`ead`), as they had. The router accepts every key of that form; which keys a
+  tab has is for task 7. A shared key, the date, has no tab before it.
+- **Opening a tab is a new entry in the history**, so back and forward go through the tabs.
+- **A new query from the bar keeps the open tab.** #122 says that a search from the homepage or
+  the bar opens the documents "always". A link from another page has no `tab`, so it opens the
+  documents. On the search page itself, someone who is looking at ships and changes the query
+  stays with the ships: going back to the documents on every Enter would undo their choice. Asked
+  Lodewijk in the pull request whether that is what he meant.
+
+### 81. The tabs are the segmented buttons of the viewer
+
+As the design asks (#141, #158). They use the classes of the toggle group of `@globalise/design`,
+on the tabs of `react-aria-components`, which gives the roles and the keyboard: the arrow keys
+move through the tabs, Enter or space opens one. The reason for a dash is the `title` of the tab
+(shown on hover) and its description for a screen reader. On a narrow screen the row scrolls
+sideways.
+
+The facets and the chips of the selected filters are those of the open tab. The records have no
+facets until task 7: the sidebar says so.
+
+### 82. The result of a record is provisional
+
+Task 6 says to ask Lodewijk for the fields per type (#159) and to build the tabs first. Asked on
+3 December; he asked for a list of what the indexes will hold (given, from the pipeline
+definitions and the live indexes) and will then say what to show. Until then a record shows its
+label, its other names, and for a concept its definition, which the acceptance criteria name. Its
+title opens the object card. A person has no label in the index: the first name stands in
+(decision 61).
+
+### 83. What each tab shows in a result (replaces decision 82)
+
+Lodewijk gave the fields per result type on 3 December ("Search results: what each tab shows",
+kept as `docs/search-results-per-tab.md`). Every tab has the same row: the date on the left, the
+label as the title, and at most one more line. No badges, counts of mentions or snippets for the
+records: the indexes have none. What a record does not have stays empty, without a placeholder.
+
+| Tab | Date | Title | Second line |
+| --- | --- | --- | --- |
+| Documents | Start and end date | Title | Number of scans, where it was sent from; below it the archival path, then the snippets |
+| Persons | Years | The first name (decision 61) | Occupations, then statuses |
+| Places | – | Label | Place type, and "part of" a place |
+| Ships | Years | Label | Ship type |
+| Organisations | Years | Label | Organisation type |
+| Polities | Years | Label | Polity type |
+| Concepts | – | Label | Nothing yet |
+| Conversions | Years | Label | Nothing |
+
+- **A concept shows no definition any more.** The acceptance criterion of task 6 says that
+  `concept:binna` shows the concept "with its definition"; the list of fields, which is newer,
+  says that the second line of a concept is its broader concept, and that it stays empty until
+  the index has one. The definition is on the object card, which the title opens.
+- **A click on the title opens the object card**, also for a conversion (the card has a body for
+  conversions). The title of a document opens the viewer with the search, as its snippets do.
+- **The type badge in front of a result is gone** ("person", "ship"): the tab says the type, and
+  the list of fields asks for rows without badges.
+- **No tab for voyages**, as decision 75 has it: they are part of their ship.
+
+### 84. The values of the second line
+
+- **The values are ids in the index** (concepts, places). Their labels are looked up once for a
+  page of results, in one request for all the records of the page
+  (`elasticsearch/findLabels.ts`), and only for the values that are shown. A value whose record is
+  not in an index is left out.
+- **Three values at most, then "+n"**, on every tab. The list of fields asks for it for the
+  persons; a ship or place with more than three types gets the same.
+- **A value that is in two fields counts once.** Every occupation of a person is among the
+  statuses too (decision 73), so the statuses that are also an occupation are left out.
+- **The order is that of the index** (occupations before statuses, each as stored), not by
+  importance: the index does not say which occupation is the main one.
+- **"Part of" names one place.** 97 places are part of more than one place, of different kinds
+  (an island and a government), not one above the other. The first of them that has a label is
+  named; the index does not say which is nearest.
+- **The type of an organisation** is stored with the record but not searchable (decision 73);
+  showing it needs the stored value only.
+- **The type of a polity** is `polityType`, filled for 6% of the polities, so most have no second
+  line.
+
+### 85. The dates in the list
+
+- **A document** shows its dates as short as they allow: "1734" when it is dated to a year,
+  "1734–1736" for whole years, "11 Feb 1694" for a day, and both days otherwise.
+- **A record shows years**: the earliest and the latest of all its dates ("1684–1725"). The index
+  holds the bounds of what is known (earliest and latest start, earliest and latest end), so a
+  day in them is often the first or last day of a year. The object card has the days. Taking the
+  earliest and latest of all dates also reads the conversions right, whose begin and end are the
+  other way round (decision 73).
+- The object card writes its dates differently ("between 1694-02-11 and …"); its functions
+  (`formatDateRange`) are for one event with its bounds, not for a column in a list.
+
+### 86. Pages instead of endless scrolling
+
+Lodewijk asked for pages on 3 December: ten results on a page, and the choice of 25 or 50. The
+acceptance criterion said "paging or infinite scroll as on the Documents list now"; it is paging
+on every tab.
+
+- **The page and its size are in the url**: `page` (as before) and `size` (new in the router, 25
+  or 50; ten is not written). A new query, another tab, another order and another size start at
+  the first page. The size stays for the other tabs and the next query.
+- **The list says which results it shows** ("11–20 of 188,154 documents") and lists the pages:
+  the first, the last and two on each side of the open one.
+- **Elasticsearch pages 10,000 results deep** (`index.max_result_window`, checked on the live
+  indexes). A search with more says so above the list; its last page is the one that ends at
+  10,000. Going deeper needs another way of paging (`search_after`), which can't jump to a page;
+  narrowing the search is the better answer for a researcher.
+- **A page beyond the last**, from a url, says "There is no page N of these results" with a
+  button to the first page. A page beyond 10,000 results is not asked from the server.
+- **While another page loads, the page before stays**, dimmed; the list then starts at its top.
+- **The number of results** now comes with the results (`track_total_hits`), next to the count
+  on the tab, which is a request of its own.
+- The buttons are those of the design package (`ToolButton`, `ToggleGroup`). The search took the
+  look of every `button` away; that rule now leaves the buttons of the design package alone.
+- **"Try again" after a page that failed.** The error boundary forgot a failed request when it
+  caught the error, at which moment the list that asked for it was still on the page, so the
+  request was kept and shown as failed again. It now forgets it once the message is shown.
+
+### 87. The order of the results
+
+Lodewijk asked for sorting on 3 December, now or as a todo; it is small next to the pages, so now.
+
+- **Relevance** (as it was), **Oldest first** and **Newest first**, as segmented buttons above
+  the list. The order is in the url (`sort=oldest`, `sort=newest`; relevance is not written).
+- **Oldest first** sorts by the first date of a result, **newest first** by its last. What has no
+  date comes last; within the same date the order is by relevance.
+- **Only on the tabs whose results have dates.** Places and concepts have one order, so no
+  buttons; a `sort` in the url is ignored there.
+- **Not by name.** The object indexes hold `label` and `title` as text to search, which
+  Elasticsearch can't sort by. It needs a keyword field for the label in the index definitions
+  (`reference-data-pipeline/data/paths`): a question for the pipeline.
+- **Without a query, relevance is the order of the index**, as before.
+
+### 88. Check for hierarchy in the indexes (3 December), and what is set for task 7
+
+Lodewijk asked to check at the start of every task whether the index definitions or the live
+indexes have got broader or path fields, and to switch a facet to a tree, and fill the second line
+of a concept, when they have.
+
+- **3 December**: `reference-data-pipeline/data/paths` on origin/main is unchanged since
+  1 December (a697aca), the live object indexes since 1 December. No new broader or path field.
+  Still only `placeHierarchy` (the places a place is part of; a list, not a path) and the paths in
+  `documents` and `persons`.
+
+The list of fields also sets the facets per tab. That is task 7; recorded here so that it is not
+asked again:
+
+| Tab | Facets, in this order |
+| --- | --- |
+| Documents | Date, archive, document type. No occupation or other entity facets |
+| Persons | Date, place, occupation, status, identity, relation, polity |
+| Places | Place type, part of, country (once filterable). No date |
+| Ships | Date, place, ship type, owner, departure, arrival |
+| Organisations | Date, place, organisation type (once filterable) |
+| Polities | Date, place, polity type (one facet), dynasty type, dynasty, ruler |
+| Concepts | Concept scheme, collection |
+| Conversions | Date, place, unit, commodity |
+
+A facet whose values are in a hierarchy is a tree with counts per level; while the index has no
+hierarchy for it, a flat list of labels. The ruler is shown by the first name of the person. The
+status facet shows the index as it is, with the occupations. To do in task 7: the country and
+organisation type facets once they are filterable; whether the globe map can filter the places by
+area; the names of the concept schemes, which are not in the index.
+
+### 89. A new query keeps the open tab: confirmed
+
+Lodewijk confirmed on 3 December what decision 80 asked: someone on the Ships tab who changes the
+query stays on Ships.
+
+### 90. Code review of task 6
+
+A fresh session ran `/code-review` on the whole branch and checked its findings in the browser
+and on the live indexes: 12 findings. All are fixed, each with a test.
+
+1. **A url with a filter of a tab with records broke the whole page** (`ships.type=fluit`: the
+   error page of the route, without search bar). The router keeps such a parameter (decision 80),
+   and it went into the state of the library, which breaks on the chip of a facet it does not
+   know. Decision 80 said "which keys a tab has is for task 7"; until then these parameters stay
+   in the url as they are and are kept out of the state, so they do nothing and break nothing.
+2. **The order was lost when a filter changed.** The library builds a new state without the
+   order when a filter is added or removed. The url now keeps its order, as it keeps the tab and
+   the size of a page.
+3. **After a search failed on one tab, every other tab showed the same error**, without asking
+   the server. The error message stayed until the query, a filter or the page changed; it now
+   also goes when the tab or the size of a page changes.
+4. **The tabs showed counts for a query with an error**, which the page does not search:
+   `person:` gave the number of all records on every tab. Such a query is not counted now; the
+   tabs show no counts.
+5. **A record with only a first or only a last date** (8,514 persons with a start and no end; 534
+   records the other way round) showed its year, but `year:` did not find it and one of the two
+   orders put it with the undated. Now the one date stands for both in `year:`, and the order
+   looks at the dates in both fields, as the row does. That takes a script in the sort: 0.1 s at
+   most, for all persons without a query. `year:*` finds a record with either date.
+   This changes decision 87: oldest first is by the earliest date of a result, newest first by
+   its latest, in both date fields.
+6. **A tab could be gone for an hour after one failed count** of its records, which was read as
+   "no records". A count that fails keeps the tab.
+7. **A failed lookup of the labels failed the whole page of results**, for instance while one
+   object index is being built again. The lookup now skips an index that is not there, and when
+   it fails the rows are shown without their second line. This changes decision 84, which let it
+   fail.
+8. **Another tab or size asked the server twice**: once for the page that was open, and then for
+   the first page. The page and the order are now read from the url, as the tab and the size are.
+9. **The line above the list named the next page while the rows of the page before were still
+   shown.** It now says which rows are shown: the results come with their place in the list.
+10. **The row of tabs stayed "busy" for assistive technology after the counts failed.**
+11. **"Previous" on a page beyond the last** went to another page that does not exist; it goes to
+    the last page.
+12. **Two small repetitions**: the two compilers share how a wildcard, a regular expression and a
+    fuzzy word are searched (`queryParts.ts`), and the tabs write a number as the pages do.
+
+Checked by the review and found right: the arithmetic of the pages and the 10,000 limit on both
+sides, the history entries, which results stay while a page loads, the validation of the
+requests, the label lookup for both addresses of a record, the queries on the record indexes on
+the live indexes, and the change to the button styles.
+
+### 91. The rows after Lodewijk tried them (3 December)
+
+Lodewijk tried the result lists and asked for these changes. Where they differ from decisions
+83–87, this one holds.
+
+- **The badge of the type is back, in the full colour of its type**, as the design has it
+  (glob-portal-infomodel#158, the comment with the result lists). Decision 83 read "no badges" in
+  the list of fields as including this one; it meant the badges that the index has nothing for.
+  The design package tints the badge, as on the object card; the result list sets the full
+  colour itself, with the colour variables of the design package.
+- **The dates are under each other, centred** under the badge: the first date, a dash, the last
+  date. On a narrow screen next to each other ("13 Feb 1750 – 25 Nov 1750"). A result with one
+  date or year shows one line.
+- **A place names every place that it is part of**, not the first (this changes decision 84).
+- **The place of a document in the archive is on one line.** A level that does not fit is cut
+  short; the first level and the last, the volume itself, stay whole as long as they can. The
+  whole path is the tooltip. On a narrow screen only the volume is shown. As the prototype has it
+  (`globalise-search-prototype/unified`, `archive-trail`).
+- **The documents can be ordered by inventory number** (`sort=inventory`), which is the order of
+  the archive: by the number, then the letter after it ("11008A" before "11008B"), then the place
+  in the volume. The index holds the number as text, in which "10000" comes before "1053", so
+  the sort reads the number with a script (0.1 s for all documents). Only on the Documents tab.
+- **Fonts**: Noto Serif for the titles of the results and of the facets, Noto Sans for everything
+  else. The list had the serif as its own font, so the line under the title, the place in the
+  archive, the snippets and the line about the spelling variants were in it. The placeholder of
+  the search bar is in the sans too.
+- **The hits in the snippets were hard to see**: they are bold, and in the serif at medium weight
+  that hardly stood out. In the sans it does. Marking them with a colour, and keeping the colours
+  of the annotations, is task 8.
+- **Three snippets fit** in a result again; with the sans they are a little higher.
+
+Added to task 7 at his request, in TASKS.md: one search field at the top of the facet bar that
+searches the values of all facets of the open tab.
+
+### 92. Three snippets, and a button for the rest
+
+Lodewijk on 3 December: it has to be visible when a document has more than three snippets. A wide
+screen showed three in a box that scrolled, without a sign that there was more; a narrow screen
+showed all of them, which is too much for a long document.
+
+- **Every document shows its first three snippets**, on every screen. Under them a button says
+  how many more there are ("Show 4 more snippets") and shows them in place; "Show fewer snippets"
+  hides them again. No box that scrolls inside the list.
+- **Ten snippets are listed at most.** A long document can have hundreds of hits. When it has more
+  than ten, a line under the opened list says "These are the first 10" with a link to the
+  document in the viewer, where every hit is marked. The index is asked for eleven snippets per
+  document, to know whether there are more than ten; that takes no more time than the five it
+  gave before (measured), only more bytes: 3 kB per document.
+- **The snippets are in the order of the text**, as before.
+- **Not the number of hits in a document** ("347 mentions" in the design of #158). The index
+  gives snippets, not a count; a count needs the whole text of every document on the page, as the
+  prototype fetched it in the background. That fits task 8, which is about the snippets.
+
+### 93. Every snippet of a document, its scan, and a narrower list (replaces parts of decision 92)
+
+Lodewijk on 3 December: ten snippets are not enough; show the scan that a snippet is on, as the
+prototype did; and the grey bars and the whole list are too wide. He asked whether the count
+needs a new index. It does not.
+
+- **Every snippet can be reached.** A document shows three snippets; "Show 10 more" adds ten, and
+  after that fifty at a time, down to the last one. "Show fewer" goes back to three. The limit of
+  ten of decision 92 and its link to the viewer are gone.
+- **The number of snippets is shown** next to the button: "3 of 21 snippets". It is the number of
+  snippets, not of hits: a snippet can hold more than one hit. The design of #158 has "347
+  mentions" there.
+- **Each snippet says on which scan it is** ("Scan 939"): the scan of its first hit. The number
+  is that of the scan in its inventory number, as in the address of the viewer.
+- **How.** The search gives the first three snippets of each document, as before. When a document
+  comes into view, the list asks the server for that document
+  (`elasticsearch/documentSnippets.server.ts`): all its snippets for the search (the index gives
+  them in one request), and its text, in which each snippet is found, in order. The offset
+  database, which the viewer uses for its highlights, says which scan that place in the text is
+  on. So the scans need the offset database (`GLOBALISE_DB`); without it the snippets show no
+  scan.
+- **Cost, measured on the live index**: 0.06 s for a usual document; 1.2 s for the worst case
+  found, the most common word ("de") in the longest document (2,826 scans, 5,431 snippets). The
+  text of a document is kept on the server for ten minutes, the last twenty documents.
+- **Limits.** At most 10,000 snippets of a document are counted ("10,000+"). When this request
+  fails, the snippets of the search stay, without scans, with a message and "Try again".
+- **Width.** A row is no wider than 46rem for its text (about 95 characters of a snippet), and the
+  list, the line above it and the pages below it end there too, however wide the screen is. A
+  snippet is a bar as wide as its text, a shade lighter than the page instead of the grey slab,
+  and lights up under the pointer. On a narrow screen the scan is above the text.
+- This is part of task 8 (snippets), done here because it was asked about the result list. What
+  task 8 still has: the colours of the annotations in the snippets, the translation snippets, and
+  the viewer.
+- The index definition of the documents no longer names the component of a result: that
+  component now asks the server for more, and the server functions load the index definitions.
+
+### 95. Second code review of task 6: what changed after the first
+
+A fresh session reviewed what changed after the first review (decisions 91–93), in the browser and
+on the live index. One important finding, the others small. Fixed, each with a test where a test
+can see it:
+
+1. **The three snippets of a document were replaced by three others when the row loaded.** The
+   search of the list gives the best passages of a document, not the first: for `peper` in one
+   document the passages 29, 50 and 53 of 60. The request per document gives them in the order of
+   the text. Decision 93 said that the search gives "the first three", which it does not, and the
+   highlighter has no way to ask for that. Now a row shows no snippet of the list search: it keeps
+   the room for them (the list search says how many, three at most) and shows the first three of
+   the request per document, in the order of the text, with their scans. So what "Show more" adds
+   comes after what is shown, and nothing is replaced. The request takes 0.06 s for a usual
+   document.
+2. **A row asked for its snippets only when it was in view**, so each row filled while it was
+   looked at. The margin around the window did nothing, because the list is inside an element
+   that scrolls. Rows up to 400 px outside the view now ask ahead (`scrollMargin`).
+3. **A request per document that Elasticsearch stopped showed a part of the snippets as all of
+   them**, for five minutes. It is a failure now, with "Try again".
+4. **The number on "Show more" was wrong while more were loading**, the button could ask for more
+   than can be listed, and the keyboard lost its place when the button went away after the last
+   snippets. The focus then goes to "Show fewer".
+5. **The place in the archive was only whole in a tooltip**: not for a finger or the keyboard, and
+   on a narrow screen the levels above the volume could not be reached at all. A press on the line
+   now shows all of it. A screen reader gets the path once, as the name of the line, and no longer
+   reads the signs between the parts ("›", "•").
+6. **The text of documents was kept on the server in a way that did not help** (emptied when
+   full, with fewer places than a page has rows). It is not kept any more: asking it again takes
+   less than 0.1 s for the longest document.
+
+Known, and left for task 8, which is about the viewer:
+
+- **A snippet whose text is in a document more than once opens at the first of them** in the
+  viewer, though its scan in the list is its own: the link gives the viewer the text to look for,
+  and the viewer takes the first place it finds. Measured: 1 to 4 in a hundred snippets.
+- **The viewer may mark its hits one character early** in a document whose text starts with a
+  line break (12 of 40 documents looked at): it counts in the highlighted text, which
+  Elasticsearch gives without that line break, and the offset database counts in the text as it
+  is stored. Found by the review, in code of before this task; not checked in the viewer itself.
+  The scans of the snippets count in the stored text and are right.
+
+## Query expansion, as the prototype has it (3 December 2026)
+
+### 94. The line and the list of the query expansion
+
+Lodewijk on 3 December: make the query expansion as in the prototype
+(`globalise-search-prototype/unified/proposal3`): its wording, and what it shows when it is
+opened; without the sentence "From kweepeer. Untick what you don't want; the search updates at
+once."; in the design of the portal, not that of the prototype; and with an overlay that fits
+what it holds. On its own branch and pull request, because it is not part of task 6 and the
+component is the dev team's.
+
+- **Upstream**: #289 (Sebastiaan, "Apply selected query expansions to the search query", open,
+  last changed 1 December) changes the same component. This rewrite keeps the state as #289 has
+  it (`TermSelectionProvider`) and adds to it; `QueryExpansion.tsx` and its styles are new, so
+  that file will conflict when #289 is merged and is then taken from here.
+- **The line** replaces the button "There are applied synonyms for the search term(s): paard":
+  a checkbox "Expand words", then "Also searching variants of **paard** +29, **zadel** +27", then
+  "Show variants" / "Hide variants". The number is that of the different variants that are
+  ticked.
+- **"In documents," is left out** of the prototype's sentence: here the variants are also
+  searched in the names of the records on the other tabs (decision 76). The tooltip of "Expand
+  words" likewise leaves out that the other tabs search names as typed.
+- **The other states, in the prototype's words**: "Off: only the words as typed are searched.",
+  "No variants found for these words.", "The expansion service could not be reached; the words
+  are searched as typed." (this replaces the sentence of decision 40, point 3). The prototype's
+  "(some words could not be expanded)" has no use here: the variants are asked in one request.
+- **"Expand words" off** searches no variants and keeps what was ticked. It is not in the url: a
+  reload starts with the variants on, as a link does.
+- **The list shows everything at once**: each word with its number of variants, under it each
+  method with its number, under that the variants, all with a checkbox. Before, a word and a
+  method had to be opened first, and "Term:" and "Method:" stood in front of them.
+- **The overlay is as large as what it holds**, up to 44rem wide and 60% of the height of the
+  screen, and then scrolls. It was half the screen in both directions, whatever it held.
+- **The line shows for every query with words**, also when they have no variants; a query of
+  pills only has none.
+
+### 96. Code review of the query expansion
+
+The second review (decision 95) also read the new query expansion. Fixed, each with a test:
+
+1. **"Expand words" off still waited for the expansion service** before it searched: 3.6 s with a
+   slow service. Off, there is nothing to wait for; the search runs at once.
+2. **The line was gone while the variants were looked up**, so the tabs under it moved up and
+   down again with every query. The line stays, and says "Looking up variants…".
+3. **A variant that two methods give stayed searched when it was unticked under one of them**,
+   without a sign. It now goes off and on under both, as in the prototype.
+4. **For a screen reader**, the number ran into the word ("paard29"): a word and a method are now
+   named "paard, 29 variants". The explanation of "Expand words" was a tooltip only; it is now
+   also its description.
+
+Known, and left: **the viewer marks every variant**, also with "Expand words" off or a variant
+unticked. The link to the viewer carries the query, not what is ticked (decision 36 says this
+for unticked variants). The switch makes it easier to meet. It belongs with the viewer, task 8.
+
+Kept as it is: "+0" behind a word of which every variant is unticked. It says what is searched.
+

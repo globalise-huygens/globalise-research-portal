@@ -1,0 +1,39 @@
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s12, 12px) var(--s24, 24px);
+    padding: var(--s16, 16px) 1rem var(--s24, 24px);
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1rem;
+
+    @media (width < 48rem) {
+        padding-inline: 0;
+    }
+
+    .pages {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--s4, 4px);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .gap {
+        padding-inline: var(--s4, 4px);
+        color: #99a1af;
+    }
+
+    .page-size {
+        display: flex;
+        align-items: center;
+        gap: var(--s8, 8px);
+        margin-left: auto;
+        color: #99a1af;
+    }
+}

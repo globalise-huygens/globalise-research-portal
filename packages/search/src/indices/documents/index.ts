@@ -1,16 +1,19 @@
 import type { SearchIndex } from '../indexTypes';
-import { DocumentResultContent } from './DocumentResultContent';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
+import { tabDefinitions } from '../../fields/tabs';
 import { hierarchyFacets, rangeFacets } from './facets';
 import compileQuery from './compileQuery.server';
-import resolveQuery from './resolveQuery.server';
+import resolveQuery from '../resolveQuery.server';
+import { shownSnippets } from './snippets';
 import { toDocumentResult } from './toResult';
+
+const { label, icon, index } = tabDefinitions.documents;
 
 const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   key: 'documents',
-  label: 'Documents',
-  icon: 'document',
-  esIndex: 'documents',
+  label,
+  icon,
+  esIndex: index,
   compile: async (query, { elastic, expansions }) =>
     compileQuery(query, { resolved: await resolveQuery(elastic, query), expansions }),
   hierarchyFacets: hierarchyFacets,
@@ -18,14 +21,17 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   source: [
     'identifier',
     'name',
-    'inventoryNumber',
     'title',
     'settlement',
+    'scanCount',
+    'archiveDescription',
     'startDate',
     'endDate',
   ],
-  highlight: { fields: { annotatedText: { type: 'annotated' } } },
+  // Only counted, for the room that a result keeps for its snippets. They are not shown: these are
+  // the best passages of a document, and a result shows the first, in the order of the text
+  // (documentSnippets.server.ts)
+  highlight: { fields: { annotatedText: { type: 'annotated', number_of_fragments: shownSnippets } } },
   toResult: toDocumentResult,
-  ResultComponent: DocumentResultContent,
 };
 export default documents;

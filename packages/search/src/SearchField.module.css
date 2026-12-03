@@ -41,7 +41,6 @@
         :global(.cm-editor:not(.cm-focused) .cm-content > .cm-line:only-child:has(> br:only-child))::before {
             content: 'Type to search…';
             color: var(--color-neutral-400, #999);
-            font-family: var(--font-serif, "Noto Serif", serif);
             font-size: var(--text-lg, 1.125rem);
             font-style: italic;
         }

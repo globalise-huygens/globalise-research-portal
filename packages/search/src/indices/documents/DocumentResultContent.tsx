@@ -1,28 +1,112 @@
-import { cn } from '@globalise/design';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Button } from 'react-aria-components';
+import { useQuery } from '@tanstack/react-query';
+import { cn, ExpandCollapseIcon } from '@globalise/design';
 import Mention from '../../Mention';
+import mentionClasses from '../../Mention.module.css';
+import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
+import RequestError from '../../RequestError';
 import classes from '../../Result.module.css';
+import { useGlobaliseSearchState } from '../../utils/useGlobaliseSearchState';
+import { useInView } from '../../utils/useInView';
+import { toNumberText } from '../../utils/pages';
+import type { GlobaliseSearchState } from '../../utils/getSearchState';
 import type { DocumentSearchResult } from './documentsTypes';
+import { maxSnippets, moreSnippets, shownSnippets } from './snippets';
 
+// Before the search of the list can run; the snippets are not asked for then
+const noSearch: GlobaliseSearchState = {};
+
+/** Below the two lines of a document: where it is in the archive, and the places in its text that match */
 export function DocumentResultContent({ result }: { result: DocumentSearchResult }) {
   return (
     <>
-      <ul className={cn(classes.metadata, classes.archive)}>
-        {result.archive.map((item, idx) => <li key={idx}>{item}</li>)}
+      {result.archive.length > 0 && <ArchivePath levels={result.archive}/>}
+      {result.shownSnippets > 0 && <Snippets result={result}/>}
+    </>
+  );
+}
+
+/**
+ * Where a document is in the archive, on one line: a level that does not fit is cut short. A
+ * press shows all of it, on as many lines as it takes: the pointer has the tooltip, a finger and
+ * the keyboard have not.
+ */
+function ArchivePath({ levels }: { levels: string[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const path = levels.join(' › ');
+  return (
+    <Button className={cn(classes.archive, isOpen && classes.open)} aria-expanded={isOpen}
+      aria-label={`Place in the archive: ${path}`} onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
+      {levels.map((level, idx) => <span key={idx} title={isOpen ? undefined : path}>{level}</span>)}
+    </Button>
+  );
+}
+
+/**
+ * The snippets of a document: the first three in the order of its text, each with the scan it is
+ * on, and under them how many there are and a button for more. They are asked per document, when
+ * it comes into view; until they are there, their room is kept.
+ */
+function Snippets({ result }: { result: DocumentSearchResult }) {
+  const searchState = useGlobaliseSearchState();
+  const [listRef, isInView] = useInView<HTMLUListElement>();
+  const [listed, setListed] = useState(shownSnippets);
+  const listId = useId();
+  const { data, isFetching, isError, refetch } = useQuery({
+    ...documentSnippetsQueryOptions(searchState ?? noSearch, result.name, listed),
+    enabled: isInView && searchState !== undefined,
+  });
+
+  const shown = data?.snippets.length ?? 0;
+  const more = data ? Math.min(data.total - shown, moreSnippets(shown), maxSnippets - shown) : 0;
+  const canShowFewer = shown > shownSnippets;
+
+  // The button for more is gone after the last snippets; the focus that was on it goes to the other
+  const fewerRef = useRef<HTMLButtonElement>(null);
+  const hadMore = useRef(false);
+  useEffect(() => {
+    if (hadMore.current && more === 0 && document.activeElement === document.body) {
+      fewerRef.current?.focus();
+    }
+    hadMore.current = more > 0;
+  }, [more]);
+
+  return (
+    <>
+      <ul id={listId} ref={listRef} className={classes.mentions} aria-busy={isFetching || (!data && !isError)}>
+        {data?.snippets.map(({ text, scan }, idx) => <Mention key={idx} document={result} snippet={text} scan={scan}/>)}
+        {/* The room of the snippets that are on their way */}
+        {!data && !isError && Array.from({ length: result.shownSnippets }, (_, idx) =>
+          <li key={idx} className={cn(mentionClasses.mention, mentionClasses.pending)} aria-hidden="true"/>)}
       </ul>
 
-      <ul className={classes.mentions}>
-        {result.mentions.map((mention, idx) => <Mention
-          key={idx}
-          document={result}
-          snippet={mention}/>,
-        )}
-      </ul>
+      {isError && <RequestError message="The snippets of this document could not be loaded." onRetry={() => void refetch()}/>}
 
-      <pre>
-        <code>
-          {JSON.stringify(result, null, 2)}
-        </code>
-      </pre>
+      {data && (more > 0 || canShowFewer) && (
+        <div className={classes.moreMentions}>
+          <span data-test="snippet-count">
+            {toNumberText(shown)} of {toNumberText(data.total)}{data.total >= maxSnippets && '+'} snippets
+          </span>
+
+          {more > 0 && (
+            // Not disabled while more are loading: a disabled button loses the focus
+            <Button className={classes.toggleMentions} aria-controls={listId} aria-disabled={isFetching}
+              onPress={() => !isFetching && setListed(shown + more)} data-test="more-snippets">
+              <ExpandCollapseIcon isExpanded={false}/>
+              Show {toNumberText(more)} more
+            </Button>
+          )}
+
+          {canShowFewer && (
+            <Button ref={fewerRef} className={classes.toggleMentions} aria-controls={listId}
+              onPress={() => setListed(shownSnippets)} data-test="fewer-snippets">
+              <ExpandCollapseIcon isExpanded/>
+              Show fewer
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }

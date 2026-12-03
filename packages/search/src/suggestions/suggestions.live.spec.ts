@@ -3,7 +3,7 @@ import { getQuery } from '@knaw-huc/searchfield';
 import elastic from '../elasticsearch/client.server';
 import { fieldRegistry } from '../fields/fieldRegistry';
 import compileQuery from '../indices/documents/compileQuery.server';
-import resolveQuery from '../indices/documents/resolveQuery.server';
+import resolveQuery from '../indices/resolveQuery.server';
 import findSuggestions from './findSuggestions.server';
 import { toPill } from './pillText';
 import type { SuggestRequest } from './suggestionTypes';

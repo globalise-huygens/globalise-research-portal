@@ -1,5 +1,5 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
-import type { DocumentsSearch } from '../../fields/fieldRegistry';
+import type { DocumentsSearch } from '../fields/fieldRegistry';
 
 /**
  * What the value of a pill refers to: a record or concept that was picked from the suggestions,

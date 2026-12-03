@@ -85,3 +85,73 @@ export async function expectUrlParams(page: Page, expected: Record<string, strin
     return Object.fromEntries(Object.keys(expected).map((key) => [key, urlParams.get(key)]));
   }).toEqual(expected);
 }
+
+export const tabLabels = ['Documents', 'Persons', 'Places', 'Ships', 'Organisations', 'Polities & rulers', 'Concepts', 'Conversions'];
+
+// The row of tabs above the results
+export function resultTabs(page: Page): Locator {
+  return page.getByTestId('result-tabs');
+}
+
+// The tab with this label; its name also has its count, as in "Ships (92)"
+export function resultTab(page: Page, label: string): Locator {
+  return resultTabs(page).getByRole('tab', { name: new RegExp(`^${label.replace('&', '\\&')} `) });
+}
+
+// The count of a tab as it is shown, without the brackets: "92", or "–"
+export async function tabCount(page: Page, label: string): Promise<string> {
+  const text = await resultTab(page, label).getByTestId('tab-count').innerText();
+  return text.replace(/[()]/g, '');
+}
+
+// Waits until the tabs show the counts of the search that is in the url
+export async function expectTabsCounted(page: Page) {
+  await expect(resultTabs(page)).toHaveAttribute('aria-busy', 'false');
+}
+
+// Whether a request is a call of the server function in this file of the search package
+export function isServerFunction(url: string, file: string): boolean {
+  const id = /\/_serverFn\/([^/?]+)/.exec(url)?.[1];
+  return id !== undefined && Buffer.from(decodeURIComponent(id), 'base64url').toString().includes(`/${file}.server`);
+}
+
+// The date in front of each result; empty for a result without one
+export function resultDates(page: Page): Locator {
+  return page.getByTestId('result-date');
+}
+
+// The parts of the line under the title of a result
+export function resultSubline(result: Locator): Locator {
+  return result.getByTestId('result-subline').getByRole('listitem');
+}
+
+// Which of the results are shown, as in "11–20 of 92 ships"
+export function resultRange(page: Page): Locator {
+  return page.getByTestId('result-range');
+}
+
+// The buttons to go to another page of the results
+export function resultPages(page: Page): Locator {
+  return page.getByRole('navigation', { name: 'Pages of results' });
+}
+
+// The choice of how the results are ordered: "Relevance", "Oldest first" or "Newest first"
+export function resultOrder(page: Page, label: string): Locator {
+  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: label });
+}
+
+// The choice of how many results a page has
+export function pageSize(page: Page, size: number): Locator {
+  return page.getByRole('radiogroup', { name: 'Results per page' }).getByRole('radio', { name: String(size), exact: true });
+}
+
+// Waits until the list shows the page of results that the url asks for
+export async function expectResultsLoaded(page: Page) {
+  await expect(page.getByTestId('result-page')).toHaveAttribute('aria-busy', 'false');
+}
+
+// Whether a request asks for results of this tab. The app writes the request in its own form, in
+// which the tab is the first value: {"k":["index",…],"v":[{"t":1,"s":"ships"},…
+export function isSearchOfTab(url: string, body: string | null, tab: string): boolean {
+  return isServerFunction(url, 'search') && new RegExp(`"k":\\["index",[^\\]]*\\],"v":\\[\\{"t":1,"s":"${tab}"\\}`).test(body ?? '');
+}

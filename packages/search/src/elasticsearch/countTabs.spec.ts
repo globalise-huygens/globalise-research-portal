@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Client } from '@elastic/elasticsearch';
+import { getQuery } from '@knaw-huc/searchfield';
+import { fieldRegistry } from '../fields/fieldRegistry';
+import type { Tab } from '../fields/tabs';
+
+type Search = { index?: string; query?: object; size?: number };
+type Answer = { hits: { total: { value: number } } } | { error: object } | { timed_out: true; hits: { total: { value: number } } };
+
+const total = (value: number): Answer => ({ hits: { total: { value } } });
+const allIndexes = ['documents', 'person-objects', 'place-objects', 'ship-objects', 'organization-objects', 'polity-objects',
+  'thesaurus-objects', 'conversion-objects'];
+
+// An Elasticsearch whose indexes have `records` (a number, or what it answers instead), and that
+// answers each count with `answer`
+function fakeElastic(answer: (index: string) => Answer, records: Record<string, number | Answer> = {}) {
+  const msearch = vi.fn(({ searches }: { searches: Search[] }) => {
+    const pairs = searches.flatMap((header, at) => (at % 2 === 0 ? [{ index: header.index!, body: searches[at + 1] }] : []));
+    const isForRecords = pairs.every(({ body }) => 'match_all' in (body.query ?? {})) && pairs.length === allIndexes.length;
+    return Promise.resolve({
+      responses: pairs.map(({ index }) => (isForRecords && msearch.mock.calls.length === 1 ? toAnswer(records[index] ?? 1) : answer(index))),
+    });
+  });
+  // Looks up nothing: the queries below need no concepts or names
+  const search = vi.fn(() => Promise.resolve({ hits: { hits: [] } }));
+  return { elastic: { msearch, search } as unknown as Client, msearch };
+}
+
+const toAnswer = (records: number | Answer) => (typeof records === 'number' ? total(records) : records);
+
+const parse = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+const countsOf = (counts: { tab: Tab; count: number | null }[]) => Object.fromEntries(counts.map(({ tab, count }) => [tab, count]));
+
+// The module keeps which tabs have records, so each test loads it anew
+async function loadCountTabs() {
+  vi.resetModules();
+  return (await import('./countTabs')).default;
+}
+
+describe('countTabs', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('counts every tab in one request', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic, msearch } = fakeElastic((index) => total(index.length));
+
+    const counts = await countTabs(elastic, { query: parse('batavia') });
+
+    expect(countsOf(counts)).toEqual({
+      documents: 9, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17, conversions: 18,
+    });
+    // One request to see which tabs have records, which is kept, and one for the counts
+    expect(msearch).toHaveBeenCalledTimes(2);
+    const searches = msearch.mock.calls[1][0].searches;
+    expect(searches.filter((_part, at) => at % 2 === 0).map(({ index }) => index)).toEqual(allIndexes);
+    expect(searches[1]).toMatchObject({ size: 0, track_total_hits: true, timeout: '10s' });
+    expect(searches[7]).toMatchObject({ query: { bool: { must: { match: { title: { query: 'batavia' } } } } } });
+
+    await countTabs(elastic, { query: parse('zeelandia') });
+    expect(msearch).toHaveBeenCalledTimes(3);
+  });
+
+  it('has no count for a tab that can’t search the query, and does not ask for one', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic, msearch } = fakeElastic(() => total(5));
+
+    const counts = await countTabs(elastic, { query: parse('doctype:letter') });
+
+    expect(countsOf(counts)).toEqual({
+      documents: 5, persons: null, places: null, ships: null, organisations: null, polities: null, concepts: 5, conversions: null,
+    });
+    expect(counts.find(({ tab }) => tab === 'ships')).toEqual({ tab: 'ships', count: null });
+    const searched = msearch.mock.calls[1][0].searches.filter((_part, at) => at % 2 === 0).map(({ index }) => index);
+    expect(searched).toEqual(['documents', 'thesaurus-objects']);
+  });
+
+  it('leaves out a tab whose index has no records', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic } = fakeElastic(() => total(3), { 'conversion-objects': 0, 'polity-objects': 0 });
+
+    const counts = await countTabs(elastic, { query: parse('batavia') });
+
+    expect(counts.map(({ tab }) => tab)).toEqual(['documents', 'persons', 'places', 'ships', 'organisations', 'concepts']);
+  });
+
+  it('keeps a tab whose records could not be counted: a failure is no count of 0', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic } = fakeElastic(() => total(3), { 'person-objects': { error: { type: 'unavailable_shards_exception' } }, 'ship-objects': 0 });
+
+    const tabs = (await countTabs(elastic, { query: parse('batavia') })).map(({ tab }) => tab);
+
+    expect(tabs).toContain('persons');
+    expect(tabs).not.toContain('ships');
+  });
+
+  it('counts every record of every tab without a query', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic, msearch } = fakeElastic(() => total(7));
+
+    const counts = await countTabs(elastic, {});
+
+    expect(counts.every(({ count }) => count === 7)).toBe(true);
+    expect(msearch.mock.calls[1][0].searches[1]).toMatchObject({ query: { match_all: {} } });
+  });
+
+  it('counts each tab with its own facets', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic, msearch } = fakeElastic(() => total(2));
+
+    await countTabs(elastic, { query: parse('batavia'), facets: { ead: ['1.04.02'], date: ['1700:1710'] } });
+
+    const [, documents, , persons] = msearch.mock.calls[1][0].searches;
+    expect(JSON.stringify(documents.query)).toContain('eadIdPaths.tree');
+    expect(JSON.stringify(documents.query)).toContain('startDate');
+    expect(JSON.stringify(persons.query)).not.toContain('eadIdPaths.tree');
+  });
+
+  it('marks a count that failed or was stopped, and still gives the others', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic } = fakeElastic((index) => {
+      if (index === 'documents') {return { error: { reason: 'too many clauses' } };}
+      if (index === 'person-objects') {return { timed_out: true, hits: { total: { value: 10 } } };}
+      return total(4);
+    });
+
+    const counts = await countTabs(elastic, { query: parse('batavia') });
+
+    expect(counts.find(({ tab }) => tab === 'documents')).toEqual({ tab: 'documents', count: null, failed: true });
+    expect(counts.find(({ tab }) => tab === 'persons')).toEqual({ tab: 'persons', count: null, failed: true });
+    expect(counts.find(({ tab }) => tab === 'ships')).toEqual({ tab: 'ships', count: 4 });
+  });
+});

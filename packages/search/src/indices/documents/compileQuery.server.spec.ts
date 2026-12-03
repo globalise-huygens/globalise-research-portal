@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry, findField } from '../../fields/fieldRegistry';
 import compileQuery, { type CompileOptions } from './compileQuery.server';
-import type { ResolvedQuery } from './resolvedQuery';
+import type { ResolvedQuery } from '../resolvedQuery';
 
 const koopman = 'c0000000-0000-0000-0000-000000000001';
 const opperkoopman = 'c0000000-0000-0000-0000-000000000002';

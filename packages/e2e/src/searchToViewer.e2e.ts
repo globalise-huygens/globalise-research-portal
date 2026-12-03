@@ -41,7 +41,9 @@ const startOf = (word: string) => new RegExp(word.slice(0, 3), 'i');
  */
 async function openFirstSnippetOfPaard(page: Page): Promise<string> {
   const searchField = page.getByTestId('search-field').getByRole('textbox');
-  const firstSnippet = page.getByTestId('snippet').first();
+  // Of the first document: the documents each get their snippets a moment after the list, so the
+  // first snippet on the page can be that of another document for a moment
+  const firstSnippet = page.getByTestId('result').first().getByTestId('snippet').first();
   const currentScan = page.getByTestId('facsimile-labels').locator('[data-test="scan-label"][aria-current="true"]');
 
   await page.goto('/search');

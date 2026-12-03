@@ -1,25 +1,35 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
-import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { usePagination, useSearchFacet } from '@knaw-huc/faceted-search-react';
+import { useRef } from 'react';
+import { Button } from 'react-aria-components';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, toViewerHref } from '@globalise/router';
+import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
+import { cn } from '@globalise/design';
 import searchQueryOptions from './queries/searchQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
-import getQueryErrors from './utils/getQueryErrors';
-import Result from './Result';
-import classes from './Results.module.css';
+import { getLastPage, isWithinReach, toNumberText } from './utils/pages';
+import { useActiveIndex } from './utils/useActiveIndex';
+import { useCanBeSearched } from './utils/useCanBeSearched';
+import { useResultPage } from './utils/useResultPage';
+import { isRecordsTab, tabDefinitions } from './fields/tabs';
 import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
-import { useActiveIndex } from './utils/useActiveIndex';
-import RequestError from './RequestError';
+import whyNotSearched from './indices/records/whyNotSearched';
+import Pagination from './Pagination';
+import Result from './Result';
+import ResultsBar from './ResultsBar';
 import RequestErrorBoundary from './RequestErrorBoundary';
+import classes from './Results.module.css';
+
+const route = getRouteApi('/search');
 
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
-  const { query } = useSearchFacet();
+  const activeIndex = useActiveIndex();
   const searchState = useGlobaliseSearchState();
-  const canBeSearched = useMemo(() => getQueryErrors(query ?? '').length === 0, [query]);
+  const canBeSearched = useCanBeSearched();
 
   // The search bar says what is wrong with the query that is in it
   if (!canBeSearched) {
@@ -32,78 +42,110 @@ export default function Results() {
 
   // Waits for the spelling variants of the query, which are part of the search
   if (!searchState) {
-    return 'Loading...';
+    return <ResultsLoading/>;
+  }
+
+  // The tab says why it has no results for a query that is not about its records
+  const reason = isRecordsTab(activeIndex) ? whyNotSearched(searchState.query, activeIndex) : undefined;
+  if (reason) {
+    return <p className={classes.messages} data-test="not-searched">{reason}</p>;
   }
 
   return (
     <RequestErrorBoundary message="This search could not be run. Check the query, or try again.">
-      <Suspense fallback={'Loading...'}>
-        <ResultPages searchState={searchState}/>
-      </Suspense>
+      <ResultList searchState={searchState}/>
     </RequestErrorBoundary>
   );
 }
 
-function ResultPages({ searchState }: { searchState: GlobaliseSearchState }) {
-  const { pageSize } = usePagination();
+/** A page of the results of the open tab, between what it shows and the other pages */
+function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
-  const {
-    data: { pages },
-    fetchNextPage,
-    isFetchingNextPage,
-    isFetchNextPageError,
-  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, searchState, pageSize));
-  const loadingResultsRef = useRef<HTMLDivElement>(null);
+  const { page, pageSize, sort, setPage, setPageSize } = useResultPage();
+  const topRef = useRef<HTMLDivElement>(null);
+  // A page from a url can be further than the results can be paged through; that is not asked for
+  const canBeAsked = isWithinReach(page, pageSize);
+  const { data, isPlaceholderData } = useQuery({
+    ...searchQueryOptions(activeIndex, searchState, { page, pageSize, sort }),
+    enabled: canBeAsked,
+    // The message of the boundary around the results, not the error page of the route
+    throwOnError: true,
+  });
 
-  const observerCallback = useCallback((entries: IntersectionObserverEntry[]) => {
-    const target = entries[0];
-    if (target.isIntersecting) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage]);
+  // The list starts at its top on another page, as a new page does
+  const openPage = (opened: number) => {
+    setPage(opened);
+    topRef.current?.scrollIntoView({ block: 'start' });
+  };
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(observerCallback);
-    if (loadingResultsRef.current) {
-      observer.observe(loadingResultsRef.current);
-    }
-    return () => observer.disconnect();
-  }, [observerCallback]);
+  if (!canBeAsked) {
+    return <NoSuchPage page={page} onFirstPage={() => openPage(1)}/>;
+  }
+  if (!data) {
+    return <ResultsLoading/>;
+  }
+  const { results, total, offset } = data;
 
   return (
-    <div className={classes.results}>
-      {pages[0].length === 0
-        ? <p className={classes.noResults}>No documents found.</p>
-        : <ul>
-          {pages.map((pageItems, idx) =>
-            <ResultItems key={idx} items={pageItems}/>)}
-        </ul>}
-
-      <div className={classes.loadingResults} ref={loadingResultsRef}>
-        {isFetchingNextPage && 'Loading...'}
+    // While another page loads, the page before it stays, dimmed
+    <div className={cn(classes.results, isPlaceholderData && classes.loading)} aria-busy={isPlaceholderData}
+      data-test="result-page">
+      <div ref={topRef}>
+        <ResultsBar offset={offset} shown={results.length} total={total}/>
       </div>
 
-      {isFetchNextPageError && <RequestError message="More results could not be loaded."
-        onRetry={() => void fetchNextPage()}/>}
+      {results.length > 0 && (
+        <ul>
+          {results.map((result) => <ResultItem key={result.id} result={result}/>)}
+        </ul>
+      )}
+
+      {total === 0 && (
+        <p className={classes.noResults} data-test="no-results">No {tabDefinitions[activeIndex].results} found.</p>
+      )}
+
+      {/* A page from a url, beyond the last page */}
+      {total > 0 && results.length === 0 && <NoSuchPage page={page} onFirstPage={() => openPage(1)}/>}
+
+      {total > 0 && (
+        <Pagination page={page} lastPage={getLastPage(total, pageSize)} pageSize={pageSize}
+          onPage={openPage} onPageSize={setPageSize}/>
+      )}
     </div>
   );
 }
 
-function ResultItems({ items }: { items: DocumentIndexModel[] }) {
+function NoSuchPage({ page, onFirstPage }: { page: number; onFirstPage: () => void }) {
   return (
-    <>
-      {items.map((result) => (
-        <Result
-          key={result.id}
-          type={result.type}
-          begin="TODO"
-          end="TODO"
-          title={result.title}
-          subline={['scan(s): TODO', 'location(s): TODO']}
-        >
-          {isDocument(result) && <DocumentResultContent result={result}/>}
-        </Result>
-      ))}
-    </>
+    <p className={classes.noResults} data-test="no-such-page">
+      There is no page {toNumberText(page)} of these results.
+      {' '}
+      <Button className={classes.firstPage} onPress={onFirstPage}>Go to the first page</Button>
+    </p>
   );
+}
+
+function ResultItem({ result }: { result: DocumentIndexModel }) {
+  return isDocument(result)
+    ? <DocumentResult result={result}/>
+    : (
+      <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+        href={createObjectCardPath(result.id) ?? undefined}/>
+    );
+}
+
+// The title of a document opens the viewer, with the search, so that its hits are marked there
+function DocumentResult({ result }: { result: DocumentSearchResult }) {
+  const urlParams = route.useSearch();
+  const range = parseDocumentName(result.name);
+  return (
+    <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+      href={range ? toViewerHref(range, urlParams) : undefined}>
+      <DocumentResultContent result={result}/>
+    </Result>
+  );
+}
+
+function ResultsLoading() {
+  return <p className={classes.messages} role="status" data-test="results-loading">Loading…</p>;
 }

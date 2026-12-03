@@ -2,26 +2,32 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 5 of [TASKS.md](TASKS.md). The page searches the documents with the query language of
+Status: task 6 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more, and the date filter. The search bar shows how it reads a query and what is wrong with it, and
-suggests persons, places, concepts and more while you type. The other result tabs come with task 6.
+more, and the date filter. The results are in a tab per type, each with its count. The search bar
+shows how it reads a query and what is wrong with it, and suggests persons, places, concepts and
+more while you type. The facets of the other tabs come with task 7.
 
 ## Searching
 
 1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
    below for what the bar shows and does.
-2. The result list shows the documents that match. Each result has snippets of the text with the
-   matching words in bold. More results load when you scroll to the end of the list.
+2. The result list shows the documents that match, ten on a page. Each result has snippets of the
+   text with the matching words in bold. See "The result list" below for what a result shows, the
+   pages and the order.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
-   highlighted.
+   highlighted. The title opens the document in the viewer as well.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
 
+5. The tabs above the results show where else the query finds something: persons, places, ships
+   and more. See "Tabs" below.
+
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
 says "This search could not be run. Check the query, or try again." Change the query, or use
-"Try again" to send the same search again. A facet that cannot be loaded, and more results that
-cannot be loaded at the end of the list, say so in the same way.
+"Try again" to send the same search again. A facet that cannot be loaded, and another page of
+results that cannot be loaded, say so in the same way.
 
 ## The search bar
 
@@ -137,7 +143,123 @@ Good to know:
 - Type accented letters as they are written: `perzië` finds *Perzië*, `perzie` does not.
 - Words in the text itself (not names) have no suggestions.
 
+## Tabs
+
+One query searches everything at once. The tabs above the results show what it found per type,
+with the number of results on each tab:
+
+| Tab | What it lists | What the query searches there |
+| --- | --- | --- |
+| Documents | The documents of the archives, with snippets | The text and its annotations, as described under "Query language" |
+| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `year:` |
+| Places | The places | Their names; `place:`, and `polity:` (the places with a name of the polity) |
+| Ships | The ships | Their names; `ship:`, `year:` |
+| Organisations | The organisations | Their names; `organisation:`, `year:` |
+| Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `year:` |
+| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
+| Conversions | The conversions of money, weights and measures | Their names; `year:` |
+
+- **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
+  is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
+  a link opens the same tab. A new query keeps the tab you are on.
+- **Plain words are searched in the names of the records.** `batavia` finds the documents with
+  that word, and the ships, places and persons called Batavia. `title:batavia` does the same on
+  the tabs with records.
+- **A pill is searched where it applies.** `person:"Hendrick Swaardecroon"` finds the documents
+  that mention that person, and the Persons tab shows the record (1). `profession:"Military occupations"`
+  finds documents, the persons with a military occupation, and the military occupations among the
+  concepts. `concept:binna` finds no documents, and the concept on the Concepts tab; its card has
+  the definition.
+- **A dash instead of a number** means that the tab can't search this query: `doctype:letter` says
+  nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
+  to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
+  dash on Ships as well. Words near each other, `( … )~N`, and `NOT IN` are about the text of
+  documents, so every other tab shows the dash for them.
+- **0** means that the tab searched the query and found nothing.
+- **A question mark** means that the count could not be made; the other tabs still show theirs.
+- **Click the title of a record** to open its object card. A document opens in the viewer, by
+  its title or its snippets.
+- With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
+  one. On a small screen the row scrolls sideways.
+
+Not there yet: the tabs with records have no facets (task 7).
+
+Example queries (3 December 2026):
+
+| Query | Documents | Other tabs |
+| --- | --- | --- |
+| `batavia` | 188,154 | Persons 300, Places 25, Ships 92, Organisations 17, Concepts 10 |
+| `person:"Hendrick Swaardecroon"` | 131 | Persons 1; the others a dash |
+| `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 146 |
+| `concept:binna` | 0 | Concepts 1 |
+| `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
+| `doctype:letter` | 18 | Concepts 1; the others a dash |
+| `jan year:1700-1710` | 9,961 | Persons 13,467, Ships 1; Places and Concepts a dash |
+
+## The result list
+
+Every tab lists its results in the same way: on the left a badge with the type and the date under
+it, then the name as the title, and one more line. Click the title to open the object card of a
+record, or the viewer for a document. A period is shown as its first and last date, under each
+other.
+
+| Tab | Date | Title | Line under the title |
+| --- | --- | --- | --- |
+| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
+| Persons | The years in which the person is known: 1684 to 1725 | The first name on record | Occupations, then statuses |
+| Places | – | Its name | The type of place, and every place it is part of |
+| Ships | Years | Its name | The type of ship |
+| Organisations | Years | Its name | The type of organisation |
+| Polities & rulers | Years | Its name | The type of polity |
+| Concepts | – | Its label | – |
+| Conversions | Years | Its name | – |
+
+- **Empty stays empty.** A record without dates or types shows none; places and concepts have no
+  dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
+- **Three values at most** on the line, then "+2" for how many more there are. The object card
+  has them all.
+- **A document shows its first three snippets**, in the order of its text, each with the scan it
+  is on ("Scan 939"). They come a moment after the list. When a document has more, the line under
+  them says how many ("3 of 21 snippets") and "Show 10 more" adds the next in place; after that
+  fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
+  document in the viewer at that place.
+- **A row is no wider than reads easily**, also on a wide screen.
+- **Where a document is in the archive** is one line, from the archive down to the volume. A
+  level that does not fit is cut short; click or tap the line to read all of it. On a small
+  screen only the volume is shown until then.
+- **The years of a record** are the earliest and latest year known of it, not a life span: for a
+  person, the first and last year of what the archives say about that person.
+
+**Pages.** A page has ten results. Above the list it says which ("11–20 of 92 ships"); below it are
+the pages and the choice of 10, 25 or 50 results on a page. A new query, another tab or another
+order starts at the first page; the number of results on a page stays as you set it. A search can be
+paged through up to its 10,000th result; with more results the list says so, and narrowing the
+search (a filter, another word, a year) shows the others.
+
+**Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
+first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
+the row shows. Results without a date come last. The order stays when you change the query or a
+filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
+the order of the archive, with **Inventory number**: by inventory number, and within a volume by
+scan. Sorting by name is not possible yet: the index does not hold the names in a way that can be
+sorted.
+
+Examples:
+
+| To see | Open |
+| --- | --- |
+| The oldest documents that mention a horse | `/search?q=paard&sort=oldest` |
+| The documents that mention a horse, in the order of the archive | `/search?q=paard&sort=inventory` |
+| The ships called Batavia with known years first | `/search?q=batavia&tab=ships&sort=oldest` |
+| Fifty persons on a page | `/search?q=batavia&tab=persons&size=50` |
+| The third page of the persons | `/search?q=batavia&tab=persons&page=3` |
+
 ## Filters
+
+The facets and the chips are those of the open tab. Only the documents have facets so far; on the
+other tabs the sidebar says "No filters for … yet", and a filter of the documents is kept for when
+you go back to them.
+
 
 The facets next to the results narrow the search:
 
@@ -158,9 +280,15 @@ has few values, because only 24 documents have a document type in the index.
 ## Query expansion
 
 A plain word or phrase is also searched in its spelling variants: *paard* also finds *paerd*,
-*peerd* and *paart*. A line above the results says "There are applied synonyms for the search
-term(s)". Click it to see the variants per term and per method, and untick a variant, a method or
-a whole term to search without it. The results and the numbers of the facets follow.
+*peerd* and *paart*. A line above the results says so: "Also searching variants of **paard** +29",
+with for each word the number of variants that are searched.
+
+- **Show variants** opens a list of every word with its variants, per method. Untick a variant, a
+  method or a whole word to search without it; the number in the line follows, and so do the
+  results and the numbers of the facets. A variant that two methods give goes off under both.
+- **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
+  the words as typed are searched". What you had unticked is kept for when you switch it on again.
+- When a word has no variants, the line says "No variants found for these words."
 
 - Variants are searched for plain words and phrases, also inside `( … )~N` and after `NOT`. Not
   for the value of a pill (`person:coen`), a word with a wildcard or a `~`, a number, or either
@@ -168,16 +296,16 @@ a whole term to search without it. The results and the numbers of the facets fol
 - The variants come from the kweepeer service (`https://kweepeer.globalise.nl`): a historical
   lexicon, and words that are used like the word in these archives. A variant that is not much like
   the word is left out. When the service does not answer within five seconds, the words are
-  searched as written, and a line says so: "The spelling variants could not be loaded. The words
-  are searched as written." The next search asks again.
+  searched as written, and the line says so: "The expansion service could not be reached; the
+  words are searched as typed." The next search asks again.
 - The viewer highlights every variant, also the ones that were unticked on the search page. When
   the service does not answer the viewer, it highlights the words as written only.
 
 ## The url
 
 A search can be shared or bookmarked: the url holds everything. Every new query is a step in the
-history of the browser, so the back button returns to the query before; changing a filter is not a
-step.
+history of the browser, and so is opening a tab, so the back button returns to the query or the
+tab before; changing a filter, the page or the order is not a step.
 
 | Parameter | Meaning | Example |
 | --- | --- | --- |
@@ -186,7 +314,11 @@ step.
 | `profession` | Profession | |
 | `document_type` | Document type | |
 | `date` | Years, as `from:to` | `/search?q=paard&date=1650:1700` |
-| `sort`, `page` | Kept in the url. They do not change the results yet | |
+| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
+| `<tab>.<facet>` | A filter of a tab other than the documents. Those filters come with task 7; until then the parameter stays in the url and does nothing | `persons.occupation` |
+| `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
+| `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
+| `sort` | The order: `oldest`, `newest`, or for the documents `inventory`. Without it: by relevance | `/search?q=batavia&sort=oldest` |
 
 `/search#archive-search` opens the page with the cursor in the search bar.
 

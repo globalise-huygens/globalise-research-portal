@@ -2,6 +2,12 @@
     flex: 1;
     overflow: auto;
 
+    /* The list is as wide as a row with a line of text that reads easily (Result.module.css): the
+       line above it and the pages below it end where the rows end */
+    > * {
+        max-width: 57rem;
+    }
+
     @media (width < 48rem) {
         overflow: visible;
     }
@@ -14,8 +20,20 @@
         padding: 0;
     }
 
-    > .loading-results {
-        height: 1px;
+    /* The page before, while another page of the same search loads */
+    &.loading > ul {
+        opacity: 0.5;
+        transition: opacity 100ms ease-out;
+    }
+
+    .first-page {
+        border: 0;
+        border-bottom: 1px solid currentColor;
+        padding: 0;
+        background: transparent;
+        color: var(--color-brand-turquoise, #29bfcc);
+        cursor: pointer;
+        font: inherit;
     }
 }
 

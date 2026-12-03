@@ -1,0 +1,73 @@
+.result-tabs {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--s16, 16px);
+
+    @media (width < 48rem) {
+        display: block;
+    }
+
+    /* The row scrolls sideways on a narrow screen, so that the page does not */
+    .tabs-row {
+        max-width: 100%;
+        flex: none;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs */
+    .tabs {
+        height: auto;
+        overflow: visible;
+    }
+
+    .tab {
+        min-width: 0;
+        cursor: pointer;
+        letter-spacing: 0;
+
+        &[data-hovered] {
+            background: rgb(255 255 255 / 0.2);
+        }
+
+        &[data-selected] {
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
+        }
+    }
+
+    .icon {
+        opacity: 1;
+    }
+
+    .count {
+        font-variant-numeric: tabular-nums;
+        font-weight: 400;
+        transition: opacity 100ms ease-out;
+    }
+
+    /* The counts of the search before, while the new ones load */
+    .counting {
+        opacity: 0.5;
+    }
+
+    .panel {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+        outline: none;
+
+        @media (width < 48rem) {
+            display: block;
+        }
+
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring, #29bfcc);
+            outline-offset: -2px;
+        }
+    }
+}

@@ -1,8 +1,6 @@
 import type { EntityType } from '@globalise/design';
 import type { QueryField } from '@knaw-huc/searchfield';
-
-/** The result tabs of the search (task 6). Only Documents exists until then */
-export type Tab = 'documents' | 'persons' | 'places' | 'ships' | 'organisations' | 'polities' | 'concepts';
+import type { RecordsTab, Tab } from './tabs';
 
 /** The reference indexes with the records of persons, places, ships, organisations and polities */
 export type RecordIndex = 'person-objects' | 'place-objects' | 'ship-objects' | 'organization-objects' | 'polity-objects';
@@ -47,6 +45,25 @@ export type DocumentsSearch =
   | { by: 'token'; key: string };
 
 /**
+ * How a tab with records (persons, places, ships, …) searches a field. Plain words are searched in
+ * the names of the records of the tab.
+ */
+export type RecordsSearch =
+  // The records of the tab itself: the value in their names, and a picked record by its id
+  | { by: 'record' }
+  // The value in the names of the records, as plain words are: `title:`
+  | { by: 'name' }
+  // The records with a name of the records of another index: the places with a name of a polity
+  | { by: 'names'; records: RecordIndex }
+  // The records with the concept or a narrower one in one of these fields, which hold the concept
+  // itself. So the narrower concepts are looked up in `narrower`
+  | { by: 'concept'; fields: readonly string[]; narrower: readonly ConceptPaths[] }
+  // On the Concepts tab: the concept itself, with its narrower concepts as far as `narrower` has them
+  | { by: 'conceptRecord'; narrower: readonly ConceptPaths[] }
+  // The records whose dates overlap the years
+  | { by: 'years'; start: string; end: string };
+
+/**
  * Where the suggestions for the value of a field come from, while it is typed in the search bar.
  * A field without one has no suggestions.
  */
@@ -71,12 +88,10 @@ export type FieldDefinition = QueryField & {
   label: string;
   // The entity type whose icon and colour a pill of the field has; a field without one is not shown as a pill
   shownAs?: EntityType;
-  // The tabs whose results the field can narrow
-  tabs: readonly Tab[];
   suggest?: FieldSuggestions;
-  search: {
-    documents: DocumentsSearch;
-  };
+  // How each tab searches the field. A tab that is not here can't search it: a query with the
+  // field has no results there, and the tab says so
+  search: { documents: DocumentsSearch } & Partial<Record<RecordsTab, RecordsSearch>>;
 };
 
 const occupationsOfDocuments: ConceptPaths = { index: 'documents', field: 'professionIdPaths.tree' };
@@ -85,98 +100,132 @@ const typesOfDocuments: ConceptPaths = { index: 'documents', field: 'documentTyp
 const statusesOfPersons: ConceptPaths = { index: 'persons', field: 'statusIdPaths.tree' };
 const identitiesOfPersons: ConceptPaths = { index: 'persons', field: 'identityIdPaths.tree' };
 
+// The object indexes hold the dates of a record in the same two fields
+const recordYears: RecordsSearch = { by: 'years', start: 'dateBegin', end: 'dateEnd' };
+const recordName: RecordsSearch = { by: 'name' };
+const ownRecord: RecordsSearch = { by: 'record' };
+
 /**
  * Every field of the query language (glob-portal-infomodel#122, section 1.3): its name, the other
- * names it can be written with, its label and kind, the tabs it applies to, and how the Documents
- * index searches it. The parser, the compiler and the messages read the fields from here, so a new
- * field, or a field of the index that appears or changes, is a change in this file only.
+ * names it can be written with, its label and kind, and how each tab searches it. The parser, the
+ * compilers and the messages read the fields from here, so a new field, or a field of an index
+ * that appears or changes, is a change in this file only.
  */
 export const fieldRegistry: readonly FieldDefinition[] = [
   // Objects, and their mentions in the texts
   {
-    name: 'person', label: 'Person', kind: 'object', shownAs: 'person', tabs: ['documents', 'persons'],
-    search: { documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' } },
+    name: 'person', label: 'Person', kind: 'object', shownAs: 'person',
+    search: {
+      documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' },
+      persons: ownRecord,
+    },
     suggest: { heading: 'Persons', from: 'records', index: 'person-objects' },
   },
   {
-    name: 'place', label: 'Place', kind: 'object', shownAs: 'place', tabs: ['documents', 'places'],
-    search: { documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' } },
+    name: 'place', label: 'Place', kind: 'object', shownAs: 'place',
+    search: {
+      documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' },
+      places: ownRecord,
+    },
     suggest: { heading: 'Places', from: 'records', index: 'place-objects' },
   },
   {
     // The index has one annotation type for ships and other objects that people made
-    name: 'ship', label: 'Ship', kind: 'object', shownAs: 'ship', tabs: ['documents', 'ships'],
-    search: { documents: { by: 'annotation', annotationType: 'HumanMadeObject', records: 'ship-objects' } },
+    name: 'ship', label: 'Ship', kind: 'object', shownAs: 'ship',
+    search: {
+      documents: { by: 'annotation', annotationType: 'HumanMadeObject', records: 'ship-objects' },
+      ships: ownRecord,
+    },
     suggest: { heading: 'Ships', from: 'records', index: 'ship-objects' },
   },
   {
     // `Group` is the type of organisations in the autocomplete and the annotations
     name: 'organisation', aliases: ['organization', 'group'], label: 'Organisation', kind: 'object',
-    shownAs: 'organisation', tabs: ['documents', 'organisations'],
-    search: { documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' } },
+    shownAs: 'organisation',
+    search: {
+      documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' },
+      organisations: ownRecord,
+    },
     suggest: { heading: 'Organisations', from: 'records', index: 'organization-objects' },
   },
   {
-    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity', tabs: ['documents', 'polities', 'places'],
+    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity',
     search: {
       documents: {
         by: 'names', annotationType: 'Place', records: 'polity-objects',
         notice: (name) => `Polities aren’t tagged in the text; showing place mentions matching the names of ${name}.`,
       },
+      polities: ownRecord,
+      // The places with a name of the polity, as in the documents
+      places: { by: 'names', records: 'polity-objects' },
     },
     suggest: { heading: 'Polities', from: 'records', index: 'polity-objects' },
   },
   {
-    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship', tabs: ['documents'],
+    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship',
     search: { documents: { by: 'annotation', annotationType: 'Voyage' } },
   },
 
   // Properties of persons
   {
     name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept',
-    tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: {
         by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
         anyAnnotationType: 'Person',
       },
+      persons: { by: 'concept', fields: ['personOccupation.tree'], narrower: [occupationsOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [occupationsOfDocuments, occupationsOfPersons] },
     },
     suggest: { heading: 'Occupations', from: 'concepts', paths: [occupationsOfDocuments, occupationsOfPersons] },
   },
   {
-    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept', tabs: ['documents', 'persons', 'concepts'],
+    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept',
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
+      // Every occupation of a person is also in the statuses of the index
+      persons: { by: 'concept', fields: ['personStatus'], narrower: [statusesOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [statusesOfPersons] },
     },
     suggest: { heading: 'Statuses', from: 'concepts', paths: [statusesOfPersons] },
   },
   {
     name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property', shownAs: 'concept',
-    tabs: ['documents', 'persons', 'concepts'],
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
+      persons: { by: 'concept', fields: ['personIdentity'], narrower: [identitiesOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [identitiesOfPersons] },
     },
     suggest: { heading: 'Ethno-religious appellations', from: 'concepts', paths: [identitiesOfPersons] },
   },
   {
-    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person', tabs: ['documents'],
+    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person',
     search: { documents: { by: 'annotation', annotationType: 'Person' } },
   },
 
   // Annotation categories: an event type or one of the event categories of #149
   {
-    name: 'event', label: 'Event', kind: 'category', shownAs: 'event', tabs: ['documents'],
+    name: 'event', label: 'Event', kind: 'category', shownAs: 'event',
     search: { documents: { by: 'event' } },
     suggest: { heading: 'Events', from: 'events' },
   },
 
   // Thesaurus concepts
   {
-    name: 'concept', label: 'Concept', kind: 'concept', shownAs: 'concept', tabs: ['documents', 'persons', 'concepts'],
+    name: 'concept', label: 'Concept', kind: 'concept', shownAs: 'concept',
     search: {
       documents: {
         by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
         narrower: [occupationsOfDocuments, statusesOfPersons, identitiesOfPersons],
+      },
+      persons: {
+        by: 'concept',
+        fields: ['personOccupation.tree', 'personStatus', 'personIdentity', 'personRelation'],
+        narrower: [occupationsOfPersons, statusesOfPersons, identitiesOfPersons],
+      },
+      concepts: {
+        by: 'conceptRecord',
+        narrower: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons, typesOfDocuments],
       },
     },
     suggest: {
@@ -189,31 +238,49 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // Document metadata
   {
     name: 'title', label: 'Title', kind: 'metadata',
-    tabs: ['documents', 'persons', 'places', 'ships', 'organisations', 'polities', 'concepts'],
-    search: { documents: { by: 'text', field: 'title' } },
+    search: {
+      documents: { by: 'text', field: 'title' },
+      persons: recordName,
+      places: recordName,
+      ships: recordName,
+      organisations: recordName,
+      polities: recordName,
+      concepts: recordName,
+      conversions: recordName,
+    },
     suggest: { heading: 'Document titles', from: 'titles' },
   },
   {
-    name: 'year', label: 'Year', kind: 'year', tabs: ['documents'],
-    search: { documents: { by: 'years', start: 'startDate', end: 'endDate' } },
+    name: 'year', label: 'Year', kind: 'year',
+    search: {
+      documents: { by: 'years', start: 'startDate', end: 'endDate' },
+      // The places and the concepts have no dates
+      persons: recordYears,
+      ships: recordYears,
+      organisations: recordYears,
+      polities: recordYears,
+      conversions: recordYears,
+    },
   },
   {
     name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', shownAs: 'concept',
-    tabs: ['documents', 'concepts'],
-    search: { documents: { by: 'concept', paths: ['documentTypeIdPaths'] } },
+    search: {
+      documents: { by: 'concept', paths: ['documentTypeIdPaths'] },
+      concepts: { by: 'conceptRecord', narrower: [typesOfDocuments] },
+    },
     suggest: { heading: 'Document types', from: 'concepts', paths: [typesOfDocuments] },
   },
   {
-    name: 'archive', label: 'Archive', kind: 'metadata', tabs: ['documents'],
+    name: 'archive', label: 'Archive', kind: 'metadata',
     search: { documents: { by: 'keyword', field: 'archiveDescription', match: 'contains' } },
   },
   {
     // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used
-    name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata', tabs: ['documents'],
+    name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata',
     search: { documents: { by: 'keyword', field: 'inventoryNumber', match: 'exact' } },
   },
   {
-    name: 'settlement', label: 'Settlement', kind: 'metadata', tabs: ['documents'],
+    name: 'settlement', label: 'Settlement', kind: 'metadata',
     search: { documents: { by: 'keyword', field: 'settlement', match: 'exact' } },
     suggest: { heading: 'Settlements', from: 'values', field: 'settlement' },
   },
@@ -222,21 +289,21 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // `translation` is the name this code assumes. When the field is there, give it its name and set
   // `available` to true
   {
-    name: 'translation', label: 'English translation', kind: 'translation', tabs: ['documents'],
+    name: 'translation', label: 'English translation', kind: 'translation',
     search: { documents: { by: 'translation', field: 'translation', available: false } },
   },
 
   // The fields of the earlier query language, so that old links keep working
   {
-    name: 'type', label: 'Annotation type', kind: 'category', tabs: ['documents'],
+    name: 'type', label: 'Annotation type', kind: 'category',
     search: { documents: { by: 'annotationType' } },
   },
   {
-    name: 'placeId', label: 'Place id', kind: 'object', shownAs: 'place', tabs: ['documents'],
+    name: 'placeId', label: 'Place id', kind: 'object', shownAs: 'place',
     search: { documents: { by: 'token', key: 'placeId' } },
   },
   {
-    name: 'personId', label: 'Person id', kind: 'object', shownAs: 'person', tabs: ['documents'],
+    name: 'personId', label: 'Person id', kind: 'object', shownAs: 'person',
     search: { documents: { by: 'token', key: 'personId' } },
   },
 ];
@@ -254,4 +321,14 @@ export function toFieldName(nameOrAlias: string): string | undefined {
   return fieldRegistry
     .find(({ name, aliases = [] }) => [name, ...aliases].some((known) => known.toLowerCase() === wanted))
     ?.name;
+}
+
+/** How a tab searches a field, when it can */
+export function findSearch(field: string, tab: RecordsTab): RecordsSearch | undefined {
+  return findField(field)?.search[tab];
+}
+
+/** The tabs that can search a field */
+export function findTabs(field: string): Tab[] {
+  return Object.keys(findField(field)?.search ?? {}) as Tab[];
 }

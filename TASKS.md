@@ -347,6 +347,9 @@ Acceptance criteria:
       (`doctype:…`, `status:"…"`), removes the facet selection, and searches again.
 - [ ] Facets that hold ids (place, ruler, owner) show labels, not ids.
 - [ ] Concepts tab: hierarchical concept scheme facet (#156).
+- [ ] One search field at the top of the facet bar searches the values of all facets of the open
+      tab at once (the design of #158 has it as "Search the properties"). Added on 3 December, at
+      Lodewijk's request.
 
 ## Task 8 [L] Snippets, highlights and the viewer
 

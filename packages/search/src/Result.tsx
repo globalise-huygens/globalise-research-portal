@@ -1,43 +1,53 @@
 import { JSX, ReactNode } from 'react';
+import { Link } from 'react-aria-components';
 import { EntityBadge, EntityTag, EntityTagType } from '@globalise/design';
+import type { Period } from './indices/dateText';
 import classes from './Result.module.css';
-
 
 export type ResultProps = {
   type: EntityTagType;
-  begin: string;
-  end: string;
+  // When it is from: one date, or the first and the last. A result without dates has none
+  period: Period;
   title: string;
-  subline: ReactNode[];
-  children: ReactNode;
+  // Where the title leads: the object card of a record, the viewer for a document
+  href?: string;
+  // The parts of the line under the title
+  subline?: string[];
+  children?: ReactNode;
 };
 
-export default function Result({ type, begin, end, title, subline, children }: ResultProps): JSX.Element {
+/**
+ * A row of a result list, as the design has it (glob-portal-infomodel#158): the badge of its type
+ * with its dates under it, then the title and one more line. Every tab has the same.
+ */
+export default function Result({ type, period, title, href, subline = [], children }: ResultProps): JSX.Element {
+  const [begin, end] = period;
   return (
-    <li className={classes.resultCard}>
+    <li className={classes.resultCard} data-test="result">
       <div className={classes.aside}>
-        <EntityBadge className={classes.badge} type={type}>
+        <EntityBadge className={classes.badge} type={type} data-test="result-type">
           <EntityTag type={type}/>
           {type}
         </EntityBadge>
 
-        <div className={classes.labels}>
-          <span className={classes.label}>beginning of the begin</span>
-          <span>{begin}</span>
-
-          <span>-</span>
-
-          <span className={classes.label}>end of the end</span>
-          <span>{end}</span>
+        {/* Under each other on a wide screen, next to each other on a narrow one */}
+        <div className={classes.period} data-test="result-date">
+          {begin && <span>{begin}</span>}
+          {end && <span>–</span>}
+          {end && <span>{end}</span>}
         </div>
       </div>
 
       <div className={classes.main}>
-        <h2>{title}</h2>
+        <h2 data-test="result-title">
+          {href ? <Link href={href} className={classes.titleLink}>{title}</Link> : title}
+        </h2>
 
-        <ul className={classes.metadata}>
-          {subline.map((item, idx) => <li key={idx}>{item}</li>)}
-        </ul>
+        {subline.length > 0 && (
+          <ul className={classes.metadata} data-test="result-subline">
+            {subline.map((item, idx) => <li key={idx}>{item}</li>)}
+          </ul>
+        )}
 
         {children}
       </div>

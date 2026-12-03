@@ -3,8 +3,9 @@ import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elasti
 import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
 import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
-import { canSearchAny, escapePattern, toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
-import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from './resolvedQuery';
+import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
+import { canSearchAny, escapePattern, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
+import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../resolvedQuery';
 
 export type CompileOptions = {
   // What the pills refer to in the reference data (resolveQuery.server.ts)
@@ -25,7 +26,6 @@ type Scope = {
 };
 
 const annotatedText = 'annotatedText';
-const noMatch: Query = { match_none: {} };
 const noConcepts: ResolvedConcepts = { ids: [], withNarrower: [] };
 
 /**
@@ -73,13 +73,10 @@ class Compiler {
           ...this.variants(query.value, scope).map((variant) => ({ match_phrase: { [field]: { query: variant } } })),
         ]);
       case 'regex':
-        return { regexp: { [field]: { value: query.value, boost: query.boost } } };
       case 'prefix-wildcard':
-        return { prefix: { [field]: { value: lower(query.value), boost: query.boost } } };
       case 'wildcard':
-        return { wildcard: { [field]: { value: lower(query.value), boost: query.boost } } };
       case 'fuzzy':
-        return { fuzzy: { [field]: { value: lower(query.value), fuzziness: query.distance, boost: query.boost } } };
+        return patternQuery(field, query);
       case 'field':
         return boosted(this.fieldQuery(query, scope), query.boost);
       case 'entity':
@@ -361,22 +358,6 @@ class Compiler {
 
 const noVariants: Scope = { field: annotatedText, expand: false };
 
-// A field over the parts of its value: `settlement:(Ternate OR Ambon)` is either settlement
-function distribute(clause: TreeQuery, toQuery: (value: PillValue) => Query): Query {
-  switch (clause.type) {
-    case 'and':
-      return { bool: { must: clause.clauses.map((part) => distribute(part, toQuery)) } };
-    case 'or':
-      return oneOf(clause.clauses.map((part) => distribute(part, toQuery)));
-    case 'not':
-      return { bool: { must_not: [distribute(clause.clause, toQuery)] } };
-    default: {
-      const value = toPillValue(clause);
-      return value ? toQuery(value) : noMatch;
-    }
-  }
-}
-
 // The values in the value of a field, where each of them is enough: `event:(Payment OR Purchase)`
 function leaves(clause: TreeQuery): PillValue[] {
   if (clause.type === 'or' || clause.type === 'and') {
@@ -401,26 +382,6 @@ function keywordQuery(field: string, match: 'exact' | 'contains', value: PillVal
   return match === 'contains'
     ? { wildcard: { [field]: { value: `*${escapePattern(text)}*`, case_insensitive: true } } }
     : { term: { [field]: { value: text, case_insensitive: true } } };
-}
-
-// The index holds its words in small letters, and a word with a wildcard or a `~` is not analysed
-const lower = (value: string) => value.toLowerCase();
-
-// A term of only punctuation (`peper - nagelen`) is no word in the index, so it would match nothing
-function hasWords(query: TreeQuery): boolean {
-  return query.type !== 'term' || /[\p{L}\p{N}]/u.test(query.value);
-}
-
-// A boost on a pill, whatever the pill is compiled to
-function boosted(query: Query, boost: number | undefined): Query {
-  return boost === undefined ? query : { bool: { must: [query], boost } };
-}
-
-function oneOf(queries: Query[]): Query {
-  if (queries.length === 0) {
-    return noMatch;
-  }
-  return queries.length === 1 ? queries[0] : { bool: { should: queries, minimum_should_match: 1 } };
 }
 
 const typeTerm = (annotationType: string): Query => ({ term: { [annotatedText]: { value: `type:${annotationType}` } } });

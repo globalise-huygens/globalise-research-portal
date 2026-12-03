@@ -2,14 +2,12 @@ import type { EntityTagType } from '@globalise/design';
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { Client } from '@elastic/elasticsearch';
-import type { ComponentType } from 'react';
+import type { Period } from './dateText';
 
-export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView<Result>;
+export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView;
 
-// Code that works for every index (like getSearchQuery) can't use SearchIndex<unknown, DocumentIndexModel>:
-// an index such as documents doesn't fit it, because its ResultComponent only accepts document results.
-
-// What the server needs to search an index. Has no `ResultComponent`, so every index fits `SearchIndexQuery` with its defaults
+// What the server needs to search an index. Every index fits `SearchIndexQuery` with its defaults,
+// for code that works for every index (like getSearchQuery)
 export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = DocumentIndexModel> = {
   esIndex: string;
   compile(query: TreeQuery, context: CompileContext): Promise<QueryDslQueryContainer | null>;
@@ -17,14 +15,20 @@ export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = 
   rangeFacets: Record<string, RangeFacet>;
   source: string[];
   highlight?: SearchHighlight;
-  toResult(hit: SearchHit<Hit>): Result;
+  // The ids in a hit that its result shows by their labels
+  getLabelledIds?(hit: SearchHit<Hit>): string[];
+  // `labels` has the labels of those ids, of all the hits of a page of results
+  toResult(hit: SearchHit<Hit>, labels: Labels): Result;
 };
 
-// What the browser needs to show an index: tab label, icon and result card.
-export type SearchIndexView<Result extends DocumentIndexModel = DocumentIndexModel> = {
+/** The labels of records, by the id of the record */
+export type Labels = ReadonlyMap<string, string>;
+
+// What the browser needs to show an index: the label and the icon of its tab. Not the component
+// of a result: that asks the server for more, and the server functions load the indexes
+export type SearchIndexView = {
   label: string;
   icon: EntityTagType;
-  ResultComponent: ComponentType<{ result: Result }>;
 };
 
 export type QueryExpansions = Record<string, string[]>;
@@ -51,4 +55,9 @@ export type DocumentIndexModel = {
   id: string;
   type: EntityTagType;
   title: string;
+  // When it is from: a year or a day, or the first and the last of a period. Empty when the index
+  // has no dates for it
+  period: Period;
+  // What is under the title, as the parts of one line
+  subline: string[];
 };

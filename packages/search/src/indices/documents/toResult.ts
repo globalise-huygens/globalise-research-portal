@@ -1,25 +1,23 @@
 import type { SearchHit } from '@elastic/elasticsearch/lib/api/types';
+import { toPeriod } from '../dateText';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
+import { shownSnippets } from './snippets';
+
+const archiveSeparator = '•';
 
 export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearchResult {
+  const { identifier, name, title, settlement, scanCount, archiveDescription = '', startDate, endDate } = hit._source!;
   return {
-    id: hit._source!.identifier,
+    id: identifier,
     type: 'document',
-    title: hit._source!.title,
-    archive: [
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
-      'TODO',
+    title,
+    period: toPeriod(startDate, endDate),
+    subline: [
+      ...(scanCount ? [`${scanCount} ${scanCount === 1 ? 'scan' : 'scans'}`] : []),
+      ...(settlement ? [settlement] : []),
     ],
-    name: hit._source!.name,
-    inventoryNumber: hit._source!.inventoryNumber,
-    settlement: hit._source!.settlement,
-    startDate: hit._source!.startDate,
-    endDate: hit._source!.endDate,
-    mentions: hit.highlight?.annotatedText ?? [],
+    archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
+    name,
+    shownSnippets: Math.min(hit.highlight?.annotatedText.length ?? 0, shownSnippets),
   };
 }

@@ -1,7 +1,7 @@
 import type { QueryDiagnostic, TreeQuery } from '@knaw-huc/searchfield';
 import { findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
 import { type DocumentsSearch, findField } from '../../fields/fieldRegistry';
-import { canSearchAny, toPillValue, type PillValue } from './pills';
+import { canSearchAny, toPillValue, type PillValue } from '../pills';
 
 export type QueryMessages = {
   // Why the query can't be searched in the documents, and where in the query. With an error the

@@ -19,6 +19,7 @@ import Selection from './Selection';
 import SearchField from './SearchField';
 import Results from './Results';
 import ResultsHeader from './ResultsHeader';
+import ResultTabs from './ResultTabs';
 import classes from './Layout.module.css';
 
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
@@ -76,7 +77,9 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
 
       <div className={classes.resultList}>
         <ResultsHeader/>
-        <Results/>
+        <ResultTabs>
+          <Results/>
+        </ResultTabs>
       </div>
     </div>
   );
