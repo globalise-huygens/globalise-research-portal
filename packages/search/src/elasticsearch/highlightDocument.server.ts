@@ -3,14 +3,15 @@ import type { HtrHit, SearchHitRef } from '@globalise/common/document';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
-import { type AnnotatedSegment, isHit, parseAnnotatedText } from './parseAnnotatedText';
+import type { AnnotatedSegment } from './parseAnnotatedText';
+import { findHitsInText } from './findHitsInText';
 import { getSnippetOffsets } from './getSnippetOffsets';
 import { calculateHtrOffsets } from './calculateHtrOffsets';
 import { findActiveEsHitIndex } from './findActiveEsHitIndex';
 import { findFirstHitIndex } from './findFirstHitIndex';
 import { mergeContinuousOffsets } from './mergeContinuousOffsets.ts';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
-import { findTextOffsets } from './textOffsets.server';
+import { findTextRanges } from './textOffsets.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
 import documents from '../indices/documents/index.ts';
@@ -36,19 +37,18 @@ const HighlightDocumentRequestSchema = GlobaliseSearchStateSchema
 const highlightDocument = createServerFn({ method: 'POST' })
   .validator(HighlightDocumentRequestSchema)
   .handler(async ({ data }): Promise<DocumentHighlights> => {
-    const annotatedText = await fetchAnnotatedText(data);
-    if (!annotatedText) {
+    const found = await fetchAnnotatedText(data);
+    if (!found) {
       return { hits: [], locatedHitIndex: null };
     }
-    const { plainText, segments } = parseAnnotatedText(annotatedText);
-    const esHits = segments.filter(isHit);
+    const { plainText, hits: esHits } = findHitsInText(found.markedText, found.annotatedText);
     const mappings = selectTextRangeMappings(data.docDbId);
     // The offset database counts in the text of the document, which the index has with repeats
-    const toTextOffset = await findTextOffsets(data.docDbId, plainText, mappings);
-    const hitRanges = esHits.map(({ start, end }) => ({ start: toTextOffset(start), end: toTextOffset(end) }));
-    const htrOffsetsPerHit = calculateHtrOffsets(hitRanges, mappings);
+    const toTextRange = await findTextRanges(data.docDbId, plainText, mappings);
+    const htrOffsetsPerHit = calculateHtrOffsets(esHits.map(toTextRange), mappings);
     const hits = esHits.flatMap((_, esHitIndex) => {
-      const htrOffsets = htrOffsetsPerHit[esHitIndex];
+      // A hit in text that the document does not have is nowhere on a scan
+      const htrOffsets = htrOffsetsPerHit[esHitIndex].filter(({ start, end }) => end > start);
       const mergedOffsets = mergeContinuousOffsets(htrOffsets, '-\n'.length);
       return mergedOffsets.map((offsets, pageOffsetsIndex) => ({
         id: `urn:globalise:search-hit:${esHitIndex}-${pageOffsetsIndex}`,
@@ -90,7 +90,13 @@ async function fetchAllExpansions(terms: string[]): Promise<QueryExpansions> {
   }
 }
 
-async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
+// The text of a document as the index has it, and with the hits of a search marked in it
+type FoundDocument = {
+  annotatedText: string;
+  markedText: string;
+};
+
+async function fetchAnnotatedText(request: ManifestSearchState): Promise<FoundDocument | undefined> {
   const { docDbId } = request;
   // The viewer only knows the query. It searches every spelling variant, as the search page does
   // as long as none is deselected, so that a hit on a variant is a hit in the viewer too
@@ -98,11 +104,12 @@ async function fetchAnnotatedText(request: ManifestSearchState): Promise<string 
   const query = await getSearchQuery(elastic, documents, request.query, {
     selected: request.facets, documentName: docDbId, expansions,
   });
-  const result = await elastic.search({
+  const result = await elastic.search<{ annotatedText?: string }>({
     // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
     index: documents.esIndex,
     size: 1,
-    _source: false,
+    // The text itself too: the places of the hits are counted in it (findHitsInText)
+    _source: ['annotatedText'],
     highlight: {
       fields: {
         annotatedText: { type: 'annotated', number_of_fragments: 0 },
@@ -110,5 +117,7 @@ async function fetchAnnotatedText(request: ManifestSearchState): Promise<string 
     },
     query: query ?? undefined,
   });
-  return result.hits.hits[0]?.highlight?.annotatedText[0];
+  const [hit] = result.hits.hits;
+  const markedText = hit?.highlight?.annotatedText[0];
+  return markedText === undefined ? undefined : { markedText, annotatedText: hit._source?.annotatedText ?? markedText };
 }

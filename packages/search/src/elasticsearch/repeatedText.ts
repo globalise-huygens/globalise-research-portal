@@ -153,15 +153,20 @@ export function fitLines(text: string, lines: readonly TextRangeMapping[]): numb
   return ends === 0 ? 1 : fitting / ends;
 }
 
-/** Where a place in the text of the index is in the text of the document, which has no repeats */
-export type ToTextOffset = (indexOffset: number) => number;
+/** Where a part of the text of the index is in the text of the document, which has no repeats */
+export type ToTextRange = (range: Offsets) => Offsets;
 
-export const sameOffset: ToTextOffset = (offset) => offset;
+export const sameRange: ToTextRange = (range) => range;
 
-/** Counts a place in the text of the index without the repeats before it */
-export function skipRepeats(repeats: readonly Offsets[]): ToTextOffset {
+/**
+ * Counts a part of the text of the index without the repeats before it. A part that starts in a
+ * repeat is a hit on the second of two annotations that overlap: it starts in the text that the
+ * repeat is a copy of, so that the whole of it is in the document ("Comp„s" of "'s CompComp„s").
+ * A part of text that the document does not have at all is empty.
+ */
+export function skipRepeats(indexText: string, repeats: readonly Offsets[]): ToTextRange {
   if (repeats.length === 0) {
-    return sameOffset;
+    return sameRange;
   }
   // Per repeat, how long the repeats before it are together
   const skippedBefore: number[] = [];
@@ -170,12 +175,20 @@ export function skipRepeats(repeats: readonly Offsets[]): ToTextOffset {
     skippedBefore.push(skipped);
     skipped += end - start;
   }
-  return (offset) => {
+  // A place in a repeat is where the text goes on after it
+  const toTextOffset = (offset: number) => {
     const last = repeats.findLastIndex(({ start }) => start < offset);
     if (last === -1) {
       return offset;
     }
     const { start, end } = repeats[last];
     return offset - skippedBefore[last] - (Math.min(offset, end) - start);
+  };
+  const isCopy = ({ start, end }: Offsets) => indexText.slice(start, end) === indexText.slice(2 * start - end, start);
+
+  return ({ start, end }) => {
+    const repeat = repeats.findLast((found) => found.start <= start);
+    const startsInCopy = repeat !== undefined && start < repeat.end && isCopy(repeat);
+    return { start: toTextOffset(startsInCopy ? start - (repeat.end - repeat.start) : start), end: toTextOffset(end) };
   };
 }

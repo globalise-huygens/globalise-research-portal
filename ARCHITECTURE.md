@@ -83,7 +83,6 @@ packages/search/src/
     Result.tsx              a row: date, title, one more line
     Pagination.tsx          the pages, and how many results a page has
     Mention.tsx             snippet, links to the viewer
-    SnippetText.tsx         the text of a snippet: its hits, and its annotations in their colours
   RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
     RequestError.tsx        the message
   queryExpansion/           the line "Also searching variants of …" and its list (QueryExpansion.tsx);
@@ -575,27 +574,26 @@ A snippet shows why a document matched, and opens the viewer at its hit (task 8)
 
 ```text
 packages/search/src/
-  Mention.tsx, SnippetText.tsx
-                            a snippet: its label, its text with marks, its link to the viewer
-  fields/annotationTypes.ts the annotation types of the index, and the colour of each
+  Mention.tsx               a snippet: its label, its text with the hits marked, its link to the viewer
   indices/documents/
     snippets.ts             what a snippet is, how many are shown, what the index is asked to mark
     snippetLink.ts          where a snippet opens in the viewer, and what it says before its text
   elasticsearch/
     documentSnippets.server.ts
                             the snippets of one document for a search, with their scans
-    toSnippet.ts            a snippet as the index writes it → a text and its marks
+    toSnippet.ts            a snippet as the index writes it → a text and the places of its hits
     locateSnippets.ts       the scan of each snippet of the text
     pageTranslations.ts     the translation of each page of a document, from its record, and the
                             scan of each snippet of the translation
-    scanNumber.ts           "647" ↔ page 0647
+    scanNumber.ts           "647" of page 0647
     highlightDocument.server.ts
                             the hits of a search in one document, for the viewer
+    findHitsInText.ts       the places of those hits in the text of the document
     calculateHtrOffsets.ts, selectTextRangeMappings.server.ts
                             a place in the text of a document → a scan and a place on it (the
                             offset database)
     repeatedText.ts         the text that the index has too much, and the places without it
-    textOffsets.server.ts   fetches the text of an inventory number for that
+    textOffsets.server.ts   fetches the text of an inventory number for that, and checks the result
 packages/router/src/params/manifestUrlParams.ts
                             the url parameters of the viewer: `q` and the facets, `snippet`,
                             `hit-index`, and `view` for the text it opens with
@@ -603,35 +601,39 @@ packages/app/src/share/useResolveManifestRoute.ts
                             takes them from the url into the stores of the viewer
 ```
 
-- **A snippet is a text and its marks** (`Snippet`): each mark says whether it is a hit and which
-  annotation types it has. `toSnippet` makes it on the server from what the `annotated`
-  highlighter of the index writes (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does
-  not get the hit terms, which can be thousands of characters.
-- **Colours.** `describeAnnotations` gives the annotation types of a mark a presentation family
-  of the design, the one the viewer uses for that kind of entity, or `event`. `SnippetText` sets
-  it as `data-presentation-family`, on which the design package defines the colours.
+- **A snippet is a text and the places of its hits** (`Snippet`), with the page of its scan.
+  `toSnippet` makes it on the server from what the `annotated` highlighter of the index writes
+  (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
+  be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
+  hits in the colour that the viewer gives a search hit (`--search-hit`). The annotations of the
+  text are not shown (DECISIONS.md, decision 153).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
-  by the text, and opens its scan.
+  by the text, and opens its scan. The index gives the text with its hits marked without the
+  white space that a document starts with; `findHitsInText` counts the hits from the start of
+  the text as the index has it, where the offset database counts from.
 - **From a hit to a scan.** The offset database has, per document, the lines of its text: where
   each starts and ends in the text, and on which scan it is. `calculateHtrOffsets` gives a hit
   its scan and its place there. The scan of a snippet is found with the same function
   (`locateSnippets`), so a snippet and the viewer agree.
 - **The index repeats text.** Where annotations overlap, the text of a document in the index has
   the shared text twice, so a hit after it is further on in the index than in the document, where
-  the offset database counts. `findTextOffsets` corrects that: `fitLines` checks whether the
+  the offset database counts. `findTextRanges` corrects that: `fitLines` checks whether the
   lines of the database end between the words of the text; if not, it fetches the text of the
   inventory number from the data server (`inventory:<number>.txt`, kept for an hour),
   `findRepeatsWithin` reads the two next to each other and gives the repeats, and `skipRepeats`
-  counts a place without them. The correction is only used when it makes the lines fit. See
-  DECISIONS.md, decisions 146 and 147, for what it can't correct.
+  counts a part of the text without them. The correction is only used when it makes the lines
+  fit. A data server that does not answer is not asked again for a minute. See DECISIONS.md,
+  decisions 146 and 147, for what it can't correct.
 - **Translations.** When the index has the translation field (`findTranslationField`),
   `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
   text has. Those snippets come first, and are found on the page of the record of the document
   whose translation has their text (`locateTranslationSnippets`). `toSnippetLabel` then names
   the text of every snippet of that document, and a translation snippet links to its scan with
-  `view=translation`, which opens the translation view of the viewer.
+  `view=translation`, which opens the translation view of the viewer
+  (`useResolveManifestRoute`). A link to a hit of the text leaves the translation view, which
+  the viewer would otherwise remember: it has no highlights.
 
 ## What is used from other packages
 
@@ -642,7 +644,7 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
-| `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), the presentation families (`AnnotationPresentationFamily`), and `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
+| `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
@@ -677,9 +679,9 @@ packages/app/src/share/useResolveManifestRoute.ts
   - `facets`: the facets of task 7: which each tab has, labels instead of ids, the counts and
     what ticking does, the selection per tab and the shared date, "add to search", the search
     field above the facets, the trees of concepts, the globe, a phone-width screen.
-  - `snippets`: the snippets of task 8: what is marked for each kind of query, the colours of
-    the annotations, from a snippet to the highlighted hit in the viewer for every kind of query,
-    the translation view from a link, and the viewer with a search that it can't show.
+  - `snippets`: the snippets of task 8: what is marked for each kind of query and how, from a
+    snippet to the highlighted hit in the viewer for every kind of query, the translation view
+    from a link, and the viewer with a search that it can't show.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.

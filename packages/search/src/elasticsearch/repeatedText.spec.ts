@@ -137,26 +137,54 @@ describe(fitLines.name, () => {
 });
 
 describe(skipRepeats.name, () => {
-  const toTextOffset = skipRepeats(findRepeats(indexText, text)!);
+  const toTextRange = skipRepeats(indexText, findRepeats(indexText, text)!);
+  // A word of the index, as a part of the text of the document
+  const inDocument = (word: string, from = 0) => {
+    const start = indexText.indexOf(word, from);
+    const range = toTextRange({ start, end: start + word.length });
+    return text.slice(range.start, range.end);
+  };
 
-  it('keeps a place before the first repeat', () => {
-    expect(toTextOffset(indexText.indexOf('behoud'))).toBe(text.indexOf('behoud'));
+  it('keeps a part before the first repeat', () => {
+    const start = indexText.indexOf('behoud');
+
+    expect(toTextRange({ start, end: start + 6 })).toEqual({ start, end: start + 6 });
   });
 
-  it('moves a place after the repeats back by their length', () => {
-    expect(toTextOffset(indexText.indexOf('dierbaren'))).toBe(text.indexOf('dierbaren'));
-    expect(toTextOffset(indexText.length)).toBe(text.length);
+  it('moves a part after the repeats back by their length', () => {
+    expect(inDocument('dierbaren')).toBe('dierbaren');
+    expect(inDocument('zielen')).toBe('zielen');
   });
 
-  it('counts a place between two repeats without the first', () => {
-    expect(toTextOffset(indexText.indexOf('„ss'))).toBe(text.indexOf('„s'));
+  it('gives a hit on the first of two annotations that overlap its own text', () => {
+    expect(inDocument('Comp')).toBe('Comp');
   });
 
-  it('takes a place inside a repeat for the place where the text goes on', () => {
-    expect(toTextOffset(indexText.indexOf('Comp„ss') + 2)).toBe(text.indexOf('„s'));
+  it('gives a hit on the second of them, which starts with the repeat, all of its text', () => {
+    // "Comp„s" of "CompComp„ss": the annotation of the organisation
+    expect(inDocument('Comp„s', indexText.indexOf('Comp') + 1)).toBe('Comp„s');
   });
 
-  it('keeps every place of a text without repeats', () => {
-    expect(skipRepeats([])(42)).toBe(42);
+  it('gives a hit that is a repeat the text that it repeats', () => {
+    // The second "s" of "Comp„ss"
+    const start = indexText.indexOf('„ss') + 2;
+    const range = toTextRange({ start, end: start + 1 });
+
+    expect(range).toEqual({ start: text.indexOf('„s') + 1, end: text.indexOf('„s') + 2 });
+  });
+
+  it('has an empty part for text that the document does not have', () => {
+    const cells = '- - 49977. - 49642. 335 – 20. '.repeat(10);
+    const index = `noten musschaten ${cells}garioffel nagelen en peper swarte geharpte`;
+    const repeats = findRepeats(index, index.replace(cells, ''))!;
+    const start = index.indexOf('49642');
+
+    const { start: from, end: to } = skipRepeats(index, repeats)({ start, end: start + 5 });
+
+    expect(to - from).toBe(0);
+  });
+
+  it('keeps every part of a text without repeats', () => {
+    expect(skipRepeats(text, [])({ start: 42, end: 48 })).toEqual({ start: 42, end: 48 });
   });
 });

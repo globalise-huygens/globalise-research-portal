@@ -4,8 +4,8 @@ import type { Snippet } from './snippets';
 import { toSnippetHref, toSnippetLabel } from './snippetLink';
 
 const document = 'NL-HaNA_1.04.02_3025_0259-0892';
-const original: Snippet = { text: 'ende sijn naer Batavia vertrocken', marks: [], scan: '289' };
-const translated: Snippet = { text: 'the ships brought pepper', marks: [], scan: '269', isTranslation: true };
+const original: Snippet = { text: 'ende sijn naer Batavia vertrocken', hits: [], page: '0289' };
+const translated: Snippet = { text: 'the ships brought pepper', hits: [], page: '0269', isTranslation: true };
 const urlParams = { q: 'translation:(pepper) place:Batavia' };
 
 const paramsOf = (href?: string) => Object.fromEntries(new URL(href!, 'http://localhost').searchParams);
@@ -27,7 +27,7 @@ describe(toSnippetHref.name, () => {
   });
 
   it('opens the document with the translation, for a snippet of the translation without a scan', () => {
-    const href = toSnippetHref(document, { ...translated, scan: undefined }, urlParams);
+    const href = toSnippetHref(document, { ...translated, page: undefined }, urlParams);
 
     expect(pathOf(href)).toBe(`/${handle}/inventory:3025/0259-0892`);
     expect(paramsOf(href).view).toBe('translation');
@@ -41,7 +41,7 @@ describe(toSnippetHref.name, () => {
 describe(toSnippetLabel.name, () => {
   it('says on which scan a snippet is', () => {
     expect(toSnippetLabel(original, false)).toBe('Scan 289');
-    expect(toSnippetLabel({ ...original, scan: undefined }, false)).toBeUndefined();
+    expect(toSnippetLabel({ ...original, page: undefined }, false)).toBeUndefined();
   });
 
   it('says which text a snippet is from, for a document with snippets of its translation', () => {
@@ -50,6 +50,6 @@ describe(toSnippetLabel.name, () => {
   });
 
   it('names the text of a snippet without a scan', () => {
-    expect(toSnippetLabel({ ...translated, scan: undefined }, true)).toBe('English translation');
+    expect(toSnippetLabel({ ...translated, page: undefined }, true)).toBe('English translation');
   });
 });

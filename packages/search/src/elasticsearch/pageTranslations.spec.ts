@@ -33,10 +33,10 @@ const record: LinkedArtNode = {
 };
 
 describe(findPageTranslations.name, () => {
-  it('gives the translation of every page that has one, with the number of its scan', () => {
+  it('gives the translation of every page that has one, with the page of its scan', () => {
     expect(findPageTranslations(record)).toEqual([
-      { scan: '269', text: '12 October 1759. Forenoon meeting of the Council of Policy.\nYesterday evening the barque arrived.' },
-      { scan: '271', text: 'The ships brought pepper and some cloves from Banda.' },
+      { page: '0269', text: '12 October 1759. Forenoon meeting of the Council of Policy.\nYesterday evening the barque arrived.' },
+      { page: '0271', text: 'The ships brought pepper and some cloves from Banda.' },
     ]);
   });
 
@@ -50,20 +50,31 @@ describe(locateTranslationSnippets.name, () => {
   const snippet = (text: string) => toTranslationSnippet(text);
 
   it('finds the scan of the page that has the text of a snippet', () => {
-    expect(locateTranslationSnippets([snippet('brought pepper and some cloves')], pages)).toEqual(['271']);
+    expect(locateTranslationSnippets([snippet('brought pepper and some cloves')], pages)).toEqual(['0271']);
   });
 
   it('reads the end of a line as a space', () => {
-    expect(locateTranslationSnippets([snippet('Council of Policy. Yesterday evening')], pages)).toEqual(['269']);
+    expect(locateTranslationSnippets([snippet('Council of Policy. Yesterday evening')], pages)).toEqual(['0269']);
   });
 
   it('finds a text that is on more pages on the page after that of the snippet before', () => {
-    const twice: PageTranslation[] = [{ scan: '10', text: 'pepper from Banda' }, { scan: '11', text: 'cloves' }, { scan: '12', text: 'pepper from Banda' }];
+    const twice: PageTranslation[] = [{ page: '0010', text: 'pepper from Banda' }, { page: '0011', text: 'cloves' }, { page: '0012', text: 'pepper from Banda' }];
 
-    expect(locateTranslationSnippets([snippet('cloves'), snippet('pepper from Banda')], twice)).toEqual(['11', '12']);
+    expect(locateTranslationSnippets([snippet('cloves'), snippet('pepper from Banda')], twice)).toEqual(['0011', '0012']);
   });
 
-  it('has no scan for a text that is on no page, and goes on with the next', () => {
-    expect(locateTranslationSnippets([snippet('nutmeg'), snippet('some cloves')], pages)).toEqual([undefined, '271']);
+  it('finds the same text on each page that has it in turn, and twice on a page that has it twice', () => {
+    const repeated: PageTranslation[] = [
+      { page: '0010', text: 'pepper from Banda' },
+      { page: '0011', text: 'pepper from Banda, and more pepper from Banda' },
+      { page: '0012', text: 'pepper from Banda' },
+    ];
+    const four = Array.from({ length: 4 }, () => snippet('pepper from Banda'));
+
+    expect(locateTranslationSnippets(four, repeated)).toEqual(['0010', '0011', '0011', '0012']);
+  });
+
+  it('has no page for a text that is on no page, and goes on with the next', () => {
+    expect(locateTranslationSnippets([snippet('nutmeg'), snippet('some cloves')], pages)).toEqual([undefined, '0271']);
   });
 });

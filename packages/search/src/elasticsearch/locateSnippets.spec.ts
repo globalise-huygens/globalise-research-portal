@@ -18,25 +18,25 @@ const mappings: TextRangeMapping[] = [
 const locate = (snippets: string[], lines: TextRangeMapping[]) => locateSnippets(snippets.map(toSnippet), text, lines);
 
 describe(locateSnippets.name, () => {
-  it('finds the scan of each snippet, without the zeros in front of its number', () => {
-    expect(locate([`aaa ${hit('peper')} bbb`], mappings)).toEqual(['647']);
+  it('finds the page of the scan of each snippet', () => {
+    expect(locate([`aaa ${hit('peper')} bbb`], mappings)).toEqual(['0647']);
   });
 
   it('finds a text that is in the document more than once in its own place, in the order of the snippets', () => {
     const snippets = [` ${hit('peper')} `, ` ${hit('peper')} `, ` ${hit('peper')}`];
 
-    expect(locate(snippets, mappings)).toEqual(['647', '648', '649']);
+    expect(locate(snippets, mappings)).toEqual(['0647', '0648', '0649']);
   });
 
   it('takes the scan of the hit, for a snippet that starts on the scan before', () => {
     // The snippet starts at 32, on scan 647; its hit "nagelen" starts at 70, on scan 648
     const snippet = `eper ${'b'.repeat(33)}${hit('nagelen')}`;
 
-    expect(locate([snippet], mappings)).toEqual(['648']);
+    expect(locate([snippet], mappings)).toEqual(['0648']);
   });
 
   it('has no scan for a snippet that is not in the text, and goes on with the next', () => {
-    expect(locate([hit('kaneel'), `aaa ${hit('peper')}`], mappings)).toEqual([undefined, '647']);
+    expect(locate([hit('kaneel'), `aaa ${hit('peper')}`], mappings)).toEqual([undefined, '0647']);
   });
 
   it('takes the scan that the hit ends on, for a hit that starts between two lines', () => {
@@ -46,7 +46,7 @@ describe(locateSnippets.name, () => {
       { normalizedFrom: 32, normalizedTo: 80, canvasId: scan('0648'), htrPageOffset: 0 },
     ];
 
-    expect(locate([`aaa ${hit('peper')} bbb`], lines)).toEqual(['648']);
+    expect(locate([`aaa ${hit('peper')} bbb`], lines)).toEqual(['0648']);
   });
 
   it('counts the place of a hit without the text that the index repeats before it', () => {
@@ -54,15 +54,15 @@ describe(locateSnippets.name, () => {
     const scans = locateSnippets([toSnippet(`b${hit('nagelen')}`)], text, [
       { normalizedFrom: 0, normalizedTo: 65, canvasId: scan('0647'), htrPageOffset: 0 },
       { normalizedFrom: 65, normalizedTo: 120, canvasId: scan('0648'), htrPageOffset: 0 },
-    ], (offset) => offset - 10);
+    ], ({ start, end }) => ({ start: start - 10, end: end - 10 }));
 
-    expect(scans).toEqual(['647']);
+    expect(scans).toEqual(['0647']);
   });
 
   it('has no scan for a hit in a part of the text that no scan has', () => {
     const [firstScan] = mappings;
 
-    expect(locate([`aaa ${hit('peper')} bbb`, `b${hit('nagelen')}`], [firstScan])).toEqual(['647', undefined]);
+    expect(locate([`aaa ${hit('peper')} bbb`, `b${hit('nagelen')}`], [firstScan])).toEqual(['0647', undefined]);
   });
 
   it('has no scans without the offset database', () => {

@@ -2751,3 +2751,76 @@ query and the facets of the documents from them. This is now tested, and nothing
   than the search page marked.
 - **`searchToViewer` still knows the hit by its first three letters.** The new tests in
   `snippets.e2e.ts` check the whole word.
+
+### 153. No colours for the annotations in a snippet; the hits in yellow (replaces decision 149)
+
+Lodewijk on 3 December, when he saw the snippets of decision 149: he was not sure about the
+colours and asked whether they have a special value for some queries; if not, they should go.
+And bold alone is not enough for the search terms.
+
+- **The value was small and uneven.** Only with `place:*`, `event:Payment` or `NOT IN` did a
+  colour say something about a hit: that the marked word is, or is not, a place or an event. A
+  marked word inside a longer name had no colour, and ships, documents and goods had one
+  neutral colour (decision 149). Against that, every snippet was full of tints that have nothing
+  to do with the search.
+- **So the colours are gone.** A snippet is its text with the hits marked, and the browser gets
+  only the places of the hits. This is not what the task says ("annotations in snippets keep
+  their colours"); Lodewijk decides.
+- **The hits are marked in the yellow of a search hit in the viewer** (`--search-hit`, with
+  dark text), so a hit looks the same in the list and in the viewer.
+- **How the colours were built**, to bring them back: commit `6863f787` of this branch has it
+  whole. `toSnippet` gave every mark its annotation types; `describeAnnotations` in
+  `fields/annotationTypes.ts` gave a type the presentation family of the design that the viewer
+  uses for it; `SnippetText.tsx` set that as `data-presentation-family`, on which the design
+  package defines the tint and the underline.
+
+### 154. A character off was the index, not the offset database (corrects decision 146)
+
+Decision 146 said that the offset database places some lines a character off (*timmerma* of
+*timmerman*). It does not. The index gives the text of a document with its hits marked without
+the white space that the text starts with, and a document that starts with a header starts with
+the end of a line. The viewer counted its hits in that shorter text, so in such a document
+every highlight was a character early. The scan of a snippet was counted in the text itself,
+which is how the two came to differ (decision 150).
+
+`findHitsInText` now counts the hits of the viewer from the start of the text as the index has
+it; the request of the viewer asks for that text too. The 25 end-to-end tests from a snippet to
+the viewer now expect the whole marked word, without the allowance for a letter. The first point
+of decision 146, the offsets per scan of inventory numbers 1597 to 2038, stands.
+
+### 155. Code review of task 8
+
+`/code-review` on the branch found nine things. Fixed:
+
+1. **A hit on the second of two annotations that overlap was cut short, or empty**: its text
+   starts in the repeat. Such a hit now starts in the text that the repeat is a copy of, so
+   *Comp„s* of `'s CompComp„s` is highlighted whole. A hit in text that the document does not
+   have at all (a cell of a table) is left out, where it was counted without being shown. This
+   replaces the limit of decision 147 about a hit in a repeat.
+2. **After one link with `view=translation` the viewer stayed in the translation**, also for a
+   snippet of the text, whose hit was then not shown: the viewer remembers the text it showed
+   last. A link to a search hit now leaves the translation view.
+3. **With a data server that does not answer, every snippet waited five seconds**, again and
+   again. After a failure the data server is not asked for a minute. An inventory number
+   without a text on the data server is no failure.
+4. **Two translation snippets with the same text on two pages both got the first page.** Each
+   is now looked for after the one before, on the page and then on the next pages.
+5. **On a phone, a link with `view=translation` could open the scan**: the link now opens the
+   text there too, as the menu of the viewer does.
+6. **A document without snippets of its text still fetched the text of its inventory number**,
+   and the record of a document was fetched for every request. The first is skipped; the
+   translations of the pages of a document are kept for ten minutes.
+7. **The page of a scan was rebuilt from its number** ("647" to "0647"), which only holds for
+   pages of four digits. A snippet now has the page as the data has it, and the number is made
+   from it for the label.
+8. **The test helper opened the last snippet when none was usable.** It now says so.
+9. **The record of a document was fetched with code of its own** where `fetchJson` of
+   `@globalise/common` does that. It uses `fetchJson` now.
+
+### 156. An older test of the facets failed on `search-vibe` itself
+
+The complete end-to-end run had one failure outside this task: `searchUrl`, "writes a selected
+facet value to the url". It fails on `search-vibe` without this branch too, since the columns of
+the page stay in view (decision 138): the test ticked the hidden checkbox of a value, which the
+page no longer scrolls to. It now ticks as a user does, with the helper that the tests of the
+facets use (`tick`). Nothing in the search was wrong.

@@ -4,8 +4,6 @@
 // category of #149 that fits it best. This is provisional (DECISIONS.md, decision 31): when the index
 // gets the classes and categories of #149, this list is the one place to change.
 
-import type { AnnotationPresentationFamily } from '@globalise/common';
-
 export type EventCategory = {
   label: string;
   dutchLabel: string;
@@ -67,28 +65,12 @@ export const eventTypes: readonly EventType[] = [
   { type: 'Event', label: 'Other event', dutchLabel: 'Overige gebeurtenis' },
 ];
 
-export type EntityAnnotationType = {
-  // The annotation type in the index
-  type: string;
-  label: string;
-  // The colour that the viewer gives an entity of this type: a presentation family of the design
-  family: AnnotationPresentationFamily;
-};
+// The annotation types that are no events: persons, places, things and measures
+export const entityAnnotationTypes = [
+  'Person', 'Place', 'Group', 'HumanMadeObject', 'PersistentItem', 'Dimension', 'TimeSpan',
+] as const;
 
-// The annotation types that are no events: persons, places, things and measures. The index has one
-// type for ships, documents and goods (the viewer knows them apart by their NER class), so these
-// have the colour that the viewer gives an entity without a family
-export const entityTypes: readonly EntityAnnotationType[] = [
-  { type: 'Person', label: 'Person', family: 'person' },
-  { type: 'Place', label: 'Place', family: 'location' },
-  { type: 'Group', label: 'Organisation', family: 'organisation' },
-  { type: 'TimeSpan', label: 'Date', family: 'date' },
-  { type: 'Dimension', label: 'Quantity', family: 'commodity' },
-  { type: 'HumanMadeObject', label: 'Ship or object', family: 'concept' },
-  { type: 'PersistentItem', label: 'Object', family: 'concept' },
-];
-
-export const annotationTypes: readonly string[] = [...entityTypes, ...eventTypes].map(({ type }) => type);
+export const annotationTypes: readonly string[] = [...entityAnnotationTypes, ...eventTypes.map(({ type }) => type)];
 
 const normalize = (text: string) => text.trim().toLowerCase();
 
@@ -111,22 +93,4 @@ export function findEventTypes(value: string): string[] | undefined {
   const category = Object.entries(eventCategories)
     .find(([, { label, dutchLabel }]) => normalize(label) === wanted || normalize(dutchLabel) === wanted);
   return category && eventTypes.filter((type) => type.category === category[0]).map(({ type }) => type);
-}
-
-/** How a part of a text with annotations is shown: in the colour of an entity, or as an event */
-export type AnnotationPresentation = {
-  // What the annotations are, for a reader: "Place", "Payment"
-  label: string;
-  family: AnnotationPresentationFamily | 'event';
-};
-
-/**
- * How a part of a text with these annotation types is shown. An entity goes before an event, and
- * the entities in the order of their list, as a part has one colour.
- */
-export function describeAnnotations(types: readonly string[]): AnnotationPresentation | undefined {
-  const entities = entityTypes.filter(({ type }) => types.includes(type));
-  const events = eventTypes.filter(({ type }) => types.includes(type));
-  const family = entities[0]?.family ?? (events.length > 0 ? 'event' : undefined);
-  return family && { family, label: [...entities, ...events].map(({ label }) => label).join(', ') };
 }

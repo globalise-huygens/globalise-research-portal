@@ -1,15 +1,16 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
-import type { LinkedArtNode } from '@globalise/common';
+import { fetchJson, type LinkedArtNode } from '@globalise/common';
 import { idBase } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { locateSnippets } from './locateSnippets';
-import { findPageTranslations, locateTranslationSnippets } from './pageTranslations';
+import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
 import { parseAnnotatedText } from './parseAnnotatedText';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
-import { findTextOffsets } from './textOffsets.server';
+import { findTextRanges } from './textOffsets.server';
+import { createTimedCache } from './timedCache';
 import { toSnippet, toTranslationSnippet } from './toSnippet';
 import { findTranslationField } from '../fields/fieldRegistry';
 import documents from '../indices/documents/index.ts';
@@ -25,6 +26,8 @@ const DocumentSnippetsRequestSchema = GlobaliseSearchStateSchema
 
 // The scans are shown without those of the translation rather than late
 const recordTimeout = 5000;
+// The translations of the pages of a document, for the next snippets of the same document
+const cachedTranslations = createTimedCache({ maxAge: 10 * 60 * 1000, maxEntries: 20, maxKeyLength: 100 });
 
 /**
  * The snippets of one document for a search: how many there are in all, and the first of them, in
@@ -71,17 +74,20 @@ export default documentSnippets;
 
 // `plainText` is the text of the document in the index, in which the snippets are found
 async function withScans(document: string, snippets: Snippet[], plainText: string): Promise<Snippet[]> {
+  if (snippets.length === 0) {
+    return snippets;
+  }
   const mappings = selectTextRangeMappings(document);
-  const scans = locateSnippets(snippets, plainText, mappings, await findTextOffsets(document, plainText, mappings));
-  return snippets.map((snippet, at) => ({ ...snippet, scan: scans[at] }));
+  const pages = locateSnippets(snippets, plainText, mappings, await findTextRanges(document, plainText, mappings));
+  return snippets.map((snippet, at) => ({ ...snippet, page: pages[at] }));
 }
 
 async function withTranslationScans(document: string, snippets: Snippet[]): Promise<Snippet[]> {
   if (snippets.length === 0) {
     return snippets;
   }
-  const scans = locateTranslationSnippets(snippets, await fetchPageTranslations(document));
-  return snippets.map((snippet, at) => ({ ...snippet, scan: scans[at] }));
+  const pages = locateTranslationSnippets(snippets, await fetchPageTranslations(document));
+  return snippets.map((snippet, at) => ({ ...snippet, page: pages[at] }));
 }
 
 // The text of a document without its annotations: what the offsets of the offset database count in
@@ -97,13 +103,11 @@ async function fetchPlainText(document: string): Promise<string> {
 
 // The translation of each page of a document, from its record on the data server. Without the
 // record the snippets of the translation have no scans
-async function fetchPageTranslations(document: string) {
+async function fetchPageTranslations(document: string): Promise<PageTranslation[]> {
   try {
-    const response = await fetch(`${idBase}/document:${document}`, { signal: AbortSignal.timeout(recordTimeout) });
-    if (!response.ok) {
-      throw new Error(`${response.status} ${response.statusText}`);
-    }
-    return findPageTranslations(await response.json() as LinkedArtNode);
+    return await cachedTranslations(document, async () => findPageTranslations(
+      await fetchJson<LinkedArtNode>(`${idBase}/document:${document}`, { signal: AbortSignal.timeout(recordTimeout) }),
+    ));
   } catch (error) {
     console.warn(`The record of document ${document} is unavailable: its translation snippets have no scans.`, error);
     return [];

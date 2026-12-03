@@ -1,11 +1,10 @@
 import { Link } from 'react-aria-components';
 import { useSearch } from '@globalise/router';
-import { cn } from '@globalise/design';
+import { cn, MarkedText } from '@globalise/design';
 import classes from './Mention.module.css';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { toSnippetHref, toSnippetLabel } from './indices/documents/snippetLink';
 import type { Snippet } from './indices/documents/snippets';
-import SnippetText from './SnippetText';
 
 type MentionProps = {
   document: DocumentSearchResult;
@@ -25,7 +24,7 @@ export default function Mention({ document, snippet, namesText }: MentionProps) 
         className={cn(classes.link, namesText && classes.named)}
       >
         {label && <span className={classes.scan} data-test="snippet-scan">{label}</span>}
-        <span><SnippetText text={snippet.text} marks={snippet.marks}/></span>
+        <span><MarkedText text={snippet.text} ranges={snippet.hits}/></span>
       </Link>
     </li>
   );

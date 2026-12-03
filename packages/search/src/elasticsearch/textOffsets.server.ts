@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
-import { findRepeatsWithin, fitLines, sameOffset, skipRepeats, withoutRepeats, type ToTextOffset } from './repeatedText';
+import { findRepeatsWithin, fitLines, sameRange, skipRepeats, withoutRepeats, type ToTextRange } from './repeatedText';
 import { createTimedCache, oneHour } from './timedCache';
 
 // The text of an inventory number is a megabyte or two. A page of results has the documents of up
@@ -9,14 +9,18 @@ import { createTimedCache, oneHour } from './timedCache';
 const cached = createTimedCache({ maxAge: oneHour, maxEntries: 12, maxKeyLength: 20 });
 // The scans and the highlights are shown without the correction rather than late
 const timeout = 5000;
+// A data server that does not answer is not asked again for a while: every snippet would wait for it
+const retryAfter = 60_000;
+let unavailableUntil = 0;
 const gzipStart = [0x1f, 0x8b];
+const notFound = 404;
 // The lines of the offset database fit a text that is right, but for a line here and there
 const rightFit = 0.98;
 // Less than this is no text that the offset database counts in
 const leastFit = 0.9;
 
 /**
- * Where the places in the text of a document in the index are in the document itself. The index
+ * Where the parts of the text of a document in the index are in the document itself. The index
  * repeats text where annotations overlap (repeatedText.ts), and the offset database counts in the
  * text without the repeats. The repeats are found with the text of the inventory number on the
  * data server, and `mappings`, the lines of the offset database, say whether they are right: its
@@ -24,11 +28,11 @@ const leastFit = 0.9;
  * correction. Without the text of the inventory number, or when it does not make the lines fit,
  * the places are taken as the index has them: right up to the first repeat.
  */
-export async function findTextOffsets(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<ToTextOffset> {
+export async function findTextRanges(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<ToTextRange> {
   const inventory = parseDocumentName(documentName)?.inventory;
   const fit = fitLines(indexText, mappings);
-  if (!inventory || fit >= rightFit) {
-    return sameOffset;
+  if (!inventory || fit >= rightFit || Date.now() < unavailableUntil) {
+    return sameRange;
   }
   try {
     const inventoryText = await cached(inventory, () => fetchInventoryText(inventory));
@@ -36,15 +40,20 @@ export async function findTextOffsets(documentName: string, indexText: string, m
       const fitWithout = fitLines(withoutRepeats(indexText, found), mappings);
       return fitWithout > fit && fitWithout >= leastFit;
     });
-    return skipRepeats(repeats ?? []);
+    return skipRepeats(indexText, repeats ?? []);
   } catch (error) {
-    console.warn(`The text of inventory ${inventory} is unavailable: its hits are placed as the index has them.`, error);
-    return sameOffset;
+    unavailableUntil = Date.now() + retryAfter;
+    console.warn(`The text of inventory ${inventory} is unavailable: hits are placed as the index has them, for a minute.`, error);
+    return sameRange;
   }
 }
 
+// The text of an inventory number, or no text for one that the data server does not have
 async function fetchInventoryText(inventory: string): Promise<string> {
   const response = await fetch(`${idBase}/inventory:${inventory}.txt`, { signal: AbortSignal.timeout(timeout) });
+  if (response.status === notFound) {
+    return '';
+  }
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText}`);
   }

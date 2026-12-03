@@ -1,6 +1,6 @@
 import { parseDocumentName } from '@globalise/common/uri';
 import { type SearchUrlParams, toViewerHref } from '@globalise/router';
-import { toPage } from '../../elasticsearch/scanNumber';
+import { toScanNumber } from '../../elasticsearch/scanNumber';
 import type { Snippet } from './snippets';
 
 /**
@@ -16,7 +16,7 @@ export function toSnippetHref(documentName: string, snippet: Snippet, urlParams:
   if (!snippet.isTranslation) {
     return toViewerHref(document, { ...urlParams, snippet: snippet.text });
   }
-  const scan = snippet.scan ? { inventory: document.inventory, page: toPage(snippet.scan) } : document;
+  const scan = snippet.page ? { inventory: document.inventory, page: snippet.page } : document;
   return toViewerHref(scan, { ...urlParams, view: 'translation' });
 }
 
@@ -25,7 +25,8 @@ export function toSnippetHref(documentName: string, snippet: Snippet, urlParams:
  * shows snippets of its translation, also which of the two texts it is from: a translation is
  * generated, and should not be read for the original.
  */
-export function toSnippetLabel({ scan, isTranslation }: Snippet, namesText: boolean): string | undefined {
+export function toSnippetLabel({ page, isTranslation }: Snippet, namesText: boolean): string | undefined {
+  const scan = page && toScanNumber(page);
   if (!namesText) {
     return scan && `Scan ${scan}`;
   }

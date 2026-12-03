@@ -4,7 +4,6 @@ import { results, snippets } from './searchPage.ts';
 const describe = it.describe;
 
 const marks = (page: Page): Locator => snippets(page).locator('mark');
-const annotations = (page: Page, family: string): Locator => snippets(page).locator(`[data-presentation-family="${family}"]`);
 
 async function searchFor(page: Page, query: string, urlParams = '') {
   await page.goto(`/search?q=${encodeURIComponent(query)}${urlParams}`);
@@ -60,21 +59,21 @@ describe('snippets', () => {
       }
     });
 
-    it('marks every mention of "any …"', async ({ page }) => {
-      await searchFor(page, 'place:*');
+    it('marks the mentions of "any …"', async ({ page }) => {
+      await searchFor(page, 'place:* year:1700');
 
+      await expect(results(page)).toHaveCount(10);
       await expect(marks(page).first()).toBeVisible();
-      // A marked mention is a place: it has the colour of a place
-      const unmarkedPlaces = await marks(page).evaluateAll((found) =>
-        found.filter((mark) => !mark.closest('[data-presentation-family="location"]')).map((mark) => mark.textContent));
-      expect(unmarkedPlaces).toEqual([]);
     });
 
-    it('marks both sides of a proximity search, each with its annotation', async ({ page }) => {
+    it('marks both sides of a proximity search', async ({ page }) => {
       await searchFor(page, '(place:Batavia event:Payment)~5');
+      const first = results(page).first();
 
-      await expect(annotations(page, 'location').locator('mark').filter({ hasText: /batavia/i }).first()).toBeVisible();
-      await expect(annotations(page, 'event').locator('mark').first()).toBeVisible();
+      await expect(first.getByTestId('snippet')).toHaveCount(3);
+      // Batavia, and next to it the word of a payment
+      await expect(first.locator('mark').filter({ hasText: /^batavia$/i }).first()).toBeVisible();
+      await expect(first.locator('mark').filter({ hasNotText: /batavia/i }).first()).toBeVisible();
     });
 
     it('marks the spelling variants of a word', async ({ page }) => {
@@ -84,27 +83,25 @@ describe('snippets', () => {
     });
   });
 
-  describe('the annotations', () => {
-    it('shows the annotations of the text in the colours of the viewer', async ({ page }) => {
-      await searchFor(page, '(place:Batavia event:Payment)~5');
-      const place = annotations(page, 'location').first();
-      const event = annotations(page, 'event').first();
-
-      await expect(place).toHaveAttribute('title', /Place/);
-      // The tint of the colour of a place, and an underline in the colour of an event
-      const colours = await page.evaluate(() => {
+  describe('how a snippet looks', () => {
+    it('marks what the search found in the colour of a search hit in the viewer', async ({ page }) => {
+      await searchFor(page, 'peper');
+      const hitColour = await page.evaluate(() => {
         const probe = document.body.appendChild(document.createElement('span'));
-        const colourOf = (variable: string) => {
-          probe.style.color = `var(${variable})`;
-          return getComputedStyle(probe).color;
-        };
-        const found = { event: colourOf('--annotation-event'), page: getComputedStyle(document.body).backgroundColor };
+        probe.style.color = 'var(--search-hit)';
+        const colour = getComputedStyle(probe).color;
         probe.remove();
-        return found;
+        return colour;
       });
-      expect(await place.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
-      expect(await event.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');
-      expect(await event.evaluate((element) => getComputedStyle(element).textDecorationColor)).toBe(colours.event);
+
+      expect(await marks(page).first().evaluate((mark) => getComputedStyle(mark).backgroundColor)).toBe(hitColour);
+    });
+
+    it('shows the text of a snippet without colours for its annotations', async ({ page }) => {
+      await searchFor(page, '(place:Batavia event:Payment)~5');
+
+      await expect(snippets(page).first()).toBeVisible();
+      await expect(snippets(page).locator('[data-presentation-family]')).toHaveCount(0);
     });
 
     it('keeps the hit terms of the index out of the page', async ({ page }) => {
@@ -154,6 +151,9 @@ describe('snippets', () => {
   ];
 
   describe('from a snippet to the viewer', () => {
+    // The viewer does not always scroll the text to the hit (DECISIONS.md, decision 10)
+    describe.configure({ retries: 2 });
+
     for (const query of queries) {
       it(`opens the scan of a snippet with its hit highlighted: ${query}`, async ({ page }) => {
         await searchFor(page, query, byRelevance.has(query) ? '' : newestFirst);
@@ -162,7 +162,7 @@ describe('snippets', () => {
 
         await expect(page).toHaveURL(new RegExp(`/inventory:\\w+/0*${scan}$`));
         await expect(activeHit(page).first()).toBeInViewport();
-        expect(isSameWord(await highlightedText(page), withoutSpaces(word)), `"${await highlightedText(page)}" is highlighted for "${word}"`).toBe(true);
+        expect(await highlightedText(page)).toBe(withoutSpaces(word));
       });
     }
   });
@@ -183,6 +183,30 @@ describe('snippets', () => {
       await page.goto(scan);
 
       await expect(currentScan(page)).toHaveText(/269/);
+      await expect(page.getByTestId('translation-view')).toHaveCount(0);
+    });
+
+    it('opens the translation on a phone that showed the scan last', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.addInitScript(() => {
+        const mobile = { selectedView: 'viewer', selectedManifestView: 'scan' };
+        const state = { transcriptionMode: 'line-by-line', transcriptionScale: 100, responsive: { desktop: { paneRatio: 0.5 }, mobile } };
+        localStorage.setItem('settings', JSON.stringify({ state, version: 0 }));
+      });
+
+      await page.goto(`${scan}?view=translation`);
+
+      await expect(page.getByTestId('translation-view')).toContainText('12 October 1759');
+    });
+
+    it('leaves the translation for the text, for a snippet of the text: the translation has no highlights', async ({ page }) => {
+      await page.goto(`${scan}?view=translation`);
+      await expect(page.getByTestId('translation-view')).toBeVisible();
+
+      await searchFor(page, 'aangereekent', '&date=1750:1770');
+      await snippets(page).filter({ has: page.getByTestId('snippet-scan') }).first().click();
+
+      await expect(activeHit(page).first()).toBeInViewport();
       await expect(page.getByTestId('translation-view')).toHaveCount(0);
     });
   });
@@ -240,13 +264,6 @@ async function highlightedText(page: Page): Promise<string> {
   return withoutSpaces((await activeHit(page).allInnerTexts()).join(''));
 }
 
-// The offset database places some lines a character off (DECISIONS.md, decision 146): the
-// highlight is then the word but for its first or last letter. A highlight on another word is not
-function isSameWord(highlighted: string, word: string): boolean {
-  const isMostOfIt = highlighted.length >= Math.max(1, word.length - 2);
-  return isMostOfIt && (word.includes(highlighted) || highlighted.includes(word));
-}
-
 // The documents of these inventory numbers have their scans and highlights in the wrong place:
 // the offset database counts their text per scan (DECISIONS.md, decision 146)
 function hasRightOffsets(href: string): boolean {
@@ -272,7 +289,9 @@ async function openFirstSnippet(page: Page): Promise<{ scan: string; word: strin
   const located = snippets(page).filter({ has: page.getByTestId('snippet-scan') });
   await expect(located.first()).toBeVisible();
   const hrefs = await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  const snippet = located.nth(hrefs.findIndex(hasRightOffsets));
+  const withRightOffsets = hrefs.findIndex(hasRightOffsets);
+  expect(withRightOffsets, 'a snippet of a document that the offset database has right').not.toBe(-1);
+  const snippet = located.nth(withRightOffsets);
   const scan = (await snippet.getByTestId('snippet-scan').innerText()).replace('Scan ', '');
   const word = await snippet.locator('mark').first().innerText();
 

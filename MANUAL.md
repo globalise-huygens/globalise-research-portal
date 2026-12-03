@@ -14,7 +14,7 @@ suggests persons, places, concepts and more while you type.
 1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
    below for what the bar shows and does.
 2. The result list shows the documents that match, ten on a page. Each result has snippets of the
-   text with the matching words in bold. See "The result list" below for what a result shows, the
+   text with the matching words marked in yellow. See "The result list" below for what a result shows, the
    pages and the order, and "Snippets" for what a snippet shows.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
    highlighted. The title opens the document in the viewer as well.
@@ -267,16 +267,12 @@ Examples:
 
 A snippet is a piece of the text of a document that shows why the document matched.
 
-- **The matching words are in bold**, for every kind of search: the words you typed and their
-  spelling variants (`paard` also marks *paert*), what a wildcard or a `~` finds (`slav*` marks
-  *slaven*, `timmerman~1` marks *timmerma*), the mentions that a pill finds (`place:Batavia`,
-  `ship:*`, `event:Payment`), and both sides of a search for words near each other
-  (`(place:Batavia event:Payment)~5` marks *Batavia* and the word of the payment).
-- **The annotations of the text have their colours**, as in the viewer: a person, a place, an
-  organisation, a date and a quantity each have the tint of their colour, and an event is
-  underlined. Hold the pointer on one to read what it is. Ships, documents and goods share one
-  neutral colour: the search index has one kind of annotation for all three. A marked word that
-  is one word of a longer name (*Hendrick* of *Hendrick Swaardecroon*) has no colour.
+- **The matching words are marked in yellow**, the colour of a search hit in the viewer, for
+  every kind of search: the words you typed and their spelling variants (`paard` also marks
+  *paert*), what a wildcard or a `~` finds (`slav*` marks *slaven*, `timmerman~1` marks
+  *timmerma*), the mentions that a pill finds (`place:Batavia`, `ship:*`, `event:Payment`), and
+  both sides of a search for words near each other (`(place:Batavia event:Payment)~5` marks
+  *Batavia* and the word of the payment).
 - **Every snippet says on which scan it is** ("Scan 939"): the scan of its first marked word.
 - **Click a snippet** to open the viewer on that scan, with the marked word highlighted in the
   text and the other hits of your search in the document marked too. The bar at the bottom of the
@@ -297,7 +293,6 @@ Good to know:
 - **Some documents open on the wrong scan, or with other words highlighted.** For the documents
   of inventory numbers 1597 to 2038 (roughly the years 1697 to 1726) the data that says where a
   text is on its scans is wrong. This is known and waits for new data.
-- On some scans the highlight is a letter off: *timmerma* for *timmerman*.
 - When the viewer can't find the hit, it opens the document with the message "Search result
   could not be located". That also happens when you open a link to the viewer with a query that
   has an error.

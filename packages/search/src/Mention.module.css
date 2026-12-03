@@ -9,10 +9,14 @@
         background: var(--color-neutral-800, #363636);
     }
 
+    /* What the search found, in the yellow that the viewer gives a search hit */
     mark {
-        color: inherit;
-        background: none;
-        font-weight: bold;
+        padding: 0 0.125rem;
+        border-radius: 0.125rem;
+        background: var(--search-hit, #ff0);
+        box-decoration-break: clone;
+        color: var(--color-brand-black, #0c0a09);
+        font-weight: 600;
     }
 }
 
