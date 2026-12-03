@@ -11,7 +11,7 @@
     { "path": "../design" },
     { "path": "../diplomatic" },
     { "path": "../facsimile" },
-    { "path": "../line-by-line" },
+    { "path": "../plain" },
     { "path": "../object-card" },
     { "path": "../router" },
   ]

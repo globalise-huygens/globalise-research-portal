@@ -8,11 +8,11 @@ import {
 } from '@globalise/common/document';
 import { DiplomaticView } from '@globalise/diplomatic';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
-import { canvasIndexAttribute } from './canvasIndexAttribute.ts';
+import { canvasIndexAttribute } from '../common/canvasIndexAttribute.ts';
 import type { CanvasDocuments } from '@globalise/metadata';
-import { CanvasHeaderLabel } from '../CanvasHeaderLabel.tsx';
-import { CanvasFooterLabel } from '../CanvasFooterLabel.tsx';
-import { TranscriptionPlaceholder } from './TranscriptionPlaceholder.tsx';
+import { CanvasHeaderLabel } from '../../CanvasHeaderLabel.tsx';
+import { CanvasFooterLabel } from '../../CanvasFooterLabel.tsx';
+import { TranscriptionPlaceholder } from '../common/TranscriptionPlaceholder.tsx';
 import { CanvasAnnotationPage } from '@globalise/common/annotation';
 
 type Props = {

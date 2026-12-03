@@ -7,11 +7,12 @@ import {
   Toggle,
   ToggleGroup,
   Tooltip,
+  TranslateIcon,
 } from '@globalise/design';
 import {
-  setDiplomaticViewScale,
+  setTranscriptionScale,
   setTranscriptionMode,
-  useDiplomaticViewScale,
+  useTranscriptionScale,
   useTranscriptionMode,
 } from '@globalise/common/document';
 import { useState } from 'react';
@@ -22,16 +23,16 @@ const MAX_ZOOM_PERCENT = 200;
 
 export function ManifestTranscriptionControls() {
   const transcriptionMode = useTranscriptionMode();
-  const diplomaticViewScale = useDiplomaticViewScale();
+  const transcriptionScale = useTranscriptionScale();
   const [zoomInput, setZoomInput] = useState<string | null>(null);
-  const zoomInputValue = zoomInput ?? String(diplomaticViewScale);
+  const zoomInputValue = zoomInput ?? String(transcriptionScale);
 
   function applyZoomPercent(value: number) {
     const nextZoomPercent = Math.min(
       Math.max(value, MIN_ZOOM_PERCENT),
       MAX_ZOOM_PERCENT,
     );
-    setDiplomaticViewScale(nextZoomPercent);
+    setTranscriptionScale(nextZoomPercent);
     setZoomInput(null);
   }
 
@@ -53,7 +54,7 @@ export function ManifestTranscriptionControls() {
       parsed >= MIN_ZOOM_PERCENT &&
       parsed <= MAX_ZOOM_PERCENT
     ) {
-      setDiplomaticViewScale(parsed);
+      setTranscriptionScale(parsed);
     }
   }
 
@@ -91,13 +92,25 @@ export function ManifestTranscriptionControls() {
             size="compact"
           />
         </Tooltip>
+        <Tooltip label="Translation">
+          <Toggle
+            id="translation"
+            aria-label="Translation"
+            className="transcription-mode-item"
+            icon={
+              <TranslateIcon className="transcription-mode-icon" />
+            }
+            onPress={() => setTranscriptionMode('translation')}
+            size="compact"
+          />
+        </Tooltip>
       </ToggleGroup>
       <div className="zoom-controls">
         <TooltipIconButton
           aria-label="Zoom out transcription"
           tooltip="Decrease transcription size"
           icon={<IconZoomOut />}
-          onPress={() => applyZoomPercent(diplomaticViewScale - 10)}
+          onPress={() => applyZoomPercent(transcriptionScale - 10)}
           size="compact"
         />
         <label className="zoom-field">
@@ -132,7 +145,7 @@ export function ManifestTranscriptionControls() {
           aria-label="Zoom in transcription"
           tooltip="Increase transcription size"
           icon={<IconZoomIn />}
-          onPress={() => applyZoomPercent(diplomaticViewScale + 10)}
+          onPress={() => applyZoomPercent(transcriptionScale + 10)}
           size="compact"
         />
       </div>

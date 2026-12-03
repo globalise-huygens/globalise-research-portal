@@ -13,6 +13,7 @@ import {
   IconTranscriptionDiplomatic,
   IconTranscriptionNormalised,
   ToolButton,
+  TranslateIcon,
 } from '@globalise/design';
 import { MetadataPanel, TocPanel } from '@globalise/metadata';
 import * as React from 'react';
@@ -61,6 +62,13 @@ const mobileViewerMenuItems: MenuItem[] = [
     mobile: { selectedView: 'viewer', selectedManifestView: 'text' },
     transcriptionMode: 'line-by-line',
     icon: <IconTranscriptionNormalised/>,
+  },
+  {
+    description: 'Translation',
+    label: 'Translation',
+    mobile: { selectedView: 'viewer', selectedManifestView: 'text' },
+    transcriptionMode: 'translation',
+    icon: <TranslateIcon/>,
   },
 ];
 

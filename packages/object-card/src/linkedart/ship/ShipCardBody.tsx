@@ -1,7 +1,7 @@
 import { findByPath, getEntityIdentifiers, getStatusValues, type LinkedArtNode } from '@globalise/common';
 import { ObjectCardBody, ObjectCardDisclosure, ObjectCardPanel, ObjectCardSection } from '@globalise/design';
 import { NodeList } from '../NodeList.tsx';
-import { getPersonNameRecords, groupRecords, sortPersonNames } from '../PersonStatusModel.ts';
+import { getEntityNameRecords, groupRecords, sortPersonNames } from '../PersonStatusModel.ts';
 import { EntityReferencePanel } from '../EntityReferencePanel.tsx';
 import { StatusValues, PersonStatusGroup } from '../PersonCardBody.tsx';
 import { getNotes, SourceList } from '../SourceList.tsx';
@@ -14,13 +14,13 @@ import { ShipOwnership } from './ShipOwnership.tsx';
 import { ShipVoyageList } from './ShipVoyageList.tsx';
 export function ShipCardBody({
   entity,
-  voyage,
+  focused,
 }: {
   entity: LinkedArtNode;
-  voyage?: string;
+  focused?: string;
 }) {
   const title = getShipTitle(entity);
-  const records = sortPersonNames(getPersonNameRecords(entity)).sort(
+  const records = sortPersonNames(getEntityNameRecords(entity)).sort(
     (left, right) => Number(right.name === title) - Number(left.name === title),
   );
   const names = groupRecords(
@@ -79,7 +79,7 @@ export function ShipCardBody({
             <ShipVoyageList
               voyages={voyages}
               identifiers={identifiers}
-              voyage={voyage}
+              focused={focused}
             />
           </ObjectCardSection>
         )}
