@@ -8,7 +8,7 @@ import {
   historyKeymap,
   isolateHistory,
 } from '@codemirror/commands';
-import { EditorState, Compartment, Prec } from '@codemirror/state';
+import { EditorState, Compartment, Prec, Text } from '@codemirror/state';
 import { closeCompletion, startCompletion } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
@@ -64,8 +64,11 @@ export default class SearchField {
       });
     }
 
+    // The cursor starts at the end of the query, where what is typed or added next goes
+    const doc = Text.of(this.config.query.split(/\r\n?|\n/));
     const state = EditorState.create({
-      doc: this.config.query,
+      doc,
+      selection: { anchor: doc.length },
       extensions: this.createExtensions(),
     });
 

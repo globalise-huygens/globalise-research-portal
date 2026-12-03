@@ -40,6 +40,7 @@ export default function SearchField({
   menu: {
     id: string;
     isOpen: boolean;
+    // `withKeyboard`: opened without a pointer, so the menu takes the focus
     onToggle: (withKeyboard: boolean) => void;
     // A search closes the menu
     onClose: () => void;
@@ -138,7 +139,7 @@ export default function SearchField({
     <div id="archive-search" data-test="search-field" className={classes.searchField}>
       <Button className={classes.menuToggle} aria-label="Query builder" data-test="query-builder-toggle"
         aria-expanded={menu.isOpen} aria-controls={menu.id}
-        onPress={({ pointerType }) => menu.onToggle(pointerType === 'keyboard')}>
+        onPress={({ pointerType }) => menu.onToggle(pointerType === 'keyboard' || pointerType === 'virtual')}>
         <span aria-hidden="true">+</span>
       </Button>
 

@@ -129,6 +129,7 @@ describe(toQueryChange.name, () => {
     expect(edit({ do: 'append', text: '*', glued: true }, 'slav|')).toBe('slav*|');
     expect(edit({ do: 'append', text: '*', glued: true }, 'sl|ven')).toBe('sl*|ven');
     expect(edit({ do: 'append', text: '~1', glued: true }, '[timmerman] zadel')).toBe('timmerman~1| zadel');
+    expect(edit({ do: 'append', text: '~1', glued: true }, '[timmerman ]zadel')).toBe('timmerman~1| zadel');
   });
 
   it('takes a selection of spaces as a cursor', () => {

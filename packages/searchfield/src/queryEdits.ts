@@ -33,7 +33,8 @@ type Range = { from: number; to: number };
 
 export function toQueryChange(edit: QueryEdit, text: string, selection: Range, fields?: readonly QueryField[]): QueryChange {
   const selected = trim(text, selection);
-  const cursor = selection.to;
+  // Where the selection ends, without the spaces at its end; a cursor is where it is
+  const cursor = selected?.to ?? selection.to;
   const tree = parser.parse(text);
 
   switch (edit.do) {
@@ -43,23 +44,23 @@ export function toQueryChange(edit: QueryEdit, text: string, selection: Range, f
       const kind = new FieldList(fields).kindOf(edit.name);
       // A field that says something about the whole document can't be inside `( … )~N`
       const outside = kind && !isPositional(kind) ? findEndOfProximity(tree, cursor) : undefined;
-      return around(text, selected ?? at(outside ?? toEndOfWord(tree, cursor)), before, after);
+      return writeAround(text, selected ?? at(outside ?? toEndOfWord(tree, cursor)), before, after);
     }
     case 'wrap': {
       const asOne = edit.asOne && selected && !isOneClause(text, selected);
       const before = `${edit.before}${asOne ? '(' : ''}`;
       const after = `${asOne ? ')' : ''}${edit.after ?? ''}`;
-      return around(text, selected ?? at(toEndOfWord(tree, cursor)), before, after, selected ? edit.selects : undefined);
+      return writeAround(text, selected ?? at(toEndOfWord(tree, cursor)), before, after, selected ? edit.selects : undefined);
     }
     case 'append':
       return edit.glued
         ? { changes: [{ from: cursor, insert: edit.text }], selection: { anchor: cursor + edit.text.length } }
-        : after(text, selected?.to ?? toEndOfWord(tree, cursor), `${edit.text} `);
+        : writeAfter(text, selected ? cursor : toEndOfWord(tree, cursor), `${edit.text} `);
     case 'join': {
       const operator = `${edit.operator} `;
       const terms = selected ? getTerms(text, selected) : [];
       if (!selected || terms.length < 2) {
-        return after(text, selected?.to ?? toEndOfWord(tree, cursor), operator);
+        return writeAfter(text, selected ? cursor : toEndOfWord(tree, cursor), operator);
       }
       const changes = terms.slice(1).map((term) => ({ from: term.from, insert: operator }));
       return { changes, selection: { anchor: selected.to + changes.length * operator.length } };
@@ -78,7 +79,7 @@ function trim(text: string, { from, to }: Range): Range | null {
 
 // `before` and `after` around a range, with a space where they would run into the text next to
 // them. The cursor goes between the two, after what they are around
-function around(text: string, { from, to }: Range, before: string, after: string, selects?: string): QueryChange {
+function writeAround(text: string, { from, to }: Range, before: string, after: string, selects?: string): QueryChange {
   const lead = needsSpaceBefore(text, from) ? ' ' : '';
   // At a cursor, what follows is another term, also after a field that waits for its value
   const trail = (from === to || after !== '') && needsSpaceAfter(text, to) ? ' ' : '';
@@ -93,7 +94,7 @@ function around(text: string, { from, to }: Range, before: string, after: string
 }
 
 // A text that ends in a space at a place, with the cursor after it
-function after(text: string, position: number, written: string): QueryChange {
+function writeAfter(text: string, position: number, written: string): QueryChange {
   const lead = needsSpaceBefore(text, position) ? ' ' : '';
   return {
     changes: [{ from: position, insert: `${lead}${written}` }],

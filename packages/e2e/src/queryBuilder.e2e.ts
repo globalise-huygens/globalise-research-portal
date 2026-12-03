@@ -58,6 +58,15 @@ describe('query builder', () => {
     expect(await textOf(page)).toMatch(/^@\{place\|[^}]+\} title:missive$/);
   });
 
+  it('writes at the end of a query that the page opened with', async ({ page }) => {
+    await openMenu(page, 'paard');
+
+    await menuItem(page, 'title:').click();
+    await page.keyboard.type('missive');
+
+    expect(await textOf(page)).toBe('paard title:missive');
+  });
+
   it('opens the hierarchy of the events and of the concepts', async ({ page }) => {
     await openMenu(page);
 
