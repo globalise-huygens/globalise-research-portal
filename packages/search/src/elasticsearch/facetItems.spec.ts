@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { type FacetItem, filterTree, isFilterText, listValues, maxListedValues } from './facetItems';
+
+const labels: Record<string, string> = { a: 'Amsterdam', b: 'Batavia', c: 'Cirebon', d: 'Curaçao' };
+const toItem = (value: string) => (labels[value] ? { label: labels[value] } : undefined);
+const counted = [{ value: 'a', count: 5 }, { value: 'b', count: 50 }, { value: 'c', count: 5 }, { value: 'x', count: 500 }];
+
+describe(listValues.name, () => {
+  it('lists the values with the most results first, and those with as many by their label', () => {
+    expect(listValues(counted, toItem).items).toEqual([
+      { id: 'b', label: 'Batavia', count: 50 },
+      { id: 'a', label: 'Amsterdam', count: 5 },
+      { id: 'c', label: 'Cirebon', count: 5 },
+    ]);
+  });
+
+  it('leaves out a value without a label, and does not count it', () => {
+    expect(listValues(counted, toItem).total).toBe(3);
+  });
+
+  it('lists the selected values first, also one without results', () => {
+    const { items } = listValues(counted, toItem, { selected: ['d', 'c'] });
+    expect(items.map(({ id, count }) => [id, count])).toEqual([['c', 5], ['d', 0], ['b', 50], ['a', 5]]);
+  });
+
+  it('lists the values whose label has every word that is searched, whatever its capitals and accents', () => {
+    expect(listValues(counted, toItem, { text: ' BATA ' }).items.map(({ id }) => id)).toEqual(['b']);
+    expect(listValues([{ value: 'd', count: 1 }], toItem, { text: 'curacao' }).total).toBe(1);
+    expect(listValues(counted, toItem, { text: 'bata zzz' })).toEqual({ items: [], total: 0 });
+  });
+
+  it('lists a hundred values at most, and says how many there are', () => {
+    const many = Array.from({ length: 250 }, (_, at) => ({ value: `v${at}`, count: 250 - at }));
+    const { items, total } = listValues(many, (value) => ({ label: value }));
+    expect(items).toHaveLength(maxListedValues);
+    expect(items[0].id).toBe('v0');
+    expect(total).toBe(250);
+  });
+
+  it('gives a value what "add to search" writes for it', () => {
+    expect(listValues([{ value: 'a', count: 1 }], () => ({ label: 'Amsterdam', pill: 'place:Amsterdam' })).items[0].pill).toBe('place:Amsterdam');
+  });
+});
+
+describe(filterTree.name, () => {
+  const item = (label: string, children: FacetItem[] = []): FacetItem => ({ id: label, label, count: 1, children });
+  const tree = [
+    item('Heren Zeventien', [item('Ingekomen stukken', [item('Batavia 1684')]), item('Resoluties')]),
+    item('Kamer Zeeland', [item('Kopieboeken')]),
+  ];
+
+  it('keeps an item with the text, with everything below it', () => {
+    expect(filterTree(tree, 'zeeland')).toEqual([tree[1]]);
+  });
+
+  it('keeps the path to an item with the text, without the items next to it', () => {
+    expect(filterTree(tree, 'batavia')).toEqual([
+      item('Heren Zeventien', [item('Ingekomen stukken', [item('Batavia 1684')])]),
+    ]);
+  });
+
+  it('keeps nothing when no item has the text, and everything without a text', () => {
+    expect(filterTree(tree, 'ceylon')).toEqual([]);
+    expect(filterTree(tree, '  ')).toEqual(tree);
+  });
+});
+
+describe('isFilterText', () => {
+  it('is a text with more than spaces', () => {
+    expect(isFilterText('  ')).toBe(false);
+    expect(isFilterText(' a')).toBe(true);
+  });
+});

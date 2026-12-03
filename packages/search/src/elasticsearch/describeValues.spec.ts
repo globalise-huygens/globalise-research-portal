@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Client } from '@elastic/elasticsearch';
+import { findFacet, type TermsFacet } from '../fields/facets';
+import type { Tab } from '../fields/tabs';
+import describeValues from './describeValues';
+
+const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
+const facetOf = (tab: Tab, key: string) => findFacet(tab, key) as TermsFacet;
+
+function elasticWith(hits: object[]) {
+  const search = vi.fn(() => Promise.resolve({ hits: { hits } }));
+  return { elastic: { search } as unknown as Client, search };
+}
+
+describe(describeValues.name, () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows a name as it is, and adds it to the search as the field of the facet', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    const describe = await describeValues(elastic, facetOf('persons', 'polity'), ['Laos', 'Lan Xang']);
+
+    expect(describe('Laos')).toEqual({ label: 'Laos', pill: 'polity:Laos' });
+    expect(describe('Lan Xang')).toEqual({ label: 'Lan Xang', pill: 'polity:"Lan Xang"' });
+    expect(describe('')).toBeUndefined();
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('shows the id of a record by the label of its record, and adds it as a pill of that record', async () => {
+    const soldier = { _id: 'thesaurus:soldier-1', _source: { id: uri('thesaurus:soldier-1'), label: 'soldier', type: 'Concept' } };
+    const { elastic } = elasticWith([soldier]);
+
+    const describe = await describeValues(elastic, facetOf('persons', 'occupation'), [uri('thesaurus:soldier-1'), uri('thesaurus:gone-1')]);
+
+    expect(describe(uri('thesaurus:soldier-1'))).toEqual({
+      label: 'soldier',
+      pill: `@{profession|${encodeURIComponent(uri('thesaurus:soldier-1'))}|soldier}`,
+    });
+    // Its record is in no index: there is nothing to show but an id
+    expect(describe(uri('thesaurus:gone-1'))).toBeUndefined();
+  });
+
+  it('adds an owner as a person or as an organisation, whichever its record is', async () => {
+    const voc = { _id: 'group:ORG_91', _source: { id: uri('group:ORG_91'), label: 'The Company', type: 'Group', identifier: ['ORG_91'] } };
+    const owner = { _id: 'person:Person_91', _source: { id: uri('person:Person_91'), label: 'Person Identified by Person_91', title: ['Todalima'], type: 'Person', identifier: ['Person_91'] } };
+    const { elastic } = elasticWith([voc, owner]);
+
+    const describe = await describeValues(elastic, facetOf('ships', 'owner'), [uri('group:ORG_91'), uri('actor:Person_91')]);
+
+    expect(describe(uri('group:ORG_91'))?.pill).toMatch(/^@\{organisation\|.*group%3AORG_91\|The%20Company\}$/);
+    expect(describe(uri('actor:Person_91'))).toEqual({
+      label: 'Todalima',
+      pill: `@{person|${encodeURIComponent(uri('person:Person_91'))}|Todalima}`,
+    });
+  });
+
+  it('has no pill for a facet whose values are nothing to search for', async () => {
+    const island = { _id: 'place:GLOB_91', _source: { id: uri('place:GLOB_91'), label: 'Ambon', type: 'Place' } };
+
+    const describe = await describeValues(elasticWith([island]).elastic, facetOf('places', 'part_of'), [uri('place:GLOB_91')]);
+
+    expect(describe(uri('place:GLOB_91'))).toEqual({ label: 'Ambon', pill: undefined });
+  });
+
+  it('asks once for the record of a value, also when it has none', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_92')]);
+    await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_92')]);
+
+    expect(search).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a concept scheme by the English label of its record in the thesaurus, or none when it can’t be read', async () => {
+    const fetch = vi.fn((url: string) => Promise.resolve(url.endsWith('scheme-1')
+      ? { ok: true, json: () => Promise.resolve({ prefLabel: [{ '@language': 'nl', '@value': 'Goederen' }, { '@language': 'en', '@value': 'Commodities' }] }) }
+      : { ok: false, status: 404 }));
+    vi.stubGlobal('fetch', fetch);
+
+    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [uri('thesaurus:scheme-1'), uri('thesaurus:scheme-2')]);
+
+    expect(describe(uri('thesaurus:scheme-1'))).toEqual({ label: 'Commodities' });
+    expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();
+    expect(fetch.mock.calls[0][0]).toMatch(/\/thesaurus:scheme-1$/);
+  });
+});

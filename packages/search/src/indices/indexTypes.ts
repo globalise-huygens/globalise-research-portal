@@ -2,6 +2,7 @@ import type { EntityTagType } from '@globalise/design';
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { Client } from '@elastic/elasticsearch';
+import type { FacetDefinition } from '../fields/facets';
 import type { Period } from './dateText';
 
 export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView;
@@ -11,8 +12,8 @@ export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string 
 export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = DocumentIndexModel> = {
   esIndex: string;
   compile(query: TreeQuery, context: CompileContext): Promise<QueryDslQueryContainer | null>;
-  hierarchyFacets: Record<string, HierarchyFacet>;
-  rangeFacets: Record<string, RangeFacet>;
+  // The facets of its tab, by which its results can be filtered (fields/facets.ts)
+  facets: readonly FacetDefinition[];
   source: string[];
   highlight?: SearchHighlight;
   // The ids in a hit that its result shows by their labels
@@ -39,16 +40,6 @@ export type CompileContext = {
   elastic: Client;
   // The selected spelling variants per word or phrase of the query
   expansions?: QueryExpansions;
-};
-
-export type HierarchyFacet = {
-  tree: string;
-};
-
-export type RangeFacet = {
-  buckets: string;
-  start: string;
-  end: string;
 };
 
 export type DocumentIndexModel = {

@@ -1,11 +1,22 @@
 import type { Client } from '@elastic/elasticsearch';
 import { recordsTabs, tabDefinitions } from '../fields/tabs';
 import type { Labels } from '../indices/indexTypes';
-import { toRecordId } from '../indices/pills';
 import { type NamedRecord, toPreferredLabel } from '../indices/records/preferredLabel';
 import { searchTimeout } from './searchMessages';
 
 const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
+
+// As many records as Elasticsearch gives in one answer
+const maxRecords = 10000;
+
+/** The record that a value of a field refers to: its own address, its label, and its type (`Place`) */
+export type FoundRecord = {
+  id: string;
+  label: string;
+  type?: string;
+};
+
+type IdentifiedRecord = NamedRecord & { id?: string; type?: string; identifier?: string[] };
 
 /**
  * The labels of records by their ids: of the concepts and places that a result names. One request
@@ -13,24 +24,66 @@ const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
  * lookup fails none has: the labels are one line of a result, which is worth showing without it.
  */
 export default async function findLabels(elastic: Client, ids: readonly string[]): Promise<Labels> {
-  // The id of a record in its index is the last part of its address
-  const documentIds = [...new Set(ids.map((id) => toRecordId(id).documentId))];
-  if (documentIds.length === 0) {
+  const records = await findRecords(elastic, ids).catch(() => new Map<string, FoundRecord>());
+  return new Map([...records].map(([id, { label }]) => [id, label]));
+}
+
+/**
+ * The records that the values of a field refer to, in one request. A field names a record in one
+ * of these ways (`toReferences`), and not every field in the way of the record itself:
+ * - by its address, of which the last part is its id in the index: `…/place:GLOB2_894`;
+ * - by an address with another word before its identifier: `…/actor:Person_1` for `person:Person_1`;
+ * - by an address elsewhere that the record has as an identifier: `http://sws.geonames.org/2759794/`;
+ * - by the placeholder label of a person, which ends with its identifier.
+ * A value without a record in an index is not in the answer.
+ */
+export async function findRecords(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
+  const references = new Map(values.map((value) => [value, toReferences(value)]));
+  if (references.size === 0) {
     return new Map();
   }
-  const found = await elastic.search<NamedRecord>({
+  const all = [...references.values()];
+  const found = await elastic.search<IdentifiedRecord>({
     index: recordIndexes,
     // An index that is being built again is not there for a moment
     ignore_unavailable: true,
-    size: documentIds.length,
-    _source: ['label', 'title'],
+    // Two records can have the same address elsewhere as an identifier
+    size: Math.min(references.size * 2, maxRecords),
+    _source: ['id', 'label', 'title', 'type', 'identifier'],
     timeout: searchTimeout,
-    query: { ids: { values: documentIds } },
-  }).catch(() => undefined);
-  const labels = new Map(found?.hits.hits.map((hit) => [hit._id!, toPreferredLabel(hit._source ?? {})]));
+    query: {
+      bool: {
+        should: [
+          { ids: { values: all.map(({ documentId }) => documentId) } },
+          { terms: { identifier: [...new Set(all.flatMap(({ identifiers }) => identifiers))] } },
+        ],
+        minimum_should_match: 1,
+      },
+    },
+  });
 
-  return new Map(ids.flatMap((id) => {
-    const label = labels.get(toRecordId(id).documentId);
-    return label ? [[id, label] as const] : [];
+  const byDocumentId = new Map<string, FoundRecord>();
+  const byIdentifier = new Map<string, FoundRecord>();
+  for (const { _id, _source: source = {} } of found.hits.hits) {
+    const label = toPreferredLabel(source);
+    if (label) {
+      const record = { id: source.id ?? _id!, label, type: source.type };
+      byDocumentId.set(_id!, record);
+      source.identifier?.forEach((identifier) => byIdentifier.set(identifier, record));
+    }
+  }
+
+  return new Map([...references].flatMap(([value, { documentId, identifiers }]) => {
+    const record = byDocumentId.get(documentId) ?? identifiers.map((identifier) => byIdentifier.get(identifier)).find(Boolean);
+    return record ? [[value, record] as const] : [];
   }));
+}
+
+// The names by which the record of a value can be found: its id in the index, and its identifiers
+function toReferences(value: string): { documentId: string; identifiers: string[] } {
+  const address = value.replace(/\/$/, '');
+  const documentId = address.slice(address.lastIndexOf('/') + 1);
+  // `Person_1` of `actor:Person_1` and of "Person Identified by Person_1"
+  const identifier = documentId.slice(Math.max(documentId.lastIndexOf(':'), documentId.lastIndexOf(' ')) + 1);
+  return { documentId, identifiers: [...new Set([address, identifier])] };
 }

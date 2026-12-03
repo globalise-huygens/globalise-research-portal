@@ -1,11 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
+import { withoutFacet } from '../elasticsearch/facetFilters';
 import hierarchyFacetItems from '../elasticsearch/hierarchyFacetItems.server';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
 import type { IndexKey } from '../indices';
 
 export default function hierarchyFacetItemsQueryOptions(index: IndexKey, key: string, state: GlobaliseSearchState) {
   // Remove values this facet owns: we want all the available items of this facet with filters on the other facets
-  const facets = state.facets ? (({ [key]: _ownValues, ...values }) => values)(state.facets) : undefined;
+  const facets = withoutFacet(state.facets, key);
 
   return queryOptions({
     queryKey: [...hierarchyFacetItemsQueryKey(index, key), state.query, facets, state.queryExpansions],

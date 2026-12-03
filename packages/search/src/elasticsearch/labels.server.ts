@@ -56,6 +56,16 @@ export function getLabel(facet: string, identifier: string) {
   return facets.get(identifier) ?? [];
 }
 
+/** What separates the levels of a path of a hierarchy facet: `a|b|c` */
+export const pathSeparator = '|';
+
+/** The label of a value of a hierarchy facet, which is that of the last level of its path; its id without one */
+export function getPathLabel(path: string): string {
+  const id = path.slice(path.lastIndexOf(pathSeparator) + 1);
+  const label = getLabel('', id).join(' ').trim();
+  return label.length > 0 ? label : id;
+}
+
 async function obtainFacets() {
   // Object.keys(facets).forEach((key) => delete facets[key]);
   facets = new Map<string, string[]>();

@@ -1,0 +1,140 @@
+import { defaultTab, tabs, type Tab } from './tabs';
+
+type FacetBase = {
+  // Its name in the url; after the name of the tab for every tab but the documents: `persons.occupation`
+  key: string;
+  label: string;
+  // The field of the query language that "add to search" writes a value as: `status` for
+  // `status:"…"`. Or `byRecordType`, for values that are records of more than one type. Without
+  // it, the values can't be added to the search: no field of the query language asks for them
+  pill?: string;
+};
+
+/** A period in years. The index holds dates: the first in `start`, the last in `end` */
+export type RangeFacet = FacetBase & {
+  type: 'range';
+  start: string;
+  end: string;
+  // What has only a first or only a last date counts by that date: the records can have one of
+  // the two, the documents always have both
+  orOneDate?: boolean;
+};
+
+/** Values in a hierarchy. `tree` holds every level of the path to a value, as `a|b|c` */
+export type HierarchyFacet = FacetBase & {
+  type: 'hierarchy';
+  tree: string;
+};
+
+/**
+ * A list of values. What a value of `field` is says how it is shown:
+ * - `records`: the id of a place, concept, person or organisation, shown by the label of its record;
+ * - `names`: a name, shown as it is;
+ * - `schemes`: the id of a concept scheme or collection, which are not in an index: shown by the
+ *   label of its record in the thesaurus.
+ */
+export type TermsFacet = FacetBase & {
+  type: 'terms';
+  field: string;
+  values: 'records' | 'names' | 'schemes';
+};
+
+export type FacetDefinition = RangeFacet | HierarchyFacet | TermsFacet;
+
+/** `pill` of a facet whose values are written as a pill of the type of their record: a person as `person:` */
+export const byRecordType = 'byRecordType';
+
+/** The field of the query language for a record of each type that a facet can hold */
+export const pillOfRecordType: Readonly<Record<string, string>> = {
+  Person: 'person',
+  Group: 'organisation',
+  Place: 'place',
+  Concept: 'concept',
+};
+
+/** The years of the date facet, and the length of a bar of its histogram (glob-portal-infomodel#66) */
+export const dateRange = { from: 1600, to: 1799, step: 25 } as const;
+
+// The object indexes hold the dates of a record in the same two fields. The date means the same on
+// every tab, so it has the same key on each, and a selected period carries over
+const recordDate: RangeFacet = {
+  type: 'range', key: 'date', label: 'Date', start: 'dateBegin', end: 'dateEnd', orOneDate: true, pill: 'year',
+};
+const recordPlace: TermsFacet = { type: 'terms', key: 'place', label: 'Place', field: 'place', values: 'records', pill: 'place' };
+
+/**
+ * The facets of each tab, in the order they are shown (glob-portal-infomodel#148 and
+ * `docs/search-results-per-tab.md`). The fields are those of the index of the tab
+ * (`reference-data-pipeline/data/paths`). A facet whose field is not filled or can't be filtered
+ * yet is not here: DECISIONS.md lists them.
+ */
+export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
+  documents: [
+    { type: 'range', key: 'date', label: 'Date', start: 'startDate', end: 'endDate', pill: 'year' },
+    { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive' },
+    { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype' },
+  ],
+  persons: [
+    recordDate,
+    recordPlace,
+    { type: 'terms', key: 'occupation', label: 'Occupation', field: 'personOccupation.tree', values: 'records', pill: 'profession' },
+    // Every occupation of a person is among the statuses of the index too: the facet shows the index as it is
+    { type: 'terms', key: 'status', label: 'Status', field: 'personStatus', values: 'records', pill: 'status' },
+    { type: 'terms', key: 'identity', label: 'Ethno-religious appellation', field: 'personIdentity', values: 'records', pill: 'identity' },
+    { type: 'terms', key: 'relation', label: 'Relation', field: 'personRelation', values: 'records', pill: 'concept' },
+    { type: 'terms', key: 'polity', label: 'Polity', field: 'personPolity', values: 'names', pill: 'polity' },
+  ],
+  places: [
+    { type: 'terms', key: 'type', label: 'Place type', field: 'placeClassification', values: 'records', pill: 'concept' },
+    // `place:` on this tab is the place itself, not the places within it
+    { type: 'terms', key: 'part_of', label: 'Part of', field: 'placeHierarchy.tree', values: 'records' },
+  ],
+  ships: [
+    recordDate,
+    recordPlace,
+    { type: 'terms', key: 'type', label: 'Ship type', field: 'shipClassification', values: 'records', pill: 'concept' },
+    // A ship is owned by a person or by an organisation
+    { type: 'terms', key: 'owner', label: 'Owner', field: 'shipOwner', values: 'records', pill: byRecordType },
+    { type: 'terms', key: 'departure', label: 'Departure', field: 'shipDeparture', values: 'records', pill: 'place' },
+    { type: 'terms', key: 'arrival', label: 'Arrival', field: 'shipArrival', values: 'records', pill: 'place' },
+  ],
+  organisations: [recordDate, recordPlace],
+  polities: [
+    recordDate,
+    recordPlace,
+    { type: 'terms', key: 'type', label: 'Polity type', field: 'polityType', values: 'records', pill: 'concept' },
+    { type: 'terms', key: 'dynasty_type', label: 'Dynasty type', field: 'polityDynastyClassification', values: 'records', pill: 'concept' },
+    { type: 'terms', key: 'dynasty', label: 'Dynasty', field: 'polityDynasty', values: 'names', pill: 'polity' },
+    { type: 'terms', key: 'ruler', label: 'Ruler', field: 'polityRuler', values: 'records', pill: 'person' },
+  ],
+  // A scheme and a collection are no concepts, so they are no pills
+  concepts: [
+    { type: 'terms', key: 'scheme', label: 'Concept scheme', field: 'conceptScheme', values: 'schemes' },
+    { type: 'terms', key: 'collection', label: 'Collection', field: 'conceptCollection', values: 'schemes' },
+  ],
+  conversions: [
+    recordDate,
+    recordPlace,
+    { type: 'terms', key: 'unit', label: 'Unit', field: 'conversionUnit', values: 'records', pill: 'concept' },
+    { type: 'terms', key: 'commodity', label: 'Commodity', field: 'conversionCommodity', values: 'records', pill: 'concept' },
+  ],
+};
+
+export function findFacet(tab: Tab, key: string): FacetDefinition | undefined {
+  return tabFacets[tab].find((facet) => facet.key === key);
+}
+
+/**
+ * The key of a facet of a tab in the url and in the selected values of all tabs. The documents have
+ * their facets under their own key (`ead`), the other tabs under their name and the key
+ * (`persons.occupation`), so that each tab remembers its own selection. The date has its own key
+ * on every tab: it is shared.
+ */
+export function toStateKey(tab: Tab, facet: FacetDefinition): string {
+  return tab === defaultTab || facet.type === 'range' ? facet.key : `${tab}.${facet.key}`;
+}
+
+/** Every facet of every tab by its key in the url; a shared facet once */
+export const facetsByStateKey: ReadonlyMap<string, FacetDefinition> = new Map(
+  tabs.flatMap((tab) => tabFacets[tab].map((facet) => [toStateKey(tab, facet), facet] as const)),
+);

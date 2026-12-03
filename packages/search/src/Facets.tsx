@@ -1,34 +1,34 @@
-import { type Facet, facets } from '@globalise/router';
-import { tabDefinitions } from './fields/tabs';
-import { indices } from './indices';
+import { type FacetDefinition, tabFacets, toStateKey } from './fields/facets';
 import HierarchyFacet from './HierarchyFacet';
 import RangeFacet from './RangeFacet';
+import TermsFacet from './TermsFacet';
 import { useActiveIndex } from './utils/useActiveIndex';
-import classes from './Facets.module.css';
 
-/** The facets of the open tab: the ones that its index has */
-export default function Facets() {
+/**
+ * The facets of the open tab (fields/facets.ts). `filter` is the text of the search field above
+ * them: the facets with values list the ones that have it.
+ */
+export default function Facets({ filter }: { filter: string }) {
   const activeIndex = useActiveIndex();
-  const { hierarchyFacets, rangeFacets } = indices[activeIndex];
-  const facetsOfTab = facets.filter(({ key }) => key in hierarchyFacets || key in rangeFacets);
-
-  if (facetsOfTab.length === 0) {
-    return <p className={classes.noFacets} data-test="no-facets">No filters for {tabDefinitions[activeIndex].results} yet.</p>;
-  }
 
   return (
     <>
-      {facetsOfTab.map((facet) =>
-        <FacetRendering key={facet.key} facet={facet}/>)}
+      {tabFacets[activeIndex].map((facet) => {
+        const stateKey = toStateKey(activeIndex, facet);
+        // The key has the tab: another tab starts with its own lists, not with those of this one
+        return <FacetRendering key={`${activeIndex}.${facet.key}`} facet={facet} stateKey={stateKey} filter={filter}/>;
+      })}
     </>
   );
 }
 
-function FacetRendering({ facet }: { facet: Facet }) {
+function FacetRendering({ facet, stateKey, filter }: { facet: FacetDefinition; stateKey: string; filter: string }) {
   switch (facet.type) {
     case 'hierarchy':
-      return <HierarchyFacet facetKey={facet.key}/>;
+      return <HierarchyFacet facet={facet} stateKey={stateKey} filter={filter}/>;
+    case 'terms':
+      return <TermsFacet facet={facet} stateKey={stateKey} filter={filter}/>;
     case 'range':
-      return <RangeFacet facetKey={facet.key}/>;
+      return <RangeFacet facet={facet} stateKey={stateKey}/>;
   }
 }

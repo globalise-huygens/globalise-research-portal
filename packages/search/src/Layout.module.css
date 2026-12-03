@@ -240,6 +240,12 @@
     }
 }
 
+.filter-search {
+    flex-shrink: 0;
+    padding: var(--s8) var(--s16) var(--s16) var(--s32);
+    background: var(--color-brand-black);
+}
+
 .filter-list {
     min-height: 0;
     overflow: auto;

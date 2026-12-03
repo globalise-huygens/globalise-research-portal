@@ -14,12 +14,8 @@ export const facets = [
     label: 'Archive',
     type: 'hierarchy',
   }, {
-    key: 'profession',
-    label: 'Profession',
-    type: 'hierarchy',
-  }, {
     key: 'document_type',
-    label: 'Document Type',
+    label: 'Document type',
     type: 'hierarchy',
   },
 ] as const satisfies readonly Facet[];

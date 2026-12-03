@@ -2,31 +2,29 @@ import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
-import { getLabel } from './labels.server';
+import { getPathLabel, pathSeparator } from './labels.server';
 import { cachePromise } from './cachePromise';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import type { FacetItem } from './facetItems';
+import { findFacet, type HierarchyFacet } from '../fields/facets';
 import { indexKeys, indices } from '../indices';
+import { toPill } from '../suggestions/pillText';
 
 type HierarchyFacetItemsRequest = z.infer<typeof HierarchyFacetItemsRequestSchema>;
 
-export type HierarchyFacetItem = {
-  id: string;
-  label: string;
-  count: number;
-  children?: HierarchyFacetItem[];
-};
+export type HierarchyFacetItem = FacetItem;
 
 const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
   key: z.string(),
 }).superRefine((data, ctx) => {
   validateFacets(data, ctx);
-  if (!Object.hasOwn(indices[data.index].hierarchyFacets, data.key)) {
+  if (findFacet(data.index, data.key)?.type !== 'hierarchy') {
     ctx.addIssue({ code: 'custom', path: ['key'], message: `Unknown hierarchy facet '${data.key}' for index '${data.index}'` });
   }
 });
 
-const separator = '|';
+const separator = pathSeparator;
 const cache = new Map<string, Promise<HierarchyFacetItem[]>>();
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
@@ -52,13 +50,14 @@ function countMissing(items: HierarchyFacetItem[]) {
 
 async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
   const index = indices[data.index];
+  const { tree: field, pill } = findFacet(data.index, data.key) as HierarchyFacet;
   const result = await elastic.search({
     index: index.esIndex,
     size: 0,
     aggs: {
       items: {
         terms: {
-          field: index.hierarchyFacets[data.key].tree,
+          field,
           size: 10000,
           order: {
             _count: 'desc',
@@ -76,12 +75,14 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
         const path = parts.slice(0, idx + 1).join(separator);
         let item = children.find((x) => x.id === path);
         if (!item) {
-          const label = getLabel(data.key, id).join(' ').trim();
+          const label = getPathLabel(path);
           item = {
             id: path,
-            label: label.length > 0 ? label : id,
+            label,
             count: 0,
             children: [],
+            // The whole path is the id of the pill: the field of the index holds every level of it
+            pill: pill && toPill(pill, path, label),
           };
           children.push(item);
         }

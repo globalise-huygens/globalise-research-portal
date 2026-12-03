@@ -1,3 +1,4 @@
+import { tabFacets } from '../../fields/facets';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
 import type { SearchIndex } from '../indexTypes';
 import resolveQuery from '../resolveQuery.server';
@@ -21,9 +22,7 @@ export default function createRecordsIndex(tab: RecordsTab): SearchIndex<Elastic
     compile: async (query, { elastic, expansions }) => (whyNotSearched(query, tab)
       ? null
       : compileRecordsQuery(query, { tab, resolved: await resolveQuery(elastic, query, tab), expansions })),
-    // The facets of the records are task 7
-    hierarchyFacets: {},
-    rangeFacets: {},
+    facets: tabFacets[tab],
     source: ['id', 'label', 'title', ...(dates ? [dates.begin, dates.end] : []), ...details, ...(partOf ? [partOf] : [])],
     getLabelledIds: (hit) => getLabelledIds(tab, hit),
     toResult: (hit, labels) => toRecordResult(tab, hit, labels),

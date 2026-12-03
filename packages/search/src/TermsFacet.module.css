@@ -1,0 +1,34 @@
+.more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s4, 4px) var(--s12, 12px);
+    margin: var(--s12, 12px) 0 0;
+    color: var(--color-neutral-400, #999);
+    font-size: var(--text-xs, 0.75rem);
+
+    .button {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: var(--color-brand-white, #fff);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover,
+        &[data-hovered] {
+            text-decoration: underline;
+        }
+
+        &:focus-visible,
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring);
+            outline-offset: 2px;
+        }
+    }
+
+    .note {
+        flex-basis: 100%;
+    }
+}
