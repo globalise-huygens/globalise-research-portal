@@ -1,8 +1,13 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import type { PageMeta } from '@globalise/content';
-import { getContentIndexServer } from '@globalise/content/serve';
+import type { ContentPage, PageMeta } from '@globalise/content';
+import {
+  getContentIndexServer,
+  getContentPageServer,
+} from '@globalise/content/serve';
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
+import { getHomeContent } from './homeContent.ts';
+import { homeResearchGuides } from './researchGuide.ts';
 import { routeLoaders } from './routeLoaders.ts';
 
 vi.mock('@globalise/content/serve', () => ({
@@ -21,6 +26,38 @@ const page: PageMeta = {
   path: 'pages/about/archive/blog/post.md',
 };
 
+describe(getHomeContent.name, () => {
+  it.each(['Content warning.', 'Content warning'])(
+    'renders the warning heading without a period for %s',
+    (label) => {
+      const home: ContentPage = {
+        meta: page,
+        tree: {
+          type: 'root',
+          children: [
+            { type: 'element', tagName: 'p', properties: {}, children: [{ type: 'text', value: 'Introduction' }] },
+            { type: 'element', tagName: 'p', properties: {}, children: [
+              { type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: label }] },
+              { type: 'text', value: ' Warning text.' },
+              { type: 'element', tagName: 'a', properties: { href: '/context' }, children: [{ type: 'text', value: 'Read more' }] },
+            ] },
+          ],
+        },
+      };
+
+      const content = getHomeContent(home);
+      expect(content.warning?.title).toBe('Content warning');
+      expect(content.warning?.more).toEqual({ title: 'Read more', href: '/context' });
+      expect(content.warning?.body.children).toEqual([
+        { type: 'element', tagName: 'p', properties: {}, children: [
+          { type: 'text', value: ' Warning text.' },
+        ] },
+      ]);
+      expect(content.body.children).toHaveLength(0);
+    },
+  );
+});
+
 describe(isBlogPost.name, () => {
   it('selects archived posts in the blog directory and narrows their type', () => {
     const pages = [
@@ -35,23 +72,71 @@ describe(isBlogPost.name, () => {
     expectTypeOf(posts).toEqualTypeOf<BlogPostMeta[]>();
   });
 
+  describe(homeResearchGuides.name, () => {
+    const guide: PageMeta = {
+      ...page,
+      type: 'page',
+      path: 'pages/explore/research-guides/guide.md',
+    };
+
+    it('prioritizes featured guides and fills remaining slots in index order', () => {
+      const guides = [
+        { ...guide, slug: 'first' },
+        { ...guide, slug: 'second' },
+        { ...guide, slug: 'third' },
+        { ...guide, slug: 'fourth' },
+        { ...guide, slug: 'featured', featured: true },
+        { ...guide, slug: 'planned', featured: true, status: 'planned' },
+        { ...guide, slug: 'index', featured: true, type: 'guide-index' },
+        { ...page, slug: 'post', featured: true },
+      ];
+
+      expect(homeResearchGuides(guides).map(({ slug }) => slug))
+        .toEqual(['featured', 'first', 'second', 'third']);
+      expect(homeResearchGuides([guide])).toEqual([guide]);
+      expect(homeResearchGuides([])).toEqual([]);
+    });
+
+    it('keeps every featured guide when more than four are featured', () => {
+      const guides = Array.from({ length: 5 }, (_, index) => ({
+        ...guide,
+        slug: `featured-${index}`,
+        featured: true,
+      }));
+
+      expect(homeResearchGuides([guide, ...guides])).toEqual(guides);
+    });
+  });
+
   describe('home route loader', () => {
-    it('returns the complete index and recent blog posts', async () => {
+    it('returns home content, the complete index and recent blog posts', async () => {
       const section: PageMeta = {
         ...page,
         type: 'section',
         slug: 'research',
         path: 'pages/research.md',
       };
-      const pages = [section, page];
+      const home: ContentPage = {
+        meta: {
+          ...section,
+          type: 'landing',
+          slug: 'home',
+          path: 'pages/home.md',
+        },
+        tree: { type: 'root', children: [] },
+      };
+      const pages = [section, page, home.meta];
       vi.mocked(getContentIndexServer).mockResolvedValueOnce(pages);
+      vi.mocked(getContentPageServer).mockResolvedValueOnce(home);
       const loader = routeLoaders['/'];
       expect(loader).toBeDefined();
 
       expect(await loader!({ params: {} })).toEqual({
+        home,
         pages,
         recentPosts: [page],
       });
+      expect(getContentPageServer).toHaveBeenCalledWith({ data: 'home' });
     });
   });
 

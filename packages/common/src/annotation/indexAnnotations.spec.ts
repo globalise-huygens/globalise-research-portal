@@ -23,7 +23,7 @@ function createAnnotation(
 }
 
 const eventBody = {
-  classified_as: { id: 'https://github.com/globalise-huygens/nlp-event-detection/wiki#Giving' },
+  classified_as: { id: 'https://w3id.org/globalise/ontology/events/Giving' },
 } as Body;
 
 const entityBody = {

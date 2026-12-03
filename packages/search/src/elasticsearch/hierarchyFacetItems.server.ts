@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import { toJsonResponse, stringifyTyped, type JsonString } from '../utils/toJsonResponse.ts';
 import elastic from './client.server';
 import { getPathLabel } from './labels.server';
 import { cachePromise } from './cachePromise';
@@ -21,16 +22,17 @@ const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   }
 });
 
-const cache = new Map<string, Promise<FacetItem[]>>();
+const cache = new Map<string, Promise<JsonString<FacetItem[]>>>();
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .validator(HierarchyFacetItemsRequestSchema)
+  // Use JSON.stringify to serialize large amounts of data:
   .handler(async ({ data }) => {
     const cacheKey = `${data.index}:${data.key}`;
     if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
-      return cachePromise(cache, cacheKey, () => getHierarchyFacetItems(data));
+      return toJsonResponse(await cachePromise(cache, cacheKey, () => getHierarchyFacetItems(data).then(stringifyTyped)));
     }
-    return getHierarchyFacetItems(data);
+    return toJsonResponse(stringifyTyped(await getHierarchyFacetItems(data)));
   });
 
 function countMissing(items: FacetItem[]) {

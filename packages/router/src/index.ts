@@ -1,32 +1,46 @@
-export { provideRouteComponents, provideRouteLoaders, type RouteComponents, type RouteId, type RouteLoaders } from './router.ts';
+export {
+  provideRouterSetup,
+  type RouteComponents,
+  type RouteId,
+  type RouteLoaders,
+  type RouterSetup,
+} from './router.ts';
 export { toContentHref } from './href/toContentHref.ts';
 export { toHref } from './href/toHref.ts';
-export { defaultInventory, toCanvasHref, toManifestHref, toViewerHref } from './href/viewerHref.ts';
+export {
+  defaultInventory,
+  toCanvasHref,
+  toManifestHref,
+  toViewerHref,
+} from './href/viewerHref.ts';
 export {
   defaultSearchPageSize,
   isTabFacetKey,
-  searchPageSizes,
-  validateFacets,
-  validateSearchUrlParams,
   type SearchPageSize,
+  searchPageSizes,
   type SearchUrlParams,
   type TabFacetKey,
+  validateFacets,
+  validateSearchUrlParams,
 } from './params/searchUrlParams.ts';
 export {
   defaultSearchTab,
   isSearchTab,
-  searchTabs,
   type PrefixedSearchTab,
   type SearchTab,
+  searchTabs,
 } from './params/searchTabs.ts';
-export { validateManifestUrlParams, type ManifestUrlParams } from './params/manifestUrlParams.ts';
-export { facets, type Facet } from './params/facetDefinitions.ts';
+export {
+  type ManifestUrlParams,
+  validateManifestUrlParams,
+} from './params/manifestUrlParams.ts';
+export { type Facet, facets } from './params/facetDefinitions.ts';
 export {
   getRouteApi,
   lazyRouteComponent,
   Outlet,
-  useNavigate,
   useLocation,
+  useNavigate,
   useRouter,
   useSearch,
 } from '@tanstack/react-router';

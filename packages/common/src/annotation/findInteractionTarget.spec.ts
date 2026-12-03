@@ -9,7 +9,7 @@ describe('findInteractionTarget', () => {
     classified_as: { id: 'ner:per_name' },
   });
   const event = createAnnotation('event', {
-    classified_as: { id: 'https://github.com/globalise-huygens/nlp-event-detection/wiki#Giving' },
+    classified_as: { id: 'https://w3id.org/globalise/ontology/events/Giving' },
   });
 
   it('picks the classified annotation with the shortest span', () => {
