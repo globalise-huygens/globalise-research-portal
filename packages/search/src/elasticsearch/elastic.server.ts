@@ -11,11 +11,6 @@ export const GlobaliseSearchStateSchema = z.object({
   facets: z.record(z.string(), z.array(z.string())).optional(),
 });
 
-export type SearchQueryOptions = {
-  selected?: Record<string, string[]>;
-  documentName?: string;
-};
-
 export function validateFacets(
   data: { index: IndexKey; facets?: Record<string, string[]> },
   ctx: z.RefinementCtx,
@@ -31,6 +26,11 @@ export function validateFacets(
     }
   }
 }
+
+export type SearchQueryOptions = {
+  selected?: Record<string, string[]>;
+  documentName?: string;
+};
 
 export function getSearchQuery(
   index: SearchIndexQuery,

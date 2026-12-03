@@ -1,10 +1,13 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import type { CanvasId } from '@globalise/common/document';
 import { createCanvasId, parseCanvasName } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
 
 type TextRangeMappingRow = Omit<TextRangeMapping, 'canvasId'> & {
-  shortPageId: string;
+  shortPageId: PageId;
 };
+
+type PageId = string;
 
 const canvasNamePrefix = 'NL-HaNA_1.04.02_';
 
@@ -33,10 +36,31 @@ export function selectTextRangeMappings(
     return [];
   }
   const rows = database.selectMappings.all(docDbId) as TextRangeMappingRow[];
-  return rows.flatMap(({ shortPageId, ...mapping }) => {
-    const page = parseCanvasName(canvasNamePrefix + shortPageId);
-    return page ? [{ ...mapping, canvasId: createCanvasId(page) }] : [];
-  });
+  const canvasByPageIds = new Map<PageId, CanvasId | undefined>();
+  const mappings: TextRangeMapping[] = [];
+  for (const row of rows) {
+    const canvasId = getOrSetCanvasId(row.shortPageId, canvasByPageIds);
+    if (canvasId) {
+      const { normalizedFrom, normalizedTo, htrPageOffset } = row;
+      mappings.push({ canvasId, normalizedFrom, normalizedTo, htrPageOffset });
+    }
+  }
+  return mappings;
+}
+
+function getOrSetCanvasId(
+  shortPageId: PageId,
+  canvasByPageIds: Map<PageId, CanvasId | undefined>,
+): CanvasId | undefined {
+  if (!canvasByPageIds.has(shortPageId)) {
+    canvasByPageIds.set(shortPageId, toCanvasId(shortPageId));
+  }
+  return canvasByPageIds.get(shortPageId);
+}
+
+function toCanvasId(shortPageId: PageId): CanvasId | undefined {
+  const page = parseCanvasName(canvasNamePrefix + shortPageId);
+  return page && createCanvasId(page);
 }
 
 type GlobaliseDatabase = {
