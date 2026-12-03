@@ -125,7 +125,7 @@ describe('documents query', () => {
       const withVariants = await countOf(amsterdam(page));
 
       await queryExpansion(page).getByRole('button', { name: 'Show variants' }).click();
-      await page.getByRole('dialog').getByRole('checkbox', { name: /^paard\s*\d+$/ }).uncheck({ force: true });
+      await page.getByRole('dialog').getByRole('checkbox', { name: /^paard, \d+ variants$/ }).uncheck({ force: true });
       await page.keyboard.press('Escape');
 
       await expect.poll(() => countOf(amsterdam(page))).toBeLessThan(withVariants);

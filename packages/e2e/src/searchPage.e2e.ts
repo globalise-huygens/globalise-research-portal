@@ -35,10 +35,44 @@ describe('search page', () => {
     await queryExpansion.getByRole('button', { name: 'Show variants' }).click();
 
     // Everything is shown at once: the word, its methods and their variants
-    await expect(variants.getByRole('checkbox', { name: /^paard\s*\d+$/ })).toBeChecked();
+    await expect(variants.getByRole('checkbox', { name: /^paard, \d+ variants$/ })).toBeChecked();
     await expect(variants.getByRole('checkbox', { name: /INT Historisch Lexicon/ })).toBeChecked();
     await expect(variants.getByRole('checkbox', { name: 'paerd', exact: true }).first()).toBeChecked();
     await expect(queryExpansion.getByRole('button', { name: 'Hide variants' })).toBeVisible();
+  });
+
+  it('unticks a variant under every method that gives it', async ({ page }) => {
+    await page.goto('/search?q=paard');
+    await page.getByTestId('query-expansion').getByRole('button', { name: 'Show variants' }).click();
+    // The lexicon and the word embeddings both give "paerd"
+    const paerd = page.getByRole('dialog').getByRole('checkbox', { name: 'paerd', exact: true });
+    await expect(paerd).toHaveCount(2);
+
+    await paerd.first().uncheck({ force: true });
+
+    await expect(paerd.first()).not.toBeChecked();
+    await expect(paerd.last()).not.toBeChecked();
+  });
+
+  it('keeps its line while the variants are looked up, and does not wait for them when "Expand words" is off', async ({ page }) => {
+    const queryExpansion = page.getByTestId('query-expansion');
+    await page.goto('/search?q=paard');
+    await expect(queryExpansion).toContainText('Also searching variants of paard');
+
+    // The service does not answer until it is let through
+    const held = Promise.withResolvers<undefined>();
+    await page.route(queryExpansionService, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await search(page, 'ezel');
+    await expect(queryExpansion.getByRole('status')).toHaveText('Looking up variants…');
+
+    await queryExpansion.getByRole('checkbox', { name: 'Expand words' }).uncheck({ force: true });
+    await expect(queryExpansion.getByRole('status')).toHaveText('Off: only the words as typed are searched.');
+    await expect(resultRange(page)).toHaveText(/ documents$/);
+    await expect(snippets(page).first()).toContainText(/ezel/i);
+    held.resolve(undefined);
   });
 
   it('makes the list of variants as large as what it holds', async ({ page }) => {

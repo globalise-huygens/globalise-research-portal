@@ -1621,3 +1621,23 @@ component is the dev team's.
 - **The line shows for every query with words**, also when they have no variants; a query of
   pills only has none.
 
+### 96. Code review of the query expansion
+
+The second review (decision 95) also read the new query expansion. Fixed, each with a test:
+
+1. **"Expand words" off still waited for the expansion service** before it searched: 3.6 s with a
+   slow service. Off, there is nothing to wait for; the search runs at once.
+2. **The line was gone while the variants were looked up**, so the tabs under it moved up and
+   down again with every query. The line stays, and says "Looking up variants…".
+3. **A variant that two methods give stayed searched when it was unticked under one of them**,
+   without a sign. It now goes off and on under both, as in the prototype.
+4. **For a screen reader**, the number ran into the word ("paard29"): a word and a method are now
+   named "paard, 29 variants". The explanation of "Expand words" was a tooltip only; it is now
+   also its description.
+
+Known, and left: **the viewer marks every variant**, also with "Expand words" off or a variant
+unticked. The link to the viewer carries the query, not what is ticked (decision 36 says this
+for unticked variants). The switch makes it easier to meet. It belongs with the viewer, task 8.
+
+Kept as it is: "+0" behind a word of which every variant is unticked. It says what is searched.
+

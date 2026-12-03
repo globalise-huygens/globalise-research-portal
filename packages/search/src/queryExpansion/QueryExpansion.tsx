@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Button, Dialog } from 'react-aria-components';
 import { DialogTrigger, Popover } from 'react-aria-components/Popover';
 import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
@@ -17,23 +17,32 @@ const explanation = 'Spelling variants and synonyms from kweepeer.globalise.nl, 
 export default function QueryExpansion() {
   const { queryExpansion, expandableTerms, variantsFailed, isExpanding, setIsExpanding, countSelected } = useTermSelection();
   const [isOpen, setIsOpen] = useState(false);
+  const explanationId = useId();
 
   // A query of pills only has no words to expand
-  if (expandableTerms.length === 0 || !queryExpansion) {
+  if (expandableTerms.length === 0) {
     return null;
   }
-  const terms = Object.keys(queryExpansion.terms);
+  // The line is there while the variants are looked up, so that what is under it does not move
+  const isLoading = queryExpansion === undefined;
+  const terms = Object.keys(queryExpansion?.terms ?? {});
   const hasVariants = isExpanding && terms.length > 0;
 
   return (
     <div className={classes.queryExpansion} data-test="query-expansion">
+      {/* The explanation is the tooltip for a pointer, and the description for a screen reader */}
       <span title={explanation}>
-        <Checkbox className={classes.checkbox} isSelected={isExpanding} onChange={setIsExpanding}>Expand words</Checkbox>
+        <Checkbox className={classes.checkbox} isSelected={isExpanding} onChange={setIsExpanding}
+          aria-describedby={explanationId}>
+          Expand words
+        </Checkbox>
+        <span id={explanationId} hidden>{explanation}</span>
       </span>
 
       <p role="status" className={classes.summary}>
         {!isExpanding && 'Off: only the words as typed are searched.'}
-        {isExpanding && terms.length === 0 && (variantsFailed
+        {isExpanding && isLoading && 'Looking up variants…'}
+        {isExpanding && !isLoading && terms.length === 0 && (variantsFailed
           ? 'The expansion service could not be reached; the words are searched as typed.'
           : 'No variants found for these words.')}
         {hasVariants && (
@@ -49,7 +58,7 @@ export default function QueryExpansion() {
         )}
       </p>
 
-      {hasVariants && (
+      {hasVariants && queryExpansion && (
         <DialogTrigger isOpen={isOpen} onOpenChange={setIsOpen}>
           <Button className={classes.showVariants}>
             {isOpen ? 'Hide variants' : 'Show variants'}
@@ -67,6 +76,9 @@ export default function QueryExpansion() {
   );
 }
 
+// The number of variants as it is read out: the number alone runs into the word before it
+const toVariantsText = (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'variant' : 'variants'}`;
+
 // A word with its variants per method. All of it is shown at once: nothing to open first
 function TermVariants({ term, sources }: { term: string; sources: SourceExpansion[] }) {
   const { termIsSelected, toggleTerm } = useTermSelection();
@@ -76,7 +88,7 @@ function TermVariants({ term, sources }: { term: string; sources: SourceExpansio
 
   return (
     <section className={classes.term} aria-label={term}>
-      <Checkbox name={term} className={classes.checkbox}
+      <Checkbox name={term} className={classes.checkbox} aria-label={`${term}, ${toVariantsText(total)}`}
         isSelected={termState === 'all'} isIndeterminate={termState === 'some'} onChange={() => toggleTerm(term)}>
         <strong>{term}</strong>
         <span className={classes.count}>{total.toLocaleString('en-US')}</span>
@@ -94,6 +106,7 @@ function MethodVariants({ term, source }: { term: string; source: SourceExpansio
   return (
     <div className={classes.method}>
       <Checkbox name={`${term}_${source.source_id}`} className={classes.checkbox}
+        aria-label={`${source.source_name}, ${toVariantsText(source.expansions.length)}`}
         isSelected={sourceState === 'all'} isIndeterminate={sourceState === 'some'}
         onChange={() => toggleSource(term, source.source_id)}>
         <span className={classes.methodName}>{source.source_name}</span>

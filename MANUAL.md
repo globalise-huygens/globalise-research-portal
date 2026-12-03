@@ -285,7 +285,7 @@ with for each word the number of variants that are searched.
 
 - **Show variants** opens a list of every word with its variants, per method. Untick a variant, a
   method or a whole word to search without it; the number in the line follows, and so do the
-  results and the numbers of the facets.
+  results and the numbers of the facets. A variant that two methods give goes off under both.
 - **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
   the words as typed are searched". What you had unticked is kept for when you switch it on again.
 - When a word has no variants, the line says "No variants found for these words."

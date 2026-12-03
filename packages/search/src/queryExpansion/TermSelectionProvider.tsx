@@ -105,13 +105,17 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
   }, [selectedTerms, queryExpansion]);
 
   const selectedExpansions = useMemo(() => {
+    // Without variants there is nothing to wait for: the search does not wait for kweepeer
+    if (!isExpanding) {
+      return {};
+    }
     if (!queryExpansion || queryExpansion !== selectedFor) {
       return undefined;
     }
 
     return Object.fromEntries(Object.entries(selectedTerms).map(([term, expansions]) => {
       const uniqueExpansions = new Set(Object.values(expansions).flatMap((source) => [...source]));
-      return [term, isExpanding ? [...uniqueExpansions].sort() : []];
+      return [term, [...uniqueExpansions].sort()];
     }));
   }, [queryExpansion, selectedFor, selectedTerms, isExpanding]);
 
@@ -126,11 +130,17 @@ export function TermSelectionProvider({ children }: { children: ReactNode }) {
       }
 
       const newSelection = createSelectedTerms(queryExpansion, selectedTerms);
-      const selectedExpansions = newSelection[term][sourceId];
-      if (selectedExpansions.has(expansion)) {
-        selectedExpansions.delete(expansion);
-      } else {
-        selectedExpansions.add(expansion);
+      const select = !newSelection[term][sourceId].has(expansion);
+      // A variant goes on or off under every method that gives it, so that it is really (not) searched
+      for (const source of queryExpansion.terms[term]) {
+        if (!source.expansions.includes(expansion)) {
+          continue;
+        }
+        if (select) {
+          newSelection[term][source.source_id].add(expansion);
+        } else {
+          newSelection[term][source.source_id].delete(expansion);
+        }
       }
       return newSelection;
     }), [queryExpansion, setSelectedTerms]);
