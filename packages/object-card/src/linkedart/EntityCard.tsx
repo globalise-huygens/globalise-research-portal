@@ -40,6 +40,11 @@ import {
 } from './PersonCardBody.tsx';
 import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { getPlaceTitle } from './place/PlaceModel.ts';
+import { PolityCardBody } from './polity/PolityCardBody.tsx';
+import { getPolityTitle } from './polity/PolityModel.ts';
+import { OrganisationCardBody } from './organisation/OrganisationCardBody.tsx';
+import { OrganisationOverview } from './organisation/OrganisationOverview.tsx';
+import { getOrganisationTitle } from './organisation/OrganisationModel.ts';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
 import { ShipCardBody } from './ship/ShipCardBody.tsx';
 import { getShipTitle } from './ship/ShipModel.ts';
@@ -74,8 +79,15 @@ export function EntityCard({ voyage }: { voyage?: string }) {
   } else if (entityType === 'conversion') {
     body = <ConversionCardBody entity={entity} />;
     title = getConversionTitle(entity);
+  } else if (entityType === 'organization') {
+    body = <OrganisationCardBody entity={entity} />;
+    title = getOrganisationTitle(entity);
+  } else if (entityType === 'polity') {
+    body = <PolityCardBody entity={entity} />;
+    title = getPolityTitle(entity);
   }
-  const cardClass = body ? `entity-card ${entityType}-card` : 'entity-card';
+  const cardType = entityType === 'organization' ? 'organisation' : entityType;
+  const cardClass = body ? `entity-card ${cardType}-card` : 'entity-card';
   const showIdentifiers = !body && identifiers.length > 0;
 
   return (
@@ -92,6 +104,7 @@ export function EntityCard({ voyage }: { voyage?: string }) {
         <ObjectCardTitle>{title}</ObjectCardTitle>
         {entityType === 'person' && <PersonOverview entity={entity} />}
         {entityType === 'ship' && <ShipOverview entity={entity} />}
+        {entityType === 'organization' && <OrganisationOverview entity={entity} />}
         {entityType === 'place' && <PlaceOverview entity={entity} />}
         {entityType === 'occurrence' && <OccurrenceOverview entity={entity} />}
         {entityType === 'conversion' && <ConversionOverview entity={entity} />}

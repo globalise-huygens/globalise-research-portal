@@ -1,5 +1,5 @@
 import { findByPath, findTimespan, getRecordedDates, type LinkedArtNode } from '@globalise/common';
-import { getPersonNameRecords } from '../PersonStatusModel.ts';
+import { getEntityNameRecords } from '../PersonStatusModel.ts';
 import { StatusValues } from '../PersonCardBody.tsx';
 import { TimespanValue } from '../TimespanValue.tsx';
 import { RecordedDatesValue } from '../RecordedDatesValue.tsx';
@@ -8,7 +8,7 @@ import { ShipEventLabel } from './ShipEvent.tsx';
 export function ShipOverview({ entity }: { entity: LinkedArtNode }) {
   const title = getShipTitle(entity);
   const names = [
-    ...new Set(getPersonNameRecords(entity).map((record) => record.name)),
+    ...new Set(getEntityNameRecords(entity).map((record) => record.name)),
   ].filter((name) => name !== title);
   const history = getShipHistory(entity).filter(
     ({ event }) =>

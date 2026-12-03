@@ -68,7 +68,7 @@ export function matchLabel(match: SkosMatch): string {
     ?? match.id;
 }
 
-function getExternalSourceLabel(uri: string): string {
+export function getExternalSourceLabel(uri: string): string {
   try {
     const url = new URL(uri);
     const hostname = url.hostname.replace(/^www\./, '');
