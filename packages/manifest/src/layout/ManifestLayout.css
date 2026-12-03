@@ -1,5 +1,5 @@
 @import "@globalise/design/styles.css";
-@import "../transcription/LayoutElements.css";
+@import "../transcription/common/LayoutElements.css";
 
 .manifest-viewer {
   --manifest-sidebar-expanded-width: clamp(17rem, var(--sidebar-width), 22rem);
@@ -608,17 +608,11 @@
 
 .manifest-viewer .sidebar-disclosure {
   color: currentColor;
-  transition: transform 100ms ease-out;
-}
-
-.manifest-viewer .sidebar-disclosure.expanded {
-  transform: rotate(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .manifest-viewer .sidebar,
-  .manifest-viewer .frame,
-  .manifest-viewer .sidebar-disclosure {
+  .manifest-viewer .frame {
     transition: none;
   }
 }

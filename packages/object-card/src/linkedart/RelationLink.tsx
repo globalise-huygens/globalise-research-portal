@@ -1,5 +1,5 @@
 import {
-  PreviewCard,
+  WrappingPreviewCard,
   EntityTag,
   type EntityTagType,
   ObjectCardExternalLink,
@@ -38,6 +38,11 @@ export function RelationLink({
   }
 
   const objectCardPath = createObjectCardPath(href);
+  const type = getLinkedArtEntityType(href);
+  if (objectCardPath && (type === 'voyage' || type === 'rulership')) {
+    return <EntityTag type={type} href={objectCardPath}>{linkLabel}</EntityTag>;
+  }
+
 
   // The recorded reference can open the card before its details are fetched.
   const previewResource = resource ?? (previewOnDemand ? node : undefined);
@@ -52,7 +57,7 @@ export function RelationLink({
   }
 
   return (
-    <PreviewCard
+    <WrappingPreviewCard
       data={preview}
       isPending={isPending}
       onOpenChange={previewOnDemand ? handleOpenChange : undefined}
@@ -70,7 +75,7 @@ export function RelationLink({
           {linkLabel}
         </ObjectCardExternalLink>
       )}
-    </PreviewCard>
+    </WrappingPreviewCard>
   );
 }
 

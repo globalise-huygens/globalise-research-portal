@@ -30,7 +30,7 @@ import {
   getResidenceLabel,
   groupPersonStatuses,
   groupRecords,
-  getPersonNameRecords,
+  getEntityNameRecords,
   sortPersonNames,
   uniqueStatusValues,
 } from './PersonStatusModel.ts';
@@ -63,7 +63,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
   const profileGroups = personStatusGroups.filter(
     (group) => group !== occupationGroup && group !== locationGroup && !relationshipTypes.includes(group.type),
   );
-  const hasPersonalDetails = getPersonNameRecords(entity).length > 0
+  const hasPersonalDetails = getEntityNameRecords(entity).length > 0
     || getPersonEvents(entity, 'born').length > 0
     || getPersonEvents(entity, 'died').length > 0
     || profileGroups.some((group) => hasGroupInformation(entity, group))
@@ -149,7 +149,7 @@ export function PersonCardBody({ entity }: PersonCardBodyProps) {
 }
 
 export function getPersonTitle(entity: LinkedArtNode): string {
-  const [name] = sortPersonNames(getPersonNameRecords(entity))
+  const [name] = sortPersonNames(getEntityNameRecords(entity))
     .map((record) => record.name);
   return (
     [name, getContent(entity), ...findByPath(entity, ['identified_by'])
@@ -161,7 +161,7 @@ export function getPersonTitle(entity: LinkedArtNode): string {
 
 export function PersonOverview({ entity }: PersonCardBodyProps) {
   const names = [
-    ...new Set(sortPersonNames(getPersonNameRecords(entity)).map((record) => record.name)),
+    ...new Set(sortPersonNames(getEntityNameRecords(entity)).map((record) => record.name)),
   ];
   const alternativeNames = names.slice(1);
   const classifications = uniqueStatusValues(getStatusNodes(entity, personStatusGroups[0])
@@ -256,7 +256,7 @@ function PersonOverviewEvents({ label: factLabel, events }: {
 }
 
 function PersonNameDetailsSection({ entity }: PersonCardBodyProps) {
-  const groups = groupRecords(getPersonNameRecords(entity), (record) => record.name);
+  const groups = groupRecords(getEntityNameRecords(entity), (record) => record.name);
   return <>{groups.map(({ key, records }) => {
     const details = records.some(({ status }) => hasNameDetails(status)) ? records : [];
     return (
@@ -387,12 +387,14 @@ function getPersonEvents(entity: LinkedArtNode, property: 'born' | 'died') {
 }
 
 type PersonStatusGroupProps = {
+  children?: ReactNode;
   entity: LinkedArtNode;
   group: StatusGroup;
   section?: boolean;
 };
 
-function PersonStatusGroup({
+export function PersonStatusGroup({
+  children,
   entity,
   group,
   section = true,
@@ -401,7 +403,7 @@ function PersonStatusGroup({
     .filter((status) => hasStatusValues(status, group));
   const additionalNodes = getAdditionalStatusNodes(entity, group);
   const isOccupationGroup = group.type === 'SocialStatus';
-  if (!statuses.length && !additionalNodes.length) {
+  if (!children && !statuses.length && !additionalNodes.length) {
     return null;
   }
 
@@ -465,11 +467,12 @@ function PersonStatusGroup({
   return section ? (
     <ObjectCardSection title={group.label} collapsible>
       <div className="person-status-list">
+        {children}
         {content}
         <UnassignedStatusInformation nodes={additionalNodes} />
       </div>
     </ObjectCardSection>
-  ) : <>{content}<UnassignedStatusInformation nodes={additionalNodes} /></>;
+  ) : <>{children}{content}<UnassignedStatusInformation nodes={additionalNodes} /></>;
 }
 
 function UnassignedStatusInformation({ nodes }: { nodes: LinkedArtNode[] }) {
@@ -629,7 +632,7 @@ function StatusValuesProperty({
   );
 }
 
-function StatusValues({
+export function StatusValues({
   values,
   linked = true,
   stacked,

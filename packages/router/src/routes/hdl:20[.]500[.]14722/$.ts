@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createObjectCardSplat, parseObjectCardSplat } from '@globalise/common/uri';
+import { validateObjectCardUrlParams } from '../../params/objectCardUrlParams.ts';
 
 export const Route = createFileRoute('/hdl:20.500.14722/$')({
 
@@ -16,4 +17,5 @@ export const Route = createFileRoute('/hdl:20.500.14722/$')({
     },
     stringify: ({ uri }) => ({ _splat: createObjectCardSplat(uri) ?? '' }),
   },
+  validateSearch: validateObjectCardUrlParams,
 });

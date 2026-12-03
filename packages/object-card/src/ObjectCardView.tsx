@@ -2,7 +2,7 @@ import { useCard } from './CardSlice.ts';
 import { ConceptCard } from './skos';
 import { EntityCard } from './linkedart';
 
-export function ObjectCardView() {
+export function ObjectCardView({ focused }: { focused?: string }) {
   const { type, isReady, error } = useCard();
 
   if (error) {
@@ -15,7 +15,7 @@ export function ObjectCardView() {
     return <ConceptCard/>;
   }
   if (type === 'entity') {
-    return <EntityCard/>;
+    return <EntityCard focused={focused}/>;
   }
   return null;
 }

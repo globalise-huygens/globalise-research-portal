@@ -57,6 +57,7 @@ export { IconTableOfContent } from './IconTableOfContent';
 export { IconTextLine } from './IconTextLine';
 export { IconTextSpacing } from './IconTextSpacing';
 export { IconTextType } from './IconTextType';
+export { IconToll } from './IconToll';
 export { IconTranscription } from './IconTranscription';
 export { IconTranscriptionDiplomatic } from './IconTranscriptionDiplomatic';
 export { IconTranscriptionNormalised } from './IconTranscriptionNormalised';
@@ -64,3 +65,6 @@ export { default as IconUndo } from './iconUndo.svg?react';
 export { IconViewModeMenu } from './IconViewModeMenu';
 export { IconZoomIn } from './IconZoomIn';
 export { IconZoomOut } from './IconZoomOut';
+
+export { IconEntityPolity } from './IconEntityPolity.tsx';
+export { TranslateIcon } from './TranslateIcon';

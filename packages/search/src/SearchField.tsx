@@ -91,7 +91,7 @@ export default function SearchField({
   };
 
   return (
-    <div id="archive-search" className={classes.searchField}>
+    <div id="archive-search" data-test="search-field" className={classes.searchField}>
       <div className={classes.input}>
         <SF className={classes.inputContainer} ref={searchFieldRef}
           query={query} onSearch={(query) => onSearch(query.source)}

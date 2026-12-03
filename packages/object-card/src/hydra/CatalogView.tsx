@@ -44,7 +44,7 @@ export function CatalogView() {
   return (
     <section className='collection-page'>
       <header className='collection-header'>
-        <h2>{title ?? 'Collection'}</h2>
+        <h2>{memberType === 'organization' ? 'Organisation collection' : title ?? 'Collection'}</h2>
         {!!totalItems && (
           <span className='collection-total'>
             {shownItems
