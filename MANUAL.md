@@ -301,13 +301,20 @@ search bar says what you are looking for on all tabs.
   the level is ticked, and the other way round. A level with only some rows ticked shows a dash.
 - **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
   the concepts that have concepts below them.
-- **The globe** (Map) is under the Place filter of every tab whose records have places, and on the
-  Places tab under its filters. It has a dot for every place of the results. Drag to turn it,
-  scroll to zoom; the pointer on a dot names the place. **A click on a dot filters on that
+- **The globe** (Map) is the last of the filters of every tab whose records have places. It has a
+  dot for every place of the results. Drag to turn it,
+  scroll to zoom; the pointer on a dot shows the card of the place: its name, and its other
+  names once its record is read. **A click on a dot filters on that
   place**: on the Places tab the list shows that place, on the other tabs the persons, ships or
   other records with that place. The filter is among the chips; remove it there.
 - **A small tree is open**: one with at most fifteen items, as after a narrow search. A large
   tree is closed until you open it.
+- **Hold the pointer on a value to see its card**, next to the filters: what the data says about
+  that concept, place, person or organisation. For a concept that is its definition, its other
+  labels, its scheme and the concept above it; for a place its other names. The title of the
+  card opens the full object card. Names without a record (a polity of a person, a country, a
+  birthplace outside the gazetteer) and the parts of the archive have no card. The card is for
+  the pointer; with the keyboard or on a touch screen, open the object card from a result.
 - **Date** is a period of years from 1600 to 1824, set with the slider or the two fields. The
   bars show the number of results per 25 years; hold the pointer on a bar for the number. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
@@ -323,6 +330,10 @@ search bar says what you are looking for on all tabs.
 - **The chips above the results** are the selected filters of the open tab. Remove one with its ×,
   or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
   another tab and back, and they are still there.
+- **The filters and the results scroll together with the page.** When one of the two is shorter,
+  it stays in view once you reach its end, while the other scrolls on: next to a long list of
+  filters the results and their page numbers stay on the screen. Scroll up a little and the top
+  of the shorter one comes back, wherever you are on the page.
 - On a small screen the filters open with the filter button next to the search bar.
 
 ### Add to search

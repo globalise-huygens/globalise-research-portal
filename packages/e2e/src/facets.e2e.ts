@@ -1,4 +1,4 @@
-import { expect, test as it, type Page } from '@playwright/test';
+import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
   addToSearch,
   expectResultsLoaded,
@@ -50,13 +50,13 @@ async function countedTab(page: Page, label: string): Promise<number> {
 // The facets of each tab, in their order (fields/facets.ts; DECISIONS.md lists the ones that are left out)
 const facetsOfTabs = {
   documents: ['Date', 'Archive', 'Document type'],
-  persons: ['Date', 'Place', 'Map', 'Occupation', 'Status', 'Identity', 'Relation', 'Polity'],
+  persons: ['Date', 'Place', 'Occupation', 'Status', 'Identity', 'Relation', 'Polity', 'Map'],
   places: ['Place type', 'Part of', 'Country', 'Map'],
-  ships: ['Date', 'Place', 'Map', 'Ship type', 'Owner', 'Voyage departure place', 'Voyage arrival place'],
-  organisations: ['Date', 'Place', 'Map', 'Organisation type'],
-  polities: ['Date', 'Place', 'Map', 'Polity type', 'Dynasty type', 'Dynasty', 'Ruler'],
+  ships: ['Date', 'Place', 'Ship type', 'Owner', 'Voyage departure place', 'Voyage arrival place', 'Map'],
+  organisations: ['Date', 'Place', 'Organisation type', 'Map'],
+  polities: ['Date', 'Place', 'Polity type', 'Dynasty type', 'Dynasty', 'Ruler', 'Map'],
   concepts: ['Concept scheme', 'Collection'],
-  conversions: ['Date', 'Place', 'Map', 'Unit', 'Commodity'],
+  conversions: ['Date', 'Place', 'Unit', 'Commodity', 'Map'],
 };
 
 // The facets that list values; the date and the globe don't
@@ -366,6 +366,86 @@ describe('facets', () => {
     });
   });
 
+  // What the data says about a value, as the tags of the viewer show it (DECISIONS.md 136)
+  describe('the card of a value', () => {
+    const card = (page: Page) => page.locator('.entity-preview-card');
+    const hasCard = (value: Locator) => value.getByTestId('has-card');
+    // Moves the pointer onto a value until its card is there. A list draws its rows again when
+    // the page scrolls to it or its values arrive, and a row that appears under a pointer that
+    // lies still does not know that the pointer is on it
+    async function pointAt(value: Locator) {
+      const page = value.page();
+      await expect(async () => {
+        await page.mouse.move(0, 0);
+        await hasCard(value).hover();
+        await expect(card(page)).toBeVisible({ timeout: 2000 });
+      }).toPass();
+    }
+
+    it('shows the card of a concept when the pointer is on its name: its definition, and what is above it', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      await facetSearch(page).fill('soldier');
+      const soldier = facet(page, 'Occupation').getByRole('row', { name: 'soldier', exact: true }).first();
+
+      // Again when the list was drawn anew while the page settled: the card goes with its row
+      await expect(async () => {
+        await pointAt(soldier);
+        await expect(card(page)).toContainText('Warrior who serves for pay', { timeout: 3000 });
+        await expect(card(page)).toContainText('Definition');
+        await expect(card(page)).toContainText('Broader');
+        // To its full card
+        await expect(card(page).getByRole('link', { name: 'soldier', exact: true })).toHaveAttribute('href', /\/hdl:20\.500\.14722\/thesaurus:16c0ecc0-/);
+        // Next to the facets, not over them
+        const facets = (await facet(page, 'Occupation').boundingBox())!;
+        const beside = await card(page).boundingBox({ timeout: 1000 });
+        expect(beside!.x).toBeGreaterThanOrEqual(facets.x + facets.width - 40);
+      }).toPass();
+      // The pointer on a name ticks nothing
+      await expect(soldier.getByRole('checkbox')).not.toBeChecked();
+
+      // A click on the name is still a tick
+      await tick(soldier);
+      await expect(selectedFilters(page)).toContainText('Occupation: soldier');
+    });
+
+    it('opens the full card of a value with the title of its small card', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      await facetSearch(page).fill('soldier');
+      const soldier = facet(page, 'Occupation').getByRole('row', { name: 'soldier', exact: true }).first();
+      const title = card(page).getByRole('link', { name: 'soldier', exact: true });
+
+      // The card goes with its row when the list is drawn anew while the page settles
+      await expect(async () => {
+        await pointAt(soldier);
+        await title.click({ timeout: 3000 });
+      }).toPass();
+
+      await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/thesaurus:16c0ecc0-/);
+    });
+
+    it('shows the card of a place, and of a concept scheme', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+      await pointAt(facetValue(page, 'Place', 'Jakarta'));
+      await expect(card(page)).toContainText('Jakarta');
+      await expect(card(page)).toContainText('Batavia');
+
+      await open(page, '/search?tab=concepts');
+      await pointAt(facet(page, 'Concept scheme').getByRole('row', { name: 'Occupations', exact: true }));
+      await expect(card(page).getByRole('link', { name: /Occupations/ }).first()).toBeVisible();
+    });
+
+    it('has a card for every value that is a record, and for no other', async ({ page }) => {
+      // A name is no record, and neither is a part of the archive; a document type is a concept
+      await open(page, '/search?tab=persons');
+      await expect(hasCard(facetValues(page, 'Polity').first())).toHaveCount(0);
+      await expect(hasCard(facetValues(page, 'Occupation').first())).toHaveCount(1);
+
+      await open(page, '/search');
+      await expect(hasCard(facetValues(page, 'Archive').first())).toHaveCount(0);
+      await expect(hasCard(facetValues(page, 'Document type').first())).toHaveCount(1);
+    });
+  });
+
   describe('what the index has but can\u2019t search', () => {
     it('filters the places by country', async ({ page }) => {
       await open(page, '/search?tab=places');
@@ -412,6 +492,29 @@ describe('facets', () => {
       await expect(globe(page).locator('canvas')).toBeVisible();
       expect(await places(page)).toBeGreaterThan(5);
       await expect(globe(page)).toHaveText('');
+    });
+
+    it('shows the card of the place under the pointer', async ({ page }) => {
+      await open(page, '/search?tab=places&q=ambon');
+      const canvas = globe(page).locator('canvas');
+      await canvas.scrollIntoViewIfNeeded();
+      // Until it has turned to the places of Ambon, which are then in its middle
+      await page.waitForTimeout(2500);
+      const { x, y, width, height } = (await canvas.boundingBox())!;
+      const placeCard = page.getByTestId('place-card');
+
+      // The pointer goes over the middle of the globe until it is on a dot
+      const steps = [-12, -8, -4, 0, 4, 8, 12];
+      for (const down of steps) {
+        for (const right of steps) {
+          if (await placeCard.count() === 0) {
+            await page.mouse.move(x + width / 2 + right, y + height / 2 + down);
+          }
+        }
+      }
+
+      // Its name, whichever place it is; what its record adds differs per place
+      await expect(placeCard).toContainText(/\S/);
     });
 
     it('filters the places on the place of a dot, and shows that as a chip', async ({ page }) => {

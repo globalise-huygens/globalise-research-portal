@@ -193,23 +193,41 @@
             padding-left: var(--s32, 32px);
         }
 
+        /* The facets and the results scroll with the page. Each stays in view once its end is
+           reached (utils/useStaysInView.ts), so next to a long list of facets the results do not
+           scroll away, and the other way round */
+        .facets,
+        .result-list {
+            position: sticky;
+            top: var(--sticky-top, 0);
+            align-self: start;
+        }
+
         .facets {
             display: flex;
             flex-direction: column;
             grid-column: 1;
             grid-row: 5;
-            height: 100%;
             min-height: 0;
             margin-bottom: 0;
             contain: layout paint;
+        }
+
+        /* Black under the last facet, down to the end of the page */
+        &::before {
+            content: "";
+            grid-column: 1;
+            grid-row: 5;
+            align-self: stretch;
+            background: var(--color-brand-black, #0c0a09);
         }
 
         .result-list {
             grid-column: 2;
             grid-row: 5;
             min-height: 0;
-            align-self: stretch;
             padding-top: 0;
+            padding-bottom: var(--s24, 24px);
             padding-left: var(--s32, 32px);
         }
     }

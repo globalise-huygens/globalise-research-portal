@@ -2428,9 +2428,107 @@ last step, "Push image": `tag is needed when pushing to registry`. The build its
 - Not tried: the workflow only pushes from `search-vibe`, so the first run after this is merged
   is the test.
 
+## Task 7, cards of values and scrolling (3 December 2026)
+
+### 136. A value of a facet shows its card, as the tags of the viewer do
+
+Lodewijk, 3 December: the tags of the viewer show a small card under the pointer; the facets
+should too, with what the data says about a value.
+
+- **Upstream checked first** (3 December): #335 "Share NER classification previews" (open)
+  changes the preview of the viewer's tags and adds two exports to `object-card/src/index.ts`,
+  where this adds one: a conflict of one line at most. #192 "Show person places on a globe"
+  (open, conflicts with upstream main) is decision 137. #340 makes the address of Elasticsearch
+  configurable and touches `elasticsearch/client.server.ts`, which this does not. No other open
+  pull request touches the facets.
+- **Reused, not rebuilt.** The card is `EntityPreviewCard` in a `WrappingPopoverCard` of the
+  design package, filled by `getResourcePreview` of the object-card package from the record at
+  the address of the value: what a link in an object card shows. `getResourcePreview` was not
+  exported; it is now. The search package depends on the object-card package for it.
+- **Which values**: a concept or scheme of a tree, a document type, and a value of a list that is
+  an address of ours (a place, a person, an organisation, a collection). A name (a polity of a
+  person, a country), a place that only GeoNames has, and a part of the archive have no record.
+- **The pointer on the name or the number opens the card after a moment, next to the row**, so it
+  covers the results and not the list. A click is still a tick. The record is read when the card
+  first opens.
+- **For the pointer only.** The keyboard focus of the tree is on a row, which the card does not
+  follow, and a touch on a name is a tick. The object card of a value is reached from a result.
+  To do when the dev team's tree gets it, or as a task of its own.
+- **`defaultSearchTab` of the router** got its own type (`'documents' satisfies SearchTab`): with
+  the object-card package between them, the search reads the built types of the router, in which
+  `PrefixedSearchTab` was no tab at all.
+
+### 137. The card of a place on the globe (the design of upstream PR #192, without its map)
+
+The pointer on a dot showed the name of the place. It now shows the card of the place: its name
+at once, and its other names once its record is read (150 ms on the dot, so that passing dots
+ask nothing). A place that only GeoNames has is its name.
+
+- **With the map as it is.** Upstream PR #192 gives the map a popover that the pointer can enter,
+  and it is not merged (decision 126). The map of today already takes what to show for a place
+  (`renderPopoverPlace`), and #192 gives it the same preview card, so this needs no change of
+  `packages/map` and comes through the merge of #192 as it is.
+- **No link in the card**: the pointer can't reach it until #192. A click on the dot stays the
+  filter.
+
+### 138. The shorter of the facets and the results stays in view
+
+Lodewijk, 3 December: the list of facets is often much longer than the results, which then
+scrolled away. The two columns still scroll with the page, and each now stays once its end is
+reached: a column that fits on the screen stays at the top, a longer one scrolls to its end and
+stays there, while the other scrolls on.
+
+- **`position: sticky` with a `top` from a small hook** (`useStaysInView`). CSS alone can keep
+  the top of a column in view or its end, not "its end, unless it fits"; that needs the height of
+  the column.
+- **Black under the last facet** (decision 122) is now a background of that part of the page: the
+  column of the facets is no longer as high as the page.
+- Not on a phone: there the results scroll in their own part of the screen, and the facets in
+  their drawer.
+
+### 139. The globe is the last of the facets (changes decision 119)
+
+Lodewijk, 3 December: the globe is always at the bottom of the facets. Decision 119 put it
+after the place facet of a tab, which it sets. It still sets that facet; it is only shown last.
+
+### 140. Code review of the cards and the scrolling (PR #19)
+
+`/code-review` on PR #19, asked by Lodewijk on 3 December: nine findings. Fixed, each with a test
+unless it says otherwise:
+
+1. **The links in the card of a facet value did nothing.** The card is drawn elsewhere on the
+   page, but for React it is inside the label of the checkbox of its row, and that label takes
+   every click for itself. A click in the card now stays in the card. The test only looked at the
+   address of the link; it now clicks it (and fails without the fix).
+2. **A column that stayed at the top jumped up when it grew past the screen**: open a level of a
+   tree with the short list of facets in view next to long results, and the row that was clicked
+   went off the screen. And a column longer than the screen kept its end in view all the way, so
+   its top was only reached at the top of the page. The place of a column now follows the
+   scrolling (this replaces the rule of decision 138): scrolling down shows the rest of a long
+   column and keeps its end in view, scrolling up brings its top back, and a column that grows
+   stays where it is. The place is set at every scroll event of a long column; on a slow device
+   that can lag a frame behind the page. Not seen; to watch.
+3. **The globe read the record of every dot that the pointer passed**: the wait of 150 ms
+   (decision 137) did not happen, because the card of a place is made anew for every dot and
+   started as if it had waited. Each card now waits itself. Not tested: it is about requests
+   that are stopped at once.
+4. **Whether a path tree has cards followed from how its pill is written.** The facet now says
+   so itself (`ofConcepts` on the document types).
+5. The test of the card on the globe asked for other names, which not every place has. It asks
+   for a name. It still finds a dot by moving the pointer over the middle of the globe after a
+   wait, as the other globe tests do (decision 126, point 6).
+6. A comment in `Layout.tsx` had come loose from its line; the scrolling tests named decision 136.
+
+Answered, not changed:
+
+- **`renderRelations` in `recordCard.tsx` is a copy of a function in the object-card package**
+  (and the manifest package has a third, `renderRelationLinks`). It is four lines that are not
+  exported: exporting them from `RelationLink.tsx` adds a function to a file of components
+  (a lint warning there) and touches a file that upstream #335 changes. Left for the dev team's
+  own tidying of the three.
 ## Upstream updates, again (3 December 2026)
 
-### 136. Upstream main into main, and main into search-vibe, with conflicts
+### 141. Upstream main into main, and main into search-vibe, with conflicts
 
 Upstream `main` had about 40 new commits: the untangled document index as upstream merged it
 (#265), the server performance work (#339), the event prefix fix (#338), content search (#334),
@@ -2464,7 +2562,7 @@ Both merges had conflicts this time.
   `pnpm content:build` after `pnpm build`. Otherwise the app doesn't start in time. That
   requirement is now in ARCHITECTURE.md.
 
-### 137. The four end-to-end tests pass with the offset database
+### 142. The four end-to-end tests pass with the offset database
 
 The 4 tests of decision 136 that need the offset database were run again, now that
 `globalise.db` is in `data/` of the repo (the default `GLOBALISE_DB` of the Playwright config).

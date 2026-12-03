@@ -99,6 +99,87 @@ describe('search layout', () => {
     await expect(page.getByRole('tooltip')).toHaveCSS('font-family', /Noto Sans/);
   });
 
+  // The facets and the results scroll with the page; the shorter of the two stays (DECISIONS.md 138)
+  describe('scrolling', () => {
+    const scrollToEnd = (page: Page) => page.evaluate(() => {
+      const scroller = document.querySelector('.site-content')!;
+      scroller.scrollTop = scroller.scrollHeight;
+    });
+
+    it('keeps the end of the results in view while a longer list of facets scrolls on', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await open(page, '/search?tab=places&q=ambon');
+      const pages = page.getByRole('navigation', { name: 'Pages of results' });
+      await expect(facet(page, 'Map').locator('canvas')).toBeAttached();
+
+      await scrollToEnd(page);
+
+      // The end of both columns is at the end of the page
+      await expect(pages).toBeInViewport();
+      await expect(facet(page, 'Map').locator('canvas')).toBeInViewport();
+      const lastResult = await box(results(page).last());
+      expect(lastResult.y + lastResult.height).toBeLessThanOrEqual(800);
+    });
+
+    it('keeps the facets in view while a longer list of results scrolls on', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      // The concepts have two short facets; fifty results are longer
+      await open(page, '/search?tab=concepts');
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+
+      await scrollToEnd(page);
+
+      // The last facet has not scrolled away with the results
+      await expect(results(page).last()).toBeInViewport();
+      await expect(facet(page, 'Collection')).toBeInViewport();
+    });
+
+    const scrollBy = (page: Page, distance: number) => page.evaluate((by) => {
+      document.querySelector('.site-content')!.scrollTop += by;
+    }, distance);
+
+    it('brings the top of a long list of facets back when the page scrolls up a little', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 600 });
+      await open(page, '/search?tab=persons');
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+      const facets = page.getByTestId('facet').first().locator('..');
+      const view = await page.evaluate(() => document.querySelector('.site-content')!.clientHeight);
+      // The facets are longer than the screen, and the results longer than the facets
+      const longer = (await box(facets)).height - view;
+      expect(longer).toBeGreaterThan(200);
+
+      // Far down the results the end of the facets is in view, and their search field is not
+      await scrollBy(page, longer + 1500);
+      await expect(facetSearch(page)).not.toBeInViewport();
+
+      // Scrolling up by what was out of view brings their top back, not the top of the page
+      await scrollBy(page, -(longer + 50));
+      await expect(facetSearch(page)).toBeInViewport();
+      expect(await page.evaluate(() => document.querySelector('.site-content')!.scrollTop)).toBeGreaterThan(1000);
+    });
+
+    it('keeps a level where it is when it is opened and the facets become longer than the screen', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      // Two short facets, which fit on the screen, next to fifty results
+      await open(page, '/search?tab=concepts');
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+      await scrollBy(page, 900);
+      const commodities = facet(page, 'Concept scheme').getByRole('row', { name: 'Commodities', exact: true });
+      await expect(commodities).toBeInViewport();
+      const before = (await box(commodities)).y;
+
+      // Its first level and the levels below that: far more than fits
+      await commodities.locator('button[slot="chevron"]').click();
+      await expect(commodities).toHaveAttribute('aria-expanded', 'true');
+
+      await expect.poll(async () => Math.abs((await box(commodities)).y - before)).toBeLessThanOrEqual(2);
+      await expect(commodities).toBeInViewport();
+    });
+  });
+
   describe('on a phone-width screen', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 

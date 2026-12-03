@@ -23,6 +23,7 @@ import ResultsHeader from './ResultsHeader';
 import ResultTabs from './ResultTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useDebounced } from './utils/useDebounced';
+import { useStaysInView } from './utils/useStaysInView';
 import classes from './Layout.module.css';
 
 // How long after the last key the values of the facets are searched
@@ -39,6 +40,10 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   // Searched a moment after the last key; an emptied field, and another tab, at once
   const facetFilter = useDebounced(facetText, facetSearchDelay, '');
   const facetSearchField = <FacetSearch value={facetText} onChange={(text) => setFacetSearch({ tab: activeIndex, text })}/>;
+  // The facets and the results scroll with the page, and each stays in view while the other
+  // scrolls on
+  const facetsRef = useStaysInView();
+  const resultsRef = useStaysInView();
   // The bar reports its problems with every key; the page is only drawn again when the messages change
   const showProblems = useCallback((reported: QueryDiagnostic[]) => {
     setProblems((shown) => (hasSameMessages(shown, reported) ? shown : reported));
@@ -92,13 +97,13 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
       {!isMobile && <div className={classes.resultsIntro}><ResultsHeader/></div>}
 
       {!isMobile && (
-        <div className={classes.facets}>
+        <div className={classes.facets} ref={facetsRef}>
           <div className={classes.facetSearch}>{facetSearchField}</div>
           <Facets filter={facetFilter}/>
         </div>
       )}
 
-      <div className={classes.resultList}>
+      <div className={classes.resultList} ref={resultsRef}>
         {isMobile && <ResultsHeader/>}
         <ResultTabs>
           <Results/>

@@ -1,7 +1,8 @@
 import { useDeferredValue, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
-import { maxListedValues } from './elasticsearch/facetItems';
+import { isInternalUri } from '@globalise/common/uri';
+import { type FacetItem, maxListedValues } from './elasticsearch/facetItems';
 import type { TermsFacet as TermsFacetDefinition } from './fields/facets';
 import termsFacetItemsQueryOptions, { termsFacetItemsQueryKey } from './queries/termsFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
@@ -16,6 +17,10 @@ import classes from './TermsFacet.module.css';
 // As many values as a list shows at first, and as "Show more" adds
 const shownAtFirst = 10;
 const shownMore = 30;
+
+// A value that is the address of a record of ours has a card. A place outside the gazetteer,
+// which is an address at GeoNames, has none
+const toRecordUri = (item: FacetItem) => (isInternalUri(item.id) ? item.id : undefined);
 
 type TermsFacetProps = {
   facet: TermsFacetDefinition;
@@ -70,7 +75,8 @@ function TermsFacetList({ facet, stateKey, filter, searchState }: TermsFacetProp
   const canShowMore = shown.length < items.length;
   return (
     <>
-      <FacetTree label={facet.label} stateKey={stateKey} items={items} shown={shown}/>
+      <FacetTree label={facet.label} stateKey={stateKey} items={items} shown={shown}
+        toRecordUri={facet.values === 'names' ? undefined : toRecordUri}/>
 
       {total > shownAtFirst && (
         <p className={classes.more} data-test="facet-more" ref={moreRef}>

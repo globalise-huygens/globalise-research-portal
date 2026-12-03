@@ -15,7 +15,9 @@ export const searchTabs = [
 
 export type SearchTab = typeof searchTabs[number];
 
-export const defaultSearchTab: SearchTab = 'documents';
+// Its type is the tab itself, also for a package that reads the built types of this one:
+// `PrefixedSearchTab` takes it out of the tabs
+export const defaultSearchTab = 'documents' satisfies SearchTab;
 
 /** The tabs whose facets have their own url parameters, as in `persons.occupation` */
 export type PrefixedSearchTab = Exclude<SearchTab, typeof defaultSearchTab>;

@@ -16,6 +16,7 @@ import type { FacetItem } from './elasticsearch/facetItems';
 import { toNumberText } from './utils/pages';
 import { createTreeSelection, type TickState } from './utils/treeSelection';
 import { useAddToSearch } from './utils/useAddToSearch';
+import RecordPreview from './RecordPreview';
 import classes from './FacetTree.module.css';
 
 type FacetTreeProps = {
@@ -35,7 +36,11 @@ type FacetTreeProps = {
   // Which values are the same value in another place of the tree: those with the same key. They
   // are ticked together. Without it every value is only itself
   toKey?: (id: string) => string;
+  // The address of the record of a value, when it has one: the pointer on its name shows its card
+  toRecordUri?: ToRecordUri;
 };
+
+type ToRecordUri = (item: FacetItem) => string | undefined;
 
 // The ticks of the values of the tree, and what a click on one does
 type Ticks = {
@@ -49,12 +54,15 @@ const TicksContext = createContext<Ticks>({ stateOf: () => 'empty', toggle: () =
 type AddToSearch = (item: FacetItem) => (() => void) | undefined;
 
 const ownPill = (item: FacetItem) => item.pill;
+const noRecord: ToRecordUri = () => undefined;
 
 /**
  * The values of a facet with a checkbox, their number of results and "add to search": a tree for
  * values in a hierarchy, a list for the others.
  */
-export default function FacetTree({ label, stateKey, items, shown = items, openAtFirst, toPill = ownPill, toKey }: FacetTreeProps) {
+export default function FacetTree({
+  label, stateKey, items, shown = items, openAtFirst, toPill = ownPill, toKey, toRecordUri = noRecord,
+}: FacetTreeProps) {
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
   // The selection is kept by all values, also those that are not shown
   const selection = useMemo(() => createTreeSelection(items, selected, toKey), [items, selected, toKey]);
@@ -83,7 +91,8 @@ export default function FacetTree({ label, stateKey, items, shown = items, openA
           onExpandedChange={setExpandedKeys}
           dependencies={[expandedKeys, hasLevels]}
         >
-          {(item) => <FacetTreeItem item={item} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={addItem}/>}
+          {(item) => <FacetTreeItem item={item} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={addItem}
+            toRecordUri={toRecordUri}/>}
         </Tree>
       </Virtualizer>
     </TicksContext>
@@ -96,9 +105,10 @@ type FacetTreeItemProps = {
   // Whether the facet is a tree, which keeps room for the button that opens a level
   hasLevels: boolean;
   onAdd: AddToSearch;
+  toRecordUri: ToRecordUri;
 };
 
-function FacetTreeItem({ item, expandedKeys, hasLevels, onAdd }: FacetTreeItemProps) {
+function FacetTreeItem({ item, expandedKeys, hasLevels, onAdd, toRecordUri }: FacetTreeItemProps) {
   return (
     <TreeItem
       id={item.id}
@@ -113,29 +123,41 @@ function FacetTreeItem({ item, expandedKeys, hasLevels, onAdd }: FacetTreeItemPr
           hasChildren={hasChildItems}
           isExpanded={isExpanded}
           onAdd={onAdd}
+          recordUri={toRecordUri(item)}
         />}
       </TreeItemContent>
 
       {item.children && item.children.length > 0 && (expandedKeys.has(item.id)
         ? <Collection items={item.children} dependencies={[expandedKeys]}>
-          {(child) => <FacetTreeItem item={child} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={onAdd}/>}
+          {(child) => <FacetTreeItem item={child} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={onAdd}
+            toRecordUri={toRecordUri}/>}
         </Collection>
         : <TreeLoadMoreItem/>)}
     </TreeItem>
   );
 }
 
-function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded, onAdd }: {
+function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded, onAdd, recordUri }: {
   item: FacetItem;
   level: number;
   hasLevels: boolean;
   hasChildren: boolean;
   isExpanded: boolean;
   onAdd: AddToSearch;
+  recordUri?: string;
 }) {
   const { stateOf, toggle } = useContext(TicksContext);
   const state = stateOf(item.id);
   const add = onAdd(item);
+  const name = (
+    <span className={classes.inner}>
+      <span>
+        {item.label}
+        {item.also && <span className={classes.also} data-test="also-named"> {item.also}</span>}
+      </span>
+      <span aria-label="Amount of results">{toNumberText(item.count)}</span>
+    </span>
+  );
 
   return (
     <div className={classes.item} data-levels={hasLevels || undefined} data-pill={add ? true : undefined}
@@ -144,13 +166,10 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
         indicatorClassName={classes.indicator}
         isSelected={state === 'ticked'} isIndeterminate={state === 'partly'}
         onChange={() => toggle(item.id)}>
-        <span className={classes.inner}>
-          <span>
-            {item.label}
-            {item.also && <span className={classes.also} data-test="also-named"> {item.also}</span>}
-          </span>
-          <span aria-label="Amount of results">{toNumberText(item.count)}</span>
-        </span>
+        {recordUri
+          // The pointer on the name or the number of a value shows the card of its record
+          ? <span className={classes.card} data-test="has-card"><RecordPreview uri={recordUri} label={item.label}>{name}</RecordPreview></span>
+          : name}
       </Checkbox>
 
       {add && (

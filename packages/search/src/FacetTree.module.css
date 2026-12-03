@@ -167,6 +167,20 @@
         }
     }
 
+    /* A value with a card: the card opens next to the row, so what the pointer has to be on
+       reaches to the end of the row, under its buttons */
+    .card {
+        display: block;
+        min-width: 0;
+        width: 100%;
+
+        > span {
+            display: block;
+            margin-right: calc(0px - var(--actions-width));
+            padding-right: var(--actions-width);
+        }
+    }
+
     .inner {
         display: flex;
         min-width: 0;

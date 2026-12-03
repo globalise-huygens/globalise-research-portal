@@ -27,6 +27,8 @@ export type HierarchyFacet = FacetBase & {
   // The id of the pill of a value is its whole path, and not its last level, which is the id of
   // the value itself: a concept
   pillOfPath?: boolean;
+  // The levels are concepts of the thesaurus, by their id: a value has a record, and so a card
+  ofConcepts?: boolean;
 };
 
 /** What separates the levels of a path in the indexes: `a|b|c` */
@@ -105,7 +107,7 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
   documents: [
     { type: 'range', key: 'date', label: 'Date', start: 'startDate', end: 'endDate', pill: 'year' },
     { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive', pillOfPath: true },
-    { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype' },
+    { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype', ofConcepts: true },
   ],
   persons: [
     recordDate,
