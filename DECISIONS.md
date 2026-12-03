@@ -1269,3 +1269,141 @@ definitions and the live indexes) and will then say what to show. Until then a r
 label, its other names, and for a concept its definition, which the acceptance criteria name. Its
 title opens the object card. A person has no label in the index: the first name stands in
 (decision 61).
+
+### 83. What each tab shows in a result (replaces decision 82)
+
+Lodewijk gave the fields per result type on 3 December ("Search results: what each tab shows",
+kept as `docs/search-results-per-tab.md`). Every tab has the same row: the date on the left, the
+label as the title, and at most one more line. No badges, counts of mentions or snippets for the
+records: the indexes have none. What a record does not have stays empty, without a placeholder.
+
+| Tab | Date | Title | Second line |
+| --- | --- | --- | --- |
+| Documents | Start and end date | Title | Number of scans, where it was sent from; below it the archival path, then the snippets |
+| Persons | Years | The first name (decision 61) | Occupations, then statuses |
+| Places | – | Label | Place type, and "part of" a place |
+| Ships | Years | Label | Ship type |
+| Organisations | Years | Label | Organisation type |
+| Polities | Years | Label | Polity type |
+| Concepts | – | Label | Nothing yet |
+| Conversions | Years | Label | Nothing |
+
+- **A concept shows no definition any more.** The acceptance criterion of task 6 says that
+  `concept:binna` shows the concept "with its definition"; the list of fields, which is newer,
+  says that the second line of a concept is its broader concept, and that it stays empty until
+  the index has one. The definition is on the object card, which the title opens.
+- **A click on the title opens the object card**, also for a conversion (the card has a body for
+  conversions). The title of a document opens the viewer with the search, as its snippets do.
+- **The type badge in front of a result is gone** ("person", "ship"): the tab says the type, and
+  the list of fields asks for rows without badges.
+- **No tab for voyages**, as decision 75 has it: they are part of their ship.
+
+### 84. The values of the second line
+
+- **The values are ids in the index** (concepts, places). Their labels are looked up once for a
+  page of results, in one request for all the records of the page
+  (`elasticsearch/findLabels.ts`), and only for the values that are shown. A value whose record is
+  not in an index is left out.
+- **Three values at most, then "+n"**, on every tab. The list of fields asks for it for the
+  persons; a ship or place with more than three types gets the same.
+- **A value that is in two fields counts once.** Every occupation of a person is among the
+  statuses too (decision 73), so the statuses that are also an occupation are left out.
+- **The order is that of the index** (occupations before statuses, each as stored), not by
+  importance: the index does not say which occupation is the main one.
+- **"Part of" names one place.** 97 places are part of more than one place, of different kinds
+  (an island and a government), not one above the other. The first of them that has a label is
+  named; the index does not say which is nearest.
+- **The type of an organisation** is stored with the record but not searchable (decision 73);
+  showing it needs the stored value only.
+- **The type of a polity** is `polityType`, filled for 6% of the polities, so most have no second
+  line.
+
+### 85. The dates in the list
+
+- **A document** shows its dates as short as they allow: "1734" when it is dated to a year,
+  "1734–1736" for whole years, "11 Feb 1694" for a day, and both days otherwise.
+- **A record shows years**: the earliest and the latest of all its dates ("1684–1725"). The index
+  holds the bounds of what is known (earliest and latest start, earliest and latest end), so a
+  day in them is often the first or last day of a year. The object card has the days. Taking the
+  earliest and latest of all dates also reads the conversions right, whose begin and end are the
+  other way round (decision 73).
+- The object card writes its dates differently ("between 1694-02-11 and …"); its functions
+  (`formatDateRange`) are for one event with its bounds, not for a column in a list.
+
+### 86. Pages instead of endless scrolling
+
+Lodewijk asked for pages on 3 December: ten results on a page, and the choice of 25 or 50. The
+acceptance criterion said "paging or infinite scroll as on the Documents list now"; it is paging
+on every tab.
+
+- **The page and its size are in the url**: `page` (as before) and `size` (new in the router, 25
+  or 50; ten is not written). A new query, another tab, another order and another size start at
+  the first page. The size stays for the other tabs and the next query.
+- **The list says which results it shows** ("11–20 of 188,154 documents") and lists the pages:
+  the first, the last and two on each side of the open one.
+- **Elasticsearch pages 10,000 results deep** (`index.max_result_window`, checked on the live
+  indexes). A search with more says so above the list; its last page is the one that ends at
+  10,000. Going deeper needs another way of paging (`search_after`), which can't jump to a page;
+  narrowing the search is the better answer for a researcher.
+- **A page beyond the last**, from a url, says "There is no page N of these results" with a
+  button to the first page. A page beyond 10,000 results is not asked from the server.
+- **While another page loads, the page before stays**, dimmed; the list then starts at its top.
+- **The number of results** now comes with the results (`track_total_hits`), next to the count
+  on the tab, which is a request of its own.
+- The buttons are those of the design package (`ToolButton`, `ToggleGroup`). The search took the
+  look of every `button` away; that rule now leaves the buttons of the design package alone.
+- **"Try again" after a page that failed.** The error boundary forgot a failed request when it
+  caught the error, at which moment the list that asked for it was still on the page, so the
+  request was kept and shown as failed again. It now forgets it once the message is shown.
+
+### 87. The order of the results
+
+Lodewijk asked for sorting on 3 December, now or as a todo; it is small next to the pages, so now.
+
+- **Relevance** (as it was), **Oldest first** and **Newest first**, as segmented buttons above
+  the list. The order is in the url (`sort=oldest`, `sort=newest`; relevance is not written).
+- **Oldest first** sorts by the first date of a result, **newest first** by its last. What has no
+  date comes last; within the same date the order is by relevance.
+- **Only on the tabs whose results have dates.** Places and concepts have one order, so no
+  buttons; a `sort` in the url is ignored there.
+- **Not by name.** The object indexes hold `label` and `title` as text to search, which
+  Elasticsearch can't sort by. It needs a keyword field for the label in the index definitions
+  (`reference-data-pipeline/data/paths`): a question for the pipeline.
+- **Without a query, relevance is the order of the index**, as before.
+
+### 88. Check for hierarchy in the indexes (3 December), and what is set for task 7
+
+Lodewijk asked to check at the start of every task whether the index definitions or the live
+indexes have got broader or path fields, and to switch a facet to a tree, and fill the second line
+of a concept, when they have.
+
+- **3 December**: `reference-data-pipeline/data/paths` on origin/main is unchanged since
+  1 December (a697aca), the live object indexes since 1 December. No new broader or path field.
+  Still only `placeHierarchy` (the places a place is part of; a list, not a path) and the paths in
+  `documents` and `persons`.
+
+The list of fields also sets the facets per tab. That is task 7; recorded here so that it is not
+asked again:
+
+| Tab | Facets, in this order |
+| --- | --- |
+| Documents | Date, archive, document type. No occupation or other entity facets |
+| Persons | Date, place, occupation, status, identity, relation, polity |
+| Places | Place type, part of, country (once filterable). No date |
+| Ships | Date, place, ship type, owner, departure, arrival |
+| Organisations | Date, place, organisation type (once filterable) |
+| Polities | Date, place, polity type (one facet), dynasty type, dynasty, ruler |
+| Concepts | Concept scheme, collection |
+| Conversions | Date, place, unit, commodity |
+
+A facet whose values are in a hierarchy is a tree with counts per level; while the index has no
+hierarchy for it, a flat list of labels. The ruler is shown by the first name of the person. The
+status facet shows the index as it is, with the occupations. To do in task 7: the country and
+organisation type facets once they are filterable; whether the globe map can filter the places by
+area; the names of the concept schemes, which are not in the index.
+
+### 89. A new query keeps the open tab: confirmed
+
+Lodewijk confirmed on 3 December what decision 80 asked: someone on the Ships tab who changes the
+query stays on Ships.
+

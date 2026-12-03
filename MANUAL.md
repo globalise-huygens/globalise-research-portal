@@ -13,10 +13,11 @@ more while you type. The facets of the other tabs come with task 7.
 
 1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
    below for what the bar shows and does.
-2. The result list shows the documents that match. Each result has snippets of the text with the
-   matching words in bold. More results load when you scroll to the end of the list.
+2. The result list shows the documents that match, ten on a page. Each result has snippets of the
+   text with the matching words in bold. See "The result list" below for what a result shows, the
+   pages and the order.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
-   highlighted.
+   highlighted. The title opens the document in the viewer as well.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
 
@@ -25,8 +26,8 @@ more while you type. The facets of the other tabs come with task 7.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
 says "This search could not be run. Check the query, or try again." Change the query, or use
-"Try again" to send the same search again. A facet that cannot be loaded, and more results that
-cannot be loaded at the end of the list, say so in the same way.
+"Try again" to send the same search again. A facet that cannot be loaded, and another page of
+results that cannot be loaded, say so in the same way.
 
 ## The search bar
 
@@ -155,7 +156,7 @@ with the number of results on each tab:
 | Ships | The ships | Their names; `ship:`, `year:` |
 | Organisations | The organisations | Their names; `organisation:`, `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `year:` |
-| Concepts | The concepts of the thesaurus, with their definition | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
+| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 | Conversions | The conversions of money, weights and measures | Their names; `year:` |
 
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
@@ -167,8 +168,8 @@ with the number of results on each tab:
 - **A pill is searched where it applies.** `person:"Hendrick Swaardecroon"` finds the documents
   that mention that person, and the Persons tab shows the record (1). `profession:"Military occupations"`
   finds documents, the persons with a military occupation, and the military occupations among the
-  concepts. `concept:binna` finds no documents, and the concept with its definition on the
-  Concepts tab.
+  concepts. `concept:binna` finds no documents, and the concept on the Concepts tab; its card has
+  the definition.
 - **A dash instead of a number** means that the tab can't search this query: `doctype:letter` says
   nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
   to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
@@ -177,12 +178,11 @@ with the number of results on each tab:
 - **0** means that the tab searched the query and found nothing.
 - **A question mark** means that the count could not be made; the other tabs still show theirs.
 - **Click the title of a record** to open its object card. A document opens in the viewer, by
-  its snippets.
+  its title or its snippets.
 - With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
   one. On a small screen the row scrolls sideways.
 
-Not there yet: what a record shows in the list is provisional (its names, and the definition of a
-concept), and the tabs with records have no facets (task 7).
+Not there yet: the tabs with records have no facets (task 7).
 
 Example queries (3 December 2026):
 
@@ -195,6 +195,49 @@ Example queries (3 December 2026):
 | `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
 | `doctype:letter` | 18 | Concepts 1; the others a dash |
 | `jan year:1700-1710` | 9,961 | Persons 13,467, Ships 1; Places and Concepts a dash |
+
+## The result list
+
+Every tab lists its results in the same way: the date on the left, the name as the title, and one
+more line. Click the title to open the object card of a record, or the viewer for a document.
+
+| Tab | Date | Title | Line under the title |
+| --- | --- | --- | --- |
+| Documents | The date of the document: "1734", "11 Feb 1694", "1734–1736" | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, and the snippets |
+| Persons | The years in which the person is known: "1684–1725" | The first name on record | Occupations, then statuses |
+| Places | – | Its name | The type of place, and the place it is part of |
+| Ships | Years | Its name | The type of ship |
+| Organisations | Years | Its name | The type of organisation |
+| Polities & rulers | Years | Its name | The type of polity |
+| Concepts | – | Its label | – |
+| Conversions | Years | Its name | – |
+
+- **Empty stays empty.** A record without dates or types shows none; places and concepts have no
+  dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
+- **Three values at most** on the line, then "+2" for how many more there are. The object card
+  has them all.
+- **The years of a record** are the earliest and latest year known of it, not a life span: for a
+  person, the first and last year of what the archives say about that person.
+
+**Pages.** A page has ten results. Above the list it says which ("11–20 of 92 ships"); below it are
+the pages and the choice of 10, 25 or 50 results on a page. A new query, another tab or another
+order starts at the first page; the number of results on a page stays as you set it. A search can be
+paged through up to its 10,000th result; with more results the list says so, and narrowing the
+search (a filter, another word, a year) shows the others.
+
+**Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
+first**. The oldest are sorted by their first date, the newest by their last; results without a
+date come last. Places and concepts have no dates, so no order to pick. Sorting by name is not
+possible yet: the index does not hold the names in a way that can be sorted.
+
+Examples:
+
+| To see | Open |
+| --- | --- |
+| The oldest documents that mention a horse | `/search?q=paard&sort=oldest` |
+| The ships called Batavia with known years first | `/search?q=batavia&tab=ships&sort=oldest` |
+| Fifty persons on a page | `/search?q=batavia&tab=persons&size=50` |
+| The third page of the persons | `/search?q=batavia&tab=persons&page=3` |
 
 ## Filters
 
@@ -241,7 +284,7 @@ a whole term to search without it. The results and the numbers of the facets fol
 
 A search can be shared or bookmarked: the url holds everything. Every new query is a step in the
 history of the browser, and so is opening a tab, so the back button returns to the query or the
-tab before; changing a filter is not a step.
+tab before; changing a filter, the page or the order is not a step.
 
 | Parameter | Meaning | Example |
 | --- | --- | --- |
@@ -252,7 +295,9 @@ tab before; changing a filter is not a step.
 | `date` | Years, as `from:to` | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
 | `<tab>.<facet>` | A filter of a tab other than the documents, for task 7 | `persons.occupation` |
-| `sort`, `page` | Kept in the url. They do not change the results yet | |
+| `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
+| `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
+| `sort` | The order: `oldest` or `newest`. Without it: by relevance | `/search?q=batavia&sort=oldest` |
 
 `/search#archive-search` opens the page with the cursor in the search bar.
 

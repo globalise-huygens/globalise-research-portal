@@ -16,7 +16,7 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
 ## How a search runs
 
 1. **Url.** The route `/search` (in `@globalise/router`) validates the url parameters: `q`, `sort`,
-   `page`, the open `tab`, the facet keys `date`, `ead`, `profession` and `document_type`, and the
+   `page`, `size`, the open `tab`, the facet keys `date`, `ead`, `profession` and `document_type`, and the
    facets of the other tabs (`persons.occupation`). See "The tabs" below.
 2. **State.** `Search` gives these to `FacetedSearch` (`@knaw-huc/faceted-search-react`) as the
    search state (`url/searchUrlParams.ts`), and writes every change of the state back to the url:
@@ -44,8 +44,11 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    `elasticsearch/elastic.server.ts` adds the selected facets and the date filter, and the function
    queries `https://search.globalise.nl`. A search stops after ten seconds, with a message
    (`elasticsearch/searchMessages.ts`).
-8. **Results.** The index maps a hit to a result (`indices/documents/toResult.ts`,
-   `indices/records/toResult.ts`). The highlighted snippets of a document
+8. **Results.** The server function asks for one page of results, in the order of the url
+   (`indices/sorts.ts`), with the number of results. The index maps a hit to a result
+   (`indices/documents/toResult.ts`, `indices/records/toResult.ts`); what a record names by an id
+   is shown by its label, looked up once for the page (`elasticsearch/findLabels.ts`). See "The
+   result list" below. The highlighted snippets of a document
    are shown by `Mention`, which links to the viewer. The viewer asks `highlightDocument.server.ts`
    for the hits of the same query in one document, with every spelling variant.
 
@@ -68,8 +71,10 @@ packages/search/src/
     Histogram.tsx
   ResultsHeader.tsx         query expansion
   ResultTabs.tsx            the tabs with their counts; the results of the open tab are inside
-  Results.tsx               result list, loads the next page when scrolled to the end
-    Result.tsx              result card
+  Results.tsx               a page of the result list of the open tab
+    ResultsBar.tsx          which results are shown, and the order to pick
+    Result.tsx              a row: date, title, one more line
+    Pagination.tsx          the pages, and how many results a page has
     Mention.tsx             snippet, links to the viewer
   RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
     RequestError.tsx        the message
@@ -90,7 +95,8 @@ packages/search/src/
                             tabs (tabs.ts); the annotation types, event types and categories
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
-                            getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs
+                            getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
+                            useResultPage and pages (the page, its size and the order)
 ```
 
 ## The query language
@@ -292,7 +298,8 @@ packages/router/src/params/
   searchUrlParams.ts        `tab`, and the facets of a tab as `<tab>.<key>`
 packages/search/src/
   fields/
-    tabs.ts                 per tab: label, icon, Elasticsearch index
+    tabs.ts                 per tab: label, icon, Elasticsearch index, its date fields and the
+                            fields of the second line of a result
     fieldRegistry.ts        per field `search.<tab>`: how a tab with records searches it
   indices/
     index.ts                the index of every tab
@@ -301,7 +308,7 @@ packages/search/src/
       whyNotSearched.ts     why a tab can't search a query: the reason for its dash
       compileRecordsQuery.ts
                             query tree + what was looked up + selected variants → Elasticsearch query
-      toResult.ts, preferredLabel.ts, RecordResultContent.tsx
+      toResult.ts, preferredLabel.ts
                             a record as a result
   elasticsearch/
     countTabs.ts            the counts of all tabs in one `_msearch`
@@ -334,15 +341,60 @@ packages/search/src/
   history entry. The search state of `faceted-search-react` holds the query and the facets of
   every tab; `getSearchState(state, expansions, tab)` picks those of a tab.
 
+## The result list
+
+Every tab shows the same row (glob-portal-infomodel#159, `docs/search-results-per-tab.md`): a
+date, the title and one more line. A result is `DocumentIndexModel`: `id`, `type`, `title`, `date`
+and `subline`; a document adds its place in the archive and its snippets.
+
+```text
+packages/router/src/params/
+  searchUrlParams.ts        `page`, `size` (`searchPageSizes`: 10, 25, 50) and `sort`
+packages/search/src/
+  fields/tabs.ts            per tab: `dates` (its first and last date field), `details` (the fields
+                            of the second line) and `partOf`
+  indices/
+    dateText.ts             the date of a document ("11 Feb 1694") and the years of a record
+    sorts.ts                the orders, which a tab has, and how Elasticsearch sorts them
+    documents/toResult.ts   scans, settlement, archival path, snippets
+    records/toResult.ts     years, label, the types by their labels
+  elasticsearch/
+    search.server.ts        one page of results and their number
+    findLabels.ts           the labels of the ids that the results of a page name
+    resultWindow.ts         how far Elasticsearch pages into the results: 10,000
+  queries/searchQueryOptions.ts
+                            a page of a search; keeps the page before while the next loads
+  utils/
+    useResultPage.ts        the page, its size and the order, from the url, and how to change them
+    pages.ts                the last page, the pages to list, "11–20 of 92"
+  Results.tsx, ResultsBar.tsx, Result.tsx, Pagination.tsx
+```
+
+- **What a tab shows is data**: `tabDefinitions` names the fields. The server asks the index for
+  those fields only (`source`), and `toRecordResult` reads them for every tab alike.
+- **Labels are looked up once per page.** `getLabelledIds` of the index says which ids a hit
+  shows; `search.server.ts` collects them for the page and `findLabels` asks the object indexes
+  for their records in one request. A person among them gets the first name (`toPreferredLabel`).
+- **The page, its size and the order are url state.** `page` and `sort` are part of the search
+  state of `faceted-search-react`; `size` is read from the route. `useResultPage` gives all three
+  and resets the page when the order or the size changes.
+- **The order** is by relevance, or by date on the tabs with `dates`: the oldest by the lowest
+  value of the begin field, the newest by the highest of the end field, undated last.
+- **The number of results** comes with the page (`track_total_hits`), and gives the last page:
+  no further than the 10,000th result, which is as far as Elasticsearch pages.
+- **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
+  stays while another page or order of the same search loads. A failed page is thrown to
+  `RequestErrorBoundary`, which shows "Try again".
+
 ## What is used from other packages
 
 | Package | What is used |
 | --- | --- |
-| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the facet definitions (`facets`), `toViewerHref`, `useSearch` |
+| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), the facet definitions (`facets`), `toViewerHref`, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
-| `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, paging |
-| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs) and more |
-| `@globalise/common` | `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
+| `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
+| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
+| `@globalise/common` | `asArray`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
@@ -369,6 +421,8 @@ packages/search/src/
   - `resultTabs`: the tabs of task 6: the counts in one request, the dash and its reason, the tab
     in the url and the history, the results of each tab and their object cards, a phone-width
     screen.
+  - `resultList`: the rows of each tab (date, title, second line, labels instead of ids), the
+    pages and their size, and the order.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`. On Lodewijk's machine it is at `/Volumes/storage/globalise.db`.
@@ -386,10 +440,9 @@ Snippets that open in the viewer need the offset database, as for the tests:
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
 suggestions) and 6 (the tabs) are done: see "The query language", "The search bar", "Suggestions",
-"The documents query" and "The tabs". Of task 6 the result of a record is provisional, until the
-fields per object type are set (#159).
+"The documents query", "The tabs" and "The result list".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 7 | Facets per tab | `hierarchyFacets` and `rangeFacets` of the indexes of `indices/records/`, with url keys as `<tab>.<key>` (the router accepts them already); `Facets.tsx` instead of the router's one list of facets; `elasticsearch/rangeFacetItems.server.ts` gets real counts; the date shared by the tabs |
+| 7 | Facets per tab (which facets: DECISIONS.md, decision 88) | `hierarchyFacets` and `rangeFacets` of the indexes of `indices/records/`, with url keys as `<tab>.<key>` (the router accepts them already); `Facets.tsx` instead of the router's one list of facets; `elasticsearch/rangeFacetItems.server.ts` gets real counts; the date shared by the tabs |
 | 8 | Snippets, highlights and the viewer | `Mention.tsx`, `elasticsearch/parseAnnotatedText.ts`, `highlightDocument.server.ts` and `getManifestSearchState`, so the viewer highlights every query the search understands |
