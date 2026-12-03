@@ -1,0 +1,31 @@
+@layer components {
+  .scan-thumbnail {
+    position: relative;
+    display: block;
+    width: 100%;
+
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    &::before {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(-1 * var(--s8));
+      width: 2px;
+      background: transparent;
+      content: "";
+    }
+  }
+
+  .scan-thumbnail-row:is(:hover, :focus-within) .scan-thumbnail::before {
+    background: rgb(255 255 255 / 0.3);
+  }
+
+  .scan-thumbnail-row[aria-current="true"] .scan-thumbnail::before {
+    background: var(--color-brand-white);
+  }
+}

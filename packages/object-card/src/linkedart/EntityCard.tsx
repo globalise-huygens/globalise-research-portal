@@ -1,3 +1,11 @@
+import './EntityCard.css';
+import {
+  findByPath,
+  getEntityIdentifiers,
+  getEntityTitle,
+  getJsonUrl,
+  getLinkedArtEntityType,
+} from '@globalise/common';
 import {
   ObjectCard,
   ObjectCardBody,
@@ -7,50 +15,42 @@ import {
   ObjectCardStats,
   ObjectCardTitle,
 } from '@globalise/design';
-import {
-  getEntityIdentifiers,
-  getEntityTitle,
-  findByPath,
-  getLinkedArtEntityType,
-  getJsonUrl,
-} from '@globalise/common';
 import { CardCopyAction } from '../CardCopyAction.tsx';
 import { CardOpenAction } from '../CardOpenAction.tsx';
-import { eventKeys, relationKeys, statusKeys } from './LabeledKey.ts';
-import { EntityTypeBadge } from './EntityTypeBadge.tsx';
-import { EntitySummary } from './EntitySummary.tsx';
-import { EventSection } from './EventSection.tsx';
-import { NodeList } from './NodeList.tsx';
-import {
-  PersonCardBody,
-  PersonOverview,
-  getPersonTitle,
-} from './PersonCardBody.tsx';
-import { SourceList } from './SourceList.tsx';
-import { StatusSection } from './StatusSection.tsx';
-import { useEntity } from './EntitySlice.ts';
-import { PlaceCardBody } from './place/PlaceCardBody.tsx';
-import { PlaceOverview } from './place/PlaceOverview.tsx';
-import {
-  OccurrenceCardBody,
-  OccurrenceOverview,
-  getOccurrenceTitle,
-} from './occurrence/OccurrenceCardBody.tsx';
 import {
   ConversionCardBody,
   ConversionOverview,
   getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
-import { ShipCardBody } from './ship/ShipCardBody.tsx';
-import { ShipOverview } from './ship/ShipOverview.tsx';
-import { getShipTitle } from './ship/ShipModel.ts';
+import { useEntity } from './EntitySlice.ts';
+import { EntitySummary } from './EntitySummary.tsx';
+import { EntityTypeBadge } from './EntityTypeBadge.tsx';
+import { EventSection } from './EventSection.tsx';
+import { eventKeys, relationKeys, statusKeys } from './LabeledKey.ts';
+import { NodeList } from './NodeList.tsx';
+import {
+  getOccurrenceTitle,
+  OccurrenceCardBody,
+  OccurrenceOverview,
+} from './occurrence/OccurrenceCardBody.tsx';
+import {
+  getPersonTitle,
+  PersonCardBody,
+  PersonOverview,
+} from './PersonCardBody.tsx';
+import { PlaceCardBody } from './place/PlaceCardBody.tsx';
 import { getPlaceTitle } from './place/PlaceModel.ts';
 import { PolityCardBody } from './polity/PolityCardBody.tsx';
 import { getPolityTitle } from './polity/PolityModel.ts';
 import { OrganisationCardBody } from './organisation/OrganisationCardBody.tsx';
 import { OrganisationOverview } from './organisation/OrganisationOverview.tsx';
 import { getOrganisationTitle } from './organisation/OrganisationModel.ts';
-import './EntityCard.css';
+import { PlaceOverview } from './place/PlaceOverview.tsx';
+import { ShipCardBody } from './ship/ShipCardBody.tsx';
+import { getShipTitle } from './ship/ShipModel.ts';
+import { ShipOverview } from './ship/ShipOverview.tsx';
+import { SourceList } from './SourceList.tsx';
+import { StatusSection } from './StatusSection.tsx';
 
 export function EntityCard({ voyage }: { voyage?: string }) {
   const { uri, entity } = useEntity();
@@ -67,6 +67,9 @@ export function EntityCard({ voyage }: { voyage?: string }) {
   if (entityType === 'person') {
     body = <PersonCardBody entity={entity} />;
     title = getPersonTitle(entity);
+  } else if (entityType === 'ship') {
+    body = <ShipCardBody entity={entity} voyage={voyage} />;
+    title = getShipTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;
     title = getPlaceTitle(entity);
@@ -82,9 +85,6 @@ export function EntityCard({ voyage }: { voyage?: string }) {
   } else if (entityType === 'polity') {
     body = <PolityCardBody entity={entity} />;
     title = getPolityTitle(entity);
-  } else if (entityType === 'ship') {
-    body = <ShipCardBody entity={entity} voyage={voyage} />;
-    title = getShipTitle(entity);
   }
   const cardType = entityType === 'organization' ? 'organisation' : entityType;
   const cardClass = body ? `entity-card ${cardType}-card` : 'entity-card';
