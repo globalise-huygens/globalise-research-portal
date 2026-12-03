@@ -3130,6 +3130,7 @@ Answered, not changed:
 8. **`*`, `?` and `~1` are written after the last word of a selection of more words.** They are
    part of a word, and are written where the cursor or the selection ends; the manual says so.
 
-The complete end-to-end run had one failure and one retry outside this task, both passing on
-their own (twice each): the card of a facet value that is clicked while it loads, and the
-viewer that does not always scroll to its hit (decision 10).
+The complete end-to-end run before the review had one failure and one retry outside this task,
+both passing on their own (twice each): the card of a facet value that is clicked while it
+loads, and the viewer that does not always scroll to its hit (decision 10). The complete run
+after the fixes passed: 334 tests, 26 of them of the menu.
