@@ -4,14 +4,19 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getContentAsset } from './getContentAsset.server.ts';
 
+let contentDir: string;
+
+vi.mock('@globalise/common/config', () => ({
+  readConfig: () => ({ contentDir }),
+}));
+
 describe('getContentAsset', () => {
   beforeEach(() => {
-    const contentDir = mkdtempSync(join(tmpdir(), 'content-'));
+    contentDir = mkdtempSync(join(tmpdir(), 'content-'));
     mkdirSync(join(contentDir, 'assets/a'), { recursive: true });
     writeFileSync(join(contentDir, 'assets/a/b c.png'), 'foo');
     writeFileSync(join(contentDir, 'assets/a/b.md'), 'foo');
     writeFileSync(join(contentDir, 'b.png'), 'foo');
-    vi.stubEnv('GLOBALISE_CONTENT', contentDir);
   });
 
   it('serves an image with its type', async () => {

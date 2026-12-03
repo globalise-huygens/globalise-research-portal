@@ -1,4 +1,5 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
+import { readConfig } from '@globalise/common/config';
 import type { CanvasId } from '@globalise/common/document';
 import { createCanvasId, parseCanvasName } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
@@ -80,10 +81,5 @@ function initDatabase(): GlobaliseDatabase | undefined {
 }
 
 function openDatabase(): DatabaseSync {
-  const dbPathEnvKey = 'GLOBALISE_DB';
-  const dbPath = process.env[dbPathEnvKey];
-  if (!dbPath) {
-    throw new Error(`${dbPathEnvKey} is not set`);
-  }
-  return new DatabaseSync(`file:${dbPath}?immutable=1`, { readOnly: true });
+  return new DatabaseSync(`file:${readConfig().databasePath}?immutable=1`, { readOnly: true });
 }
