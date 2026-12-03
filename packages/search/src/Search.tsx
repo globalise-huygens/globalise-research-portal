@@ -30,7 +30,7 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
         // A new query is a new entry in the history, so that the back button returns to the query
         // before it; a filter, the sort or the page replaces the entry
         onStateChange={(state) => void navigate({
-          search: toSearchUrlParams(state),
+          search: toSearchUrlParams(state, urlParams.tab),
           replace: (state.query ?? '') === (urlParams.q ?? ''),
         })}
       >

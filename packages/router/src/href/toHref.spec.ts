@@ -15,6 +15,11 @@ describe(toHref.name, () => {
     expect(href).toBe('/search?q=Batavia&ead=1.04.02&ead=1.10.28');
   });
 
+  it('opens the search on a tab, with the facets of that tab', () => {
+    const href = toHref({ to: '/search', search: { q: 'batavia', tab: 'ships', 'ships.type': ['fluit'] } });
+    expect(href).toBe('/search?q=batavia&tab=ships&ships.type=fluit');
+  });
+
   it('builds the bare path without url params', () => {
     const href = toHref({ to: '/map' });
     expect(href).toBe('/map');
@@ -30,6 +35,8 @@ describe(`${toHref.name} types`, () => {
   it('rejects url params of the wrong type', () => {
     // @ts-expect-error facets are lists
     toHref({ to: '/search', search: { ead: '1.04.02' } });
+    // @ts-expect-error no such tab
+    toHref({ to: '/search', search: { tab: 'letters' } });
   });
 
   it('rejects unknown paths', () => {

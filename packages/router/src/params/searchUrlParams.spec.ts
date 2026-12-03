@@ -31,4 +31,27 @@ describe(validateSearchUrlParams.name, () => {
     const validated = validateSearchUrlParams({ q: 1053 });
     expect(validated.q).toBe('1053');
   });
+
+  it('reads the tab, and drops the documents tab and tabs that are no tab', () => {
+    expect(validateSearchUrlParams({ tab: 'ships' }).tab).toBe('ships');
+    expect(validateSearchUrlParams({ tab: 'documents' }).tab).toBeUndefined();
+    expect(validateSearchUrlParams({ tab: 'foo' }).tab).toBeUndefined();
+    expect(validateSearchUrlParams({ tab: ['ships', 'persons'] }).tab).toBeUndefined();
+  });
+
+  it('keeps the facets of a tab, with the tab before their key', () => {
+    const urlParams = { q: 'jan', 'persons.occupation': 'schipper', 'ships.type': ['fluit', 'jacht'], profession: 'x' };
+    const validated = validateSearchUrlParams(urlParams);
+    expect(validated).toEqual({
+      q: 'jan',
+      profession: ['x'],
+      'persons.occupation': ['schipper'],
+      'ships.type': ['fluit', 'jacht'],
+    });
+  });
+
+  it('drops facets of tabs that are no tab, and keys that are no facet of a tab', () => {
+    const urlParams = { 'foo.occupation': 'a', 'documents.ead': 'b', 'persons.': 'c', 'persons.a.b': 'd', 'persons.1': 'e', 'persons.x': '' };
+    expect(validateSearchUrlParams(urlParams)).toEqual({});
+  });
 });
