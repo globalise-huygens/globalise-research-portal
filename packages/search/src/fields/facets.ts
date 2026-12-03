@@ -43,6 +43,8 @@ export type TermsFacet = FacetBase & StoredField & {
   type: 'terms';
   field: string;
   values: 'records' | 'names' | 'schemes';
+  // Not listed next to the results: its values are too many to be a list, and the globe sets it
+  hidden?: boolean;
 };
 
 type StoredField = {
@@ -80,8 +82,11 @@ export const pillOfRecordType: Readonly<Record<string, string>> = {
   Concept: 'concept',
 };
 
-/** The years of the date facet, and the length of a bar of its histogram (glob-portal-infomodel#66) */
-export const dateRange = { from: 1600, to: 1799, step: 25 } as const;
+/**
+ * The years of the date facet, and the length of a bar of its histogram (glob-portal-infomodel#66).
+ * One bar after 1799: a few documents, and more persons and polities, are dated after it.
+ */
+export const dateRange = { from: 1600, to: 1824, step: 25 } as const;
 
 // The object indexes hold the dates of a record in the same two fields. The date means the same on
 // every tab, so it has the same key on each, and a selected period carries over
@@ -119,6 +124,8 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
     { type: 'terms', key: 'part_of', label: 'Part of', field: 'placeHierarchy.tree', values: 'records' },
     // The name of the country of today that the place is in. No field of the query language asks for it
     { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names', stored: true },
+    // The place itself: a dot of the globe. `id` is the address of a record
+    { type: 'terms', key: 'place', label: 'Place', field: 'id', values: 'records', hidden: true },
   ],
   ships: [
     recordDate,

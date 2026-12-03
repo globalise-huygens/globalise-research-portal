@@ -413,9 +413,12 @@ packages/search/src/
   index carries (`runtimeMappings` of the index).
 - **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
   (`places/build/cli.ts`, from the files of GeoNames).
-- **The globe** (`ResultsGlobe.tsx`) is under the facets of a tab whose definition has
-  `coordinates`: `resultPoints.server.ts` gives every result with coordinates, `@globalise/map`
-  draws them. It is loaded when that tab is opened.
+- **The globe** (`ResultsGlobe.tsx`) is after the place facet of a tab whose definition has
+  `globe`, the key of that facet. `resultPoints.server.ts` counts the places of the results as
+  the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
+  `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
+  those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
+  is loaded when a tab with one is opened.
 - **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The

@@ -1,11 +1,12 @@
 .globe {
     max-width: 18rem;
     margin-inline: auto;
-    cursor: grab;
+    /* A dot is to click, the globe to turn */
+    cursor: pointer;
 }
 
 .note {
-    margin: var(--s12, 12px) 0 0;
+    margin: 0;
     color: var(--color-neutral-400, #999);
     font-size: var(--text-xs, 0.75rem);
 }

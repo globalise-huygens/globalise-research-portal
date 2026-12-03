@@ -14,8 +14,13 @@ describe(toGeonamesId.name, () => {
 });
 
 describe(readGeonamesLine.name, () => {
-  it('reads the number and the name of a place from its line', () => {
-    expect(readGeonamesLine('2673730\tStockholm\tStockholm\tEstocolmo,Stoccolma\t59.32938\t18.06871')).toEqual(['2673730', 'Stockholm']);
+  it('reads the number, the name and the place on the globe of a place from its line', () => {
+    expect(readGeonamesLine('2673730\tStockholm\tStockholm\tEstocolmo,Stoccolma\t59.32938\t18.06871\tP'))
+      .toEqual(['2673730', ['Stockholm', 18.06871, 59.32938]]);
+  });
+
+  it('is nothing for a line that is no place', () => {
     expect(readGeonamesLine('')).toBeUndefined();
+    expect(readGeonamesLine('1\tNowhere')).toBeUndefined();
   });
 });

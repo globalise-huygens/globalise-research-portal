@@ -111,6 +111,28 @@ export function findPathIds(shown: readonly FacetItem[], text: string): string[]
   return shown.flatMap((item) => (isFound(item) ? [] : [item.id, ...findPathIds(item.children ?? [], text)]));
 }
 
+/** A tree with at most this many items is open at first: it fits on the screen as it is */
+export const maxOpenItems = 15;
+
+/**
+ * The levels of a tree that are open at first, so that the tree shows what there is without a
+ * click. All of them when the tree is small, which it is after a narrow search. And always a
+ * level that is the only item of its level: closed it says nothing.
+ */
+export function findOpenLevels(items: readonly FacetItem[]): string[] {
+  if (countItems(items) <= maxOpenItems) {
+    return toParentIds(items);
+  }
+  const only = items.length === 1 && items[0].children?.length ? items[0] : undefined;
+  return only ? [only.id, ...findOpenLevels(only.children!)] : [];
+}
+
+const countItems = (items: readonly FacetItem[]): number =>
+  items.reduce((count, item) => count + 1 + countItems(item.children ?? []), 0);
+
+const toParentIds = (items: readonly FacetItem[]): string[] =>
+  items.flatMap((item) => (item.children?.length ? [item.id, ...toParentIds(item.children)] : []));
+
 /** Whether a text is something to look for: more than spaces */
 export const isFilterText = (text: string) => toWords(text).length > 0;
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { findFacet, type TermsFacet } from '../fields/facets';
 import type { Tab } from '../fields/tabs';
-import describeValues from './describeValues';
+import describeValues, { locateValues } from './describeValues';
 
 const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
 const facetOf = (tab: Tab, key: string) => findFacet(tab, key) as TermsFacet;
@@ -118,5 +118,20 @@ describe(describeValues.name, () => {
     expect(describe(uri('thesaurus:scheme-1'))).toEqual({ label: 'Commodities' });
     expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();
     expect(fetch.mock.calls[0][0]).toMatch(/\/thesaurus:scheme-1$/);
+  });
+});
+
+describe(locateValues.name, () => {
+  it('gives the place of a value on the globe: of its record, or of GeoNames for a place without one', async () => {
+    const ambon = { _id: 'place:GLOB_96', _source: { id: uri('place:GLOB_96'), label: 'Ambon', type: 'Place', geoPoint: { lat: -3.7, lon: 128.2 } } };
+    const nowhere = { _id: 'place:GLOB_97', _source: { id: uri('place:GLOB_97'), label: 'Nowhere', type: 'Place' } };
+    const { elastic } = elasticWith([ambon, nowhere]);
+
+    const located = await locateValues(elastic, [uri('place:GLOB_96'), uri('place:GLOB_97'), 'http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
+
+    expect(located.get(uri('place:GLOB_96'))).toEqual({ label: 'Ambon', point: [128.2, -3.7] });
+    expect(located.get('http://sws.geonames.org/2673730/')).toEqual({ label: 'Stockholm', point: [18.06871, 59.32938] });
+    // A record without coordinates, and a place that nothing knows, are not on the globe
+    expect([...located.keys()]).toHaveLength(2);
   });
 });

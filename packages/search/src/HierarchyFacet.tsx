@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
-import { type FacetItem, filterTree, findPathIds } from './elasticsearch/facetItems';
+import { type FacetItem, filterTree, findOpenLevels, findPathIds, isFilterText } from './elasticsearch/facetItems';
 import { type ConceptsFacet, type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
 import { toLastLevel } from './hierarchy/conceptTree';
 import treeFacetItemsQueryOptions, { treeFacetItemsQueryKey } from './queries/treeFacetItemsQueryOptions';
@@ -45,8 +45,12 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
   const { data: items } = useSuspenseQuery(treeFacetItemsQueryOptions(activeIndex, facet, useDeferredValue(searchState)));
   // The whole tree is here, so it is searched here
   const shown = useMemo(() => filterTree(items, filter), [items, filter]);
-  // A searched tree is open down to what was found, and can be closed and opened from there
-  const openAtFirst = useMemo(() => findPathIds(shown, filter), [shown, filter]);
+  // A searched tree is open down to what was found; a small tree is open altogether. From there
+  // it can be closed and opened
+  const openAtFirst = useMemo(
+    () => (isFilterText(filter) ? findPathIds(shown, filter) : findOpenLevels(shown)),
+    [shown, filter],
+  );
   const toItemPill = useCallback((item: FacetItem) => {
     // A concept scheme, the first level of some trees, is no concept
     const isScheme = facet.type === 'concepts' && facet.fromSchemes && !item.id.includes(pathSeparator);
@@ -62,8 +66,9 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
     return <NoFacetValues filter={filter}/>;
   }
   return (
-    // The key: another text is another tree, with its own levels open; without a text the tree is as it was
-    <FacetTree key={filter.trim()} label={facet.label} stateKey={stateKey} items={items} shown={shown}
+    // The key: a tree with other levels open at first is another tree. A large tree without a text
+    // has none, so it stays as it was opened by hand, also after another search
+    <FacetTree key={`${filter.trim()}|${openAtFirst.join(' ')}`} label={facet.label} stateKey={stateKey} items={items} shown={shown}
       openAtFirst={openAtFirst} toPill={toItemPill}/>
   );
 }

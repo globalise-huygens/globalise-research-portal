@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { facets as routerFacets, isTabFacetKey } from '@globalise/router';
 import { byRecordType, facetsByStateKey, findFacet, pillOfRecordType, tabFacets, toStateKey } from './facets';
 import { findField, findSearch } from './fieldRegistry';
-import { isRecordsTab, tabs, type Tab } from './tabs';
+import { isRecordsTab, tabDefinitions, tabs, type Tab } from './tabs';
 
 const everyFacet = tabs.flatMap((tab) => tabFacets[tab].map((facet) => ({ tab, facet })));
 
@@ -59,6 +59,16 @@ describe('the facets of the tabs', () => {
     expect(findFacet('documents', 'ead')).toMatchObject({ pill: 'archive', pillOfPath: true });
     expect(findFacet('documents', 'document_type')).toMatchObject({ pill: 'doctype' });
     expect(findFacet('documents', 'document_type')).not.toHaveProperty('pillOfPath');
+  });
+
+  it('have a facet of places for the globe of every tab that has one', () => {
+    const withGlobe = tabs.filter((tab) => tabDefinitions[tab].globe);
+    expect(withGlobe).toEqual(['persons', 'places', 'ships', 'organisations', 'polities', 'conversions']);
+    for (const tab of withGlobe) {
+      expect(findFacet(tab, tabDefinitions[tab].globe!), tab).toMatchObject({ type: 'terms', values: 'records' });
+    }
+    // The places themselves are too many for a list: only the globe sets their facet
+    expect(findFacet('places', 'place')).toMatchObject({ field: 'id', hidden: true });
   });
 
   it('leave out the facets that the list of Lodewijk does not have for the documents', () => {

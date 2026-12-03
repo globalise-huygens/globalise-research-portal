@@ -1,67 +1,61 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
+import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
+import { locateValues } from './describeValues';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
-import { maxResultWindow } from './resultWindow';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
+import { findFacet } from '../fields/facets';
 import { tabDefinitions } from '../fields/tabs';
 import { indexKeys, indices } from '../indices';
-import { toPreferredLabel, type NamedRecord } from '../indices/records/preferredLabel';
 
-/** A result on the globe: its id in the index, its label, and where it is */
-export type ResultPoint = [id: string, label: string, longitude: number, latitude: number];
+/** A place on the globe: the value of the facet that it is, its label, and where it is */
+export type ResultPoint = [value: string, label: string, longitude: number, latitude: number];
 
-export type ResultPoints = {
-  points: ResultPoint[];
-  // How many results of the search have coordinates: more than `points` when there are too many to show
-  total: number;
-};
-
-type Located = NamedRecord & Record<string, unknown>;
+// Every place of the results is counted: the persons have the most, some 8,800
+const maxPlaces = 10000;
 
 const ResultPointsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
 }).superRefine((data, ctx) => {
   validateFacets(data, ctx);
-  if (!tabDefinitions[data.index].coordinates) {
-    ctx.addIssue({ code: 'custom', path: ['index'], message: `The results of '${data.index}' have no coordinates` });
+  if (!toGlobeFacet(data.index)) {
+    ctx.addIssue({ code: 'custom', path: ['index'], message: `The tab '${data.index}' has no globe` });
   }
 });
 
+// The facet of places that the globe of a tab shows and sets
+function toGlobeFacet(index: z.infer<typeof ResultPointsRequestSchema>['index']) {
+  const facet = findFacet(index, tabDefinitions[index].globe ?? '');
+  return facet?.type === 'terms' ? facet : undefined;
+}
+
 /**
- * Where the results of a search are, for the globe next to them: every result that has
- * coordinates, with the query and the filters of the list. As many as Elasticsearch gives at
- * once, which is more than the places that there are.
+ * The places of the results of a search, for the globe next to them: the values of the place facet
+ * of the tab that the results have, with the query and all the filters of the list, as far as
+ * they have coordinates.
  */
 const resultPoints = createServerFn({ method: 'POST' })
   .validator(ResultPointsRequestSchema)
-  .handler(async ({ data }): Promise<ResultPoints> => {
+  .handler(async ({ data }): Promise<ResultPoint[]> => {
     const index = indices[data.index];
-    const coordinates = tabDefinitions[data.index].coordinates!;
-    const query = await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions });
+    const facet = toGlobeFacet(data.index)!;
 
-    const result = await elastic.search<Located>({
+    const result = await elastic.search({
       index: index.esIndex,
-      size: maxResultWindow,
-      track_total_hits: true,
+      size: 0,
       timeout: searchTimeout,
       runtime_mappings: index.runtimeMappings,
-      _source: ['label', 'title', coordinates],
-      query: { bool: { must: query ? [query] : [], filter: [{ exists: { field: coordinates } }] } },
+      query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
+      aggs: { places: { terms: { field: facet.field, size: maxPlaces } } },
     });
     if (result.timed_out) {
       throw new Error(toTimeoutMessage(data.query));
     }
 
-    const { hits, total = 0 } = result.hits;
-    return {
-      points: hits.flatMap((hit): ResultPoint[] => {
-        const { lon, lat } = (hit._source?.[coordinates] ?? {}) as { lon?: number; lat?: number };
-        const label = toPreferredLabel(hit._source ?? {});
-        return typeof lon === 'number' && typeof lat === 'number' && label ? [[hit._id!, label, lon, lat]] : [];
-      }),
-      total: typeof total === 'number' ? total : total.value,
-    };
+    const buckets = (result.aggregations?.places as AggregationsStringTermsAggregate).buckets as AggregationsStringTermsBucket[];
+    const located = await locateValues(elastic, buckets.map((bucket) => bucket.key as string));
+    return [...located].map(([value, { label, point }]) => [value, label, ...point]);
   });
 
 export default resultPoints;

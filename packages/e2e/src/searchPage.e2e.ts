@@ -21,7 +21,7 @@ describe('search page', () => {
     }
     await expect(facetValue(page, 'Archive', 'Deel II Kamer Zeeland')).toContainText(/\d/);
     await expect(facet(page, 'Date').getByRole('textbox', { name: 'From' })).toHaveValue('1600');
-    await expect(facet(page, 'Date').getByRole('textbox', { name: 'To' })).toHaveValue('1799');
+    await expect(facet(page, 'Date').getByRole('textbox', { name: 'To' })).toHaveValue('1824');
   });
 
   it('says which words are also searched in their variants, and lists the variants per word and method', async ({ page }) => {

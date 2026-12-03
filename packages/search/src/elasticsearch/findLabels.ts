@@ -19,9 +19,16 @@ export type FoundRecord = {
   type?: string;
   // Its other names and spellings: Batavia for Jakarta
   names?: string[];
+  // Where it is, for a place with coordinates
+  point?: [longitude: number, latitude: number];
 };
 
-type IdentifiedRecord = NamedRecord & { id?: string; type?: string; identifier?: string[] };
+type IdentifiedRecord = NamedRecord & {
+  id?: string;
+  type?: string;
+  identifier?: string[];
+  geoPoint?: { lon?: number; lat?: number };
+};
 
 /**
  * The labels of records by their ids: of the concepts and places that a result names. One request
@@ -60,7 +67,7 @@ async function findBatch(elastic: Client, values: readonly string[]): Promise<Ma
     // More hits than values: records share an address elsewhere, and a record lists identifiers
     // of other records, which finds it too
     size: Math.min(references.size * 4 + 20, maxRecords),
-    _source: ['id', 'label', 'title', 'type', 'identifier'],
+    _source: ['id', 'label', 'title', 'type', 'identifier', 'geoPoint'],
     timeout: searchTimeout,
     query: {
       bool: {
@@ -79,7 +86,14 @@ async function findBatch(elastic: Client, values: readonly string[]): Promise<Ma
     const label = toPreferredLabel(source);
     if (label) {
       const names = (source.title ?? []).filter((name) => name !== label);
-      const record: FoundRecord = { id: source.id ?? _id!, label, type: source.type, ...(names.length > 0 && { names }) };
+      const { lon, lat } = source.geoPoint ?? {};
+      const record: FoundRecord = {
+        id: source.id ?? _id!,
+        label,
+        type: source.type,
+        ...(names.length > 0 && { names }),
+        ...(typeof lon === 'number' && typeof lat === 'number' && { point: [lon, lat] }),
+      };
       byDocumentId.set(_id!, record);
       // Its own identifier is the one in its id. A record also lists identifiers of other records:
       // a polity those of its rulers. Of those only an address elsewhere is a name of the record itself

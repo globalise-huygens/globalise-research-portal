@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type FacetItem, filterTree, findPathIds, isFilterText, listValues, maxListedValues } from './facetItems';
+import {
+  type FacetItem, filterTree, findOpenLevels, findPathIds, isFilterText, listValues, maxListedValues, maxOpenItems,
+} from './facetItems';
 
 const labels: Record<string, string> = { a: 'Amsterdam', b: 'Batavia', c: 'Cirebon', d: 'Curaçao' };
 const toItem = (value: string) => (labels[value] ? { label: labels[value] } : undefined);
@@ -108,6 +110,25 @@ describe(findPathIds.name, () => {
 
   it('opens nothing without a text', () => {
     expect(findPathIds(tree, ' ')).toEqual([]);
+  });
+});
+
+describe(findOpenLevels.name, () => {
+  const item = (id: string, children: FacetItem[] = []): FacetItem => ({ id, label: id, count: 1, children });
+  const many = (parent: string, length: number) => Array.from({ length }, (_, at) => item(`${parent}|${at}`));
+
+  it('opens every level of a small tree, which fits on the screen as it is', () => {
+    const tree = [item('a', [item('a|b', [item('a|b|c')]), item('a|d')]), item('e')];
+    expect(findOpenLevels(tree)).toEqual(['a', 'a|b']);
+  });
+
+  it('leaves a large tree closed', () => {
+    expect(findOpenLevels([item('a', many('a', maxOpenItems)), item('b', many('b', 3))])).toEqual([]);
+  });
+
+  it('opens a level that is the only one of its level, down to the first level with a choice', () => {
+    const tree = [item('types', [item('types|watercraft', many('types|watercraft', maxOpenItems))])];
+    expect(findOpenLevels(tree)).toEqual(['types', 'types|watercraft']);
   });
 });
 

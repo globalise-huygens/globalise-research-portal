@@ -3,7 +3,7 @@ import { getValue } from '@globalise/common';
 import { byRecordType, pillOfRecordType, type TermsFacet } from '../fields/facets';
 import { toRecordId } from '../indices/pills';
 import { toConceptUris } from '../indices/records/recordUris';
-import { getGeonamesNames } from '../places/geonamesPlaces.server';
+import { getGeonamesPlaces } from '../places/geonamesPlaces.server';
 import { toFieldText, toPill } from '../suggestions/pillText';
 import type { FacetItem } from './facetItems';
 import { findRecords, type FoundRecord } from './findLabels';
@@ -35,7 +35,7 @@ export default async function describeValues(
     case 'names':
       return (value) => (value ? { label: value, pill: facet.pill && toFieldText(facet.pill, value) } : undefined);
     case 'records': {
-      const [records, toGeonamesName] = await Promise.all([lookUpRecords(elastic, values, asked), getGeonamesNames()]);
+      const [records, toGeonamesPlace] = await Promise.all([lookUpRecords(elastic, values, asked), getGeonamesPlaces()]);
       return (value) => {
         const record = records.get(value);
         if (record) {
@@ -43,7 +43,7 @@ export default async function describeValues(
         }
         // A place that the gazetteer does not have, by its name at GeoNames. It is no record, so
         // it can be ticked and not added to the search
-        const name = toGeonamesName(value);
+        const [name] = toGeonamesPlace(value) ?? [];
         return name ? { label: name } : undefined;
       };
     }
@@ -66,6 +66,26 @@ export async function describeConcepts(elastic: Client, ids: readonly string[]):
   return new Map(ids.flatMap((id) => {
     const record = records.get(toAddress(id));
     return record ? [[id, { label: record.label, ...(record.names && { names: record.names }) }] as const] : [];
+  }));
+}
+
+/** A value of a field of places on the globe: its name, and where it is */
+export type LocatedValue = { label: string; point: [longitude: number, latitude: number] };
+
+/**
+ * Where the places are that the values of a field name: by the coordinates of their record, or
+ * for a place that the gazetteer does not have by those of GeoNames. A value without coordinates
+ * is not in the answer.
+ */
+export async function locateValues(elastic: Client, values: readonly string[]): Promise<Map<string, LocatedValue>> {
+  const [records, toGeonamesPlace] = await Promise.all([lookUpRecords(elastic, values, []), getGeonamesPlaces()]);
+  return new Map(values.flatMap((value): [string, LocatedValue][] => {
+    const record = records.get(value);
+    if (record) {
+      return record.point ? [[value, { label: record.label, point: record.point }]] : [];
+    }
+    const [name, ...point] = toGeonamesPlace(value) ?? [];
+    return name ? [[value, { label: name, point: point as [number, number] }]] : [];
   }));
 }
 

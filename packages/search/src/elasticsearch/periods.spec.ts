@@ -5,9 +5,9 @@ import { toPeriods } from './periods';
 describe(toPeriods.name, () => {
   it('splits the years of the date facet in periods of 25 years', () => {
     const periods = toPeriods(dateRange);
-    expect(periods).toHaveLength(8);
+    expect(periods).toHaveLength(9);
     expect(periods[0]).toEqual({ start: 1600, end: 1624 });
-    expect(periods[7]).toEqual({ start: 1775, end: 1799 });
+    expect(periods[8]).toEqual({ start: 1800, end: 1824 });
   });
 
   it('ends the last period at the last year', () => {

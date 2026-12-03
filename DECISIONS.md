@@ -2061,3 +2061,72 @@ for the alternative labels instead.
 - **The tree of the Concepts tab is large**: 700 kB for all concepts. It is asked once per search
   and kept for five minutes.
 - **The label lookup asks the index in batches of 2,000**: its server refuses larger requests.
+
+### 119. The globe is a place filter, on every tab with places (replaces decision 115)
+
+Lodewijk on 3 December: smaller dots; no text under the globe; the globe on the other tabs too,
+with the places of the results of that tab, only as a way to filter: a click on a dot filters on
+that one place, and the filter shows among the chips.
+
+- **Which tabs.** Persons, places, ships, organisations, polities and conversions: the tabs whose
+  records have places. The globe is under their Place facet, and shows the places that the
+  results of the tab have, with the query and all filters.
+- **A click sets the Place facet** to that one place, in place of what was ticked there. So the
+  chip, the ticked value in the list and the url (`persons.place`) are those of the facet; the
+  chip takes the filter away. On the other tabs it keeps the records with that place.
+- **On the Places tab the place is the result itself.** Its 7,206 places are too many for a list,
+  so the tab has a place facet that is not listed (`hidden`), on the id of the record; the globe
+  sets it, and the chip shows it.
+- **The birthplaces are on the globe too.** The file of GeoNames names now also has the
+  coordinates, so the globe of the persons has 8,591 places instead of the few hundred of the
+  gazetteer.
+- **Smaller dots**: 2 px when there are more than 500 places, 3 px for more than 50, and 4 px
+  for a few, which are otherwise hard to find and to click. The globe of `packages/map` got an
+  option for the size of a dot; the size that the other pages use is the same as before (5 px).
+- A place that the index names in two ways (decision 111) is two dots on the same spot; a click
+  takes one of them.
+
+**Filtering by a region, by drawing a rectangle: possible, not built.** The places have
+coordinates in the index, so "the places within these bounds" is a filter Elasticsearch has; for
+the other tabs it would be "the records with a place within these bounds", through the places. What
+it needs is the drawing: the globe turns when it is dragged, so a rectangle needs its own way to
+be drawn (a key held down, or a button), which is new work in `packages/map`, where upstream pull
+request #192 is open. And a rectangle on a globe is one of longitudes and latitudes, which looks
+bent. About half a day with tests. A question for Lodewijk whether it is worth that now.
+
+### 120. The histogram ends in 1824
+
+Lodewijk asked why it ended in 1799 when there are documents from 1800, and one that runs to 1806
+(a data error, he says). The years were those of #66: 1600 to 1799, in bars of 25 years
+(decision 101). Eight documents start after 1799, and more persons and polities. The date facet
+now has one more bar, 1800–1824. What is outside 1600–1824 is still not on the slider (some
+organisations and polities run into the twentieth century); `year:` finds it.
+
+### 121. Should every facet value be ticked at first?
+
+Lodewijk on 3 December: it is odd that the facets are unticked by default; should they not reflect
+what you are seeing, expanded and ticked for what applies? Not done as asked, and this is why.
+
+- **A tick is a filter.** With every value ticked at first, the ticks no longer say what was
+  narrowed down, and the chips and the url would have to hold everything or what was taken out.
+- **Unticking would have two meanings** for records with more than one value: a person who is a
+  soldier and a sailor, with *soldier* unticked, is in the results or not.
+- **The facets already show what applies**: only the values that the results have are listed,
+  each with its number. #122 (section 3.1 and 3.2) has it this way too: a tick narrows down, and
+  the numbers show the effect of the query.
+
+What was done for the same wish, that the facets show what there is without clicking:
+
+- **A small tree is open.** A tree with at most fifteen items is open altogether, which it is
+  after a narrow search; and a level that is the only one of its level is always open (all ship
+  types are under "watercraft"). A large tree stays closed, and keeps how it was opened by hand.
+
+If the ticks should still follow the results, that is a change to #122; a question for Lodewijk.
+
+### 122. Small things of the third round
+
+- **"+" and the arrow of a level are on one line with the text**: everything in a row of a facet
+  is in the middle of its height.
+- **Black under the last facet**, as everywhere; it was grey.
+- **Facets for the entities and events in the documents** wait until the index has those tags
+  (Lodewijk, 3 December), though the annotated text could give them now (decision 112).

@@ -54,7 +54,7 @@
         width: 100%;
         margin-bottom: var(--s32, 32px);
         overflow: hidden;
-        background: var(--color-neutral-900, #262626);
+        background: var(--color-brand-black, #0c0a09);
     }
 
     .facets > :first-child,

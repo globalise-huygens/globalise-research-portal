@@ -1,6 +1,7 @@
 /*
- * Writes `src/data/geonamesPlaces.json`: the names of the places that the records name by their
- * address at GeoNames. The facets show them by these names when the gazetteer does not have them.
+ * Writes `src/data/geonamesPlaces.json`: the names and the coordinates of the places that the
+ * records name by their address at GeoNames. The facets show them by these names, and the globe
+ * at these places, when the gazetteer does not have them.
  *
  * Run it when the records have new places:
  *   1. download and unpack https://download.geonames.org/export/dump/allCountries.zip (1.8 GB unpacked)
@@ -12,7 +13,7 @@ import { createReadStream } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { type GeonamesPlacesFile, readGeonamesLine, toGeonamesId } from '../geonames.ts';
+import { type GeonamesPlace, type GeonamesPlacesFile, readGeonamesLine, toGeonamesId } from '../geonames.ts';
 
 const search = 'https://search.globalise.nl';
 // The fields in which the records name places
@@ -54,7 +55,7 @@ const found = await Promise.all(Object.entries(placeFields).map(([index, fields]
 const wanted = new Set(found.flat());
 console.log(`${wanted.size} places of GeoNames in the records`);
 
-const names = new Map<string, string>();
+const names = new Map<string, GeonamesPlace>();
 for await (const line of createInterface({ input: createReadStream(allCountries), crlfDelay: Infinity })) {
   const place = readGeonamesLine(line);
   if (place && wanted.has(place[0])) {
@@ -73,7 +74,7 @@ await writeFile(output, [
   `  "generated": ${JSON.stringify(file.generated)},`,
   `  "source": ${JSON.stringify(file.source)},`,
   '  "places": {',
-  Object.entries(file.places).map(([id, name]) => `    ${JSON.stringify(id)}: ${JSON.stringify(name)}`).join(',\n'),
+  Object.entries(file.places).map(([id, place]) => `    ${JSON.stringify(id)}: ${JSON.stringify(place)}`).join(',\n'),
   '  }',
   '}',
   '',

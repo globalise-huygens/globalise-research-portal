@@ -270,13 +270,13 @@ search bar says what you are looking for on all tabs.
 | Tab | Filters |
 | --- | --- |
 | Documents | Date, Archive, Document type |
-| Persons | Date, Place, Occupation, Status, Identity, Relation, Polity |
-| Places | Place type, Part of, Country, and a globe with the places of the results |
-| Ships | Date, Place, Ship type, Owner, Voyage departure place, Voyage arrival place |
-| Organisations | Date, Place, Organisation type |
-| Polities & rulers | Date, Place, Polity type, Dynasty type, Dynasty, Ruler |
+| Persons | Date, Place, Map, Occupation, Status, Identity, Relation, Polity |
+| Places | Place type, Part of, Country, Map |
+| Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
+| Organisations | Date, Place, Map, Organisation type |
+| Polities & rulers | Date, Place, Map, Polity type, Dynasty type, Dynasty, Ruler |
 | Concepts | Concept scheme, Collection |
-| Conversions | Date, Place, Unit, Commodity |
+| Conversions | Date, Place, Map, Unit, Commodity |
 
 - **Tick a value** to keep only the results with that value. The number behind a value is how
   many results it has, for the query and the other filters.
@@ -295,14 +295,19 @@ search bar says what you are looking for on all tabs.
   found.
 - **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
   the concepts that have concepts below them.
-- **The globe** under the filters of the Places tab has a dot for every place of the results with
-  coordinates. Drag to turn it; the pointer on a dot names the place, a click opens its card.
-- **Date** is a period of years from 1600 to 1799, set with the slider or the two fields. The
+- **The globe** (Map) is under the Place filter of every tab whose records have places, and on the
+  Places tab under its filters. It has a dot for every place of the results. Drag to turn it,
+  scroll to zoom; the pointer on a dot names the place. **A click on a dot filters on that
+  place**: on the Places tab the list shows that place, on the other tabs the persons, ships or
+  other records with that place. The filter is among the chips; remove it there.
+- **A small tree is open**: one with at most fifteen items, as after a narrow search. A large
+  tree is closed until you open it.
+- **Date** is a period of years from 1600 to 1824, set with the slider or the two fields. The
   bars show the number of results per 25 years; hold the pointer on a bar for the number. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
-  have none. A link can have years outside 1600–1799: the filter and its chip then have those
-  years, and the slider shows the part of them that it has. `year:1700-1710` in the query does the same, and also takes years outside 1600–1799.
+  have none. A link can have years outside 1600–1824: the filter and its chip then have those
+  years, and the slider shows the part of them that it has. `year:1700-1710` in the query does the same, and also takes years outside 1600–1824.
 - **The search field above the filters** ("Search the filters") searches the values of all
   filters of the tab at once: type `texel` on the Ships tab, and Place and the two voyage places
   show Texel, while the others say that they have no value with it. Every word you type has to

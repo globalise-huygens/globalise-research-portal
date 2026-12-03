@@ -9,11 +9,13 @@
     --add-offset: 0px;
     --actions-width: var(--s8, 8px);
 
+    /* Everything in a row is in the middle of its height: the box, the text, the number and the
+       buttons are on one line */
     display: flex;
     position: relative;
     width: 100%;
     min-height: var(--s24, 24px);
-    align-items: flex-start;
+    align-items: center;
 
     &[data-pill] {
         --actions-width: var(--s32, 32px);
@@ -31,8 +33,9 @@
     .toggle {
         display: inline-flex;
         position: absolute;
-        top: 0;
+        top: 50%;
         right: 0;
+        transform: translateY(-50%);
         width: var(--s24, 24px);
         height: var(--s24, 24px);
         flex-shrink: 0;
@@ -61,8 +64,9 @@
     .add {
         display: inline-flex;
         position: absolute;
-        top: 0;
+        top: 50%;
         right: var(--add-offset);
+        transform: translateY(-50%);
         width: var(--s24, 24px);
         height: var(--s24, 24px);
         flex-shrink: 0;
@@ -92,7 +96,7 @@
 
     .checkbox {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         min-width: 0;
         width: 100%;
         min-height: var(--s24, 24px);
@@ -102,7 +106,8 @@
 
         > span:last-child {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
+            align-self: stretch;
             min-width: 0;
             flex-grow: 1;
             margin-left: var(--indent, 0);
@@ -166,7 +171,7 @@
         display: flex;
         min-width: 0;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         width: 100%;
         gap: 11px;
         color: var(--color-brand-white, #fff);
