@@ -55,6 +55,7 @@ export const GlobaliseSearchStateSchema = z.object({
       .every(([_key, value]) => value.length === 1 && /^\d+:\d+$/.test(value[0])),
     { error: 'Range facet must have format "start:end"!' },
   ).optional(),
+  queryExpansions: z.record(z.string(), z.array(z.string())).optional(),
 });
 
 export type SearchQueryOptions = {
@@ -65,6 +66,7 @@ export type SearchQueryOptions = {
 export function getSearchQuery(
   query?: TreeQuery,
   { selected, documentName }: SearchQueryOptions = {},
+  queryExpansions?: Record<string, string[]>,
 ): QueryDslQueryContainer | null {
   const selectedHierarchies = getSelectedForFacet(selected, hierarchyFacets);
   const selectedRanges = getSelectedForFacet(selected, rangeFacets);
@@ -72,7 +74,7 @@ export function getSearchQuery(
     return null;
   }
 
-  const esQuery = query ? parseQuery(query) : undefined;
+  const esQuery = query ? parseQuery(query, queryExpansions) : undefined;
   const hierarchyFilters = selectedHierarchies ? Object.entries(selectedHierarchies).map(([key, value]) => ({
     terms: {
       [hierarchyFacets[key].tree]: value,

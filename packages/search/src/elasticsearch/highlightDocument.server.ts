@@ -66,7 +66,7 @@ function locateHitIndex(
 
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
   const { docDbId } = request;
-  const query = getSearchQuery(request.query, { selected: request.facets, documentName: docDbId });
+  const query = getSearchQuery(request.query, { selected: request.facets, documentName: docDbId }, request.queryExpansions);
   const result = await elastic.search({
     index: 'documents',
     size: 1,
