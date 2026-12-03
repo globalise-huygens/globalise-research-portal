@@ -2296,3 +2296,22 @@ Concepts tab without point 6), the lookup of what a field holds and its ten minu
 request for the numbers of the levels, and the size of the requests: a level is one value. What
 stays: the row "… itself", for the reasons of decision 124, which are the data and the tree
 library, not where the hierarchy is kept.
+
+### 129. Ticked and partly ticked, and the buttons that open a level (checked, not changed)
+
+Lodewijk asked on 3 December whether a ticked level can look different from a level with only
+some of what is below it ticked, and whether the buttons that open and close a level are those
+of the viewer. Both checked in the browser:
+
+- **A level is ticked (a check mark) or partly ticked (a dash).** Every level above a ticked row
+  shows the dash. This is the checkbox of the dev team's tree, which the viewer's menu of entity
+  tags uses in the same way.
+- **The buttons are the viewer's**: `ExpandCollapseIcon` of the design package, at the end of
+  the row, pointing right when closed and down when open. 20 px in the head of a facet, as in the
+  sidebar and the table of contents of the viewer; 16 px in a row of a tree, as in the viewer's
+  menu of entity tags. The task only put it in the middle of the height of a row (decision 122).
+- **Known: a concept with two broader concepts is ticked where it was ticked only.** *steward's
+  mate* is below *steward* and below *mate*. Ticked below *steward*, its row below *mate* stays
+  empty, and *mate* shows no dash, though the filter is the same concept. A value of a tree is
+  the way to a row (decision 112), and the tree library keeps the ticks by that. Showing both
+  rows ticked needs our own rule for what a click on the other row then does.
