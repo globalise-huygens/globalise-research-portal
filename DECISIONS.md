@@ -2407,3 +2407,23 @@ provides the place hierarchy:
 
 To do at that time: move the two facets to the place paths (`fields/facets.ts`), and take
 `stored` from Country when its field is in the mapping.
+
+## The image of search-vibe (3 December 2026)
+
+### 135. A merge into search-vibe publishes the image; it failed for want of a tag
+
+After PRs #14 and #15 were merged, the run "Build image" of `search-vibe` failed twice at its
+last step, "Push image": `tag is needed when pushing to registry`. The build itself passed.
+
+- **Cause.** Since `6e2f5d6b` (3 December, on `main`, here with PR #14) the workflow pushes the
+  image for a push to the branch `search-vibe` too. But its list of image tags had `latest` for
+  `main` and the name of a git tag for a pushed tag, and nothing for this branch: an image
+  without a tag can't be pushed.
+- **Fix.** A push to the branch `search-vibe` gives the image the tag `search-vibe`: the same
+  image that the git tag `search-vibe` gave (`ghcr.io/…-experimental:search-vibe`), which
+  Lodewijk's website shows. A merge into `search-vibe` now publishes it; moving the git tag by
+  hand is no longer needed for that.
+- **Now.** The git tag `search-vibe` was moved to `63e97dc9`, the merge of PR #15, which
+  publishes the image the way it did before.
+- Not tried: the workflow only pushes from `search-vibe`, so the first run after this is merged
+  is the test.
