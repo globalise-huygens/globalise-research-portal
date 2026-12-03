@@ -1,5 +1,4 @@
 import './Home.css';
-import type { ContentIndex } from '@globalise/content';
 import {
   CardFeatured,
   CardGlance,
@@ -10,7 +9,9 @@ import {
 } from '@globalise/design';
 import { getRouteApi, toContentHref, toHref } from '@globalise/router';
 import { Link } from 'react-aria-components';
-import type { BlogPostMeta } from './blogPost.ts';
+import type { HomeLoaderData } from './routeLoaders.ts';
+import { getHomeContent } from './homeContent.ts';
+import { renderHtmlTree } from './renderHtmlTree.ts';
 import { HomeHeroCards } from './HomeHeroCards';
 import { landingPageContent } from './landingPageContent';
 import { isResearchGuide } from './researchGuide.ts';
@@ -19,12 +20,11 @@ const route = getRouteApi('/');
 
 export function Home() {
   const {
+    home,
     pages,
     recentPosts,
-  }: {
-    pages: ContentIndex;
-    recentPosts: BlogPostMeta[];
-  } = route.useLoaderData();
+  }: HomeLoaderData = route.useLoaderData();
+  const content = getHomeContent(home);
   const featuredPages = pages.filter((page) => {
     if (isResearchGuide(page)) {
       return true;
@@ -32,19 +32,16 @@ export function Home() {
     return page.featured
       && (page.status === 'approved' || page.status === 'published');
   });
-  const pagesBySource = new Map(pages.map((page) => [page.path, page]));
 
   return (
     <div className="home-page">
       <main id="main-content" className="home-main">
         <Container className="home-hero">
           <Typography variant="display" className="home-title">
-            {landingPageContent.hero.titleLines[0]}
-            <br />
-            {landingPageContent.hero.titleLines[1]}
+            {content.title}
           </Typography>
-          <Typography variant="lead" className="home-introduction">
-            {landingPageContent.hero.introduction}
+          <Typography variant="lead" as="div" className="home-introduction">
+            {renderHtmlTree(content.hero)}
           </Typography>
           <Link
             href={`${toHref({ to: '/search' })}#archive-search`}
@@ -54,6 +51,14 @@ export function Home() {
             <span>{landingPageContent.hero.searchLabel}</span>
             <IconArrowRight aria-hidden="true" />
           </Link>
+        </Container>
+        <Container className="home-content" size="narrow">
+          {renderHtmlTree(content.body)}
+          {content.warning.children.length > 0 && (
+            <aside className="warning">
+              {renderHtmlTree(content.warning)}
+            </aside>
+          )}
         </Container>
         {recentPosts.length > 0 && (
           <section
@@ -87,28 +92,24 @@ export function Home() {
           className="home-sections"
           aria-labelledby="home-sections-title"
         >
-          <h2 id="home-sections-title">{landingPageContent.sections.title}</h2>
+          <h2 id="home-sections-title">{content.sectionsTitle}</h2>
           <ul>
-            {landingPageContent.sections.cards.map((card) => {
-              const page = pagesBySource.get(card.source);
-              return (
-                <li key={card.source}>
-                  <CardGlance
-                    heading={page?.title ?? card.heading}
-                    subtitle={card.subtitle}
-                    description={page?.summary ?? card.description}
-                    color={card.color}
-                    {...(page
-                      ? {
-                        href: toContentHref(page.slug),
-                        cta: 'Explore section',
-                      }
-                      : {})}
-                  />
-                </li>
-              );
-            })}
+            {content.tiles.map((tile, index) => (
+              <li key={tile.href}>
+                <CardGlance
+                  heading={
+                    <Link className="tile-link" href={tile.href}>
+                      {tile.title}
+                    </Link>
+                  }
+                  subtitle=""
+                  description={renderHtmlTree(tile.description)}
+                  color={sectionCardColors[index % sectionCardColors.length]}
+                />
+              </li>
+            ))}
           </ul>
+          {renderHtmlTree(content.sectionNotes)}
         </section>
       </main>
     </div>
@@ -121,3 +122,10 @@ const blogCardColors = [
   'var(--color-brand-parchment)',
   'var(--color-brand-mint)',
 ];
+
+const sectionCardColors = [
+  'parchment',
+  'turquoise',
+  'vermilion',
+  'mint',
+] as const;
