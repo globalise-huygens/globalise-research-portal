@@ -82,6 +82,15 @@ describe(buildPage.name, () => {
     expect(getReasons(issues, 'warning')).toEqual(['`hero` not included, `hero.src`: outside the assets']);
   });
 
+  it('keeps hosted HTTPS hero images from the content front matter', async () => {
+    const image = 'https://id.globalise.nl/hdl:20.500.14722/static/media/'
+      + 'travel-writing-cropped-johan-nieuhof-journaal-van-zommige-nieuhof-johan.jpg';
+    const fields = frontMatter.replace('src: /assets/foo.jpg', `src: ${image}`);
+    const { page, issues } = await buildPage(createSource(createMarkdown(fields)));
+    expect(page?.meta.hero?.src).toBe(image);
+    expect(issues).toEqual([]);
+  });
+
   it('leaves out a partly filled hero with a warning', async () => {
     const fields = frontMatter.replace('src: /assets/foo.jpg', 'src: ""');
     const { page, issues } = await buildPage(createSource(createMarkdown(fields)));

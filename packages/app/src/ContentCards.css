@@ -1,4 +1,4 @@
-.blog-cards {
+.content-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 22.5rem));
     justify-content: space-between;
@@ -73,6 +73,11 @@
         font: 500 0.875rem / 1.3 var(--font-sans);
     }
 
+    .authors {
+        margin: -1rem 0 1.5rem;
+        font: 400 0.875rem / 1.5 var(--font-sans);
+    }
+
     @media (max-width: 40rem) {
         grid-template-columns: minmax(0, 1fr);
 
@@ -82,7 +87,7 @@
     }
 }
 
-.blog-post .blog-cards {
+.blog-post .content-cards {
     @media (width > 40rem) {
         li:nth-child(3n + 2) {
             margin-top: clamp(0rem, 7.3vw, 6.5rem);
@@ -95,5 +100,54 @@
 
     li:nth-child(4n) {
         background: var(--brand-parchment);
+    }
+}
+
+:is(.blog-index, .guide-overview) .content-cards {
+    width: min(var(--content-width), calc(100% - 2.5rem));
+    align-items: stretch;
+    gap: clamp(1.25rem, 3vw, 2rem);
+
+    li:nth-child(3n) {
+        background: var(--brand-parchment);
+    }
+
+    img {
+        aspect-ratio: 3 / 2;
+    }
+
+    @media (width > 40rem) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (min-width: 64rem) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+
+        li {
+            grid-column: span 2;
+        }
+
+        /* Twelve posts form six rows of 3, 1, 2, 3, 2, and 1. */
+        li:is(
+            :nth-child(12n + 5),
+            :nth-child(12n + 6),
+            :nth-child(12n + 10),
+            :nth-child(12n + 11)
+        ) {
+            grid-column: span 3;
+        }
+
+        li:is(:nth-child(12n + 4), :nth-child(12n + 12)) {
+            grid-column: 1 / -1;
+
+            a {
+                flex-direction: row;
+            }
+
+            img {
+                width: 50%;
+                aspect-ratio: 2 / 1;
+            }
+        }
     }
 }
