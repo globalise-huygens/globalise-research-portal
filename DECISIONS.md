@@ -2490,3 +2490,39 @@ stays there, while the other scrolls on.
 
 Lodewijk, 3 December: the globe is always at the bottom of the facets. Decision 119 put it
 after the place facet of a tab, which it sets. It still sets that facet; it is only shown last.
+
+### 140. Code review of the cards and the scrolling (PR #19)
+
+`/code-review` on PR #19, asked by Lodewijk on 3 December: nine findings. Fixed, each with a test
+unless it says otherwise:
+
+1. **The links in the card of a facet value did nothing.** The card is drawn elsewhere on the
+   page, but for React it is inside the label of the checkbox of its row, and that label takes
+   every click for itself. A click in the card now stays in the card. The test only looked at the
+   address of the link; it now clicks it (and fails without the fix).
+2. **A column that stayed at the top jumped up when it grew past the screen**: open a level of a
+   tree with the short list of facets in view next to long results, and the row that was clicked
+   went off the screen. And a column longer than the screen kept its end in view all the way, so
+   its top was only reached at the top of the page. The place of a column now follows the
+   scrolling (this replaces the rule of decision 138): scrolling down shows the rest of a long
+   column and keeps its end in view, scrolling up brings its top back, and a column that grows
+   stays where it is. The place is set at every scroll event of a long column; on a slow device
+   that can lag a frame behind the page. Not seen; to watch.
+3. **The globe read the record of every dot that the pointer passed**: the wait of 150 ms
+   (decision 137) did not happen, because the card of a place is made anew for every dot and
+   started as if it had waited. Each card now waits itself. Not tested: it is about requests
+   that are stopped at once.
+4. **Whether a path tree has cards followed from how its pill is written.** The facet now says
+   so itself (`ofConcepts` on the document types).
+5. The test of the card on the globe asked for other names, which not every place has. It asks
+   for a name. It still finds a dot by moving the pointer over the middle of the globe after a
+   wait, as the other globe tests do (decision 126, point 6).
+6. A comment in `Layout.tsx` had come loose from its line; the scrolling tests named decision 136.
+
+Answered, not changed:
+
+- **`renderRelations` in `recordCard.tsx` is a copy of a function in the object-card package**
+  (and the manifest package has a third, `renderRelationLinks`). It is four lines that are not
+  exported: exporting them from `RelationLink.tsx` adds a function to a file of components
+  (a lint warning there) and touches a file that upstream #335 changes. Left for the dev team's
+  own tidying of the three.

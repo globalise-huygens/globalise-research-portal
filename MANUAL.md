@@ -332,7 +332,8 @@ search bar says what you are looking for on all tabs.
   another tab and back, and they are still there.
 - **The filters and the results scroll together with the page.** When one of the two is shorter,
   it stays in view once you reach its end, while the other scrolls on: next to a long list of
-  filters the results and their page numbers stay on the screen.
+  filters the results and their page numbers stay on the screen. Scroll up a little and the top
+  of the shorter one comes back, wherever you are on the page.
 - On a small screen the filters open with the filter button next to the search bar.
 
 ### Add to search

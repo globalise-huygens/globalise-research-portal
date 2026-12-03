@@ -68,7 +68,7 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
 
   // The levels of the archive are no records; the document types are concepts, as the values of
   // a tree of concepts are
-  const hasRecords = facet.type === 'concepts' || !facet.pillOfPath;
+  const hasRecords = facet.type === 'concepts' || facet.ofConcepts === true;
 
   if (shown.length === 0) {
     return <NoFacetValues filter={filter}/>;

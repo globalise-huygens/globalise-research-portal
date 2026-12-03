@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useIsFetching, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
 import type { Feature, FeatureCollection, Point } from 'geojson';
@@ -10,7 +10,6 @@ import type { ResultPoint } from './elasticsearch/resultPoints.server';
 import resultPointsQueryOptions, { resultPointsQueryKey } from './queries/resultPointsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useActiveIndex } from './utils/useActiveIndex';
-import { useDebounced } from './utils/useDebounced';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './ResultsGlobe.module.css';
@@ -74,7 +73,8 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
   return (
     <div data-test="results-globe" data-places={points.length}>
       <WorldMap ref={globe} className={classes.globe} places={places} placeRadius={toDotRadius(points.length)}
-        renderPopoverPlace={({ properties }) => <PlaceCard uri={properties.value} label={properties.label}/>}
+        // A card of its own for every place: each waits its own moment before it reads its record
+        renderPopoverPlace={({ properties }) => <PlaceCard key={properties.value} uri={properties.value} label={properties.label}/>}
         onClickPlace={({ properties }) => onSelect(new Set([properties.value]))}/>
     </div>
   );
@@ -91,8 +91,12 @@ const readAfter = 150;
  * pointer, so it has no link: a click on the dot is the filter.
  */
 function PlaceCard({ uri, label }: { uri: string; label: string }) {
-  const settled = useDebounced(uri, readAfter);
-  const { data: record } = useQuery({ ...entityResourceQueryOptions(uri), enabled: isInternalUri(uri) && settled === uri });
+  const [hasStayed, setHasStayed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setHasStayed(true), readAfter);
+    return () => clearTimeout(timer);
+  }, []);
+  const { data: record } = useQuery({ ...entityResourceQueryOptions(uri), enabled: isInternalUri(uri) && hasStayed });
   const card = record
     ? { ...getResourcePreview(record, uri), openFullCardHref: undefined }
     : { type: 'place' as const, title: label, icon: <EntityIcon type="place"/> };

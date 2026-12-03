@@ -448,15 +448,18 @@ packages/search/src/
 - **Cards of values.** The pointer on a value of a facet that is a record shows its card
   (`RecordPreview.tsx`): the popover card and the preview card of the design package, as the tags
   of the viewer use them, filled by `getResourcePreview` of `@globalise/object-card` from the
-  record at its address (`entityResourceQueryOptions`, read when the card first opens).
+  record at its address (`entityResourceQueryOptions`, read when the card first opens). The
+  card is a portal inside the label of a checkbox, so it keeps its clicks to itself.
   `FacetTree` gets the address of a value from its facet (`toRecordUri`): a concept or scheme of
   a tree, a document type, a value of a list that is an address of ours. The globe gives the
   same preview to `renderPopoverPlace` of the map, as the design of upstream PR #192 does. So
   `@globalise/search` depends on `@globalise/object-card`.
 - **Scrolling.** The facets and the results are two columns of one page that scrolls. Both are
-  `position: sticky`, with a `top` that `utils/useStaysInView.ts` sets from the heights of the
-  column and of what it scrolls in: 0 for a column that fits, and for a longer one as far above
-  the view as it is longer, so that it scrolls to its end and stays there.
+  `position: sticky`, with a `top` that `utils/useStaysInView.ts` keeps: 0 for a column that
+  fits in the view; for a longer one it moves with the scrolling of the page, between 0 and as
+  far above the view as the column is longer (`toStickyTop`). So a column scrolls to its end and
+  stays there, comes back from its top when the page scrolls up, and keeps its place when it
+  grows.
 - **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The

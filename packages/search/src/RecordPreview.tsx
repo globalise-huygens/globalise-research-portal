@@ -25,7 +25,14 @@ export default function RecordPreview({ uri, label, children }: RecordPreviewPro
   return (
     <WrappingPopoverCard
       label={`Preview: ${label}`}
-      content={<EntityPreviewCard data={toRecordCard(uri, label, resource, hasOpened && isPending)}/>}
+      content={(
+        // The card is drawn elsewhere on the page, but for React it is inside what its name is
+        // in: the label of a checkbox, which takes every click for itself. A click in the card
+        // is for the card: its links
+        <div onClick={(event) => event.stopPropagation()}>
+          <EntityPreviewCard data={toRecordCard(uri, label, resource, hasOpened && isPending)}/>
+        </div>
+      )}
       placement="beside"
       // The pointer on the name opens the card; a click is for what the name is in: a checkbox
       opening="action"
