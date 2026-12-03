@@ -1,10 +1,13 @@
 import { JSX, ReactNode } from 'react';
 import { Link } from 'react-aria-components';
+import { EntityBadge, EntityTag, EntityTagType } from '@globalise/design';
+import type { Period } from './indices/dateText';
 import classes from './Result.module.css';
 
 export type ResultProps = {
-  // When it is from. A result without a date keeps the room for it, so that the titles stay in line
-  date?: string;
+  type: EntityTagType;
+  // When it is from: one date, or the first and the last. A result without dates has none
+  period: Period;
   title: string;
   // Where the title leads: the object card of a record, the viewer for a document
   href?: string;
@@ -13,11 +16,27 @@ export type ResultProps = {
   children?: ReactNode;
 };
 
-/** A row of a result list. Every tab has the same: the date, the title and one more line */
-export default function Result({ date, title, href, subline = [], children }: ResultProps): JSX.Element {
+/**
+ * A row of a result list, as the design has it (glob-portal-infomodel#158): the badge of its type
+ * with its dates under it, then the title and one more line. Every tab has the same.
+ */
+export default function Result({ type, period, title, href, subline = [], children }: ResultProps): JSX.Element {
+  const [begin, end] = period;
   return (
     <li className={classes.resultCard} data-test="result">
-      <div className={classes.date} data-test="result-date">{date}</div>
+      <div className={classes.aside}>
+        <EntityBadge className={classes.badge} type={type} data-test="result-type">
+          <EntityTag type={type}/>
+          {type}
+        </EntityBadge>
+
+        {/* Under each other on a wide screen, next to each other on a narrow one */}
+        <div className={classes.period} data-test="result-date">
+          {begin && <span>{begin}</span>}
+          {end && <span>–</span>}
+          {end && <span>{end}</span>}
+        </div>
+      </div>
 
       <div className={classes.main}>
         <h2 data-test="result-title">

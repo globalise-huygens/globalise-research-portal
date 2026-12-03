@@ -20,7 +20,7 @@ describe(toDocumentResult.name, () => {
       id: source.identifier,
       type: 'document',
       title: source.title,
-      date: '11 Feb 1694',
+      period: ['11 Feb 1694'],
       subline: ['16 scans', 'Malakka'],
       name: source.name,
     });
@@ -32,13 +32,13 @@ describe(toDocumentResult.name, () => {
   });
 
   it('shows the year of a document that is dated to a year', () => {
-    expect(toDocumentResult(hit({ startDate: '1736-01-01', endDate: '1736-12-31' })).date).toBe('1736');
+    expect(toDocumentResult(hit({ startDate: '1736-01-01', endDate: '1736-12-31' })).period).toEqual(['1736']);
   });
 
   it('leaves out what a document does not have', () => {
     const result = toDocumentResult(hit({ settlement: '', scanCount: undefined, archiveDescription: undefined, startDate: undefined, endDate: undefined }));
 
-    expect(result).toMatchObject({ date: undefined, subline: [], archive: [], mentions: [] });
+    expect(result).toMatchObject({ period: [], subline: [], archive: [], mentions: [] });
   });
 
   it('counts one scan as one', () => {

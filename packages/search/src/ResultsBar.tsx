@@ -26,7 +26,7 @@ export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
         {shown > 0 ? toRangeText(offset, shown, total) : toNumberText(total)} {results}
         {hasMoreThanShown(total) && (
           <span className={classes.note} data-test="result-window">
-            {' · '}the first {toNumberText(getLastPage(total, pageSize) * pageSize)} can be paged through; narrow the search to see the others
+            {' · '}the first {toNumberText(getLastPage(total, pageSize) * pageSize)} can be paged through
           </span>
         )}
       </p>

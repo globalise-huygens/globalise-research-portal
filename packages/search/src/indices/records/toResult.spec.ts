@@ -12,7 +12,7 @@ describe(toRecordResult.name, () => {
       _source: { id: uri('ship:DAS_ship1003'), label: 'Mijdrecht', title: ['Meijdregt', 'Mijdrecht'] },
     };
 
-    expect(toRecordResult('ships', hit)).toEqual({ id: uri('ship:DAS_ship1003'), type: 'ship', title: 'Mijdrecht', date: undefined, subline: [] });
+    expect(toRecordResult('ships', hit)).toEqual({ id: uri('ship:DAS_ship1003'), type: 'ship', title: 'Mijdrecht', period: [], subline: [] });
   });
 
   it('shows a person, whose label is a placeholder, by the first name', () => {
@@ -39,12 +39,12 @@ describe(toRecordResult.name, () => {
       },
     };
 
-    expect(toRecordResult('persons', hit).date).toBe('1684–1725');
+    expect(toRecordResult('persons', hit).period).toEqual(['1684', '1725']);
   });
 
   it('shows no date for a record without dates, and for a tab whose records have none', () => {
-    expect(toRecordResult('ships', { _index: 'ship-objects', _id: 'ship:1', _source: { dateBegin: [], dateEnd: [] } }).date).toBeUndefined();
-    expect(toRecordResult('places', { _index: 'place-objects', _id: 'place:1', _source: {} }).date).toBeUndefined();
+    expect(toRecordResult('ships', { _index: 'ship-objects', _id: 'ship:1', _source: { dateBegin: [], dateEnd: [] } }).period).toEqual([]);
+    expect(toRecordResult('places', { _index: 'place-objects', _id: 'place:1', _source: {} }).period).toEqual([]);
   });
 
   it('names the occupations of a person and then the statuses, each once, by their labels', () => {
@@ -70,7 +70,7 @@ describe(toRecordResult.name, () => {
     expect(toRecordResult('persons', hit, labels).subline).toEqual(['label 1', 'label 2', 'label 3', '+2']);
   });
 
-  it('names the types of a place and one place that it is part of', () => {
+  it('names the types of a place and every place that it is part of', () => {
     const hit = {
       _index: 'place-objects',
       _id: 'place:GLOB2_1851',
@@ -82,7 +82,7 @@ describe(toRecordResult.name, () => {
     };
     const labels = new Map([[concept('fort'), 'fortifications'], [uri('place:GLOB2_894_HUM_1'), 'Jakarta'], [uri('place:GLOB2_894'), 'Java']]);
 
-    expect(toRecordResult('places', hit, labels).subline).toEqual(['fortifications', 'part of Jakarta']);
+    expect(toRecordResult('places', hit, labels).subline).toEqual(['fortifications', 'part of Jakarta, Java']);
   });
 
   it('reads a field with one value, which the index holds without a list', () => {

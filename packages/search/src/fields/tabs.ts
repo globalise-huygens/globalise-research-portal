@@ -22,6 +22,9 @@ export type TabDefinition = {
   details?: readonly string[];
   // The field with the places that a place is part of, as ids
   partOf?: string;
+  // How its results are ordered in the archive: by a number with at times a letter after it
+  // ("1053", "11008B"), and within one number by a field that sorts as text
+  archiveOrder?: { number: string; within: string };
 };
 
 const recordDates = { begin: 'dateBegin', end: 'dateEnd' };
@@ -35,6 +38,8 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   documents: {
     label: 'Documents', results: 'documents', icon: 'document', index: 'documents',
     dates: { begin: 'startDate', end: 'endDate' },
+    // The name of a document has its inventory number and its first scan: the order in a volume
+    archiveOrder: { number: 'inventoryNumber', within: 'name' },
   },
   persons: {
     label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',

@@ -7,8 +7,9 @@ import type { DocumentSearchResult } from './documentsTypes';
 export function DocumentResultContent({ result }: { result: DocumentSearchResult }) {
   return (
     <>
+      {/* On one line: a level that does not fit is cut short, and is whole in the tooltip */}
       {result.archive.length > 0 && (
-        <ul className={cn(classes.metadata, classes.archive)} data-test="result-archive">
+        <ul className={cn(classes.metadata, classes.archive)} title={result.archive.join(' › ')} data-test="result-archive">
           {result.archive.map((level, idx) => <li key={idx}>{level}</li>)}
         </ul>
       )}

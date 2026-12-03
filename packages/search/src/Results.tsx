@@ -128,7 +128,10 @@ function NoSuchPage({ page, onFirstPage }: { page: number; onFirstPage: () => vo
 function ResultItem({ result }: { result: DocumentIndexModel }) {
   return isDocument(result)
     ? <DocumentResult result={result}/>
-    : <Result date={result.date} title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}/>;
+    : (
+      <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+        href={createObjectCardPath(result.id) ?? undefined}/>
+    );
 }
 
 // The title of a document opens the viewer, with the search, so that its hits are marked there
@@ -136,7 +139,7 @@ function DocumentResult({ result }: { result: DocumentSearchResult }) {
   const urlParams = route.useSearch();
   const range = parseDocumentName(result.name);
   return (
-    <Result date={result.date} title={result.title} subline={result.subline}
+    <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
       href={range ? toViewerHref(range, urlParams) : undefined}>
       <DocumentResultContent result={result}/>
     </Result>

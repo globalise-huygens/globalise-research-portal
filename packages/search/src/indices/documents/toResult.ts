@@ -1,5 +1,5 @@
 import type { SearchHit } from '@elastic/elasticsearch/lib/api/types';
-import { toPeriodText } from '../dateText';
+import { toPeriod } from '../dateText';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
 
 const archiveSeparator = '•';
@@ -10,7 +10,7 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
     id: identifier,
     type: 'document',
     title,
-    date: toPeriodText(startDate, endDate),
+    period: toPeriod(startDate, endDate),
     subline: [
       ...(scanCount ? [`${scanCount} ${scanCount === 1 ? 'scan' : 'scans'}`] : []),
       ...(settlement ? [settlement] : []),

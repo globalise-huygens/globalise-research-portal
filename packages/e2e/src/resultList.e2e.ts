@@ -17,6 +17,7 @@ import {
 
 const describe = it.describe;
 
+// One year, or the first and the last year with a dash between them
 const years = /^\d{4}(–\d{4})?$/;
 const searchRequests = (url: URL) => isServerFunction(url.href, 'search');
 
@@ -37,11 +38,59 @@ describe('result list', () => {
 
       await expect(first.getByTestId('result-date')).toHaveText(/^(\d{1,2} \w{3} )?\d{4}/);
       await expect(resultSubline(first).first()).toHaveText(/^\d+ scans?$/);
+      await expect(first.getByTestId('result-type')).toHaveText(/^document$/i);
       await expect(first.getByTestId('result-archive').getByRole('listitem').first()).toHaveText('NL-HaNA 1.04.02');
       await expect(first.getByTestId('snippet').first()).toBeVisible();
       // Nothing is left of the placeholder that the list had
       await expect(page.getByText('TODO')).toHaveCount(0);
       await expect(page.locator('pre')).toHaveCount(0);
+    });
+
+    it('keeps the place of a document in the archive on one line, with all of it in the tooltip', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const archive = results(page).first().getByTestId('result-archive');
+      await expect(archive).toBeVisible();
+      const levels = await archive.getByRole('listitem').allInnerTexts();
+
+      expect(levels.length).toBeGreaterThan(3);
+      expect((await archive.boundingBox())?.height).toBeLessThan(24);
+      // The whole path, also of the levels that are cut short
+      const whole = await archive.getAttribute('title');
+      expect(whole?.split(' › ')).toHaveLength(levels.length);
+      expect(whole).toMatch(/^NL-HaNA 1\.04\.02 › Deel I/);
+    });
+
+    it('puts the first and the last date of a period under each other, with a dash between them', async ({ page }) => {
+      await page.goto('/search?q=person:"Hendrick Swaardecroon"&tab=persons');
+      const parts = results(page).first().getByTestId('result-date').locator('span');
+
+      await expect(parts).toHaveText(['1684', '–', '1725']);
+      const [first, dash, last] = await Promise.all([0, 1, 2].map((at) => parts.nth(at).boundingBox()));
+      expect(dash!.y).toBeGreaterThan(first!.y);
+      expect(last!.y).toBeGreaterThan(dash!.y);
+      // Centred under each other
+      expect(Math.abs((first!.x + first!.width / 2) - (dash!.x + dash!.width / 2))).toBeLessThan(2);
+    });
+
+    it('shows the type of every result as a badge', async ({ page }) => {
+      const expected = { persons: 'person', places: 'place', ships: 'ship', organisations: 'organisation', polities: 'polity', concepts: 'concept', conversions: 'conversion' };
+      for (const [tab, type] of Object.entries(expected)) {
+        await page.goto(`/search?tab=${tab}`);
+
+        await expect(results(page).first().getByTestId('result-type'), tab).toHaveText(new RegExp(`^${type}$`, 'i'));
+      }
+    });
+
+    it('sets the titles in the serif and everything else in the sans', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const first = results(page).first();
+      const fontOf = (name: string) => first.getByTestId(name).first().evaluate((element) => getComputedStyle(element).fontFamily);
+
+      expect(await fontOf('result-title')).toContain('Noto Serif');
+      for (const part of ['result-date', 'result-subline', 'result-archive', 'snippet']) {
+        expect(await fontOf(part), part).toContain('Noto Sans');
+      }
+      expect(await page.getByTestId('result-range').evaluate((element) => getComputedStyle(element).fontFamily)).toContain('Noto Sans');
     });
 
     it('opens the viewer from the title of a document, with the search', async ({ page }) => {
@@ -63,15 +112,19 @@ describe('result list', () => {
       await expect(resultSubline(person).last()).toHaveText(/^\+\d+$/);
     });
 
-    it('shows a place with its type and what it is part of, and leaves the room for the date empty', async ({ page }) => {
+    it('shows a place with its type and what it is part of, and no date', async ({ page }) => {
       await page.goto('/search?q="Batavia Castle"&tab=places');
       const place = results(page).first();
 
       await expect(resultTitles(page).first()).toHaveText('Batavia Castle');
       await expect(resultSubline(place)).toHaveText(['fortifications', 'part of Jakarta']);
       await expect(place.getByTestId('result-date')).toBeEmpty();
-      // The room is there, so that the titles of a list are in line
-      expect((await place.getByTestId('result-date').boundingBox())?.width).toBeGreaterThan(50);
+    });
+
+    it('names every place that a place is part of', async ({ page }) => {
+      await page.goto('/search?q=Lacij&tab=places');
+
+      await expect(resultSubline(results(page).first()).last()).toHaveText('part of Pulau Banda Besar, Banda (VOC area)');
     });
 
     it('shows a ship, an organisation and a polity with their years and their type', async ({ page }) => {
@@ -364,6 +417,30 @@ describe('result list', () => {
 
       const person = results(page).filter({ has: page.getByRole('heading', { name: 'Gon Thay', exact: true }) }).first();
       await expect(person.getByTestId('result-date')).toHaveText('1620');
+    });
+
+    it('shows the documents by inventory number: in the order of the archive', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+
+      await resultOrder(page, 'Inventory number').click();
+      await expectUrlParams(page, { q: 'batavia', sort: 'inventory' });
+      await expectResultsLoaded(page);
+
+      // The last level of the place in the archive starts with the inventory number
+      const volumes = await page.getByTestId('result-archive').evaluateAll((paths) => paths.map((path) => path.getAttribute('title') ?? ''));
+      const numbers = volumes.map((path) => Number(/(\d+)[A-Z]? [^›]*$/.exec(path)?.[1]));
+      expect(numbers).toHaveLength(10);
+      expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+      // As numbers: the lowest of the archive of the VOC has four digits, the highest five
+      expect(numbers[0]).toBeLessThan(2000);
+    });
+
+    it('has the order by inventory number for the documents only', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&sort=inventory');
+      await expectResultsLoaded(page);
+
+      await expect(resultOrder(page, 'Inventory number')).toHaveCount(0);
+      await expect(resultOrder(page, 'Relevance')).toBeChecked();
     });
 
     it('goes back to relevance', async ({ page }) => {

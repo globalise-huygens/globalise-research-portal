@@ -3,6 +3,7 @@ import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { Client } from '@elastic/elasticsearch';
 import type { ComponentType } from 'react';
+import type { Period } from './dateText';
 
 export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string } & SearchIndexQuery<Hit, Result> & SearchIndexView<Result>;
 
@@ -58,8 +59,9 @@ export type DocumentIndexModel = {
   id: string;
   type: EntityTagType;
   title: string;
-  // When it is from: a year, a day or a period. None when the index has no dates for it
-  date?: string;
+  // When it is from: a year or a day, or the first and the last of a period. Empty when the index
+  // has no dates for it
+  period: Period;
   // What is under the title, as the parts of one line
   subline: string[];
 };

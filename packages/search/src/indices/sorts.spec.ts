@@ -3,8 +3,12 @@ import { getSorts, toElasticSort, toSort } from './sorts';
 
 describe(getSorts.name, () => {
   it('has the orders by date for a tab whose results have dates', () => {
-    expect(getSorts('documents')).toEqual(['relevance', 'oldest', 'newest']);
     expect(getSorts('ships')).toEqual(['relevance', 'oldest', 'newest']);
+  });
+
+  it('has the order by inventory number for the documents only', () => {
+    expect(getSorts('documents')).toEqual(['relevance', 'oldest', 'newest', 'inventory']);
+    expect(getSorts('persons')).not.toContain('inventory');
   });
 
   it('has one order for a tab whose results have no dates', () => {
@@ -22,6 +26,7 @@ describe(toSort.name, () => {
     expect(toSort(undefined, 'persons')).toBe('relevance');
     expect(toSort('date', 'persons')).toBe('relevance');
     expect(toSort('oldest', 'places')).toBe('relevance');
+    expect(toSort('inventory', 'ships')).toBe('relevance');
   });
 });
 
@@ -46,5 +51,17 @@ describe(toElasticSort.name, () => {
 
   it('does not sort by date on a tab without dates', () => {
     expect(toElasticSort('oldest', 'places')).toBeUndefined();
+  });
+
+  it('sorts the documents by the number of their inventory number, then its letter, then their place in the volume', () => {
+    expect(toElasticSort('inventory', 'documents')).toEqual([
+      { _script: { type: 'number', order: 'asc', script: expect.objectContaining({ params: { field: 'inventoryNumber' } }) as object } },
+      { inventoryNumber: 'asc' },
+      { name: 'asc' },
+    ]);
+  });
+
+  it('does not sort by inventory number on a tab whose results have none', () => {
+    expect(toElasticSort('inventory', 'ships')).toBeUndefined();
   });
 });

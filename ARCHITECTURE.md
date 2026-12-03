@@ -343,16 +343,17 @@ packages/search/src/
 
 ## The result list
 
-Every tab shows the same row (glob-portal-infomodel#159, `docs/search-results-per-tab.md`): a
-date, the title and one more line. A result is `DocumentIndexModel`: `id`, `type`, `title`, `date`
-and `subline`; a document adds its place in the archive and its snippets.
+Every tab shows the same row (glob-portal-infomodel#159, `docs/search-results-per-tab.md`; laid
+out as in #158): the badge of the type with the dates under it, the title and one more line. A
+result is `DocumentIndexModel`: `id`, `type`, `title`, `period` (no, one or two dates) and
+`subline`; a document adds its place in the archive and its snippets.
 
 ```text
 packages/router/src/params/
   searchUrlParams.ts        `page`, `size` (`searchPageSizes`: 10, 25, 50) and `sort`
 packages/search/src/
   fields/tabs.ts            per tab: `dates` (its first and last date field), `details` (the fields
-                            of the second line) and `partOf`
+                            of the second line), `partOf` and `archiveOrder`
   indices/
     dateText.ts             the date of a document ("11 Feb 1694") and the years of a record
     sorts.ts                the orders, which a tab has, and how Elasticsearch sorts them
@@ -383,7 +384,11 @@ packages/search/src/
 - **Facets of the tabs with records** (`ships.type`) pass through the url untouched and are kept
   out of the library's state (`url/searchUrlParams.ts`) until task 7 defines them: the library
   breaks on the chip of a facet that it does not know.
-- **The order** is by relevance, or by date on the tabs with `dates`: a script sort on the
+- **Fonts.** The search is in the sans (`Search.module.css`); the title of a result and of a facet
+  set the serif themselves.
+- **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
+  read from the text with a script, then the text, then the name of the document), or by date on
+  the tabs with `dates`: a script sort on the
   earliest (oldest first) or latest (newest first) of the dates in both date fields, undated
   last (`indices/sorts.ts`). Both fields, because a record can have only a first or only a last
   date; `year:` reads the records the same way (`overlapsYears` with `orOneDate`).
@@ -402,7 +407,7 @@ packages/search/src/
 | `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), the facet definitions (`facets`), `toViewerHref`, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
-| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
+| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
 | `@globalise/common` | `asArray`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |

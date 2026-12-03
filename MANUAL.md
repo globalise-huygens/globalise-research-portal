@@ -198,14 +198,16 @@ Example queries (3 December 2026):
 
 ## The result list
 
-Every tab lists its results in the same way: the date on the left, the name as the title, and one
-more line. Click the title to open the object card of a record, or the viewer for a document.
+Every tab lists its results in the same way: on the left a badge with the type and the date under
+it, then the name as the title, and one more line. Click the title to open the object card of a
+record, or the viewer for a document. A period is shown as its first and last date, under each
+other.
 
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
-| Documents | The date of the document: "1734", "11 Feb 1694", "1734–1736" | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, and the snippets |
-| Persons | The years in which the person is known: "1684–1725" | The first name on record | Occupations, then statuses |
-| Places | – | Its name | The type of place, and the place it is part of |
+| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
+| Persons | The years in which the person is known: 1684 to 1725 | The first name on record | Occupations, then statuses |
+| Places | – | Its name | The type of place, and every place it is part of |
 | Ships | Years | Its name | The type of ship |
 | Organisations | Years | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
@@ -216,6 +218,9 @@ more line. Click the title to open the object card of a record, or the viewer fo
   dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card
   has them all.
+- **Where a document is in the archive** is one line, from the archive down to the volume. A
+  level that does not fit is cut short; hold the pointer on the line to read all of it. On a
+  small screen only the volume is shown.
 - **The years of a record** are the earliest and latest year known of it, not a life span: for a
   person, the first and last year of what the archives say about that person.
 
@@ -228,14 +233,17 @@ search (a filter, another word, a year) shows the others.
 **Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
 first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
 the row shows. Results without a date come last. The order stays when you change the query or a
-filter. Places and concepts have no dates, so no order to pick. Sorting by name is not possible
-yet: the index does not hold the names in a way that can be sorted.
+filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
+the order of the archive, with **Inventory number**: by inventory number, and within a volume by
+scan. Sorting by name is not possible yet: the index does not hold the names in a way that can be
+sorted.
 
 Examples:
 
 | To see | Open |
 | --- | --- |
 | The oldest documents that mention a horse | `/search?q=paard&sort=oldest` |
+| The documents that mention a horse, in the order of the archive | `/search?q=paard&sort=inventory` |
 | The ships called Batavia with known years first | `/search?q=batavia&tab=ships&sort=oldest` |
 | Fifty persons on a page | `/search?q=batavia&tab=persons&size=50` |
 | The third page of the persons | `/search?q=batavia&tab=persons&page=3` |
@@ -298,7 +306,7 @@ tab before; changing a filter, the page or the order is not a step.
 | `<tab>.<facet>` | A filter of a tab other than the documents. Those filters come with task 7; until then the parameter stays in the url and does nothing | `persons.occupation` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
 | `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
-| `sort` | The order: `oldest` or `newest`. Without it: by relevance | `/search?q=batavia&sort=oldest` |
+| `sort` | The order: `oldest`, `newest`, or for the documents `inventory`. Without it: by relevance | `/search?q=batavia&sort=oldest` |
 
 `/search#archive-search` opens the page with the cursor in the search bar.
 

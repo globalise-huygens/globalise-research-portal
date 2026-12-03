@@ -1454,3 +1454,37 @@ sides, the history entries, which results stay while a page loads, the validatio
 requests, the label lookup for both addresses of a record, the queries on the record indexes on
 the live indexes, and the change to the button styles.
 
+### 91. The rows after Lodewijk tried them (3 December)
+
+Lodewijk tried the result lists and asked for these changes. Where they differ from decisions
+83–87, this one holds.
+
+- **The badge of the type is back, in the full colour of its type**, as the design has it
+  (glob-portal-infomodel#158, the comment with the result lists). Decision 83 read "no badges" in
+  the list of fields as including this one; it meant the badges that the index has nothing for.
+  The design package tints the badge, as on the object card; the result list sets the full
+  colour itself, with the colour variables of the design package.
+- **The dates are under each other, centred** under the badge: the first date, a dash, the last
+  date. On a narrow screen next to each other ("13 Feb 1750 – 25 Nov 1750"). A result with one
+  date or year shows one line.
+- **A place names every place that it is part of**, not the first (this changes decision 84).
+- **The place of a document in the archive is on one line.** A level that does not fit is cut
+  short; the first level and the last, the volume itself, stay whole as long as they can. The
+  whole path is the tooltip. On a narrow screen only the volume is shown. As the prototype has it
+  (`globalise-search-prototype/unified`, `archive-trail`).
+- **The documents can be ordered by inventory number** (`sort=inventory`), which is the order of
+  the archive: by the number, then the letter after it ("11008A" before "11008B"), then the place
+  in the volume. The index holds the number as text, in which "10000" comes before "1053", so
+  the sort reads the number with a script (0.1 s for all documents). Only on the Documents tab.
+- **Fonts**: Noto Serif for the titles of the results and of the facets, Noto Sans for everything
+  else. The list had the serif as its own font, so the line under the title, the place in the
+  archive, the snippets and the line about the spelling variants were in it. The placeholder of
+  the search bar is in the sans too.
+- **The hits in the snippets were hard to see**: they are bold, and in the serif at medium weight
+  that hardly stood out. In the sans it does. Marking them with a colour, and keeping the colours
+  of the annotations, is task 8.
+- **Three snippets fit** in a result again; with the sans they are a little higher.
+
+Added to task 7 at his request, in TASKS.md: one search field at the top of the facet bar that
+searches the values of all facets of the open tab.
+

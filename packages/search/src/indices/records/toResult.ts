@@ -1,7 +1,7 @@
 import type { SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import { asArray } from '@globalise/common';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
-import { toYearsText } from '../dateText';
+import { toYears } from '../dateText';
 import type { Labels } from '../indexTypes';
 import { toPreferredLabel } from './preferredLabel';
 import type { ElasticRecord, RecordSearchResult } from './recordsTypes';
@@ -11,25 +11,25 @@ const maxDetails = 3;
 
 /**
  * A record as a row of the result list (glob-portal-infomodel#159): its years, its name, and one
- * line with its types and, for a place, what it is part of. Those are ids in the index; `labels`
+ * line with its types and, for a place, every place that it is part of. Those are ids in the index; `labels`
  * has their labels (getLabelledIds). What has no value or no label is left out.
  */
 export function toRecordResult(tab: RecordsTab, hit: SearchHit<ElasticRecord>, labels: Labels = new Map()): RecordSearchResult {
   const source = hit._source ?? {};
   const { id = hit._id!, dateBegin, dateEnd } = source;
   const { details, more, parents } = getShownIds(tab, source);
-  // A place can be part of more than one place, of different kinds; one of them fits on the line
-  const [parent] = toLabels(parents, labels);
+  // A place can be part of more than one place, of different kinds: an island and a government
+  const partOf = toLabels(parents, labels);
 
   return {
     id,
     type: tabDefinitions[tab].icon,
     title: toPreferredLabel(source) ?? id,
-    date: toYearsText([...toValues(dateBegin), ...toValues(dateEnd)]),
+    period: toYears([...toValues(dateBegin), ...toValues(dateEnd)]),
     subline: [
       ...toLabels(details, labels),
       ...(more > 0 ? [`+${more}`] : []),
-      ...(parent ? [`part of ${parent}`] : []),
+      ...(partOf.length > 0 ? [`part of ${partOf.join(', ')}`] : []),
     ],
   };
 }
