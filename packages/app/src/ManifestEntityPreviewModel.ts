@@ -3,7 +3,9 @@ import {
   getEntitySubject,
   type EntityBody,
 } from '@globalise/common/annotation';
-import { createObjectCardPath, isInternalUri, thesaurusBase } from '@globalise/common/uri';
+import { createObjectCardPath, isInternalUri, parseCanvasId, thesaurusBase } from '@globalise/common/uri';
+import { referenceMatchesCanvas } from '@globalise/common/document';
+import { createSharableHref } from './share/createSharableHref';
 
 export function getInternalConceptUri(uri: string): string | undefined {
   if (isInternalUri(uri) && uri.includes('/thesaurus:')) {
@@ -23,12 +25,25 @@ export function getInternalConceptUri(uri: string): string | undefined {
 }
 
 export function getLinkedObjectCardHref(body: EntityBody): string | undefined {
+  const uri = getLinkedObjectCardUri(body);
+  return uri ? createObjectCardPath(uri) ?? undefined : undefined;
+}
+
+export function getLinkedObjectCardUri(body: EntityBody): string | undefined {
   const subject = getEntitySubject(body);
   const uri = getEquivalentTarget(subject)?.id ?? subject?.id;
   if (!uri || uri.includes('#') || uri.includes('/annotations:')) {
     return undefined;
   }
-  return createObjectCardPath(uri) ?? undefined;
+  return createObjectCardPath(uri) ? uri : undefined;
+}
+
+export function getMentionHref(annotationId: string, canvasId: string): string | undefined {
+  const ref = parseCanvasId(canvasId);
+  if (!ref || !referenceMatchesCanvas(annotationId, canvasId)) {
+    return undefined;
+  }
+  return createSharableHref({ type: 'scan', ref, annotation: annotationId });
 }
 
 export function getEquivalentTarget(node?: LinkedArtNode): LinkedArtNode | undefined {

@@ -11,7 +11,7 @@ import {
 } from '@globalise/design';
 import { ClassificationPreview } from './ClassificationPreview.tsx';
 
-export function getEventPreviewData(annotation: Annotation<EventBody>): EntityPreviewCardData {
+export function getEventPreviewData(annotation: Annotation<EventBody>, mentionHref?: string): EntityPreviewCardData {
   const body = getEventBody(annotation);
   const classifiedAsLabels = getNestedClassifiedAsLabels(body.classified_as);
   const eventType = (
@@ -32,6 +32,7 @@ export function getEventPreviewData(annotation: Annotation<EventBody>): EntityPr
     type: 'event',
     icon: <EntityIcon type="event" />,
     title: 'Event',
+    copyLink: { href: mentionHref, label: 'Copy link to this mention' },
     properties,
   };
 }

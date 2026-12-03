@@ -1,5 +1,7 @@
 import {
   getCidocEntityClassificationId,
+  getEntityClassificationUri,
+  getEntityCategoryConceptUri,
   getEntityClassificationDefinition,
   getPrimaryEntityBody,
   type Annotation,
@@ -7,37 +9,82 @@ import {
   type EntityBody,
   type EntityPreviewStrategy,
 } from '@globalise/common/annotation';
-import { RelationLink } from '@globalise/object-card';
+import { EntityCategoryPreview, getPreferredEntityLabel, RelationLink } from '@globalise/object-card';
+import { findByPath, getStatusValues, getValue, type LinkedArtNode } from '@globalise/common';
 import {
   EntityIcon,
+  EntityTag,
+  ObjectCardExternalLink,
   getEntityTypeLabel,
   type EntityPreviewCardData,
   type EntityPreviewCardProperty,
   type EntityPreviewCardType,
 } from '@globalise/design';
 import type { ReactNode } from 'react';
-import { ClassificationPreview } from './ClassificationPreview.tsx';
+import { createObjectCardPath } from '@globalise/common/uri';
 import {
   getEquivalentTarget,
   getInternalConceptUri,
   getLinkedObjectCardHref,
 } from './ManifestEntityPreviewModel';
 
-export function getEntityPreviewData(annotation: Annotation<EntityBody>): EntityPreviewCardData {
+export function getEntityPreviewData(
+  annotation: Annotation<EntityBody>,
+  options?: { resource?: LinkedArtNode | null; unavailable?: boolean; mentionHref?: string },
+): EntityPreviewCardData {
   const body = getPrimaryEntityBody(annotation);
   const classificationId = getCidocEntityClassificationId(annotation);
   const definition = getPreviewDefinition(classificationId);
   const conceptReference = getClassificationConceptReference(body);
   const typeLabel = definition.typeLabel ?? getEntityTypeLabel(definition.type);
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
+  const isPlace = definition.type === 'place';
+  const resource = isPlace ? options?.resource : undefined;
+  const mentionedName = getNamedPreviewTitle(body);
+  const preferredName = resource ? getPreferredEntityLabel(resource) : undefined;
+  const title = preferredName ?? definition.getTitle(body);
+  const placeClassifications = resource ? [
+    ...getStatusValues(resource, ['classified_as']),
+    ...findByPath(resource, ['is_classificatory_subject_of', 'ascribes_classification']),
+  ].flatMap((classification) => {
+    const uri = typeof classification === 'string' ? classification : classification.id;
+    return uri ? [uri] : [];
+  }) : [];
+  const placeProperties: EntityPreviewCardProperty[] = [];
+  if (placeClassifications.length) {
+    placeProperties.push({
+      label: 'Classified as',
+      value: [...new Set(placeClassifications)].map((uri, index) => (
+        <span key={uri}>
+          {index > 0 && ', '}
+          {/^https?:\/\//i.test(uri) ? conceptLink(uri, 'Classification') : uri}
+        </span>
+      )),
+    });
+  }
+  if (isPlace && options?.unavailable) {
+    placeProperties.push({ label: 'Details', value: 'Linked place details are unavailable.' });
+  }
 
   return {
     type: definition.type,
     icon: <EntityIcon type={definition.type} />,
     openFullCardHref: getLinkedObjectCardHref(body),
-    title: definition.getTitle(body),
+    title,
+    description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
+    copyLink: { href: options?.mentionHref, label: 'Copy link to this mention' },
     properties: [
-      { label: 'Entity type', value: typeLabel },
+      ...(resource && preferredName && mentionedName !== 'Name not recorded'
+        && mentionedName.trim().toLowerCase() !== preferredName.trim().toLowerCase()
+        ? [{ label: 'Alt label', value: mentionedName }]
+        : []),
+      {
+        label: isPlace ? 'Type' : 'Entity type',
+        value: classificationId
+          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Entity type')
+          : typeLabel,
+      },
+      ...placeProperties,
       ...strategyProperties,
       { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
     ],
@@ -48,41 +95,45 @@ function getClassifiedBy(
   body: EntityBody,
   classificationId: CidocEntityClassificationId | undefined,
 ): ReactNode {
-  if (!classificationId) {
-    return body.classified_as._label;
+  const uri = classificationId
+    ? getEntityClassificationUri(classificationId)
+    : body.classified_as.id;
+  if (!/^https?:\/\//i.test(uri)) {
+    return uri;
   }
-
-  const classification = getClassificationReference(body, classificationId);
-  return (
-    <ClassificationPreview
-      label={classification.label}
-      data={getClassificationPreviewData(classification)}
-    />
-  );
+  return conceptLink(uri, 'NER classification', classificationId);
 }
 
-type LinkedClassificationReference = {
-  identifier: string;
-  label: string;
-};
-
-function getClassificationPreviewData(
-  reference: LinkedClassificationReference,
-): EntityPreviewCardData {
-  return {
-    type: 'classification',
-    icon: <EntityIcon type="classification" />,
-    title: reference.label,
-    properties: [
-      { label: 'Type', value: 'NER classification' },
-      { label: 'Identifier', value: reference.identifier },
-    ],
-  };
+function conceptLink(
+  uri: string,
+  label: string,
+  classificationId?: CidocEntityClassificationId,
+): ReactNode {
+  const objectCardPath = createObjectCardPath(uri);
+  return (
+    <EntityCategoryPreview
+      data={{
+        uri,
+        conceptUri: classificationId ? getEntityCategoryConceptUri(classificationId) : undefined,
+        isAppellativeSubject: classificationId === 'ner:loc_adj',
+      }}
+      label={label}
+      opening="link"
+      resolveTriggerLabel
+    >
+      {(attributes, label) => objectCardPath ? (
+        <EntityTag {...attributes} type="concept" href={objectCardPath}>
+          {label}
+        </EntityTag>
+      ) : (
+        <ObjectCardExternalLink {...attributes} href={uri}>{label}</ObjectCardExternalLink>
+      )}
+    </EntityCategoryPreview>
+  );
 }
 
 type LinkedConceptReference = {
   uri: string;
-  fallbackLabel: string;
 };
 
 function getClassificationConceptReference(
@@ -98,26 +149,13 @@ function getClassificationConceptReference(
   if (!uri) {
     return undefined;
   }
-  return {
-    uri,
-    fallbackLabel: classification._label ?? body.label ?? 'Concept',
-  };
-}
-
-function getClassificationReference(
-  body: EntityBody,
-  classificationId: CidocEntityClassificationId,
-): LinkedClassificationReference {
-  return {
-    identifier: classificationId.replace(/^ner:/, ''),
-    label: body.classified_as._label,
-  };
+  return { uri };
 }
 
 function getNamedPreviewTitle(body: EntityBody) {
   return body.label
     ?? body.ascribes_appellation?.content
-    ?? body.classified_as._label;
+    ?? 'Name not recorded';
 }
 
 type EntityPreviewDefinition = {
@@ -146,7 +184,7 @@ const classificationPreview: EntityPreviewBehavior = {
   getProperties: ({ body, conceptReference }) => [{
     label: 'Classified as',
     value: conceptReference ? (
-      <RelationLink node={{ id: conceptReference.uri, type: 'Concept', prefLabel: conceptReference.fallbackLabel }} />
+      <RelationLink node={{ id: conceptReference.uri, type: 'Concept' }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',
   }],
 };
@@ -157,16 +195,19 @@ const dimensionPreview: EntityPreviewBehavior = {
     ?? getDimensionValueTitle(body),
   getProperties: ({ body }) => [
     { label: 'Value', value: body.value ?? '-' },
-    { label: 'Unit', value: body.unit?._label ?? '-' },
+    { label: 'Unit', value: body.unit
+      ? /^https?:\/\//i.test(body.unit.id)
+        ? <RelationLink node={{ id: body.unit.id, type: body.unit.type }} />
+        : body.unit.id
+      : '-' },
   ],
 };
 
 function getDimensionValueTitle(body: EntityBody): string {
   if (body.value === undefined) {
-    return body.classified_as._label;
+    return 'Value not recorded';
   }
-  const unit = body.unit?._label;
-  return unit ? `${body.value} ${unit}` : String(body.value);
+  return String(body.value);
 }
 
 const previewBehaviorByStrategy = {

@@ -194,6 +194,7 @@ export function ManifestPage() {
         {!isResolved || isHighlighting || isReferenceLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
           <ManifestViewer
             initialCanvasId={initialCanvasId}
+            showSearchHitNavigation={!annotation}
             error={error}
             share={share}
             onClose={() => void navigate({ to: '/' })}
