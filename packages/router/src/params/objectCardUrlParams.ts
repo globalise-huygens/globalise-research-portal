@@ -1,9 +1,9 @@
 import { asString } from './urlParams.ts';
 
 export type ObjectCardUrlParams = {
-  voyage?: string;
+  focused?: string;
 };
 
 export function validateObjectCardUrlParams(params: Record<string, unknown>): ObjectCardUrlParams {
-  return { voyage: asString(params.voyage) };
+  return { focused: asString(params.focused) };
 }
