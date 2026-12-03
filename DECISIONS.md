@@ -2427,3 +2427,39 @@ last step, "Push image": `tag is needed when pushing to registry`. The build its
   publishes the image the way it did before.
 - Not tried: the workflow only pushes from `search-vibe`, so the first run after this is merged
   is the test.
+
+## Upstream updates, again (3 December 2026)
+
+### 136. Upstream main into main, and main into search-vibe, with conflicts
+
+Upstream `main` had about 40 new commits: the untangled document index as upstream merged it
+(#265), the server performance work (#339), the event prefix fix (#338), content search (#334),
+the landing page built from the home content (#331), fallback pages with a consolidated router
+setup (#279) and the preview card links (#303). They reached `main` through PR #17, and `main`
+reached `search-vibe` through a pull request of its own, as decision 55 describes.
+
+Both merges had conflicts this time.
+
+- **Into `main`.** `main` already had an earlier copy of the #265 commits, imported from upstream
+  PR #296 with other commit ids. Upstream's versions of the three conflicting files are that
+  copy plus the performance work, so they were taken. Git also left `validateFacets` twice in
+  `elastic.server.ts`, because upstream moved it in the file; upstream's file was kept.
+- **Into `search-vibe`.** In four files:
+  - `router/index.ts`: upstream only sorted and wrapped the exports, so `search-vibe`'s exports
+    were kept, in upstream's style.
+  - `elastic.server.ts`: `search-vibe`'s `SearchQueryOptions` and its async `getSearchQuery`
+    were kept.
+  - `hierarchyFacetItems.server.ts`: upstream sends the tree as a JSON string (faster than
+    seroval, Tanstack's default). `cachePromise` (which forgets a failed request) now caches
+    that string, and `treeFacetItemsQueryOptions` reads it with `json()`.
+  - `hierarchyFacetItemsQueryOptions.ts`: stays deleted, because `treeFacetItemsQueryOptions`
+    replaced it in task 7.
+- **Upstream's `calculateHtrOffsets`** now takes the hits of a document all at once.
+  `highlightDocument` already called it that way; nothing else in the search calls it.
+- **The end-to-end tests:** 246 of 250 passed. The 4 that failed (the scan of a snippet, and
+  the two tests from search to viewer) need the offset database, and the drive with
+  `globalise.db` had come loose during the run. They failed the same way on `search-vibe` without
+  the merge. They should be run again with the drive mounted before this is merged.
+- **For later syncs:** the home page now loads the built content, so the end-to-end tests need
+  `pnpm content:build` after `pnpm build`. Otherwise the app doesn't start in time. That
+  requirement is now in ARCHITECTURE.md.
