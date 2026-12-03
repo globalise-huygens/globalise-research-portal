@@ -1,8 +1,16 @@
+import { useContext } from 'react';
 import { IconClose } from '@globalise/design';
 import { TOP_BAR_BUTTON } from './buttonClasses';
 import { TooltipIconButton } from './TooltipIconButton';
+import { ManifestViewerComponentsContext } from './ManifestViewerComponentsContext.ts';
 
-export function ManifestCloseButton({ onClose }: { onClose: () => void }) {
+export function ManifestCloseButton() {
+  const { onClose } = useContext(ManifestViewerComponentsContext);
+
+  if (!onClose) {
+    return null;
+  }
+
   return (
     <>
       <span
