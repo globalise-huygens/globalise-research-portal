@@ -2370,3 +2370,21 @@ So point 7 of decision 128 and point 3 of decision 131 are no gap. What follows 
   `placeCountry` to the place paths when the index has them. Until then they read the two
   fields, which have to stay in the index that long.
 - A filter on country needs to know which step of a path is the country. Asked in the issue.
+
+### 133. Posted to reference-data-pipeline#5, and two place questions to check later
+
+The comment for the issue (decision 131) was posted on 3 December, with the indexes that already
+work as the model and two requests: a `keyword` next to `.tree`, and the way of the concept
+itself for the Concepts tab
+([comment](https://github.com/globalise-huygens/reference-data-pipeline/issues/5#issuecomment-7388672154)).
+
+Lodewijk left the two questions about places out of it; we check them at a later stage, when Leon
+provides the place hierarchy:
+
+- **Do `placeHierarchy` and `placeCountry` stay in the index until the place paths are there?**
+  The facets "Part of" and "Country" of the Places tab read them. An index without them and
+  without the paths leaves both facets empty.
+- **Which step of a place path is the country?** A filter on country needs to know.
+
+To do at that time: move the two facets to the place paths (`fields/facets.ts`), and take
+`stored` from Country when its field is in the mapping.
