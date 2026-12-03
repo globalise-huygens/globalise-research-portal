@@ -2387,3 +2387,43 @@ guide pages and shared content cards (#330). None of it touches `packages/search
 
 After the merge, `pnpm build` passed (the 16 lint warnings were there before), and so did all
 177 end-to-end tests.
+
+## Task 7, the index plan continued (3 December 2026)
+
+### 134. Posted to reference-data-pipeline#5, and two place questions to check later
+
+The comment for the issue (decision 131) was posted on 3 December, with the indexes that already
+work as the model and two requests: a `keyword` next to `.tree`, and the way of the concept
+itself for the Concepts tab
+([comment](https://github.com/globalise-huygens/reference-data-pipeline/issues/5#issuecomment-7388672154)).
+
+Lodewijk left the two questions about places out of it; we check them at a later stage, when Leon
+provides the place hierarchy:
+
+- **Do `placeHierarchy` and `placeCountry` stay in the index until the place paths are there?**
+  The facets "Part of" and "Country" of the Places tab read them. An index without them and
+  without the paths leaves both facets empty.
+- **Which step of a place path is the country?** A filter on country needs to know.
+
+To do at that time: move the two facets to the place paths (`fields/facets.ts`), and take
+`stored` from Country when its field is in the mapping.
+
+## The image of search-vibe (3 December 2026)
+
+### 135. A merge into search-vibe publishes the image; it failed for want of a tag
+
+After PRs #14 and #15 were merged, the run "Build image" of `search-vibe` failed twice at its
+last step, "Push image": `tag is needed when pushing to registry`. The build itself passed.
+
+- **Cause.** Since `6e2f5d6b` (3 December, on `main`, here with PR #14) the workflow pushes the
+  image for a push to the branch `search-vibe` too. But its list of image tags had `latest` for
+  `main` and the name of a git tag for a pushed tag, and nothing for this branch: an image
+  without a tag can't be pushed.
+- **Fix.** A push to the branch `search-vibe` gives the image the tag `search-vibe`: the same
+  image that the git tag `search-vibe` gave (`ghcr.io/…-experimental:search-vibe`), which
+  Lodewijk's website shows. A merge into `search-vibe` now publishes it; moving the git tag by
+  hand is no longer needed for that.
+- **Now.** The git tag `search-vibe` was moved to `63e97dc9`, the merge of PR #15, which
+  publishes the image the way it did before.
+- Not tried: the workflow only pushes from `search-vibe`, so the first run after this is merged
+  is the test.
