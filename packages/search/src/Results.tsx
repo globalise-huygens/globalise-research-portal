@@ -3,12 +3,14 @@ import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { usePagination, useSearchState } from '@knaw-huc/faceted-search-react';
 import searchQueryOptions from './queries/searchQueryOptions';
 import getSearchState from './utils/getSearchState';
-import Result, { DocumentResultContent } from './Result';
+import Result from './Result';
 import classes from './Results.module.css';
+import type { DocumentIndexModel } from './indices/indexTypes';
+import type { DocumentSearchResult } from './indices/documents/documentsTypes';
+import { DocumentResultContent } from './indices/documents/DocumentResultContent';
+import { useActiveIndex } from './utils/useActiveIndex';
 
-import type { DocumentSearchResult, SearchResult } from './elasticsearch/search.server';
-
-const isDocument = (result: SearchResult): result is DocumentSearchResult => result.type === 'document';
+const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
   return (
@@ -21,11 +23,12 @@ export default function Results() {
 function ResultPages() {
   const { pageSize } = usePagination();
   const state = useSearchState();
+  const activeIndex = useActiveIndex();
   const {
     data: { pages },
     fetchNextPage,
     isFetchingNextPage,
-  } = useSuspenseInfiniteQuery(searchQueryOptions(getSearchState(state), pageSize));
+  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state), pageSize));
   const loadingResultsRef = useRef<HTMLDivElement>(null);
 
   const observerCallback = useCallback((entries: IntersectionObserverEntry[]) => {
@@ -57,7 +60,7 @@ function ResultPages() {
   );
 }
 
-function ResultItems({ items }: { items: SearchResult[] }) {
+function ResultItems({ items }: { items: DocumentIndexModel[] }) {
   return (
     <>
       {items.map((result) => (
@@ -69,7 +72,7 @@ function ResultItems({ items }: { items: SearchResult[] }) {
           title={result.title}
           subline={['scan(s): TODO', 'location(s): TODO']}
         >
-          {isDocument(result) && <DocumentResultContent {...result}/>}
+          {isDocument(result) && <DocumentResultContent result={result}/>}
         </Result>
       ))}
     </>

@@ -3,6 +3,8 @@ import {
   EntityBadgeType,
   IconEntityPerson,
   IconEntityShip,
+  IconEntityPolity,
+  IconEntityOrganisation,
   IconEntityPlace,
   IconEvents,
   IconToll,
@@ -36,13 +38,17 @@ export function EntityTypeBadge({ type }: EntityTypeBadgeProps) {
   }
   return (
     <EntityBadge type={badgeType} icon={getEntityTypeIcon(type)}>
-      {type}
+      {type === 'organization' ? 'organisation' : type}
     </EntityBadge>
   );
 }
 
 function getEntityTypeIcon(type: LinkedArtEntityType) {
   switch (type) {
+    case 'organization':
+      return <IconEntityOrganisation aria-hidden="true" />;
+    case 'polity':
+      return <IconEntityPolity aria-hidden="true" />;
     case 'ship':
       return <IconEntityShip aria-hidden="true" />;
     case 'person':

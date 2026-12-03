@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export type TranscriptionMode = 'diplomatic' | 'line-by-line';
+export type TranscriptionMode = 'diplomatic' | 'line-by-line' | 'translation';
 export type MobileManifestView = 'scan' | 'text';
 export type MobilePanelView = 'toc' | 'inventory';
 export type MobileView = 'viewer' | MobilePanelView;
@@ -18,13 +18,13 @@ export type ResponsiveSettings = {
 };
 export type SettingsState = {
   transcriptionMode: TranscriptionMode;
-  diplomaticViewScale: number;
+  transcriptionScale: number;
   responsive: ResponsiveSettings;
 };
 
 const defaultSettings: SettingsState = {
   transcriptionMode: 'line-by-line',
-  diplomaticViewScale: 100,
+  transcriptionScale: 100,
   responsive: {
     desktop: {
       paneRatio: 0.5,
@@ -52,8 +52,8 @@ export function useTranscriptionMode() {
   return useSettingsStore((state) => state.transcriptionMode);
 }
 
-export function useDiplomaticViewScale() {
-  return useSettingsStore((state) => state.diplomaticViewScale);
+export function useTranscriptionScale() {
+  return useSettingsStore((state) => state.transcriptionScale);
 }
 
 export function useMobileSettings() {
@@ -64,8 +64,8 @@ export function setPaneRatio(paneRatio: number) {
   setResponsiveSettings({ desktop: { paneRatio } });
 }
 
-export function setDiplomaticViewScale(diplomaticScale: number) {
-  useSettingsStore.setState({ diplomaticViewScale: diplomaticScale });
+export function setTranscriptionScale(transcriptionScale: number) {
+  useSettingsStore.setState({ transcriptionScale: transcriptionScale });
 }
 
 export function setTranscriptionMode(transcriptionMode: TranscriptionMode) {
@@ -78,8 +78,8 @@ export function setMobileSettings(settings: Partial<MobileSettings>) {
 }
 
 export function resetScaling() {
-  const { diplomaticViewScale, responsive } = defaultSettings;
-  useSettingsStore.setState({ diplomaticViewScale });
+  const { transcriptionScale, responsive } = defaultSettings;
+  useSettingsStore.setState({ transcriptionScale });
   setResponsiveSettings({ desktop: responsive.desktop });
 }
 
