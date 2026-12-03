@@ -16,7 +16,7 @@
     "@globalise/design": "workspace:*",
     "@globalise/diplomatic": "workspace:*",
     "@globalise/facsimile": "workspace:*",
-    "@globalise/line-by-line": "workspace:*",
+    "@globalise/plain": "workspace:*",
     "@globalise/metadata": "workspace:*",
     "@globalise/object-card": "workspace:*",
     "@globalise/router": "workspace:*",

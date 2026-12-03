@@ -5,10 +5,9 @@ import {
   usePages,
 } from '@globalise/common/document';
 import type { CanvasAnnotationPage } from '@globalise/common/annotation';
-import { LineByLineView } from '@globalise/line-by-line';
+import { LineByLineView } from '@globalise/plain';
 import type { CanvasDocuments } from '@globalise/metadata';
-import { CanvasHeaderLabel } from '../CanvasHeaderLabel.tsx';
-import { CanvasFooterLabel } from '../CanvasFooterLabel.tsx';
+import { CanvasCard, CanvasCardPlaceholder } from '../common/CanvasCard.tsx';
 
 type Props = {
   canvasId: string;
@@ -43,28 +42,15 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
 
   const isDataReady = isCanvasReady && hasAnnotations;
   const hasAnnotationPages = !!annotationPages.length;
-  const isLoading = !error && hasAnnotationPages && !isDataReady;
+  const isLoading = hasAnnotationPages && !isDataReady;
   const isContentReady = !error && hasAnnotationPages && isDataReady;
 
   return (
-    <div style={{
-      position: 'relative',
-      margin: '0.5rem auto',
-      maxWidth: '50rem',
-      padding: '1rem',
-      borderTop: '1px solid #eee',
-      background: 'var(--color-parchment-50)',
-      boxShadow: 'inset 0 0 0 1px var(--color-brand-white)',
-    }}>
-      <CanvasHeaderLabel
-        canvasId={canvasId}
-        canvasDocuments={canvasDocuments}
-        isCurrent={isCurrentCanvas}
-      />
-      <CanvasFooterLabel canvasDocuments={canvasDocuments} isCurrent={isCurrentCanvas}/>
-      {error && <Placeholder color='indianred'>Error: {error}</Placeholder>}
-      {!hasAnnotationPages && <Placeholder>No transcription</Placeholder>}
-      {isLoading && <Placeholder>Loading...</Placeholder>}
+    <CanvasCard
+      canvasId={canvasId}
+      canvasDocuments={canvasDocuments}
+      isCurrentCanvas={isCurrentCanvas}
+    >
       {isContentReady && (
         <div style={{ fontSize: `${scale}%` }}>
           <LineByLineView
@@ -74,20 +60,11 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
           />
         </div>
       )}
-    </div>
+      {!isContentReady && (
+        <CanvasCardPlaceholder error={error} isLoading={isLoading}>
+          No transcription
+        </CanvasCardPlaceholder>
+      )}
+    </CanvasCard>
   );
 });
-
-function Placeholder(
-  { color, children }: { color?: string; children: React.ReactNode },
-) {
-  return (
-    <div style={{
-      padding: '1rem',
-      color: color ?? 'grey',
-      fontStyle: 'italic',
-    }}>
-      {children}
-    </div>
-  );
-}

@@ -1,7 +1,6 @@
 import type { CanvasAnnotationPage } from '@globalise/common/annotation';
 import { getAnnotationPages, useInitialCanvasId, useSelectedCanvas } from '@globalise/common/document';
-import { useDiplomaticViewScale } from '@globalise/common/document';
-import { CanvasNormalized } from '@iiif/parser/presentation-3-normalized/types';
+import { useTranscriptionScale } from '@globalise/common/document';
 import { useManifest } from '@knaw-huc/osd-iiif-viewer';
 import { useCanvasDocuments } from '@globalise/metadata';
 import {
@@ -12,7 +11,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getCanvasIndex } from './canvasIndexAttribute.ts';
+import { getCanvasIndex } from '../common/canvasIndexAttribute.ts';
+import { useManifestCanvases } from '../common/useManifestCanvases.ts';
 import { LazyDiplomaticCanvas } from './LazyDiplomaticCanvas.tsx';
 import { useScrollToTranscription } from './useScrollToTranscription.tsx';
 
@@ -35,11 +35,12 @@ export function ManifestDiplomaticViewer({
   showLayoutElements,
   onCanvasChange,
 }: Props) {
-  const { vault, id: manifestId, isReady: isManifestReady } = useManifest();
+  const { vault } = useManifest();
+  const canvases = useManifestCanvases();
   const initialCanvasId = useInitialCanvasId();
-  const diplomaticViewScale = useDiplomaticViewScale();
+  const transcriptionScale = useTranscriptionScale();
   const canvasDocuments = useCanvasDocuments();
-  const scaleFactor = diplomaticViewScale / 100;
+  const scaleFactor = transcriptionScale / 100;
   const scrollRef = useRef<HTMLDivElement>(null);
   const canvasListRef = useRef<HTMLDivElement>(null);
   const suppressCanvasChangeRef = useRef(false);
@@ -50,21 +51,15 @@ export function ManifestDiplomaticViewer({
     new Set(),
   );
 
-  const canvasInfos: CanvasInfo[] = useMemo(() => {
-    if (!manifestId || !isManifestReady) {
-      return [];
-    }
-    const manifest = vault.get({ id: manifestId, type: 'Manifest' });
-    return manifest.items.map((item: { id: string; type: string }) => {
-      const canvas: CanvasNormalized = vault.get(item);
-      return {
-        canvasId: canvas.id,
-        width: canvas.width,
-        height: canvas.height,
-        annotationPages: getAnnotationPages(vault, canvas),
-      };
-    });
-  }, [vault, manifestId, isManifestReady]);
+  const canvasInfos: CanvasInfo[] = useMemo(
+    () => canvases.map((canvas) => ({
+      canvasId: canvas.id,
+      width: canvas.width,
+      height: canvas.height,
+      annotationPages: getAnnotationPages(vault, canvas),
+    })),
+    [vault, canvases],
+  );
 
   const initialCanvas = useMemo(
     () =>
