@@ -339,14 +339,21 @@ describe('result tabs', () => {
   describe('on a phone', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('scrolls the tabs sideways, and not the page', async ({ page }) => {
+    it('shows every tab without scrolling sideways: two next to each other', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expectTabsCounted(page);
 
       const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(pageWidth).toBeLessThanOrEqual(390);
+      for (const label of tabLabels) {
+        const box = (await resultTab(page, label).boundingBox())!;
+        expect(box.x, label).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, label).toBeLessThanOrEqual(390);
+      }
+      const [documents, persons, places] = await Promise.all(['Documents', 'Persons', 'Places'].map((label) => resultTab(page, label).boundingBox()));
+      expect(persons!.y).toBe(documents!.y);
+      expect(places!.y).toBeGreaterThan(documents!.y);
 
-      await resultTab(page, 'Conversions').scrollIntoViewIfNeeded();
       await resultTab(page, 'Ships').click();
 
       await expectUrlParams(page, { tab: 'ships' });

@@ -1,5 +1,10 @@
+/* The column of the results: the tabs, the line above the list, the list and the pages are all as
+   wide as it. No wider than the tabs need for one row */
 .result-tabs {
     display: flex;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 72rem;
     min-width: 0;
     min-height: 0;
     flex: 1 1 auto;
@@ -10,24 +15,68 @@
         display: block;
     }
 
-    /* The row scrolls sideways on a narrow screen, so that the page does not */
     .tabs-row {
-        max-width: 100%;
+        width: 100%;
         flex: none;
-        overflow-x: auto;
-        scrollbar-width: thin;
     }
 
-    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs */
+    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs. They
+       fill the width of the column: two next to each other on a narrow screen, four on a wider
+       one, and all in one row when that fits */
     .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
         height: auto;
+        box-sizing: border-box;
+        /* The borders of the tabs lie over each other */
+        padding: 0 1px 1px 0;
+        border-radius: 0;
         overflow: visible;
+
+        @container (width >= 30rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        @container (width >= 70rem) {
+            display: flex;
+            padding: 0;
+        }
     }
 
     .tab {
         min-width: 0;
+        margin: 0 -1px -1px 0;
+        border: 1px solid rgb(255 255 255 / 0.7);
+        border-radius: 0;
         cursor: pointer;
         letter-spacing: 0;
+
+        /* A name that is too long for its tab is cut short; the title of the tab has it whole */
+        > span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        &[data-selected],
+        &[data-focus-visible] {
+            z-index: 1;
+        }
+
+        @container (width >= 70rem) {
+            flex: 1 1 auto;
+            margin: 0;
+            border-right-width: 0;
+
+            &:first-child {
+                border-radius: 4px 0 0 4px;
+            }
+
+            &:last-child {
+                border-right-width: 1px;
+                border-radius: 0 4px 4px 0;
+            }
+        }
 
         &[data-hovered] {
             background: rgb(255 255 255 / 0.2);

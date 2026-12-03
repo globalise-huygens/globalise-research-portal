@@ -1,6 +1,8 @@
 import type { EntityTagType } from '@globalise/design';
 import type { TreeQuery } from '@knaw-huc/searchfield';
-import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
+import type {
+  MappingRuntimeFields, QueryDslQueryContainer, SearchHighlight, SearchHit,
+} from '@elastic/elasticsearch/lib/api/types';
 import type { Client } from '@elastic/elasticsearch';
 import type { FacetDefinition } from '../fields/facets';
 import type { Period } from './dateText';
@@ -14,6 +16,8 @@ export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = 
   compile(query: TreeQuery, context: CompileContext): Promise<QueryDslQueryContainer | null>;
   // The facets of its tab, by which its results can be filtered (fields/facets.ts)
   facets: readonly FacetDefinition[];
+  // The fields that the index can't search and that a search reads from the records (storedFields.ts)
+  runtimeMappings?: MappingRuntimeFields;
   source: string[];
   highlight?: SearchHighlight;
   // The ids in a hit that its result shows by their labels

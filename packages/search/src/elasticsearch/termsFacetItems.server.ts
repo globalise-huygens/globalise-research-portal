@@ -42,6 +42,7 @@ const termsFacetItems = createServerFn({ method: 'POST' })
       index: index.esIndex,
       size: 0,
       timeout: searchTimeout,
+      runtime_mappings: index.runtimeMappings,
       query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
       aggs: { values: { terms: { field: facet.field, size: maxValues } } },
     });

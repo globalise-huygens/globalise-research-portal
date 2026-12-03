@@ -39,13 +39,35 @@ export const pathSeparator = '|';
  * - `schemes`: the id of a concept scheme or collection, which are not in an index: shown by the
  *   label of its record in the thesaurus.
  */
-export type TermsFacet = FacetBase & {
+export type TermsFacet = FacetBase & StoredField & {
   type: 'terms';
   field: string;
   values: 'records' | 'names' | 'schemes';
 };
 
-export type FacetDefinition = RangeFacet | HierarchyFacet | TermsFacet;
+type StoredField = {
+  // The index has the field with its records but can't search it: a search reads it from the
+  // records (elasticsearch/storedFields.ts). To take away when the mapping of the index has the field
+  stored?: boolean;
+};
+
+/**
+ * Concepts of the thesaurus in their hierarchy: a tree with the number of results per level.
+ * `field` holds the concept itself, as its address. The index does not have the concepts above it;
+ * those come from the hierarchy of the thesaurus (hierarchy/), so a ticked level is also every
+ * concept below it.
+ */
+export type ConceptsFacet = FacetBase & StoredField & {
+  type: 'concepts';
+  field: string;
+  // The concept schemes are the first level of the tree
+  fromSchemes?: boolean;
+  // The values are the results themselves (the concepts of the Concepts tab): the tree has the
+  // levels above them only, and a level counts the concepts below it
+  ofResults?: boolean;
+};
+
+export type FacetDefinition = RangeFacet | HierarchyFacet | TermsFacet | ConceptsFacet;
 
 /** `pill` of a facet whose values are written as a pill of the type of their record: a person as `person:` */
 export const byRecordType = 'byRecordType';
@@ -83,46 +105,55 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
   persons: [
     recordDate,
     recordPlace,
-    { type: 'terms', key: 'occupation', label: 'Occupation', field: 'personOccupation.tree', values: 'records', pill: 'profession' },
-    // Every occupation of a person is among the statuses of the index too: the facet shows the index as it is
-    { type: 'terms', key: 'status', label: 'Status', field: 'personStatus', values: 'records', pill: 'status' },
-    { type: 'terms', key: 'identity', label: 'Ethno-religious appellation', field: 'personIdentity', values: 'records', pill: 'identity' },
-    { type: 'terms', key: 'relation', label: 'Relation', field: 'personRelation', values: 'records', pill: 'concept' },
+    { type: 'concepts', key: 'occupation', label: 'Occupation', field: 'personOccupation.tree', pill: 'profession' },
+    // Every occupation of a person is among the statuses of the index too: the facet shows the
+    // index as it is. So its concepts are of more than one scheme, and the schemes are its first level
+    { type: 'concepts', key: 'status', label: 'Status', field: 'personStatus', pill: 'status', fromSchemes: true },
+    { type: 'concepts', key: 'identity', label: 'Identity', field: 'personIdentity', pill: 'identity' },
+    { type: 'concepts', key: 'relation', label: 'Relation', field: 'personRelation', pill: 'concept' },
     { type: 'terms', key: 'polity', label: 'Polity', field: 'personPolity', values: 'names', pill: 'polity' },
   ],
   places: [
-    { type: 'terms', key: 'type', label: 'Place type', field: 'placeClassification', values: 'records', pill: 'concept' },
+    { type: 'concepts', key: 'type', label: 'Place type', field: 'placeClassification', pill: 'concept' },
     // `place:` on this tab is the place itself, not the places within it
     { type: 'terms', key: 'part_of', label: 'Part of', field: 'placeHierarchy.tree', values: 'records' },
+    // The name of the country of today that the place is in. No field of the query language asks for it
+    { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names', stored: true },
   ],
   ships: [
     recordDate,
     recordPlace,
-    { type: 'terms', key: 'type', label: 'Ship type', field: 'shipClassification', values: 'records', pill: 'concept' },
+    { type: 'concepts', key: 'type', label: 'Ship type', field: 'shipClassification', pill: 'concept' },
     // A ship is owned by a person or by an organisation
     { type: 'terms', key: 'owner', label: 'Owner', field: 'shipOwner', values: 'records', pill: byRecordType },
-    { type: 'terms', key: 'departure', label: 'Departure', field: 'shipDeparture', values: 'records', pill: 'place' },
-    { type: 'terms', key: 'arrival', label: 'Arrival', field: 'shipArrival', values: 'records', pill: 'place' },
+    { type: 'terms', key: 'departure', label: 'Voyage departure place', field: 'shipDeparture', values: 'records', pill: 'place' },
+    { type: 'terms', key: 'arrival', label: 'Voyage arrival place', field: 'shipArrival', values: 'records', pill: 'place' },
   ],
-  organisations: [recordDate, recordPlace],
+  organisations: [
+    recordDate,
+    recordPlace,
+    { type: 'concepts', key: 'type', label: 'Organisation type', field: 'organizationClassification', pill: 'concept', stored: true },
+  ],
   polities: [
     recordDate,
     recordPlace,
-    { type: 'terms', key: 'type', label: 'Polity type', field: 'polityType', values: 'records', pill: 'concept' },
-    { type: 'terms', key: 'dynasty_type', label: 'Dynasty type', field: 'polityDynastyClassification', values: 'records', pill: 'concept' },
+    { type: 'concepts', key: 'type', label: 'Polity type', field: 'polityType', pill: 'concept' },
+    { type: 'concepts', key: 'dynasty_type', label: 'Dynasty type', field: 'polityDynastyClassification', pill: 'concept' },
     { type: 'terms', key: 'dynasty', label: 'Dynasty', field: 'polityDynasty', values: 'names', pill: 'polity' },
     { type: 'terms', key: 'ruler', label: 'Ruler', field: 'polityRuler', values: 'records', pill: 'person' },
   ],
-  // A scheme and a collection are no concepts, so they are no pills
   concepts: [
-    { type: 'terms', key: 'scheme', label: 'Concept scheme', field: 'conceptScheme', values: 'schemes' },
+    // The thesaurus itself: the schemes, and below them the concepts that have concepts below them.
+    // `id` is the concept of a record. A scheme is no concept, so it is no pill; the levels below it are
+    { type: 'concepts', key: 'scheme', label: 'Concept scheme', field: 'id', pill: 'concept', fromSchemes: true, ofResults: true },
+    // A collection is no concept either
     { type: 'terms', key: 'collection', label: 'Collection', field: 'conceptCollection', values: 'schemes' },
   ],
   conversions: [
     recordDate,
     recordPlace,
-    { type: 'terms', key: 'unit', label: 'Unit', field: 'conversionUnit', values: 'records', pill: 'concept' },
-    { type: 'terms', key: 'commodity', label: 'Commodity', field: 'conversionCommodity', values: 'records', pill: 'concept' },
+    { type: 'concepts', key: 'unit', label: 'Unit', field: 'conversionUnit', pill: 'concept' },
+    { type: 'concepts', key: 'commodity', label: 'Commodity', field: 'conversionCommodity', pill: 'concept' },
   ],
 };
 

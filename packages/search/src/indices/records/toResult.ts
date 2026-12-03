@@ -8,6 +8,8 @@ import type { ElasticRecord, RecordSearchResult } from './recordsTypes';
 
 // As many types, occupations and statuses as a result names; after them it says how many more there are
 const maxDetails = 3;
+// As many other names: they are short, and a concept is known by them
+const maxOtherNames = 8;
 
 /**
  * A record as a row of the result list (glob-portal-infomodel#159): its years, its name, and one
@@ -20,15 +22,19 @@ export function toRecordResult(tab: RecordsTab, hit: SearchHit<ElasticRecord>, l
   const { details, more, parents } = getShownIds(tab, source);
   // A place can be part of more than one place, of different kinds: an island and a government
   const partOf = toLabels(parents, labels);
+  const title = toPreferredLabel(source) ?? id;
+  const otherNames = tabDefinitions[tab].otherNames ? [...new Set(toValues(source.title))].filter((name) => name !== title) : [];
 
   return {
     id,
     type: tabDefinitions[tab].icon,
-    title: toPreferredLabel(source) ?? id,
+    title,
     period: toYears([...toValues(dateBegin), ...toValues(dateEnd)]),
     subline: [
       ...toLabels(details, labels),
       ...(more > 0 ? [`+${more}`] : []),
+      ...otherNames.slice(0, maxOtherNames),
+      ...(otherNames.length > maxOtherNames ? [`+${otherNames.length - maxOtherNames}`] : []),
       ...(partOf.length > 0 ? [`part of ${partOf.join(', ')}`] : []),
     ],
   };

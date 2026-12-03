@@ -9,6 +9,7 @@ import {
   type ConceptPaths, type DocumentsSearch, findField, findSearch, type RecordIndex, type RecordsSearch,
 } from '../fields/fieldRegistry';
 import { pathSeparator } from '../fields/facets';
+import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
 import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
@@ -34,7 +35,7 @@ export default async function resolveQuery(elastic: Client, query: TreeQuery, ta
   }
   const [concepts, names, records] = await Promise.all([
     Promise.all(lookups.concepts.map(async ({ key, narrower, value }) =>
-      [key, await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value))] as const)),
+      [key, await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value, isRecordsTab(tab)))] as const)),
     Promise.all(lookups.names.map(async ({ key, records, value }) =>
       [key, await cached(`names|${key}`, () => findNames(elastic, records, value))] as const)),
     Promise.all(lookups.records.map(async ({ key, records, value }) =>
@@ -141,14 +142,27 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
   return lookups;
 }
 
-async function findConcepts(elastic: Client, narrowerIn: readonly ConceptPaths[], value: PillValue): Promise<ResolvedConcepts> {
+/**
+ * The concepts of a pill, with the concepts below them. Those are read from the paths that the
+ * indexes hold (`narrowerIn`), and for a tab with records also from the hierarchy of the thesaurus,
+ * which knows every concept. The documents are searched by the paths of the index only: their text
+ * holds a token per concept, and a broad concept has thousands of concepts below it.
+ */
+async function findConcepts(
+  elastic: Client,
+  narrowerIn: readonly ConceptPaths[],
+  value: PillValue,
+  fromHierarchy = false,
+): Promise<ResolvedConcepts> {
   const ids = value.kind === 'record'
     ? [toRecordId(value.id).localId]
     : await cached(`conceptIds|${toLookupKey('', value)}`, () => findConceptIds(elastic, value));
   const narrower = ids.length > 0
     ? await Promise.all(narrowerIn.map((paths) => findNarrower(elastic, paths, ids)))
     : [];
-  return { ids, withNarrower: [...new Set([...ids, ...narrower.flat()])] };
+  const hierarchy = fromHierarchy && ids.length > 0 ? await getConceptHierarchy() : undefined;
+  const below = hierarchy ? ids.flatMap((id) => [...hierarchy.withNarrower(id)]) : [];
+  return { ids, withNarrower: [...new Set([...ids, ...narrower.flat(), ...below])] };
 }
 
 // The concepts with this label. A concept whose label is exactly the text goes before concepts that

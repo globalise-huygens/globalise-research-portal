@@ -1,17 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { tabFacets } from '../fields/facets';
+import { toConceptUris } from '../indices/records/recordUris';
 import { toFacetFilters, toYears, withoutFacet } from './facetFilters';
 import { overlapsYears } from './yearRange';
 
 describe(toFacetFilters.name, () => {
   it('filters a list by any of the selected values: the values of one facet are alternatives', () => {
-    expect(toFacetFilters(tabFacets.ships, { type: ['fluit', 'jacht'] })).toEqual([{ terms: { shipClassification: ['fluit', 'jacht'] } }]);
+    expect(toFacetFilters(tabFacets.ships, { owner: ['voc', 'jan'] })).toEqual([{ terms: { shipOwner: ['voc', 'jan'] } }]);
   });
 
   it('has a filter per facet with a selection: every one of them has to fit', () => {
-    expect(toFacetFilters(tabFacets.persons, { occupation: ['a'], status: ['b'], identity: [] })).toEqual([
-      { terms: { 'personOccupation.tree': ['a'] } },
-      { terms: { personStatus: ['b'] } },
+    expect(toFacetFilters(tabFacets.ships, { owner: ['voc'], departure: ['texel'], arrival: [] })).toEqual([
+      { terms: { shipOwner: ['voc'] } },
+      { terms: { shipDeparture: ['texel'] } },
+    ]);
+  });
+
+  it('filters a tree of concepts by the level at the end of a way, with every concept below it, under either address', () => {
+    const below: Record<string, string[]> = { military: ['military', 'soldier'], sailor: ['sailor'] };
+    const filters = toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military', 'sailor'] }, (id) => below[id] ?? [id]);
+
+    expect(filters).toEqual([{ terms: { 'personOccupation.tree': ['military', 'soldier', 'sailor'].flatMap(toConceptUris) } }]);
+  });
+
+  it('filters by the concept itself when nothing says what is below it, also for a value that is an address', () => {
+    const address = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:soldier';
+    expect(toFacetFilters(tabFacets.persons, { occupation: [address] })).toEqual([
+      { terms: { 'personOccupation.tree': toConceptUris('soldier') } },
     ]);
   });
 

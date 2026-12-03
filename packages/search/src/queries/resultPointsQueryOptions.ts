@@ -1,0 +1,17 @@
+import { queryOptions } from '@tanstack/react-query';
+import resultPoints from '../elasticsearch/resultPoints.server';
+import type { GlobaliseSearchState } from '../utils/getSearchState';
+import type { IndexKey } from '../indices';
+import { retryUnlessStopped } from './retryUnlessStopped';
+
+/** Where the results of a search on a tab are, for the globe */
+export default function resultPointsQueryOptions(index: IndexKey, state: GlobaliseSearchState) {
+  return queryOptions({
+    queryKey: [...resultPointsQueryKey(index), state.query, state.facets, state.queryExpansions],
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    retry: retryUnlessStopped,
+    queryFn: () => resultPoints({ data: { index, query: state.query, facets: state.facets, queryExpansions: state.queryExpansions } }),
+  });
+}
+
+export const resultPointsQueryKey = (index: IndexKey) => ['resultPoints', index];

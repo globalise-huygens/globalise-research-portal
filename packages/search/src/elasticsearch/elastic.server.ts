@@ -4,6 +4,7 @@ import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
 import { findFacet } from '../fields/facets';
+import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
 import type { IndexKey } from '../indices';
 import { type SelectedFacets, toFacetFilters, toYears } from './facetFilters';
 
@@ -57,7 +58,10 @@ export async function getSearchQuery(
   { selected, documentName, expansions }: SearchQueryOptions = {},
 ): Promise<QueryDslQueryContainer | null> {
   const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
-  const filters = [...toFacetFilters(index.facets, selected), ...documentFilters];
+  // Only a tree of concepts needs the hierarchy of the thesaurus
+  const hasConcepts = index.facets.some((facet) => facet.type === 'concepts' && selected?.[facet.key]?.length);
+  const withNarrower = hasConcepts ? (await getConceptHierarchy()).withNarrower : undefined;
+  const filters = [...toFacetFilters(index.facets, selected, withNarrower), ...documentFilters];
   if (!query && filters.length === 0) {
     return null;
   }

@@ -9,6 +9,8 @@ const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
 
 // As many records as Elasticsearch gives in one answer
 const maxRecords = 10000;
+// As many values as one request asks for: the server of the index refuses a request that is too large
+const maxPerRequest = 2000;
 
 /** The record that a value of a field refers to: its own address, its label, and its type (`Place`) */
 export type FoundRecord = {
@@ -41,10 +43,15 @@ export default async function findLabels(elastic: Client, ids: readonly string[]
  * A value without a record in an index is not in the answer.
  */
 export async function findRecords(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
+  const unique = [...new Set(values)];
+  const batches = Array.from({ length: Math.ceil(unique.length / maxPerRequest) }, (_, at) =>
+    unique.slice(at * maxPerRequest, (at + 1) * maxPerRequest));
+  const found = await Promise.all(batches.map((batch) => findBatch(elastic, batch)));
+  return new Map(found.flatMap((records) => [...records]));
+}
+
+async function findBatch(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
   const references = new Map(values.map((value) => [value, toReferences(value)]));
-  if (references.size === 0) {
-    return new Map();
-  }
   const all = [...references.values()];
   const found = await elastic.search<IdentifiedRecord>({
     index: recordIndexes,

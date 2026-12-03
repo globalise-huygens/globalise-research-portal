@@ -67,12 +67,13 @@ packages/search/src/
   FacetSearch.tsx           the search field above the facets
   Facets.tsx                the facets of the open tab (see "The facets")
     Facet.tsx               the collapsible frame of a facet, with an error message
-    HierarchyFacet.tsx      a tree of values (archive, document type)
+    HierarchyFacet.tsx      a tree of values (archive, document type, concepts)
     TermsFacet.tsx          a list of values (the facets of the records)
     FacetTree.tsx           the rows of both: checkbox, count, "add to search"
     RangeFacet.tsx          a period of years with a histogram (date)
     Histogram.tsx
     NoFacetValues.tsx       in place of the values of a facet that has none
+    ResultsGlobe.tsx        the results with coordinates on a globe (the Places tab)
   ResultsHeader.tsx         query expansion
   ResultTabs.tsx            the tabs with their counts; the results of the open tab are inside
   Results.tsx               a page of the result list of the open tab
@@ -371,6 +372,10 @@ packages/search/src/
                             a tree
     hierarchyFacetItems.server.ts
                             the tree of a hierarchy facet, with counts and labels
+    conceptFacetItems.server.ts
+                            the tree of a facet of concepts, by the hierarchy of the thesaurus
+    storedFields.ts         the fields that an index has but can't search, read at search time
+    resultPoints.server.ts  where the results are, for the globe
     termsFacetItems.server.ts
                             the values of a list facet, with counts and labels
     rangeFacetItems.server.ts, periods.ts
@@ -381,14 +386,36 @@ packages/search/src/
     findLabels.ts           the records that values refer to, by id or identifier
     thesaurusRecord.ts      the labels of a record of the thesaurus: a concept scheme, a collection
     labels.server.ts        the labels of the archive and the document types (a file of the object store)
-  queries/                  hierarchy-, terms- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions
+  hierarchy/                the hierarchy of the thesaurus: the file, what is above and below a
+                            concept, the tree of a facet; `build/cli.ts` makes the file
+  places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file
+  data/                     conceptHierarchy.json, geonamesPlaces.json: made by the two scripts
+  queries/                  tree-, terms- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
+                            resultPointsQueryOptions
   utils/tabFacets.ts        the selected values of a tab among those of all tabs
 ```
 
-- **Three types** (`FacetDefinition`): `range` (a period of years over two date fields),
-  `hierarchy` (a field with paths, `a|b|c`: a tree) and `terms` (a field of ids or names: a
-  list). An index has one list of them, `facets`. A new facet, or a list that becomes a tree
-  when the index gets paths, is a line in `tabFacets`.
+- **Four types** (`FacetDefinition`): `range` (a period of years over two date fields),
+  `hierarchy` (a field with paths, `a|b|c`: a tree), `concepts` (a field of concepts: a tree made
+  with the hierarchy of the thesaurus) and `terms` (a field of ids or names: a list). An index
+  has one list of them, `facets`. A new facet is a line in `tabFacets`.
+- **The hierarchy of the thesaurus** is not in the indexes. `hierarchy/build/cli.ts` reads it
+  from the records of the thesaurus into `data/conceptHierarchy.json` (per concept its broader
+  concepts and schemes); `hierarchy/conceptHierarchy.ts` answers what is below a concept and which
+  ways lead down to it; `hierarchy/conceptTree.ts` puts the values of a field under those ways.
+  `conceptFacetItems.server.ts` counts the values, and in a second request every level with the
+  values at or below it, so the number of a level is exact. A ticked level filters on the
+  concept and everything below it (`toFacetFilters` with `withNarrower`), and a concept pill on a
+  tab with records finds the same (`resolveQuery`). The file is read on the server only, as text,
+  when it is first asked for.
+- **Stored fields.** A facet with `stored` is on a field that the index has with its records but
+  not in its mapping. `storedFields.ts` makes a runtime field of it, which every request to that
+  index carries (`runtimeMappings` of the index).
+- **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
+  (`places/build/cli.ts`, from the files of GeoNames).
+- **The globe** (`ResultsGlobe.tsx`) is under the facets of a tab whose definition has
+  `coordinates`: `resultPoints.server.ts` gives every result with coordinates, `@globalise/map`
+  draws them. It is loaded when that tab is opened.
 - **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The
@@ -504,6 +531,7 @@ packages/search/src/
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
+| `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
 | `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
@@ -535,7 +563,9 @@ packages/search/src/
     pages and their size, and the order.
   - `facets`: the facets of task 7: which each tab has, labels instead of ids, the counts and
     what ticking does, the selection per tab and the shared date, "add to search", the search
-    field above the facets, a phone-width screen.
+    field above the facets, the trees of concepts, the globe, a phone-width screen.
+  - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
+    under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`. On Lodewijk's machine it is at `/Volumes/storage/globalise.db`.

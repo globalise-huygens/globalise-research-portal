@@ -1,3 +1,4 @@
+import { toRuntimeMappings } from '../../elasticsearch/storedFields';
 import { tabFacets } from '../../fields/facets';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
 import type { SearchIndex } from '../indexTypes';
@@ -23,6 +24,7 @@ export default function createRecordsIndex(tab: RecordsTab): SearchIndex<Elastic
       ? null
       : compileRecordsQuery(query, { tab, resolved: await resolveQuery(elastic, query, tab), expansions })),
     facets: tabFacets[tab],
+    runtimeMappings: toRuntimeMappings(tabFacets[tab]),
     source: ['id', 'label', 'title', ...(dates ? [dates.begin, dates.end] : []), ...details, ...(partOf ? [partOf] : [])],
     getLabelledIds: (hit) => getLabelledIds(tab, hit),
     toResult: (hit, labels) => toRecordResult(tab, hit, labels),

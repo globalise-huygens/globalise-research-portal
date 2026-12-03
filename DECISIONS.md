@@ -1944,3 +1944,120 @@ Also left:
 Checked by the review and found right: every pill finds its own value on its own tab (all values
 of all facets, on the live index); the counts and filters; the selection per tab and the shared
 date; the history; a narrow screen; the keyboard; what of a request reaches Elasticsearch.
+
+## Task 7, after Lodewijk tried it (3 December 2026)
+
+### 112. The hierarchy of the thesaurus comes from its records, not from the index
+
+Lodewijk on 3 December: the data has more hierarchy than the facets showed; can that be solved
+outside the index (a mapping made from the JSON records, which feeds the facets), because adding
+it to the index is hard? It can, and it is.
+
+- **A hierarchy file.** Every record of the thesaurus names the concepts above it. A script reads
+  all records (9,336 concepts, 17 schemes; a few seconds) and writes
+  `packages/search/src/data/conceptHierarchy.json`: per concept its broader concepts and its
+  schemes, per scheme its label and top concepts. `pnpm --filter @globalise/search hierarchy:build`
+  makes it again when the thesaurus has changed. The file is in the repo, so the search needs no
+  other server for it and a build is the same every time. It is only read on the server (1.5 MB).
+  Putting it on the object store instead is a small change: one place reads it
+  (`hierarchy/conceptHierarchy.server.ts`).
+- **Trees.** A facet whose values are concepts is a tree: occupation, status, identity and
+  relation of the persons; the types of places, ships, organisations and polities; dynasty type;
+  unit and commodity of the conversions; and the concept scheme of the concepts. The index still
+  says which records have which concept; the file says what is above it.
+- **A concept with two broader concepts is in the tree twice**, with the same count: 1,522
+  concepts have two, some up to seven. The deepest way is nine levels.
+- **Counts per level are exact.** The values are counted as before; then one more request counts,
+  for every level, the records with any of the values at or below it. A person with two
+  occupations under one level counts once. On the largest case, the occupations of all 728,921
+  persons (562 values under 210 levels), that request takes 0.05 s.
+- **A ticked level is also everything below it.** The filter and the count of a level are the
+  same set of concepts. The url holds the way to the level (`persons.occupation=<top>|…|<level>`),
+  as for the archive.
+- **The pill of a level** is the concept, and on the tabs with records a concept pill now also
+  finds the concepts below it by the hierarchy file. Before, those came from the paths of the
+  `persons` and `documents` indexes only, which the types of ships and places are not in. So
+  `concept:watercraft` finds every ship with a type. The documents still use the paths of their
+  index: their text holds a token per concept, and a broad concept has thousands below it.
+- **Status starts at the concept schemes**, because its values are of several schemes
+  (occupations, person related concepts, …). A scheme is no concept, so it has no "+".
+- **The concept scheme facet is the thesaurus itself** (this replaces decision 104): the schemes,
+  and below them the concepts that have concepts below them. A concept without any is a result,
+  not a level. A level counts the concepts at or below it.
+- **Searching the filters** finds a level by its label or another of its labels (`soldaat`), and
+  opens the tree down to it.
+
+Where the hierarchy is still not shown, and why:
+
+| Facet | Why |
+| --- | --- |
+| Document type (documents) | It is a tree already, from the paths in the index. But only 24 of the 337,817 documents have a type there. Which document has which type has to be in the index: a filter and a count can't be made from records outside it |
+| Part of (places) | The index has the places that a place is in as a list, and 153 of its 280 values have no record. A tree needs the place records read the way the thesaurus is; not done |
+| Entities and events in the documents | Lodewijk expects these tags in the index later. The annotated text already has a token per annotation type, and counting twenty of them for a search takes 0.05 s, so a facet "Events" (category, then type) and one for the kinds of entities can be made now. Not built: the list of facets for the documents does not have them yet. A question for Lodewijk |
+
+### 113. Country and organisation type, without a new index
+
+Lodewijk asked where these two facets are. The index has both with its records, not in its
+mapping, so it can't filter or count them (decision 100). Elasticsearch can read a field from the
+records at the time of a search (a runtime field): 0.13 s for the 7,206 places, 0.04 s for the 270
+organisations. So both facets are there now: **Country** (a list of 224 names, no "+": the query
+language has no field for it) and **Organisation type** (a tree of concepts, with `concept:` on
+the Organisations tab). `stored: true` in `tabFacets` marks them; when the mapping gets the
+fields, that flag goes and nothing else changes.
+
+### 114. The names of places outside the gazetteer, from GeoNames
+
+Lodewijk suggested a mapping from GeoNames for the birthplaces that the gazetteer does not have
+(decision 102: 8,352 of the 8,768 places of the persons had no name). `places:build` reads the
+GeoNames addresses that the records have from the index, and their names from the file of
+GeoNames with all places (`allCountries.txt`), into `packages/search/src/data/geonamesPlaces.json`:
+8,266 of 8,275 have a name. The Place facet of the persons now lists 8,597 of its 8,768 values.
+
+- A place with a record is shown by its record, as before; the GeoNames name is for the others.
+- Such a place can be ticked, and has no "+": it is no record, so no pill can find it.
+- Only the name is taken: places with the same name (two villages called Oosterhout) look alike.
+- GeoNames is licensed CC BY 4.0; the file says where it is from.
+
+### 115. The globe on the Places tab
+
+Lodewijk asked where the globe of the design is. Decision 109 said it can't filter by area, which
+still holds. It can show: under the facets of the Places tab is the globe of `@globalise/map`
+with a dot for every place of the results that has coordinates (6,902 of the 7,206 have them). It
+turns to the middle of the dots; the pointer on a dot names the place, a click opens its card. It
+is loaded only on the tab that has it. The search package now depends on the map package.
+
+### 116. Layout and wording (Lodewijk, 3 December)
+
+- **The tabs fit every screen.** They fill the width of the column of the results: all in one row
+  when that fits (from about 1,500 px of screen), four next to each other below that, two on a
+  phone. No row that scrolls sideways (this changes decision 81).
+- **Everything in the column is as wide as the tabs**: the order ends where the tabs end, the size
+  of a page too, and the rows are as wide. The column is no wider than the tabs need for one row
+  (72rem). This replaces the width of decision 93 (a row no wider than 46rem).
+- **On a wide screen the facets and the results are in the middle.**
+- **The search bar is above the results**, as wide as they are, not above the facets.
+- **The search field of the facets is on one line with the tabs**, as high as they are, and says
+  "Search the filters". What is said about the query (the spelling variants) is above both, with
+  more room under it.
+- **The titles of the results are a size smaller** (1.125rem).
+- **On a phone the filters come in from the right**, where their button is.
+- **The date histogram** no longer shows a dark bar behind the bar under the pointer, and its
+  tooltip is in the sans.
+- **Names**: "Identity" (was "Ethno-religious appellation"; the field of the query language and
+  the suggestions keep that name, from #123), "Voyage departure place" and "Voyage arrival place".
+
+### 117. A concept shows its other labels (replaces part of decision 83)
+
+Under the label of a concept in the result list are its other labels, in every language: eight of
+them, and "+7" for the rest. The list of 3 December had the broader concept there; Lodewijk asked
+for the alternative labels instead.
+
+### 118. Known after these changes
+
+- **Ticking the only level below a level ticks the level above it**: the library that keeps the
+  selection of a tree stores the level whose levels are all ticked. "Ship types" has one level
+  below it, "watercraft"; ticking that selects "Ship types", which also has the few concepts that
+  are in the scheme and not under watercraft.
+- **The tree of the Concepts tab is large**: 700 kB for all concepts. It is asked once per search
+  and kept for five minutes.
+- **The label lookup asks the index in batches of 2,000**: its server refuses larger requests.

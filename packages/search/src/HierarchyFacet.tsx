@@ -1,8 +1,9 @@
 import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { type FacetItem, filterTree, findPathIds } from './elasticsearch/facetItems';
-import { type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
-import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
+import { type ConceptsFacet, type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
+import { toLastLevel } from './hierarchy/conceptTree';
+import treeFacetItemsQueryOptions, { treeFacetItemsQueryKey } from './queries/treeFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import { useActiveIndex } from './utils/useActiveIndex';
@@ -12,7 +13,8 @@ import FacetTree from './FacetTree';
 import NoFacetValues from './NoFacetValues';
 
 type HierarchyFacetProps = {
-  facet: HierarchyFacetDefinition;
+  // Paths of the index, or concepts in the hierarchy of the thesaurus
+  facet: HierarchyFacetDefinition | ConceptsFacet;
   // The key of the facet in the url
   stateKey: string;
   // The text of the search field above the facets: only the values with it are shown
@@ -22,7 +24,7 @@ type HierarchyFacetProps = {
 /** A facet whose values are in a hierarchy: a tree with the number of results per level */
 export default function HierarchyFacet(props: HierarchyFacetProps) {
   const activeIndex = useActiveIndex();
-  const isFetching = useIsFetching({ queryKey: hierarchyFacetItemsQueryKey(activeIndex, props.facet.key) }) > 0;
+  const isFetching = useIsFetching({ queryKey: treeFacetItemsQueryKey(activeIndex, props.facet.key) }) > 0;
 
   return (
     <Facet label={props.facet.label} isPending={isFetching}>
@@ -40,16 +42,21 @@ function HierarchyFacetItems(props: HierarchyFacetProps) {
 
 function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyFacetProps & { searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
-  const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
+  const { data: items } = useSuspenseQuery(treeFacetItemsQueryOptions(activeIndex, facet, useDeferredValue(searchState)));
   // The whole tree is here, so it is searched here
   const shown = useMemo(() => filterTree(items, filter), [items, filter]);
   // A searched tree is open down to what was found, and can be closed and opened from there
   const openAtFirst = useMemo(() => findPathIds(shown, filter), [shown, filter]);
-  const { pill, pillOfPath } = facet;
   const toItemPill = useCallback((item: FacetItem) => {
-    const id = pillOfPath ? item.id : item.id.slice(item.id.lastIndexOf(pathSeparator) + 1);
-    return pill ? toPill(pill, id, item.label) : undefined;
-  }, [pill, pillOfPath]);
+    // A concept scheme, the first level of some trees, is no concept
+    const isScheme = facet.type === 'concepts' && facet.fromSchemes && !item.id.includes(pathSeparator);
+    if (!facet.pill || isScheme) {
+      return undefined;
+    }
+    // The pill of a part of the archive is its whole path; that of a concept the concept itself
+    const id = facet.type === 'hierarchy' && facet.pillOfPath ? item.id : toLastLevel(item.id);
+    return toPill(facet.pill, id, item.label);
+  }, [facet]);
 
   if (shown.length === 0) {
     return <NoFacetValues filter={filter}/>;

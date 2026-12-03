@@ -98,9 +98,17 @@ describe(toRecordResult.name, () => {
     expect(toRecordResult('polities', { _index: 'polity-objects', _id: 'polity:2', _source: { polityType: [] } }).subline).toEqual([]);
   });
 
-  it('has no second line for a concept and a conversion', () => {
-    const conceptHit = { _index: 'thesaurus-objects', _id: 'thesaurus:1', _source: { label: 'binna', description: ['A marriage.'] } };
-    const conversion = { _index: 'conversion-objects', _id: 'conversion:1', _source: { label: 'Conversion of mark to gulden', conversionUnit: [concept('mark')] } };
+  it('names the other labels of a concept under its label, eight at most', () => {
+    const soldier = { _index: 'thesaurus-objects', _id: 'thesaurus:1', _source: { label: 'soldier', title: ['soldaat', 'soldier', 'zoldaat', 'soldaat'] } };
+    const many = { _index: 'thesaurus-objects', _id: 'thesaurus:2', _source: { label: 'a', title: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'] } };
+
+    expect(toRecordResult('concepts', soldier).subline).toEqual(['soldaat', 'zoldaat']);
+    expect(toRecordResult('concepts', many).subline).toEqual(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', '+2']);
+  });
+
+  it('has no second line for a concept without other labels, and for a conversion', () => {
+    const conceptHit = { _index: 'thesaurus-objects', _id: 'thesaurus:1', _source: { label: 'binna', title: ['binna'], description: ['A marriage.'] } };
+    const conversion = { _index: 'conversion-objects', _id: 'conversion:1', _source: { label: 'Conversion of mark to gulden', title: ['Conversion of mark to gulden', 'another name'], conversionUnit: [concept('mark')] } };
 
     expect(toRecordResult('concepts', conceptHit).subline).toEqual([]);
     expect(toRecordResult('conversions', conversion, new Map([[concept('mark'), 'mark']])).subline).toEqual([]);

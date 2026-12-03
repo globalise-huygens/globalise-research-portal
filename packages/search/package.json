@@ -7,10 +7,15 @@
     ".": "./src/index.ts",
     "./url": "./src/url/searchSearch.ts"
   },
+  "scripts": {
+    "hierarchy:build": "node src/hierarchy/build/cli.ts",
+    "places:build": "node src/places/build/cli.ts"
+  },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",
     "@globalise/common": "workspace:*",
     "@globalise/design": "workspace:*",
+    "@globalise/map": "workspace:*",
     "@globalise/router": "workspace:*",
     "@knaw-huc/faceted-search-react": "^0.0.27",
     "@knaw-huc/searchfield": "workspace:*",

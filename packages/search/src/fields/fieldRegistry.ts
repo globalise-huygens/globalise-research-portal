@@ -61,7 +61,7 @@ export type RecordsSearch =
   // The fields hold ids. A value is a name of such records; a picked record is the record itself
   | { by: 'link'; records: RecordIndex; fields: readonly string[] }
   // The records with the concept or a narrower one in one of these fields, which hold the concept
-  // itself. So the narrower concepts are looked up in `narrower`
+  // itself. So the narrower concepts are looked up: in the hierarchy of the thesaurus, and in `narrower`
   | { by: 'concept'; fields: readonly string[]; narrower: readonly ConceptPaths[] }
   // On the Concepts tab: the concept itself, with its narrower concepts as far as `narrower` has them
   | { by: 'conceptRecord'; narrower: readonly ConceptPaths[] }
@@ -247,10 +247,11 @@ export const fieldRegistry: readonly FieldDefinition[] = [
         by: 'conceptRecord',
         narrower: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons, typesOfDocuments],
       },
-      // The types of the other records, and the units and commodities of a conversion. No index
-      // has the concepts below them
+      // The types of the other records, and the units and commodities of a conversion. The
+      // concepts below them come from the hierarchy of the thesaurus, as on every tab with records
       places: { by: 'concept', fields: ['placeClassification'], narrower: [] },
       ships: { by: 'concept', fields: ['shipClassification'], narrower: [] },
+      organisations: { by: 'concept', fields: ['organizationClassification'], narrower: [] },
       polities: { by: 'concept', fields: ['polityType', 'polityDynastyClassification'], narrower: [] },
       conversions: { by: 'concept', fields: ['conversionUnit', 'conversionCommodity'], narrower: [] },
     },

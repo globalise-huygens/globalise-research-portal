@@ -3,7 +3,9 @@
     width: 100%;
     align-items: center;
     gap: var(--s8, 8px);
-    padding: var(--s8, 8px) var(--s12, 12px);
+    box-sizing: border-box;
+    height: var(--s32, 32px);
+    padding: 0 var(--s12, 12px);
     background: var(--color-neutral-900, #262626);
     color: var(--color-neutral-400, #999);
 

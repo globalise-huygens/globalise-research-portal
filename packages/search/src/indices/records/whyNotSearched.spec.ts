@@ -33,8 +33,11 @@ describe(whyNotSearched.name, () => {
     expect(why('person:jan organisation:VOC', 'ships')).toBeUndefined();
     expect(why('person:"Arung Palakka"', 'polities')).toBeUndefined();
     expect(why('polity:Bone', 'persons')).toBeUndefined();
-    expect(why('concept:fluit', 'ships')).toBeUndefined();
-    expect(why('concept:fluit', 'organisations')).toContain('“concept:”');
+    // Every tab with records has concepts: the types of its records, or the concepts themselves
+    for (const tab of ['persons', 'places', 'ships', 'organisations', 'polities', 'concepts', 'conversions'] as const) {
+      expect(why('concept:fluit', tab), tab).toBeUndefined();
+    }
+    expect(why('person:jan', 'conversions')).toContain('“person:”');
   });
 
   it('says which tabs a field is about when the tab is not one of them', () => {

@@ -53,7 +53,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
           {isMobile && (
             <DialogTrigger>
               <ToolButton size="touch" aria-label="Open filters"
-                icon={<IconLeftPanelOpen aria-hidden="true" />}
+                icon={<IconLeftPanelOpen aria-hidden="true" className={classes.opensOnTheRight} />}
               />
               <ModalOverlay isDismissable className={classes.filterOverlay}>
                 <Modal className={classes.filterDrawer}>
@@ -85,12 +85,21 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
         </div>
       </div>
 
-      <div className={classes.facetSearch}>{!isMobile && facetSearchField}</div>
+      <div className={classes.selectionSpacer} aria-hidden="true"/>
 
-      {!isMobile && <div className={classes.facets}><Facets filter={facetFilter}/></div>}
+      {/* What is said about the query is above the two columns, so that the search field of the
+          facets and the tabs start on one line */}
+      {!isMobile && <div className={classes.resultsIntro}><ResultsHeader/></div>}
+
+      {!isMobile && (
+        <div className={classes.facets}>
+          <div className={classes.facetSearch}>{facetSearchField}</div>
+          <Facets filter={facetFilter}/>
+        </div>
+      )}
 
       <div className={classes.resultList}>
-        <ResultsHeader/>
+        {isMobile && <ResultsHeader/>}
         <ResultTabs>
           <Results/>
         </ResultTabs>

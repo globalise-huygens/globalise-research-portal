@@ -22,6 +22,10 @@ export type TabDefinition = {
   details?: readonly string[];
   // The field with the places that a place is part of, as ids
   partOf?: string;
+  // A result says its other names under its name: the other labels of a concept
+  otherNames?: boolean;
+  // The field with the coordinates of a result, when its results can be shown on the globe
+  coordinates?: string;
   // How its results are ordered in the archive: by a number with at times a letter after it
   // ("1053", "11008B"), and within one number by a field that sorts as text
   archiveOrder?: { number: string; within: string };
@@ -51,6 +55,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     label: 'Places', results: 'places', icon: 'place', index: 'place-objects',
     details: ['placeClassification'],
     partOf: 'placeHierarchy',
+    coordinates: 'geoPoint',
   },
   ships: {
     label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects',
@@ -71,8 +76,8 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     dates: recordDates,
     details: ['polityType'],
   },
-  // The concept above a concept is not in the index yet; until it is, a concept has no second line
-  concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects' },
+  // Under the label of a concept are its other labels: the alternative ones, in every language
+  concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects', otherNames: true },
   conversions: {
     label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects',
     dates: recordDates,

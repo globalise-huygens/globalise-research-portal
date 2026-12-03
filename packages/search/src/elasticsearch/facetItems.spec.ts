@@ -75,6 +75,16 @@ describe(filterTree.name, () => {
     ]);
   });
 
+  it('finds an item by another of its names, and says which', () => {
+    const concepts = [{ id: 'a', label: 'By activity', count: 2, children: [{ id: 'a|b', label: 'soldier', count: 2, names: ['soldaat', 'zoldaat'] }] }];
+
+    const found = filterTree(concepts, 'soldaat');
+
+    expect(found[0].children).toEqual([{ id: 'a|b', label: 'soldier', count: 2, names: ['soldaat', 'zoldaat'], also: 'soldaat' }]);
+    // The level that was found by another name is where the open levels end
+    expect(findPathIds(found, 'soldaat')).toEqual(['a']);
+  });
+
   it('keeps nothing when no item has the text, and everything without a text', () => {
     expect(filterTree(tree, 'ceylon')).toEqual([]);
     expect(filterTree(tree, '  ')).toEqual(tree);

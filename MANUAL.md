@@ -154,7 +154,7 @@ with the number of results on each tab:
 | Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `place:` (the persons with that place), `polity:` (its rulers and subjects), `year:` |
 | Places | The places | Their names; `place:`, `polity:` (the places with a name of the polity), `concept:` (the places of that type) |
 | Ships | The ships | Their names; `ship:`, `place:` (the ships with that place, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
-| Organisations | The organisations | Their names; `organisation:`, `place:`, `year:` |
+| Organisations | The organisations | Their names; `organisation:`, `place:`, `concept:` (the organisations of that type), `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
 | Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 | Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
@@ -185,7 +185,8 @@ with the number of results on each tab:
 - **Click the title of a record** to open its object card. A document opens in the viewer, by
   its title or its snippets.
 - With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
-  one. On a small screen the row scrolls sideways.
+  one. The tabs are in one row on a wide screen, four next to each other on a narrower one, and
+  two on a phone.
 
 Example queries (3 December 2026):
 
@@ -196,7 +197,7 @@ Example queries (3 December 2026):
 | `place:Batavia` | 184,373 | Persons 311, Places 25, Ships 12,767, Organisations 20, Conversions 71; Concepts a dash |
 | `polity:Siam` | 11,170 | Persons 45, Places 7, Polities & rulers 2; the others a dash |
 | `organisation:"Dutch East India Company"` | 17 | Ships 198, Organisations 2; the others a dash |
-| `concept:fluyt` | 0 | Ships 368, Concepts 1; Organisations a dash |
+| `concept:fluyt` | 0 | Ships 368, Concepts 1 |
 | `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 146 |
 | `concept:binna` | 0 | Concepts 1 |
 | `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
@@ -218,7 +219,7 @@ other.
 | Ships | Years | Its name | The type of ship |
 | Organisations | Years | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
-| Concepts | – | Its label | – |
+| Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
 
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
@@ -269,32 +270,41 @@ search bar says what you are looking for on all tabs.
 | Tab | Filters |
 | --- | --- |
 | Documents | Date, Archive, Document type |
-| Persons | Date, Place, Occupation, Status, Ethno-religious appellation, Relation, Polity |
-| Places | Place type, Part of |
-| Ships | Date, Place, Ship type, Owner, Departure, Arrival |
-| Organisations | Date, Place |
+| Persons | Date, Place, Occupation, Status, Identity, Relation, Polity |
+| Places | Place type, Part of, Country, and a globe with the places of the results |
+| Ships | Date, Place, Ship type, Owner, Voyage departure place, Voyage arrival place |
+| Organisations | Date, Place, Organisation type |
 | Polities & rulers | Date, Place, Polity type, Dynasty type, Dynasty, Ruler |
 | Concepts | Concept scheme, Collection |
 | Conversions | Date, Place, Unit, Commodity |
 
 - **Tick a value** to keep only the results with that value. The number behind a value is how
   many results it has, for the query and the other filters.
-- **Two values of one filter are alternatives**: ship type *sloop* and *pankor* finds the ships
-  that are either. **Two filters narrow each other down**: ship type *sloop* and place *Makassar*
-  finds the sloops of Makassar.
-- **A list shows its ten values with the most results.** "Show more" adds thirty, up to a hundred.
+- **Two values of one filter are alternatives**: place *Semarang* and *Sumbawa* finds the ships
+  with either. **Two filters narrow each other down**: place *Makassar* and an owner finds the
+  ships of that owner with Makassar among their places.
+- **The other filters are lists** (places, owners, rulers, countries). **A list shows its ten values with the most results.** "Show more" adds thirty, up to a hundred.
   Search for the others in the field above the filters. What you ticked is always at the top of
   its list.
-- **Archive and Document type are trees.** Open a value with its arrow to see the values below it.
-  While you search the filters, a tree is open down to what was found.
+- **Most filters are trees.** Archive and Document type, and every filter whose values are
+  concepts of the thesaurus: occupation, status, identity, the types of places, ships and
+  organisations, unit, commodity. Open a level with its arrow to see what is below it. The number
+  of a level is the results with that concept or any concept below it, and ticking a level
+  filters on all of them. A concept with two broader concepts is in the tree under both. Status
+  starts at the concept schemes. While you search the filters, a tree is open down to what was
+  found.
+- **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
+  the concepts that have concepts below them.
+- **The globe** under the filters of the Places tab has a dot for every place of the results with
+  coordinates. Drag to turn it; the pointer on a dot names the place, a click opens its card.
 - **Date** is a period of years from 1600 to 1799, set with the slider or the two fields. The
   bars show the number of results per 25 years; hold the pointer on a bar for the number. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
   have none. A link can have years outside 1600–1799: the filter and its chip then have those
   years, and the slider shows the part of them that it has. `year:1700-1710` in the query does the same, and also takes years outside 1600–1799.
-- **The search field above the filters** ("Search the properties") searches the values of all
-  filters of the tab at once: type `texel` on the Ships tab, and Place, Departure and Arrival
+- **The search field above the filters** ("Search the filters") searches the values of all
+  filters of the tab at once: type `texel` on the Ships tab, and Place and the two voyage places
   show Texel, while the others say that they have no value with it. Every word you type has to
   be in the label; capitals and accents don't matter. A value is also found by its other names:
   `batavia` finds the place *Jakarta*, which then shows "Batavia" behind its label, and `soldaat`
@@ -316,33 +326,33 @@ its own tab, a pill is searched on every tab.
 | Date, once a period is selected ("+ Add 1680–1690 to the search") | `year:1680-1690` |
 | Archive | A pill for that part of the archive |
 | Document type | A `doctype:` pill |
-| Occupation, Status, Ethno-religious appellation | A `profession:`, `status:` or `identity:` pill |
+| Occupation, Status, Identity | A `profession:`, `status:` or `identity:` pill |
 | Relation; the types of places, ships and polities; Unit and Commodity | A `concept:` pill |
-| Place, Departure, Arrival | A `place:` pill |
+| Place, Voyage departure place, Voyage arrival place | A `place:` pill |
 | Owner | A `person:` or an `organisation:` pill |
 | Ruler | A `person:` pill |
 | Polity (of a person), Dynasty | `polity:"…"` |
 
-- The pill is the thing itself, so it can find more than the filter did: *Departure: Texel*
-  becomes `place:Texel`, the ships with Texel as any of their places. An occupation pill also
-  finds the occupations below it.
-- "Part of", "Concept scheme" and "Collection" have no +: the query language has no field for them.
+- The pill is the thing itself, so it can find more than the filter did: *Voyage departure
+  place: Texel* becomes `place:Texel`, the ships with Texel as any of their places. The pill of a
+  level of a tree finds what the level does: the concept and everything below it.
+- "Part of", "Country", "Collection", a concept scheme, and a place outside the gazetteer have no
+  +: the query language has no field for them.
 - The back button returns to the search before the +.
 
 Good to know:
 
-- A place, owner or ruler is shown by its name. A value whose record the reference data does not
-  have is left out of its list. That is most of the birthplaces of the persons: they are places
-  outside the gazetteer, such as Stockholm.
+- A place, owner or ruler is shown by its name. A birthplace outside the gazetteer, such as
+  Stockholm, has its name from GeoNames.
 - Document type has few values, because only 24 documents have a document type in the index.
-- Not there yet, because the index can't filter on them: the country of a place, and the type of
-  an organisation.
 
 Example filters (3 December 2026):
 
 | Url | Finds |
 | --- | --- |
-| `/search?tab=ships` with Ship type *sloop* ticked | 1,233 ships |
+| `/search?tab=ships` with Place *Makassar* ticked | 6,297 ships |
+| `/search?tab=persons` with Occupation *rank* ticked | 329,742 persons: every rank below it |
+| `/search?tab=places` with Country *Japan* ticked | 374 places |
 | `/search?date=1700:1710` | 23,883 documents, 56,986 persons, 124 ships, 117 organisations, 95 polities, 24 conversions |
 | `/search?tab=concepts` with Concept scheme *Occupations* ticked | 2,402 concepts |
 

@@ -9,6 +9,8 @@ export type FacetItem = {
   // The number of results with the value, for the query and the other facets
   count: number;
   children?: FacetItem[];
+  // The other names of the value, for a tree that is searched in the browser
+  names?: string[];
   // The value as a part of a query, which "add to search" writes in the search bar. A list gets it
   // from the server, which knows the record of the value; a tree makes it itself (FacetTree)
   pill?: string;
@@ -73,7 +75,11 @@ export function listValues(
   return { items: [...ticked, ...others.slice(0, room)], total: ticked.length + others.length };
 }
 
-/** The items of a tree whose label, or the label of an item below them, has every word of `text` */
+/**
+ * The items of a tree that have every word of `text` in their label or in another of their names,
+ * with everything below them, and the items above them. An item that was found by another name
+ * says which.
+ */
 export function filterTree(items: readonly FacetItem[], text: string): FacetItem[] {
   const words = toWords(text);
   if (words.length === 0) {
@@ -82,6 +88,10 @@ export function filterTree(items: readonly FacetItem[], text: string): FacetItem
   return items.flatMap((item): FacetItem[] => {
     if (hasWords(item.label, words)) {
       return [item];
+    }
+    const also = item.names?.find((name) => hasWords(name, words));
+    if (also) {
+      return [{ ...item, also }];
     }
     const children = filterTree(item.children ?? [], text);
     return children.length > 0 ? [{ ...item, children }] : [];
@@ -97,7 +107,8 @@ export function findPathIds(shown: readonly FacetItem[], text: string): string[]
   if (words.length === 0) {
     return [];
   }
-  return shown.flatMap((item) => (hasWords(item.label, words) ? [] : [item.id, ...findPathIds(item.children ?? [], text)]));
+  const isFound = (item: FacetItem) => hasWords(item.label, words) || item.also !== undefined;
+  return shown.flatMap((item) => (isFound(item) ? [] : [item.id, ...findPathIds(item.children ?? [], text)]));
 }
 
 /** Whether a text is something to look for: more than spaces */

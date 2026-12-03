@@ -1,0 +1,22 @@
+.globe {
+    max-width: 18rem;
+    margin-inline: auto;
+    cursor: grab;
+}
+
+.note {
+    margin: var(--s12, 12px) 0 0;
+    color: var(--color-neutral-400, #999);
+    font-size: var(--text-xs, 0.75rem);
+}
+
+/* The name of the place under the pointer */
+.name {
+    display: block;
+    padding: var(--s4, 4px) var(--s8, 8px);
+    background: var(--color-neutral-800, #262626);
+    box-shadow: 0 4px 8px 0 rgb(0 0 0 / 0.2);
+    color: var(--color-brand-white, #fff);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-xs, 0.75rem);
+}

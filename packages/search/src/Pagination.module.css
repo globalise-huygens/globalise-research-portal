@@ -4,7 +4,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s12, 12px) var(--s24, 24px);
-    padding: var(--s16, 16px) 1rem var(--s24, 24px);
+    /* The size of a page ends where the tabs and the order above it end */
+    padding: var(--s16, 16px) 0 var(--s24, 24px) 1rem;
     border-top: 1px solid rgb(255 255 255 / 0.1);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: 0.75rem;

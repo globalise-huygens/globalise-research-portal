@@ -27,19 +27,26 @@ describe(describeValues.name, () => {
   });
 
   it('shows the id of a record by the label of its record, and adds it as a pill of that record', async () => {
-    const soldier = { _id: 'thesaurus:soldier-1', _source: { id: uri('thesaurus:soldier-1'), label: 'soldier', title: ['soldaat', 'soldier'], type: 'Concept' } };
-    const { elastic } = elasticWith([soldier]);
+    const jakarta = { _id: 'place:GLOB_90', _source: { id: uri('place:GLOB_90'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
+    const { elastic } = elasticWith([jakarta]);
 
-    const describe = await describeValues(elastic, facetOf('persons', 'occupation'), [uri('thesaurus:soldier-1'), uri('thesaurus:gone-1')]);
+    const describe = await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_90'), uri('place:gone-1')]);
 
-    expect(describe(uri('thesaurus:soldier-1'))).toEqual({
-      label: 'soldier',
-      pill: `@{profession|${encodeURIComponent(uri('thesaurus:soldier-1'))}|soldier}`,
+    expect(describe(uri('place:GLOB_90'))).toEqual({
+      label: 'Jakarta',
+      pill: `@{place|${encodeURIComponent(uri('place:GLOB_90'))}|Jakarta}`,
       // By which the search field above the facets finds it too
-      names: ['soldaat'],
+      names: ['Batavia'],
     });
     // Its record is in no index: there is nothing to show but an id
-    expect(describe(uri('thesaurus:gone-1'))).toBeUndefined();
+    expect(describe(uri('place:gone-1'))).toBeUndefined();
+  });
+
+  it('shows a place that the gazetteer does not have by its name at GeoNames, without a pill: it is no record', async () => {
+    const describe = await describeValues(elasticWith([]).elastic, facetOf('persons', 'place'), ['http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
+
+    expect(describe('http://sws.geonames.org/2673730/')).toEqual({ label: 'Stockholm' });
+    expect(describe('http://sws.geonames.org/1/')).toBeUndefined();
   });
 
   it('adds an owner as a person or as an organisation, whichever its record is', async () => {
@@ -88,7 +95,7 @@ describe(describeValues.name, () => {
     vi.stubGlobal('fetch', fetch);
     const asked = uri('thesaurus:00000000-0000-4000-8000-000000000094');
 
-    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [], [asked, 'anything-94', 'https://example.org/x']);
+    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [], [asked, 'anything-94', 'https://example.org/x']);
 
     expect(describe(asked)).toEqual({ label: 'Place types' });
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -97,7 +104,7 @@ describe(describeValues.name, () => {
   it('fails when no scheme can be read: the thesaurus is not there, which is not a facet without values', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 503 })));
 
-    await expect(describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [uri('thesaurus:scheme-95')])).rejects.toThrow();
+    await expect(describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [uri('thesaurus:scheme-95')])).rejects.toThrow();
   });
 
   it('shows a concept scheme by the English label of its record in the thesaurus, or none when it can’t be read', async () => {
@@ -106,7 +113,7 @@ describe(describeValues.name, () => {
       : { ok: false, status: 404 }));
     vi.stubGlobal('fetch', fetch);
 
-    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [uri('thesaurus:scheme-1'), uri('thesaurus:scheme-2')]);
+    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [uri('thesaurus:scheme-1'), uri('thesaurus:scheme-2')]);
 
     expect(describe(uri('thesaurus:scheme-1'))).toEqual({ label: 'Commodities' });
     expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();

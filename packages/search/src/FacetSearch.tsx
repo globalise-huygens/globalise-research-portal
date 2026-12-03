@@ -9,14 +9,14 @@ type FacetSearchProps = {
 
 /**
  * The search field above the facets: it searches the values of all facets of the open tab at
- * once (the design of glob-portal-infomodel#158 has it as "Search the properties").
+ * once. As high as the tabs of the results, which it is on one line with.
  */
 export default function FacetSearch({ value, onChange }: FacetSearchProps) {
   return (
     <SearchField className={classes.facetSearch} aria-label="Search the values of the filters" data-test="facet-search"
       value={value} onChange={onChange}>
       <IconSearch aria-hidden="true"/>
-      <Input className={classes.input} placeholder="Search the properties"/>
+      <Input className={classes.input} placeholder="Search the filters"/>
       <Button className={classes.clear} aria-label="Clear the search of the filters">
         <IconClose aria-hidden="true"/>
       </Button>
