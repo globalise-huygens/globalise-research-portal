@@ -1,12 +1,16 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react';
-import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
 import type { Feature, FeatureCollection, Point } from 'geojson';
+import { isInternalUri } from '@globalise/common/uri';
+import { EntityIcon, EntityPreviewCard } from '@globalise/design';
 import { WorldMap } from '@globalise/map';
+import { entityResourceQueryOptions, getResourcePreview } from '@globalise/object-card';
 import type { ResultPoint } from './elasticsearch/resultPoints.server';
 import resultPointsQueryOptions, { resultPointsQueryKey } from './queries/resultPointsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { useDebounced } from './utils/useDebounced';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './ResultsGlobe.module.css';
@@ -29,8 +33,8 @@ type ResultsGlobeProps = {
 /**
  * The places of the results of the open tab on a globe (the design of glob-portal-infomodel#158):
  * every place with coordinates is a dot. It is a filter: a click on a dot keeps the results of
- * that place, and its chip above the results takes the filter away. The pointer on a dot names
- * the place. Drag to turn the globe, scroll to zoom.
+ * that place, and its chip above the results takes the filter away. The pointer on a dot shows
+ * the card of the place. Drag to turn the globe, scroll to zoom.
  */
 export default function ResultsGlobe(props: ResultsGlobeProps) {
   const activeIndex = useActiveIndex();
@@ -70,10 +74,30 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
   return (
     <div data-test="results-globe" data-places={points.length}>
       <WorldMap ref={globe} className={classes.globe} places={places} placeRadius={toDotRadius(points.length)}
-        renderPopoverPlace={({ properties }) => <span className={classes.name}>{properties.label}</span>}
+        renderPopoverPlace={({ properties }) => <PlaceCard uri={properties.value} label={properties.label}/>}
         onClickPlace={({ properties }) => onSelect(new Set([properties.value]))}/>
     </div>
   );
+}
+
+// How long the pointer is on a dot before the record of its place is read: the pointer passes
+// many dots on its way
+const readAfter = 150;
+
+/**
+ * The small card of a place under the pointer, as the globe of a person's places shows it in the
+ * design of upstream PR #192: its name at once, and what its record says once that is read. A
+ * place outside the gazetteer has no record, and is its name. The card can't be entered with the
+ * pointer, so it has no link: a click on the dot is the filter.
+ */
+function PlaceCard({ uri, label }: { uri: string; label: string }) {
+  const settled = useDebounced(uri, readAfter);
+  const { data: record } = useQuery({ ...entityResourceQueryOptions(uri), enabled: isInternalUri(uri) && settled === uri });
+  const card = record
+    ? { ...getResourcePreview(record, uri), openFullCardHref: undefined }
+    : { type: 'place' as const, title: label, icon: <EntityIcon type="place"/> };
+
+  return <div data-test="place-card"><EntityPreviewCard data={card}/></div>;
 }
 
 function toFeatures(points: readonly ResultPoint[]): FeatureCollection<Point, Place> {

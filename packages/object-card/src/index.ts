@@ -24,3 +24,4 @@ export {
 } from './hydra';
 export { RelationLink } from './linkedart/RelationLink.tsx';
 export { entityResourceQueryOptions } from './linkedart/RelationValueResolver.ts';
+export { getResourcePreview } from './linkedart/ResourcePreviewModel.ts';

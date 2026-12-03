@@ -865,6 +865,9 @@ importers:
       '@globalise/map':
         specifier: workspace:*
         version: link:../map
+      '@globalise/object-card':
+        specifier: workspace:*
+        version: link:../object-card
       '@globalise/router':
         specifier: workspace:*
         version: link:../router

@@ -73,7 +73,9 @@ packages/search/src/
     RangeFacet.tsx          a period of years with a histogram (date)
     Histogram.tsx
     NoFacetValues.tsx       in place of the values of a facet that has none
-    ResultsGlobe.tsx        the results with coordinates on a globe (the Places tab)
+    ResultsGlobe.tsx        the places of the results on a globe, with the card of a place
+    RecordPreview.tsx, recordCard.tsx
+                            the card of a record, when the pointer is on a value of a facet
   ResultsHeader.tsx         query expansion
   ResultTabs.tsx            the tabs with their counts; the results of the open tab are inside
   Results.tsx               a page of the result list of the open tab
@@ -437,12 +439,24 @@ packages/search/src/
   index carries (`runtimeMappings` of the index).
 - **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
   (`places/build/cli.ts`, from the files of GeoNames).
-- **The globe** (`ResultsGlobe.tsx`) is after the place facet of a tab whose definition has
-  `globe`, the key of that facet. `resultPoints.server.ts` counts the places of the results as
+- **The globe** (`ResultsGlobe.tsx`) is the last of the facets of a tab whose definition has
+  `globe`, the key of its place facet. `resultPoints.server.ts` counts the places of the results as
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
   `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
   those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
   is loaded when a tab with one is opened.
+- **Cards of values.** The pointer on a value of a facet that is a record shows its card
+  (`RecordPreview.tsx`): the popover card and the preview card of the design package, as the tags
+  of the viewer use them, filled by `getResourcePreview` of `@globalise/object-card` from the
+  record at its address (`entityResourceQueryOptions`, read when the card first opens).
+  `FacetTree` gets the address of a value from its facet (`toRecordUri`): a concept or scheme of
+  a tree, a document type, a value of a list that is an address of ours. The globe gives the
+  same preview to `renderPopoverPlace` of the map, as the design of upstream PR #192 does. So
+  `@globalise/search` depends on `@globalise/object-card`.
+- **Scrolling.** The facets and the results are two columns of one page that scrolls. Both are
+  `position: sticky`, with a `top` that `utils/useStaysInView.ts` sets from the heights of the
+  column and of what it scrolls in: 0 for a column that fits, and for a longer one as far above
+  the view as it is longer, so that it scrolls to its end and stays there.
 - **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The

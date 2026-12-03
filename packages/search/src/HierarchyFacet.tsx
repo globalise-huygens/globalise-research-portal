@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { type FacetItem, filterTree, findOpenLevels, findPathIds, isFilterText } from './elasticsearch/facetItems';
 import { type ConceptsFacet, type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
-import { toLastLevel, toRowKey } from './hierarchy/conceptTree';
+import { toConceptUri, toLastLevel, toRowKey } from './hierarchy/conceptTree';
 import treeFacetItemsQueryOptions, { treeFacetItemsQueryKey } from './queries/treeFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
@@ -11,6 +11,8 @@ import { toPill } from './suggestions/pillText';
 import Facet from './Facet';
 import FacetTree from './FacetTree';
 import NoFacetValues from './NoFacetValues';
+
+const toItemUri = (item: FacetItem) => toConceptUri(item.id);
 
 type HierarchyFacetProps = {
   // Paths of the index, or concepts in the hierarchy of the thesaurus
@@ -64,6 +66,10 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
     return toPill(facet.pill, id, item.label);
   }, [facet]);
 
+  // The levels of the archive are no records; the document types are concepts, as the values of
+  // a tree of concepts are
+  const hasRecords = facet.type === 'concepts' || !facet.pillOfPath;
+
   if (shown.length === 0) {
     return <NoFacetValues filter={filter}/>;
   }
@@ -71,6 +77,7 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
     // The key: a tree with other levels open at first is another tree. A large tree without a text
     // has none, so it stays as it was opened by hand, also after another search
     <FacetTree key={`${filter.trim()}|${openAtFirst.join(' ')}`} label={facet.label} stateKey={stateKey} items={items} shown={shown}
-      openAtFirst={openAtFirst} toPill={toItemPill} toKey={facet.type === 'concepts' ? toRowKey : undefined}/>
+      openAtFirst={openAtFirst} toPill={toItemPill} toKey={facet.type === 'concepts' ? toRowKey : undefined}
+      toRecordUri={hasRecords ? toItemUri : undefined}/>
   );
 }

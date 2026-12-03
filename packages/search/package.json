@@ -16,6 +16,7 @@
     "@globalise/common": "workspace:*",
     "@globalise/design": "workspace:*",
     "@globalise/map": "workspace:*",
+    "@globalise/object-card": "workspace:*",
     "@globalise/router": "workspace:*",
     "@knaw-huc/faceted-search-react": "^0.0.27",
     "@knaw-huc/searchfield": "workspace:*",

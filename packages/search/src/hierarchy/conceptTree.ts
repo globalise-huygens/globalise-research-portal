@@ -2,6 +2,7 @@ import type { FacetItem } from '../elasticsearch/facetItems';
 import { pathSeparator } from '../fields/facets';
 import type { ConceptHierarchy } from './conceptHierarchy';
 import { toThesaurusId } from './thesaurusRecords';
+import { thesaurusBase } from '@globalise/common/uri';
 
 /** The concepts of a tree: the ways to them, and per level the values that are at or below it */
 export type GroupedConcepts = {
@@ -125,6 +126,9 @@ export function toRowKey(path: string): string {
   const concept = toLastLevel(isOwn ? path.slice(0, -pathSeparator.length) : path);
   return isOwn ? toOwnId(concept) : concept;
 }
+
+/** The address of the record of the concept or scheme of a row, which its card is read from */
+export const toConceptUri = (path: string) => `${thesaurusBase}${toTreeLevel(path).id}`;
 
 /** What a value of a tree of concepts stands for: a concept or scheme, by its id in the thesaurus */
 export type TreeLevel = {

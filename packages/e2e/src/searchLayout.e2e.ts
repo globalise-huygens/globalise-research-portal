@@ -99,6 +99,43 @@ describe('search layout', () => {
     await expect(page.getByRole('tooltip')).toHaveCSS('font-family', /Noto Sans/);
   });
 
+  // The facets and the results scroll with the page; the shorter of the two stays (DECISIONS.md 136)
+  describe('scrolling', () => {
+    const scrollToEnd = (page: Page) => page.evaluate(() => {
+      const scroller = document.querySelector('.site-content')!;
+      scroller.scrollTop = scroller.scrollHeight;
+    });
+
+    it('keeps the end of the results in view while a longer list of facets scrolls on', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await open(page, '/search?tab=places&q=ambon');
+      const pages = page.getByRole('navigation', { name: 'Pages of results' });
+      await expect(facet(page, 'Map').locator('canvas')).toBeAttached();
+
+      await scrollToEnd(page);
+
+      // The end of both columns is at the end of the page
+      await expect(pages).toBeInViewport();
+      await expect(facet(page, 'Map').locator('canvas')).toBeInViewport();
+      const lastResult = await box(results(page).last());
+      expect(lastResult.y + lastResult.height).toBeLessThanOrEqual(800);
+    });
+
+    it('keeps the facets in view while a longer list of results scrolls on', async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 800 });
+      // The concepts have two short facets; fifty results are longer
+      await open(page, '/search?tab=concepts');
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+
+      await scrollToEnd(page);
+
+      // The last facet has not scrolled away with the results
+      await expect(results(page).last()).toBeInViewport();
+      await expect(facet(page, 'Collection')).toBeInViewport();
+    });
+  });
+
   describe('on a phone-width screen', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 

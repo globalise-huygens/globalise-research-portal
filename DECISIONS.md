@@ -2427,3 +2427,66 @@ last step, "Push image": `tag is needed when pushing to registry`. The build its
   publishes the image the way it did before.
 - Not tried: the workflow only pushes from `search-vibe`, so the first run after this is merged
   is the test.
+
+## Task 7, cards of values and scrolling (3 December 2026)
+
+### 136. A value of a facet shows its card, as the tags of the viewer do
+
+Lodewijk, 3 December: the tags of the viewer show a small card under the pointer; the facets
+should too, with what the data says about a value.
+
+- **Upstream checked first** (3 December): #335 "Share NER classification previews" (open)
+  changes the preview of the viewer's tags and adds two exports to `object-card/src/index.ts`,
+  where this adds one: a conflict of one line at most. #192 "Show person places on a globe"
+  (open, conflicts with upstream main) is decision 137. #340 makes the address of Elasticsearch
+  configurable and touches `elasticsearch/client.server.ts`, which this does not. No other open
+  pull request touches the facets.
+- **Reused, not rebuilt.** The card is `EntityPreviewCard` in a `WrappingPopoverCard` of the
+  design package, filled by `getResourcePreview` of the object-card package from the record at
+  the address of the value: what a link in an object card shows. `getResourcePreview` was not
+  exported; it is now. The search package depends on the object-card package for it.
+- **Which values**: a concept or scheme of a tree, a document type, and a value of a list that is
+  an address of ours (a place, a person, an organisation, a collection). A name (a polity of a
+  person, a country), a place that only GeoNames has, and a part of the archive have no record.
+- **The pointer on the name or the number opens the card after a moment, next to the row**, so it
+  covers the results and not the list. A click is still a tick. The record is read when the card
+  first opens.
+- **For the pointer only.** The keyboard focus of the tree is on a row, which the card does not
+  follow, and a touch on a name is a tick. The object card of a value is reached from a result.
+  To do when the dev team's tree gets it, or as a task of its own.
+- **`defaultSearchTab` of the router** got its own type (`'documents' satisfies SearchTab`): with
+  the object-card package between them, the search reads the built types of the router, in which
+  `PrefixedSearchTab` was no tab at all.
+
+### 137. The card of a place on the globe (the design of upstream PR #192, without its map)
+
+The pointer on a dot showed the name of the place. It now shows the card of the place: its name
+at once, and its other names once its record is read (150 ms on the dot, so that passing dots
+ask nothing). A place that only GeoNames has is its name.
+
+- **With the map as it is.** Upstream PR #192 gives the map a popover that the pointer can enter,
+  and it is not merged (decision 126). The map of today already takes what to show for a place
+  (`renderPopoverPlace`), and #192 gives it the same preview card, so this needs no change of
+  `packages/map` and comes through the merge of #192 as it is.
+- **No link in the card**: the pointer can't reach it until #192. A click on the dot stays the
+  filter.
+
+### 138. The shorter of the facets and the results stays in view
+
+Lodewijk, 3 December: the list of facets is often much longer than the results, which then
+scrolled away. The two columns still scroll with the page, and each now stays once its end is
+reached: a column that fits on the screen stays at the top, a longer one scrolls to its end and
+stays there, while the other scrolls on.
+
+- **`position: sticky` with a `top` from a small hook** (`useStaysInView`). CSS alone can keep
+  the top of a column in view or its end, not "its end, unless it fits"; that needs the height of
+  the column.
+- **Black under the last facet** (decision 122) is now a background of that part of the page: the
+  column of the facets is no longer as high as the page.
+- Not on a phone: there the results scroll in their own part of the screen, and the facets in
+  their drawer.
+
+### 139. The globe is the last of the facets (changes decision 119)
+
+Lodewijk, 3 December: the globe is always at the bottom of the facets. Decision 119 put it
+after the place facet of a tab, which it sets. It still sets that facet; it is only shown last.
