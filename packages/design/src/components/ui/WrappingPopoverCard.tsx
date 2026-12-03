@@ -7,6 +7,7 @@ import { usePopoverTrigger, type PopoverCardOpening } from './usePopoverTrigger'
 export type WrappingPopoverCardProps = PopoverCardProps & {
   trigger: (attributes: AriaAttributes) => ReactNode;
   opening?: PopoverCardOpening;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -15,12 +16,14 @@ export type WrappingPopoverCardProps = PopoverCardProps & {
 export function WrappingPopoverCard({
   trigger,
   opening = 'link',
+  onOpenChange,
   ...card
 }: WrappingPopoverCardProps) {
   const [element, setElement] = useState<HTMLSpanElement | null>(null);
   const hasContent = Boolean(card.content) || Boolean(card.isPending);
   const state = usePopoverCardState(element, {
     hasContent,
+    onOpenChange,
     focusRequiresFocusVisible: opening === 'action',
   });
   const triggerHandlers = usePopoverTrigger(opening, state);

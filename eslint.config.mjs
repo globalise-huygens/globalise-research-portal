@@ -14,7 +14,7 @@ const reactPackages = [
   'packages/diplomatic/**/*.{ts,tsx}',
   'packages/document/**/*.{ts,tsx}',
   'packages/facsimile/**/*.{ts,tsx}',
-  'packages/line-by-line/**/*.{ts,tsx}',
+  'packages/plain/**/*.{ts,tsx}',
   'packages/manifest/**/*.{ts,tsx}',
   'packages/search/**/*.{ts,tsx}',
   'packages/searchfield/**/*.{ts,tsx}',

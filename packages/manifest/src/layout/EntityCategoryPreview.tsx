@@ -11,7 +11,7 @@ import {
   type PopoverCardOpening,
 } from '@globalise/design';
 import { entityResourceQueryOptions, RelationLink } from '@globalise/object-card';
-import { toHref } from '@globalise/router';
+import { createObjectCardPath } from '@globalise/common/uri';
 import { useQuery } from '@tanstack/react-query';
 import type { AriaAttributes, ReactNode } from 'react';
 
@@ -87,7 +87,7 @@ function EntityCategoryPreviewContent({
     type: 'concept',
     icon: <EntityIcon type="concept" />,
     title,
-    openFullCardHref: toHref({ to: '/object-card', search: { uri: data.uri } }),
+    openFullCardHref: createObjectCardPath(data.uri) ?? data.uri,
     properties,
   }} />;
 }

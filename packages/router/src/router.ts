@@ -60,6 +60,9 @@ function createAppRouter() {
     pathParamsAllowedCharacters: [':'],
     parseSearch: parseUrlParams,
     stringifySearch: stringifyUrlParams,
+    scrollToTopSelectors: [
+      '.site-content:has(> :is(.blog-index, .blog-post, .content-page, .content-home))',
+    ],
     defaultNotFoundComponent: NotFoundPage,
   });
 }

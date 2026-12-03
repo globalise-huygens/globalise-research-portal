@@ -1,3 +1,4 @@
+import { getPreferredEntityLabel } from './PreferredEntityLabel.ts';
 import {
   findByPath,
   getContent,
@@ -5,8 +6,8 @@ import {
   getValues,
   type LinkedArtNode,
 } from '@globalise/common';
-import { isInternalUri } from '../isInternalUri.ts';
-import { getPersonNameRecords, sortPersonNames } from './PersonStatusModel.ts';
+import { isInternalUri } from '@globalise/common/uri';
+import { getEntityNameRecords, sortPersonNames } from './PersonStatusModel.ts';
 
 /**
  * Choose a readable name or label from the entity data already available.
@@ -22,14 +23,14 @@ export function getRelationValue(node: LinkedArtNode): string {
   const preferredName = ['en', 'nl'].map((language) => candidates.find((name) =>
     findByPath(name, ['language']).some((value) => value.id?.endsWith(`/${language}`)),
   )).find(Boolean) ?? candidates[0];
-  const appellation = sortPersonNames(getPersonNameRecords(node))[0]?.name;
+  const appellation = sortPersonNames(getEntityNameRecords(node))[0]?.name;
   const labels = getValues(node._label);
   // An embedded vocabulary label list contains variants, not a preferred term.
   const label = node.type === 'Type' && labels.length > 1
     ? undefined
     : getValue(node._label);
   return [
-    getValue(node.prefLabel),
+    getPreferredEntityLabel(node),
     getValue(node.label),
     preferredName && getContent(preferredName),
     getContent(node),

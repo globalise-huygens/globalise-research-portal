@@ -13,12 +13,14 @@ import {
   IconTranscriptionDiplomatic,
   IconTranscriptionNormalised,
   ToolButton,
+  TranslateIcon,
 } from '@globalise/design';
 import { MetadataPanel, TocPanel } from '@globalise/metadata';
 import * as React from 'react';
 import { Button as AriaButton } from 'react-aria-components';
-import type { ManifestLayoutProps } from '../layout/ManifestLayout';
+import type { ManifestLayoutProps } from '../layout';
 import { ManifestCloseButton } from '../layout/ManifestCloseButton';
+import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
 import { ManifestError } from '../layout/ManifestError';
 import { type SidebarPanel, useSidebarPanels } from '../layout/useSidebarPanels';
@@ -61,6 +63,13 @@ const mobileViewerMenuItems: MenuItem[] = [
     transcriptionMode: 'line-by-line',
     icon: <IconTranscriptionNormalised/>,
   },
+  {
+    description: 'Translation',
+    label: 'Translation',
+    mobile: { selectedView: 'viewer', selectedManifestView: 'text' },
+    transcriptionMode: 'translation',
+    icon: <TranslateIcon/>,
+  },
 ];
 
 export function MobileLayout({
@@ -71,6 +80,7 @@ export function MobileLayout({
   transcription,
   bottom,
   error,
+  shareLink,
   onClose,
 }: ManifestLayoutProps) {
   const mobilePanels = useMobilePanels();
@@ -144,6 +154,7 @@ export function MobileLayout({
 
             <div className="top-bar-group right">
               {topRight}
+              {shareLink && <ManifestShareButton link={shareLink} />}
               {onClose && <ManifestCloseButton onClose={onClose} />}
             </div>
           </header>

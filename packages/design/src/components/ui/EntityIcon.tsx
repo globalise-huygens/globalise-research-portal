@@ -7,6 +7,7 @@ import {
   IconEntityDocument,
   IconEntityOrganisation,
   IconEntityPerson,
+  IconEntityPolity,
   IconEntityPlace,
   IconEntityShip,
   IconEvents,
@@ -24,9 +25,10 @@ const entityPresentation = {
   organisation: { label: 'Organisation', Icon: IconEntityOrganisation },
   person: { label: 'Person', Icon: IconEntityPerson },
   place: { label: 'Place', Icon: IconEntityPlace },
-  polity: { label: 'Polity', Icon: IconEntityOrganisation },
+  polity: { label: 'Polity', Icon: IconEntityPolity },
   quantity: { label: 'Quantity', Icon: IconEntityDimensions },
   ship: { label: 'Ship', Icon: IconEntityShip },
+  occurrence: { label: 'Occurrence', Icon: IconEvents },
 };
 
 export type EntityType = keyof typeof entityPresentation;

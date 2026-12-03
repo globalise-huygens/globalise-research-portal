@@ -3,7 +3,7 @@ import type { AnnotationPresentationFamily } from '@globalise/common/annotation'
 import {
   Checkbox,
   cn,
-  IconExpandSection,
+  ExpandCollapseIcon,
   isInsidePopoverCard,
   Popover,
   ToolButton,
@@ -238,8 +238,8 @@ function EntityHighlightMenu({
                         onPress={() => toggleExpandedGroup(category.id)}
                       >
                         {label}
-                        <IconExpandSection
-                          aria-hidden="true"
+                        <ExpandCollapseIcon
+                          isExpanded={isExpanded}
                           className="expand-icon"
                         />
                       </AriaButton>

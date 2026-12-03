@@ -1,5 +1,9 @@
-import { type UriUrlParams, validateUriUrlParams } from './uriUrlParams.ts';
+import { asString } from './urlParams.ts';
 
-export function validateObjectCardUrlParams(params: Record<string, unknown>): UriUrlParams {
-  return validateUriUrlParams(params);
+export type ObjectCardUrlParams = {
+  focused?: string;
+};
+
+export function validateObjectCardUrlParams(params: Record<string, unknown>): ObjectCardUrlParams {
+  return { focused: asString(params.focused) };
 }
