@@ -71,6 +71,18 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
   const automationBadges = getAutomationBadges(data.badges);
   const openFullCardLabel = data.openFullCardLabel ?? 'Open full object card';
   const categoryLabel = getEntityTypeLabel(data.type);
+  let title = data.title;
+  if (data.openFullCardHref) {
+    if (data.openFullCardExternal) {
+      title = (
+        <ObjectCardExternalLink href={data.openFullCardHref}>
+          {data.title}
+        </ObjectCardExternalLink>
+      );
+    } else {
+      title = <a href={data.openFullCardHref}>{data.title}</a>;
+    }
+  }
 
   return (
     <Popover
@@ -113,11 +125,7 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
             ))}
           </div>
           <div className="title preview-card-title">
-            {data.openFullCardHref && data.openFullCardExternal ? (
-              <ObjectCardExternalLink href={data.openFullCardHref}>{data.title}</ObjectCardExternalLink>
-            ) : data.openFullCardHref ? (
-              <a href={data.openFullCardHref}>{data.title}</a>
-            ) : data.title}
+            {title}
           </div>
         </div>
 
