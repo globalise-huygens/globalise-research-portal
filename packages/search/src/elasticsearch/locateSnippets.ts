@@ -3,6 +3,7 @@ import { parseCanvasId } from '@globalise/common/uri';
 import type { Snippet } from '../indices/documents/snippets';
 import { calculateHtrOffsets, type TextRangeMapping } from './calculateHtrOffsets';
 import { sameOffset, type ToTextOffset } from './repeatedText';
+import { toScanNumber } from './scanNumber';
 
 /**
  * The scan that each snippet of a document is on: the scan of its first hit, found as the viewer
@@ -30,12 +31,8 @@ export function locateSnippets(
   });
 
   const scans = calculateHtrOffsets(hits.filter((hit) => hit !== undefined), mappings)
-    .map(([onFirstScan]) => onFirstScan && toScanNumber(onFirstScan.canvasId));
+    .map(([onFirstScan]) => onFirstScan && parseCanvasId(onFirstScan.canvasId)?.page)
+    .map((page) => page && toScanNumber(page));
   let located = 0;
   return hits.map((hit) => (hit ? scans[located++] : undefined));
-}
-
-// The number of a scan in its inventory number, as an archive counts them: "647" of scan 0647
-function toScanNumber(canvasId: string): string | undefined {
-  return parseCanvasId(canvasId)?.page.replace(/^0+(?=.)/, '');
 }

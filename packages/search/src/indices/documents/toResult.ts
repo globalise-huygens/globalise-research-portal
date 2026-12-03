@@ -18,6 +18,7 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
     ],
     archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
     name,
-    shownSnippets: Math.min(hit.highlight?.annotatedText.length ?? 0, shownSnippets),
+    // Of its text and of its translation together
+    shownSnippets: Math.min(Object.values(hit.highlight ?? {}).flat().length, shownSnippets),
   };
 }

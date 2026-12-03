@@ -34,6 +34,12 @@
         flex-direction: column;
         gap: 0;
     }
+
+    /* And where it says which text the snippet is from: that is too long to stand before it */
+    &.named {
+        flex-direction: column;
+        gap: 0;
+    }
 }
 
 /* In front of the text, as wide for every snippet of a list, so that the texts are in line */

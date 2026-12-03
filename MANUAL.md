@@ -15,7 +15,7 @@ suggests persons, places, concepts and more while you type.
    below for what the bar shows and does.
 2. The result list shows the documents that match, ten on a page. Each result has snippets of the
    text with the matching words in bold. See "The result list" below for what a result shows, the
-   pages and the order.
+   pages and the order, and "Snippets" for what a snippet shows.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
    highlighted. The title opens the document in the viewer as well.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
@@ -231,7 +231,7 @@ other.
   is on ("Scan 939"). They come a moment after the list. When a document has more, the line under
   them says how many ("3 of 21 snippets") and "Show 10 more" adds the next in place; after that
   fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
-  document in the viewer at that place.
+  document in the viewer at that place. See "Snippets" below.
 - **A row is no wider than reads easily**, also on a wide screen.
 - **Where a document is in the archive** is one line, from the archive down to the volume. A
   level that does not fit is cut short; click or tap the line to read all of it. On a small
@@ -262,6 +262,46 @@ Examples:
 | The ships called Batavia with known years first | `/search?q=batavia&tab=ships&sort=oldest` |
 | Fifty persons on a page | `/search?q=batavia&tab=persons&size=50` |
 | The third page of the persons | `/search?q=batavia&tab=persons&page=3` |
+
+## Snippets
+
+A snippet is a piece of the text of a document that shows why the document matched.
+
+- **The matching words are in bold**, for every kind of search: the words you typed and their
+  spelling variants (`paard` also marks *paert*), what a wildcard or a `~` finds (`slav*` marks
+  *slaven*, `timmerman~1` marks *timmerma*), the mentions that a pill finds (`place:Batavia`,
+  `ship:*`, `event:Payment`), and both sides of a search for words near each other
+  (`(place:Batavia event:Payment)~5` marks *Batavia* and the word of the payment).
+- **The annotations of the text have their colours**, as in the viewer: a person, a place, an
+  organisation, a date and a quantity each have the tint of their colour, and an event is
+  underlined. Hold the pointer on one to read what it is. Ships, documents and goods share one
+  neutral colour: the search index has one kind of annotation for all three. A marked word that
+  is one word of a longer name (*Hendrick* of *Hendrick Swaardecroon*) has no colour.
+- **Every snippet says on which scan it is** ("Scan 939"): the scan of its first marked word.
+- **Click a snippet** to open the viewer on that scan, with the marked word highlighted in the
+  text and the other hits of your search in the document marked too. The bar at the bottom of the
+  viewer ("Search hits 1 of 57") steps through them.
+
+Try `(place:Batavia event:Payment)~5`, `slav*` or `person:"Hendrick Swaardecroon"`, and click the
+first snippet.
+
+**Translations.** The English translations of the texts can't be searched yet (the search index
+does not have them), so `translation:( … )` says so. When they can, a document shows the
+snippets of its translation first, and every snippet says which text it is from: "English
+translation · scan 12" or "Original · scan 3". A snippet of the translation opens the viewer on
+its scan with the English translation next to it. The viewer can already be opened that way: add
+`?view=translation` to the address of a scan.
+
+Good to know:
+
+- **Some documents open on the wrong scan, or with other words highlighted.** For the documents
+  of inventory numbers 1597 to 2038 (roughly the years 1697 to 1726) the data that says where a
+  text is on its scans is wrong. This is known and waits for new data.
+- On some scans the highlight is a letter off: *timmerma* for *timmerman*.
+- When the viewer can't find the hit, it opens the document with the message "Search result
+  could not be located". That also happens when you open a link to the viewer with a query that
+  has an error.
+- A snippet whose text is in its document more than once opens the first place that has it.
 
 ## Filters
 
@@ -498,7 +538,7 @@ The fields of the query language, with the other names they can be written with:
 | Events | `event:` |
 | Thesaurus | `concept:` |
 | Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` (`documenttype:`) `archive:` `inventory:` `settlement:` |
-| English translation | `translation:( … )`, and `translation:*` for documents with a translation. Not searchable yet |
+| English translation | `translation:( … )`, and `translation:*` for documents with a translation. Not searchable yet; see "Snippets" for what it will show |
 
 How the fields are searched:
 

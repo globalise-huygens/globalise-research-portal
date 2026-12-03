@@ -166,7 +166,67 @@ describe('snippets', () => {
       });
     }
   });
+
+  describe('the translation', () => {
+    // A scan of a document with translations; the index can't search them yet (DECISIONS.md, decision 148)
+    const scan = '/hdl:20.500.14722/inventory:3025/0269';
+
+    it('opens the viewer on a scan with its English translation, as a snippet of the translation does', async ({ page }) => {
+      await page.goto(`${scan}?view=translation&q=${encodeURIComponent('translation:(pepper)')}`);
+
+      await expect(page.getByTestId('translation-view')).toContainText('12 October 1759');
+      await expect(currentScan(page)).toHaveText(/269/);
+      await expect(page).toHaveURL(new RegExp(`${scan}$`));
+    });
+
+    it('opens the viewer with the text it showed last, without a text in the link', async ({ page }) => {
+      await page.goto(scan);
+
+      await expect(currentScan(page)).toHaveText(/269/);
+      await expect(page.getByTestId('translation-view')).toHaveCount(0);
+    });
+  });
+
+  describe('the viewer with a search that it can not show', () => {
+    const document = '/hdl:20.500.14722/inventory:3025/0259-0892';
+    const open = (page: Page, urlParams: Record<string, string>) => page.goto(`${document}?${new URLSearchParams(urlParams).toString()}`);
+
+    // Queries that the search bar holds back, or that find nothing in this document
+    for (const q of ['(a NOT b)~5', '"unclosed', 'translation:(pepper)', 'foo:bar', 'place:* NOT IN place:*', 'qqqzzzxxy', ')(']) {
+      it(`shows the document with a message, and no error page: ${q}`, async ({ page }) => {
+        await open(page, { q, snippet: 'Batavia' });
+
+        await expect(currentScan(page)).toHaveText(/259/);
+        await expect(page.getByRole('alert')).toContainText('Search result could not be located');
+        await expect(page.locator('.fallback-page')).toHaveCount(0);
+      });
+    }
+
+    it('shows the document for a snippet that is not in it', async ({ page }) => {
+      await open(page, { q: 'Batavia', snippet: 'a text that this document does not have' });
+
+      await expect(page.getByRole('alert')).toContainText('Search result could not be located: showing first hit');
+      await expect(activeHit(page).first()).toBeVisible();
+      await expect(page.locator('.fallback-page')).toHaveCount(0);
+    });
+
+    it('highlights the hit with everything else that the url of the search can have', async ({ page }) => {
+      await searchFor(page, 'aangereekent', '&tab=documents&persons.occupation=x&ships.colour=red&page=1&size=10&sort=newest&date=1750:1770');
+      const snippet = snippets(page).filter({ has: page.getByTestId('snippet-scan') }).first();
+      await expect(snippet).toBeVisible();
+
+      await snippet.click();
+
+      await expect(activeHit(page).first()).toBeInViewport();
+      await expect(page.locator('.fallback-page')).toHaveCount(0);
+    });
+  });
 });
+
+// The scan that the viewer is on, in the row of scans
+function currentScan(page: Page): Locator {
+  return page.getByTestId('facsimile-labels').locator('[data-test="scan-label"][aria-current="true"]');
+}
 
 const withoutSpaces = (text: string) => text.replace(/\s/g, '');
 

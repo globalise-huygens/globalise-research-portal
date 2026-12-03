@@ -17,4 +17,12 @@ describe(validateManifestUrlParams.name, () => {
     const validated = validateManifestUrlParams({ 'hit-index': '-1' });
     expect(validated['hit-index']).toBeUndefined();
   });
+
+  it('keeps the text that the viewer opens with', () => {
+    expect(validateManifestUrlParams({ view: 'translation' }).view).toBe('translation');
+  });
+
+  it('drops a text that the viewer does not have', () => {
+    expect(validateManifestUrlParams({ view: 'latin' }).view).toBeUndefined();
+  });
 });

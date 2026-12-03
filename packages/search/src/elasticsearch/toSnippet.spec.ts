@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { toSnippet } from './toSnippet';
+import { hitEnd, hitStart } from '../indices/documents/snippets';
+import { toSnippet, toTranslationSnippet } from './toSnippet';
 
 describe(toSnippet.name, () => {
   it('gives the text without the marks of the index', () => {
@@ -42,5 +43,29 @@ describe(toSnippet.name, () => {
 
   it('has no mark for brackets that are text', () => {
     expect(toSnippet('[sic](x) [paerd](_hit_term=paerd)').marks).toEqual([{ start: 4, end: 9, isHit: true, types: [] }]);
+  });
+});
+
+describe(toTranslationSnippet.name, () => {
+  const hit = (word: string) => `${hitStart}${word}${hitEnd}`;
+
+  it('gives the text without the marks of the index, as a snippet of the translation', () => {
+    const snippet = toTranslationSnippet(`the ships brought ${hit('pepper')} and some ${hit('cloves')} from Banda`);
+
+    expect(snippet.text).toBe('the ships brought pepper and some cloves from Banda');
+    expect(snippet.isTranslation).toBe(true);
+  });
+
+  it('marks the hits', () => {
+    const snippet = toTranslationSnippet(`${hit('pepper')} and some ${hit('cloves')}`);
+
+    expect(snippet.marks).toEqual([
+      { start: 0, end: 6, isHit: true, types: [] },
+      { start: 16, end: 22, isHit: true, types: [] },
+    ]);
+  });
+
+  it('has no marks for a text without hits', () => {
+    expect(toTranslationSnippet('from Banda [sic]')).toEqual({ text: 'from Banda [sic]', marks: [], isTranslation: true });
   });
 });

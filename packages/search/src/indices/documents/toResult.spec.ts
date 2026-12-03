@@ -52,4 +52,9 @@ describe(toDocumentResult.name, () => {
     expect(toDocumentResult(hit({}, { annotatedText: snippets(2) })).shownSnippets).toBe(2);
     expect(toDocumentResult(hit({}, { annotatedText: snippets(3) })).shownSnippets).toBe(3);
   });
+
+  it('counts the snippets of its translation too', () => {
+    expect(toDocumentResult(hit({}, { translation: ['pepper'] })).shownSnippets).toBe(1);
+    expect(toDocumentResult(hit({}, { translation: ['pepper', 'cloves'], annotatedText: ['Batavia', 'Banda'] })).shownSnippets).toBe(3);
+  });
 });

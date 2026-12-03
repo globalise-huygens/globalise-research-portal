@@ -1,5 +1,5 @@
 import { findAnnotationType } from '../fields/annotationTypes';
-import type { Snippet } from '../indices/documents/snippets';
+import { hitEnd, hitStart, type Snippet, type SnippetMark } from '../indices/documents/snippets';
 import { isHit, parseAnnotatedText } from './parseAnnotatedText';
 
 const typePrefix = 'type:';
@@ -27,4 +27,22 @@ export function toSnippet(annotatedText: string): Snippet {
 // an annotation (`placeId:GLOB2_894`) and its hit term are no types
 function toAnnotationType(annotation: string): string | undefined {
   return findAnnotationType(annotation.startsWith(typePrefix) ? annotation.slice(typePrefix.length) : annotation);
+}
+
+/**
+ * A snippet of the translation as the index gives it, with `hitStart` and `hitEnd` around its
+ * hits, as a text and its marks. The translation has no annotations.
+ */
+export function toTranslationSnippet(markedText: string): Snippet {
+  const marks: SnippetMark[] = [];
+  let text = '';
+  markedText.split(hitStart).forEach((part, at) => {
+    const [hit, rest] = part.split(hitEnd);
+    // The first part is before any hit; the others start with one
+    if (at > 0 && rest !== undefined) {
+      marks.push({ start: text.length, end: text.length + hit.length, isHit: true, types: [] });
+    }
+    text += part.replace(hitEnd, '');
+  });
+  return { text, marks, isTranslation: true };
 }

@@ -27,8 +27,9 @@ describe('search to viewer', () => {
   });
 });
 
-// The viewer can show a hit in parts, and a letter short of the word (the offsets of the viewer,
-// task 8), so the hit is known by how the word starts
+// The viewer can show a hit in parts, and a letter short of the word (the offset database,
+// DECISIONS.md, decision 146), so the hit is known by how the word starts. The whole word is
+// checked in snippets.e2e.ts
 const startOf = (word: string) => new RegExp(word.slice(0, 3), 'i');
 
 /**

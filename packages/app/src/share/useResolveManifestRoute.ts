@@ -4,6 +4,7 @@ import {
   setSearchHitQuery,
   setSearchHitRequest,
   setSelectedDocument,
+  setTranscriptionMode,
 } from '@globalise/common/document';
 import { type ViewerRef, createDocumentId, createViewerPath, handle } from '@globalise/common/uri';
 import { parseManifestRoute } from './ManifestRoute';
@@ -21,7 +22,7 @@ export function useResolveManifestRoute(viewer: ViewerRef): boolean {
   const isResolved = createViewerPath(viewer) === resolvedRoute.canvasPath
     && !hasParams(search);
 
-  useEffect(storeResolvedRoute, [navigate, resolvedRoute, isResolved, search.annotation]);
+  useEffect(storeResolvedRoute, [navigate, resolvedRoute, isResolved, search.annotation, search.view]);
 
   function storeResolvedRoute() {
     if (isResolved) {
@@ -32,6 +33,10 @@ export function useResolveManifestRoute(viewer: ViewerRef): boolean {
     }
     setSearchHitRequest(resolvedRoute.searchHit);
     setSearchHitQuery(resolvedRoute.searchHitQuery);
+    // A link can ask for a text next to the scan: a snippet of the translation opens the translation
+    if (search.view) {
+      setTranscriptionMode(search.view);
+    }
     const href = search.annotation
       ? `${resolvedRoute.canvasPath}?annotation=${encodeURIComponent(search.annotation)}`
       : resolvedRoute.canvasPath;
