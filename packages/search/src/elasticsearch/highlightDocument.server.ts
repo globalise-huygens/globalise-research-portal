@@ -38,8 +38,9 @@ const highlightDocument = createServerFn({ method: 'POST' })
     const { plainText, segments } = parseAnnotatedText(annotatedText);
     const esHits = segments.filter(isHit);
     const mappings = selectTextRangeMappings(data.docDbId);
-    const hits = esHits.flatMap((esHit, esHitIndex) => {
-      const htrOffsets = calculateHtrOffsets(esHit, mappings);
+    const htrOffsetsPerHit = calculateHtrOffsets(esHits, mappings);
+    const hits = esHits.flatMap((_, esHitIndex) => {
+      const htrOffsets = htrOffsetsPerHit[esHitIndex];
       const mergedOffsets = mergeContinuousOffsets(htrOffsets, '-\n'.length);
       return mergedOffsets.map((offsets, pageOffsetsIndex) => ({
         id: `urn:globalise:search-hit:${esHitIndex}-${pageOffsetsIndex}`,
