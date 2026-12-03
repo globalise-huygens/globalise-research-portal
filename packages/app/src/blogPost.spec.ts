@@ -1,6 +1,9 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
-import type { PageMeta } from '@globalise/content';
-import { getContentIndexServer } from '@globalise/content/serve';
+import type { ContentPage, PageMeta } from '@globalise/content';
+import {
+  getContentIndexServer,
+  getContentPageServer,
+} from '@globalise/content/serve';
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import { routeLoaders } from './routeLoaders.ts';
@@ -36,22 +39,34 @@ describe(isBlogPost.name, () => {
   });
 
   describe('home route loader', () => {
-    it('returns the complete index and recent blog posts', async () => {
+    it('returns home content, the complete index and recent blog posts', async () => {
       const section: PageMeta = {
         ...page,
         type: 'section',
         slug: 'research',
         path: 'pages/research.md',
       };
-      const pages = [section, page];
+      const home: ContentPage = {
+        meta: {
+          ...section,
+          type: 'landing',
+          slug: 'home',
+          path: 'pages/home.md',
+        },
+        tree: { type: 'root', children: [] },
+      };
+      const pages = [section, page, home.meta];
       vi.mocked(getContentIndexServer).mockResolvedValueOnce(pages);
+      vi.mocked(getContentPageServer).mockResolvedValueOnce(home);
       const loader = routeLoaders['/'];
       expect(loader).toBeDefined();
 
       expect(await loader!({ params: {} })).toEqual({
+        home,
         pages,
         recentPosts: [page],
       });
+      expect(getContentPageServer).toHaveBeenCalledWith({ data: 'home' });
     });
   });
 
