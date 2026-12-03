@@ -13,6 +13,7 @@ import { Link } from 'react-aria-components';
 import type { BlogPostMeta } from './blogPost.ts';
 import { HomeHeroCards } from './HomeHeroCards';
 import { landingPageContent } from './landingPageContent';
+import { isResearchGuide } from './researchGuide.ts';
 
 const route = getRouteApi('/');
 
@@ -24,11 +25,13 @@ export function Home() {
     pages: ContentIndex;
     recentPosts: BlogPostMeta[];
   } = route.useLoaderData();
-  const featuredPages = pages.filter(
-    (page) =>
-      page.featured &&
-      (page.status === 'approved' || page.status === 'published'),
-  );
+  const featuredPages = pages.filter((page) => {
+    if (isResearchGuide(page)) {
+      return true;
+    }
+    return page.featured
+      && (page.status === 'approved' || page.status === 'published');
+  });
   const pagesBySource = new Map(pages.map((page) => [page.path, page]));
 
   return (

@@ -11,7 +11,7 @@ const route = getRouteApi(`/${handle}/$`);
 
 export function ObjectCardPage() {
   const { uri } = route.useParams();
-  const { voyage } = route.useSearch();
+  const { focused } = route.useSearch();
   const isResolved = useResolveObjectCardRoute(uri);
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function ObjectCardPage() {
       <Container>
         <Grid>
           <div className="slot-content-band">
-            {isResolved ? <ObjectCardView voyage={voyage}/> : <Spinner label="Loading voyage"/>}
+            {isResolved ? <ObjectCardView focused={focused}/> : <Spinner label="Loading record"/>}
           </div>
         </Grid>
       </Container>

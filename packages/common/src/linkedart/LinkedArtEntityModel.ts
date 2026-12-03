@@ -33,6 +33,10 @@ export function getLinkedArtEntityType(uri?: string): LinkedArtEntityType {
   const named = parts.filter((part) => part.includes(':'));
   const [segment, identifier] = named[named.length - 1]?.split(':') ?? [];
 
+  if (segment === 'reign' || segment === 'dynasty') {
+    return 'rulership';
+  }
+
   return (
     toEntityType(pageType)
     ?? toEntityType(segment)
@@ -59,5 +63,8 @@ export function getEntityIdentifiers(entity: LinkedArtNode): string[] {
 
 function toEntityType(name?: string): LinkedArtEntityType | undefined {
   const found = name?.toLowerCase();
+  if (found === 'group') {
+    return 'organization';
+  }
   return linkedArtEntityTypes.find((type) => type === found);
 }

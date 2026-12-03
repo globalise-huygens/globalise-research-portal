@@ -1641,3 +1641,20 @@ for unticked variants). The switch makes it easier to meet. It belongs with the 
 
 Kept as it is: "+0" behind a word of which every variant is unticked. It says what is searched.
 
+
+## Upstream updates (3 December 2026)
+
+### 97. Upstream main into main, and main into search-vibe
+
+`main` of this fork was 11 commits behind `globalise-huygens/globalise-research-portal`. Upstream
+`main` was merged into `main` through PR #13, and `main` into `search-vibe` through a pull request
+of its own, as decision 55 describes. Neither merge had a conflict.
+
+What came in: the translation view, for which the transcription is split into diplomatic and
+normalized and the `line-by-line` package is renamed to `plain` (upstream #324); polity cards
+with their dynasties and reigns (#293, #294); and the collection and theme pages, the research
+guide pages and shared content cards (#330). None of it touches `packages/search`,
+`packages/searchfield` or `packages/e2e`, and nothing in the search imports `line-by-line`.
+
+After the merge, `pnpm build` passed (the 16 lint warnings were there before), and so did all
+177 end-to-end tests.

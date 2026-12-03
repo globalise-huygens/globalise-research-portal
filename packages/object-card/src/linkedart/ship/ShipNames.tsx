@@ -1,13 +1,13 @@
 import { findByPath, findTimespan, getContent, getRecordedDates } from '@globalise/common';
 import { ObjectCardDisclosure, ObjectCardProperty, ObjectCardPropertyList } from '@globalise/design';
-import { getPersonNameRecords } from '../PersonStatusModel.ts';
+import { getEntityNameRecords } from '../PersonStatusModel.ts';
 import { StatusValues } from '../PersonCardBody.tsx';
 import { getNotes, isVisibleSource, SourceList } from '../SourceList.tsx';
 import { TimespanValue } from '../TimespanValue.tsx';
 import { RecordedDatesValue } from '../RecordedDatesValue.tsx';
 import { formatTimespanSummary } from '../TimespanFormat.ts';
 import { getShipNameLabel } from './ShipModel.ts';
-type NameRecord = ReturnType<typeof getPersonNameRecords>[number];
+type NameRecord = ReturnType<typeof getEntityNameRecords>[number];
 
 export function ShipNames({ names, identifiers }: {
   names: { key: string; records: NameRecord[] }[];
