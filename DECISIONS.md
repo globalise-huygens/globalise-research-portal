@@ -2359,3 +2359,14 @@ Not in the plan, and written as a comment for the issue (to be posted by Lodewij
    which are no longer in `place.yaml` (decision 128, point 7).
 
 And one check: the form of the ids in a way; any form works when it is the id of a record.
+
+### 132. Country and "Part of" will come from the place hierarchy (corrects decisions 128 and 131)
+
+Lodewijk, 3 December: `place_hierarchy` and `place_country` were taken out of `place.yaml` on
+purpose. They become part of the place hierarchy that Leon provides (reference-data-pipeline#5).
+So point 7 of decision 128 and point 3 of decision 131 are no gap. What follows for the portal:
+
+- The facets "Part of" and "Country" of the Places tab move from `placeHierarchy` and
+  `placeCountry` to the place paths when the index has them. Until then they read the two
+  fields, which have to stay in the index that long.
+- A filter on country needs to know which step of a path is the country. Asked in the issue.
