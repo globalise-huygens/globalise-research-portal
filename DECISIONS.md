@@ -2387,3 +2387,23 @@ guide pages and shared content cards (#330). None of it touches `packages/search
 
 After the merge, `pnpm build` passed (the 16 lint warnings were there before), and so did all
 177 end-to-end tests.
+
+## Task 7, the index plan continued (3 December 2026)
+
+### 134. Posted to reference-data-pipeline#5, and two place questions to check later
+
+The comment for the issue (decision 131) was posted on 3 December, with the indexes that already
+work as the model and two requests: a `keyword` next to `.tree`, and the way of the concept
+itself for the Concepts tab
+([comment](https://github.com/globalise-huygens/reference-data-pipeline/issues/5#issuecomment-7388672154)).
+
+Lodewijk left the two questions about places out of it; we check them at a later stage, when Leon
+provides the place hierarchy:
+
+- **Do `placeHierarchy` and `placeCountry` stay in the index until the place paths are there?**
+  The facets "Part of" and "Country" of the Places tab read them. An index without them and
+  without the paths leaves both facets empty.
+- **Which step of a place path is the country?** A filter on country needs to know.
+
+To do at that time: move the two facets to the place paths (`fields/facets.ts`), and take
+`stored` from Country when its field is in the mapping.
