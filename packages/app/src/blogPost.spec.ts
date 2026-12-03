@@ -6,6 +6,7 @@ import {
 } from '@globalise/content/serve';
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
+import { homeResearchGuides } from './researchGuide.ts';
 import { routeLoaders } from './routeLoaders.ts';
 
 vi.mock('@globalise/content/serve', () => ({
@@ -36,6 +37,42 @@ describe(isBlogPost.name, () => {
 
     expect(posts).toEqual([page]);
     expectTypeOf(posts).toEqualTypeOf<BlogPostMeta[]>();
+  });
+
+  describe(homeResearchGuides.name, () => {
+    const guide: PageMeta = {
+      ...page,
+      type: 'page',
+      path: 'pages/explore/research-guides/guide.md',
+    };
+
+    it('prioritizes featured guides and fills remaining slots in index order', () => {
+      const guides = [
+        { ...guide, slug: 'first' },
+        { ...guide, slug: 'second' },
+        { ...guide, slug: 'third' },
+        { ...guide, slug: 'fourth' },
+        { ...guide, slug: 'featured', featured: true },
+        { ...guide, slug: 'planned', featured: true, status: 'planned' },
+        { ...guide, slug: 'index', featured: true, type: 'guide-index' },
+        { ...page, slug: 'post', featured: true },
+      ];
+
+      expect(homeResearchGuides(guides).map(({ slug }) => slug))
+        .toEqual(['featured', 'first', 'second', 'third']);
+      expect(homeResearchGuides([guide])).toEqual([guide]);
+      expect(homeResearchGuides([])).toEqual([]);
+    });
+
+    it('keeps every featured guide when more than four are featured', () => {
+      const guides = Array.from({ length: 5 }, (_, index) => ({
+        ...guide,
+        slug: `featured-${index}`,
+        featured: true,
+      }));
+
+      expect(homeResearchGuides([guide, ...guides])).toEqual(guides);
+    });
   });
 
   describe('home route loader', () => {

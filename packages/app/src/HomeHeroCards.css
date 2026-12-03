@@ -32,6 +32,17 @@
     background: var(--color-brand-mint);
   }
 
+  .card-hero .media,
+  .card-hero .content {
+    opacity: 1;
+    transition: none;
+  }
+
+  .card-hero:has(.media img) .content {
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.65), transparent 70%, rgb(0 0 0 / 0.5));
+    color: var(--color-brand-white);
+  }
+
   .copy {
     min-height: 0;
     overflow: hidden;

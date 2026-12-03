@@ -42,10 +42,12 @@ function getHomeWarning(node?: RootContent) {
   }
   const [label, ...body] = node.children;
   const last = body.at(-1);
-  const more = last?.type === 'element' && last.tagName === 'a'
-    && typeof last.properties.href === 'string'
-    ? { title: getText(last), href: last.properties.href }
-    : undefined;
+  const more =
+    last?.type === 'element' &&
+    last.tagName === 'a' &&
+    typeof last.properties.href === 'string'
+      ? { title: getText(last), href: last.properties.href }
+      : undefined;
   const paragraph = {
     ...node,
     children: more ? body.slice(0, -1) : body,
@@ -66,8 +68,11 @@ function getHomeTile(node: RootContent): HomeTile | undefined {
     return;
   }
   const [link] = heading.children;
-  if (link?.type !== 'element' || link.tagName !== 'a'
-    || typeof link.properties.href !== 'string') {
+  if (
+    link?.type !== 'element' ||
+    link.tagName !== 'a' ||
+    typeof link.properties.href !== 'string'
+  ) {
     return;
   }
   return {
@@ -86,8 +91,11 @@ function isContentWarning(node: RootContent): boolean {
     return false;
   }
   const [label] = node.children;
-  return label?.type === 'element' && label.tagName === 'strong'
-    && getText(label) === 'Content warning.';
+  return (
+    label?.type === 'element' &&
+    label.tagName === 'strong' &&
+    getText(label) === 'Content warning.'
+  );
 }
 
 function getText(node: RootContent): string {

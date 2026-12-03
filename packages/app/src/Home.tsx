@@ -1,6 +1,6 @@
 import './Home.css';
 import {
-  // CardFeatured,
+  CardFeatured,
   CardGlance,
   Container,
   IconArrowRight,
@@ -8,35 +8,20 @@ import {
   IconSearch,
   Typography,
 } from '@globalise/design';
-import {
-  getRouteApi,
-  // toContentHref,
-  toHref,
-} from '@globalise/router';
+import { getRouteApi, toContentHref, toHref } from '@globalise/router';
 import { Link } from 'react-aria-components';
-import type { HomeLoaderData } from './routeLoaders.ts';
 import { getHomeContent } from './homeContent.ts';
-import { renderHtmlTree } from './renderHtmlTree.ts';
-import { HomeHeroCards } from './HomeHeroCards';
 import { landingPageContent } from './landingPageContent';
-import { isResearchGuide } from './researchGuide.ts';
+import { renderHtmlTree } from './renderHtmlTree.ts';
+import { homeResearchGuides } from './researchGuide.ts';
+import type { HomeLoaderData } from './routeLoaders.ts';
 
 const route = getRouteApi('/');
 
 export function Home() {
-  const {
-    home,
-    pages,
-    // recentPosts,
-  }: HomeLoaderData = route.useLoaderData();
+  const { home, pages }: HomeLoaderData = route.useLoaderData();
   const content = getHomeContent(home);
-  const featuredPages = pages.filter((page) => {
-    if (isResearchGuide(page)) {
-      return true;
-    }
-    return page.featured
-      && (page.status === 'approved' || page.status === 'published');
-  });
+  const guides = homeResearchGuides(pages);
 
   return (
     <div className="home-page">
@@ -48,46 +33,24 @@ export function Home() {
           <Typography variant="lead" as="div" className="home-introduction">
             {renderHtmlTree(content.hero)}
           </Typography>
-          <ArchiveSearchLink/>
+          <ArchiveSearchLink />
         </Container>
-        <HomeHeroCards featuredPages={featuredPages} />
-        <Container className="home-content">
-          <div className="explanation">{renderHtmlTree(content.body)}</div>
-          <ArchiveSearchLink/>
-          {content.warning && (
-            <aside className="warning" aria-labelledby="home-warning-title">
-              <IconContentWarning aria-hidden="true"/>
-              <div>
-                <h2 id="home-warning-title">{content.warning.title}</h2>
-                {renderHtmlTree(content.warning.body)}
-                {content.warning.more && (
-                  <Link className="more-link" href={content.warning.more.href}>
-                    {content.warning.more.title}
-                    <IconArrowRight aria-hidden="true"/>
-                  </Link>
-                )}
-              </div>
-            </aside>
-          )}
-        </Container>
-        {/*
-        {recentPosts.length > 0 && (
+        {guides.length > 0 && (
           <section
-            className="home-recent-posts"
-            aria-labelledby="home-recent-posts-title"
+            className="home-research-guides"
+            aria-label="Research guides"
           >
-            <h2 id="home-recent-posts-title">From the blog</h2>
             <CardFeatured
-              items={recentPosts.map(({ slug, title, hero }, index) => ({
-                color: blogCardColors[index],
-                label: 'Blog post',
+              items={guides.map(({ slug, title, hero }, index) => ({
+                color: guideCardColors[index % guideCardColors.length],
+                label: landingPageContent.cards.researchGuideLabel,
                 title,
-                cta: 'Read post',
+                cta: 'Explore guide',
                 href: toContentHref(slug),
                 ...(hero && {
                   image: (
                     <img
-                      className="home-recent-post-image"
+                      className="home-research-guide-image"
                       src={hero.src}
                       alt=""
                     />
@@ -98,7 +61,26 @@ export function Home() {
             />
           </section>
         )}
-        */}
+        <Container className="home-content">
+          <div className="explanation">{renderHtmlTree(content.body)}</div>
+          <ArchiveSearchLink />
+          {content.warning && (
+            <aside className="warning" aria-labelledby="home-warning-title">
+              <IconContentWarning aria-hidden="true" />
+              <div>
+                <h2 id="home-warning-title">{content.warning.title}</h2>
+                {renderHtmlTree(content.warning.body)}
+                {content.warning.more && (
+                  <Link className="more-link" href={content.warning.more.href}>
+                    {content.warning.more.title}
+                    <IconArrowRight aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+            </aside>
+          )}
+        </Container>
+
         <section
           className="home-sections"
           aria-labelledby="home-sections-title"
@@ -128,28 +110,25 @@ export function Home() {
   );
 }
 
-
 function ArchiveSearchLink() {
   return (
     <Link
       href={`${toHref({ to: '/search' })}#archive-search`}
       className="home-search"
     >
-      <IconSearch aria-hidden="true"/>
+      <IconSearch aria-hidden="true" />
       <span>{landingPageContent.hero.searchLabel}</span>
-      <IconArrowRight aria-hidden="true"/>
+      <IconArrowRight aria-hidden="true" />
     </Link>
   );
 }
 
-/*
-const blogCardColors = [
+const guideCardColors = [
   'var(--color-brand-turquoise)',
   'var(--color-brand-vermilion)',
   'var(--color-brand-parchment)',
   'var(--color-brand-mint)',
 ];
-*/
 
 const sectionCardColors = [
   'parchment',

@@ -61,7 +61,7 @@
       grid-column: span 2;
       grid-row: span 2;
       color: var(--color-brand-white);
-      font: 400 clamp(1.25rem, 2vw, 1.75rem) / 1.45 var(--font-serif);
+      font: 200 clamp(1.25rem, 1.5vw, 1.75rem) / 1.45 var(--font-sans);
     }
   }
 
@@ -173,7 +173,7 @@
   }
 }
 
-.home-recent-posts {
+.home-research-guides {
   width: min(100% - 2 * var(--shell-margin), 56rem);
   margin-inline: auto;
 
@@ -182,31 +182,35 @@
     font: 500 1rem / 1.5 var(--font-sans);
   }
 
-  .gds-card-featured__expanded {
+  .card-featured .expanded {
     min-width: 0;
     min-height: 20rem;
     text-decoration: none;
   }
 
-  .gds-card-featured__expanded:is(:hover, :focus-visible) .gds-card-featured__cta {
+  .card-featured .expanded:is(:hover, :focus-visible) .cta {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 
-  .gds-card-featured__overlay {
-    background: linear-gradient(to bottom, rgb(12 10 9 / 0.3), rgb(12 10 9 / 0.8));
+  .card-featured .overlay {
+    background: linear-gradient(
+      to bottom,
+      rgb(12 10 9 / 0.3),
+      rgb(12 10 9 / 0.8)
+    );
   }
 
-  .gds-card-featured__label[data-on-dark="true"] {
+  .card-featured .label[data-on-dark='true'] {
     opacity: 1;
   }
 
   @media (min-width: 1024px) {
-    .gds-card-featured__collapsed {
+    .card-featured .collapsed {
       flex: 0 0 var(--s120);
     }
 
-    .gds-card-featured__collapsed-title {
+    .card-featured .collapsed .title {
       display: -webkit-box;
       overflow: hidden;
       overflow-wrap: anywhere;
@@ -216,7 +220,7 @@
   }
 }
 
-.home-recent-post-image {
+.home-research-guide-image {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -225,7 +229,8 @@
 }
 
 .home-sections {
-  padding-inline: var(--shell-margin);
+  width: min(100% - 2 * var(--shell-margin), 70rem);
+  margin-inline: auto;
 
   h2 {
     margin: 0 0 var(--s24);
@@ -247,8 +252,18 @@
 
   .gds-card-glance {
     position: relative;
-    min-height: 18rem;
+    min-height: 15rem;
     text-decoration: none;
+  }
+
+  .gds-card-glance__body {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-top: var(--s24);
+  }
+
+  .gds-card-glance__footer {
+    margin-top: var(--s16);
   }
 
   .gds-card-glance__heading {
@@ -294,6 +309,15 @@
   @media (max-width: 40rem) {
     ul {
       grid-template-columns: 1fr;
+    }
+
+    .gds-card-glance {
+      min-height: 0;
+      padding: var(--s16);
+    }
+
+    .gds-card-glance__header {
+      min-height: 0;
     }
   }
 }
