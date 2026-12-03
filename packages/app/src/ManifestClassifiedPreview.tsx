@@ -79,7 +79,7 @@ export function ManifestClassifiedPreview() {
 
   return <AttachedPreviewCard
     key={annotation.id}
-    data={isEvent(annotation) ? getEventPreviewData(annotation) : getEntityPreviewData(annotation, {
+    data={isEvent(annotation) ? getEventPreviewData(annotation, getMentionHref(annotation.id, canvasId)) : getEntityPreviewData(annotation, {
       resource: placeQuery.data,
       unavailable: !!placeUri && (placeQuery.isError || (!placeQuery.isPending && !placeQuery.data)),
       mentionHref: getMentionHref(annotation.id, canvasId),

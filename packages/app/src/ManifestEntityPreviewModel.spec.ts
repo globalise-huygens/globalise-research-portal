@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { handle, idBase } from '@globalise/common/uri';
-import { getEntityCategoryConceptUri, type Annotation, type EntityBody } from '@globalise/common/annotation';
+import { getEntityCategoryConceptUri, type Annotation, type EntityBody, type EventBody } from '@globalise/common/annotation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EntityPreviewCard } from '@globalise/design';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { getEntityPreviewData } from './getEntityPreviewData';
+import { getEventPreviewData } from './getEventPreviewData';
 import {
   getEquivalentTarget,
   getInternalConceptUri,
@@ -87,6 +88,42 @@ describe('manifest entity preview links', () => {
     expect(url.searchParams.get('annotation')).toBe(annotation);
     expect(getMentionHref(annotation, canvas.replace('_0260', '_0261'))).toBeUndefined();
     expect(getMentionHref(annotation, 'invalid')).toBeUndefined();
+  });
+
+  it.each(['ner:per_name', 'ner:org', 'ner:doc'])(
+    'offers a link to the mention on %s previews',
+    (classificationId) => {
+      const body = createBody(`${idBase}/person:123`);
+      body.classified_as = { id: classificationId, type: 'Type', _label: classificationId };
+      const annotation: Annotation<EntityBody> = {
+        id: 'annotation', type: 'Annotation', body: [body], target: [],
+      };
+      expect(getEntityPreviewData(annotation, { mentionHref: '/mention' }).copyLink)
+        .toEqual({ href: '/mention', label: 'Copy link to this mention' });
+    },
+  );
+
+  it('offers the event mention link on event previews', () => {
+    const annotationId = `${idBase}/annotations:events:NL-HaNA_1.04.02_10071_0260#annotation:190`;
+    const canvas = `${idBase}/canvas:NL-HaNA_1.04.02_10071_0260`;
+    const annotation: Annotation<EventBody> = {
+      id: annotationId,
+      type: 'Annotation',
+      body: [{
+        id: 'event:190',
+        type: 'SpeechAct',
+        _label: 'Event',
+        classified_as: {
+          id: 'https://github.com/globalise-huygens/nlp-event-detection/wiki#SpeechAct',
+          type: 'Type',
+          _label: 'Speech act',
+        },
+      }],
+      target: [],
+    };
+    const href = getMentionHref(annotationId, canvas);
+    expect(href).toBeDefined();
+    expect(getEventPreviewData(annotation, href).copyLink?.href).toBe(href);
   });
 });
 

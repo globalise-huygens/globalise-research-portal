@@ -30,7 +30,7 @@ import {
 
 export function getEntityPreviewData(
   annotation: Annotation<EntityBody>,
-  place?: { resource?: LinkedArtNode | null; unavailable?: boolean; mentionHref?: string },
+  options?: { resource?: LinkedArtNode | null; unavailable?: boolean; mentionHref?: string },
 ): EntityPreviewCardData {
   const body = getPrimaryEntityBody(annotation);
   const classificationId = getCidocEntityClassificationId(annotation);
@@ -39,7 +39,7 @@ export function getEntityPreviewData(
   const typeLabel = definition.typeLabel ?? getEntityTypeLabel(definition.type);
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
   const isPlace = definition.type === 'place';
-  const resource = isPlace ? place?.resource : undefined;
+  const resource = isPlace ? options?.resource : undefined;
   const mentionedName = getNamedPreviewTitle(body);
   const preferredName = resource ? getPreferredEntityLabel(resource) : undefined;
   const title = preferredName ?? definition.getTitle(body);
@@ -62,7 +62,7 @@ export function getEntityPreviewData(
       )),
     });
   }
-  if (isPlace && place?.unavailable) {
+  if (isPlace && options?.unavailable) {
     placeProperties.push({ label: 'Details', value: 'Linked place details are unavailable.' });
   }
 
@@ -72,7 +72,7 @@ export function getEntityPreviewData(
     openFullCardHref: getLinkedObjectCardHref(body),
     title,
     description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
-    copyLink: isPlace ? { href: place?.mentionHref, label: 'Copy link to this mention' } : undefined,
+    copyLink: { href: options?.mentionHref, label: 'Copy link to this mention' },
     properties: [
       ...(resource && preferredName && mentionedName !== 'Name not recorded'
         && mentionedName.trim().toLowerCase() !== preferredName.trim().toLowerCase()
