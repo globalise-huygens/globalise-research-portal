@@ -3,7 +3,7 @@
     box-sizing: border-box;
     display: grid;
     min-height: 100%;
-    gap: var(--s48);
+    gap: var(--s24);
     background: var(--color-background-fixed-card);
     padding: clamp(var(--s24), 4vw, var(--s64));
   }
@@ -24,17 +24,6 @@
     }
   }
 
-  .catalog-overview-eyebrow,
-  .catalog-schema-group > h2 {
-    margin: 0;
-    color: var(--color-neutral-300);
-    font-family: var(--font-sans);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    line-height: var(--s20);
-    text-transform: uppercase;
-  }
-
   .catalog-schema-group {
     display: grid;
     gap: var(--s16);
@@ -47,8 +36,7 @@
   }
 
   .catalog-schema-tile {
-    aspect-ratio: 1;
-    min-height: var(--s176);
+    min-height: 10rem;
     justify-content: space-between;
     background: var(--annotation-family-color, var(--color-neutral-200));
     color: var(--portal-text);
@@ -69,12 +57,7 @@
     outline-offset: 3px;
   }
 
-  .catalog-schema-tile .gds-card-article__label {
-    color: inherit;
-    opacity: 1;
-  }
-
-  .catalog-schema-tile .gds-card-article__title {
+  .catalog-schema-tile .card-article-title {
     font-size: var(--text-3xl);
   }
 
