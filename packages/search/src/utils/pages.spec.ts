@@ -57,14 +57,14 @@ describe(toShownPages.name, () => {
 
 describe(toRangeText.name, () => {
   it('says which results a page shows', () => {
-    expect(toRangeText(1, 10, 10, 188_154)).toBe('1–10 of 188,154');
-    expect(toRangeText(2, 10, 10, 188_154)).toBe('11–20 of 188,154');
-    expect(toRangeText(4, 25, 17, 92)).toBe('76–92 of 92');
-    expect(toRangeText(101, 10, 10, 5_000)).toBe('1,001–1,010 of 5,000');
+    expect(toRangeText(0, 10, 188_154)).toBe('1–10 of 188,154');
+    expect(toRangeText(10, 10, 188_154)).toBe('11–20 of 188,154');
+    expect(toRangeText(75, 17, 92)).toBe('76–92 of 92');
+    expect(toRangeText(1_000, 10, 5_000)).toBe('1,001–1,010 of 5,000');
   });
 
   it('says it for one result', () => {
-    expect(toRangeText(1, 10, 1, 1)).toBe('1 of 1');
-    expect(toRangeText(3, 10, 1, 21)).toBe('21 of 21');
+    expect(toRangeText(0, 1, 1)).toBe('1 of 1');
+    expect(toRangeText(20, 1, 21)).toBe('21 of 21');
   });
 });

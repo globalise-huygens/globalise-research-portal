@@ -30,14 +30,18 @@ describe(toElasticSort.name, () => {
     expect(toElasticSort('relevance', 'documents')).toBeUndefined();
   });
 
-  it('sorts the oldest first by the first date, with what has no date last', () => {
-    expect(toElasticSort('oldest', 'documents')).toEqual([{ startDate: { order: 'asc', mode: 'min', missing: '_last' } }, '_score']);
-    expect(toElasticSort('oldest', 'ships')).toEqual([{ dateBegin: { order: 'asc', mode: 'min', missing: '_last' } }, '_score']);
+  it('sorts the oldest first by the earliest date in both date fields, and then by relevance', () => {
+    expect(toElasticSort('oldest', 'ships')).toEqual([
+      { _script: { type: 'number', order: 'asc', script: expect.objectContaining({ params: { fields: ['dateBegin', 'dateEnd'], oldest: true } }) as object } },
+      '_score',
+    ]);
   });
 
-  it('sorts the newest first by the last date, with what has no date last', () => {
-    expect(toElasticSort('newest', 'documents')).toEqual([{ endDate: { order: 'desc', mode: 'max', missing: '_last' } }, '_score']);
-    expect(toElasticSort('newest', 'persons')).toEqual([{ dateEnd: { order: 'desc', mode: 'max', missing: '_last' } }, '_score']);
+  it('sorts the newest first by the latest date in both date fields', () => {
+    expect(toElasticSort('newest', 'documents')).toEqual([
+      { _script: { type: 'number', order: 'desc', script: expect.objectContaining({ params: { fields: ['startDate', 'endDate'], oldest: false } }) as object } },
+      '_score',
+    ]);
   });
 
   it('does not sort by date on a tab without dates', () => {

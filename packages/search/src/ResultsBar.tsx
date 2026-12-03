@@ -6,17 +6,24 @@ import { useActiveIndex } from './utils/useActiveIndex';
 import { useResultPage } from './utils/useResultPage';
 import classes from './ResultsBar.module.css';
 
+type ResultsBarProps = {
+  // How many results are before the ones that are shown
+  offset: number;
+  shown: number;
+  total: number;
+};
+
 /** Above a result list: which of the results it shows, and the order to pick */
-export default function ResultsBar({ shown, total }: { shown: number; total: number }) {
+export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
   const tab = useActiveIndex();
-  const { page, pageSize, sort, setSort } = useResultPage();
+  const { pageSize, sort, setSort } = useResultPage();
   const sorts = getSorts(tab);
   const { results } = tabDefinitions[tab];
 
   return (
     <div className={classes.resultsBar}>
       <p className={classes.range} data-test="result-range">
-        {shown > 0 ? toRangeText(page, pageSize, shown, total) : toNumberText(total)} {results}
+        {shown > 0 ? toRangeText(offset, shown, total) : toNumberText(total)} {results}
         {hasMoreThanShown(total) && (
           <span className={classes.note} data-test="result-window">
             {' · '}the first {toNumberText(getLastPage(total, pageSize) * pageSize)} can be paged through; narrow the search to see the others

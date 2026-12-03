@@ -37,9 +37,9 @@ export function toShownPages(page: number, lastPage: number): (number | null)[] 
   });
 }
 
-/** Which of the results a page shows: "11–20 of 188,154" */
-export function toRangeText(page: number, pageSize: number, shown: number, total: number): string {
-  const first = (page - 1) * pageSize + 1;
+/** Which of the results are shown, after `offset` others: "11–20 of 188,154" */
+export function toRangeText(offset: number, shown: number, total: number): string {
+  const first = offset + 1;
   const range = shown > 1 ? `${toNumberText(first)}–${toNumberText(first + shown - 1)}` : toNumberText(first);
   return `${range} of ${toNumberText(total)}`;
 }

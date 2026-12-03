@@ -1,5 +1,6 @@
 import type { TabCount } from '../elasticsearch/countTabs';
 import { tabs, type Tab } from '../fields/tabs';
+import { toNumberText } from './pages';
 
 /**
  * The tabs to show: all of them until their counts are there, and then the ones whose index has
@@ -14,5 +15,5 @@ export function toCountText({ count, failed }: TabCount): string {
   if (count === null) {
     return failed ? '?' : '–';
   }
-  return count.toLocaleString('en-US');
+  return toNumberText(count);
 }

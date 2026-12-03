@@ -19,7 +19,8 @@ export default function Pagination({ page, lastPage, pageSize, onPage, onPageSiz
     <div className={classes.pagination}>
       {lastPage > 1 && (
         <nav aria-label="Pages of results" className={classes.pages} data-test="pages">
-          <ToolButton size="compact" isDisabled={page <= 1} onPress={() => onPage(page - 1)} data-test="previous-page">
+          <ToolButton size="compact" isDisabled={page <= 1} onPress={() => onPage(Math.min(page - 1, lastPage))}
+            data-test="previous-page">
             ‹ Previous
           </ToolButton>
 

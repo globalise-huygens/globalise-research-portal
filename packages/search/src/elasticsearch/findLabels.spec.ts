@@ -49,6 +49,12 @@ describe(findLabels.name, () => {
     expect((await findLabels(elastic, [uri('place:gone')])).size).toBe(0);
   });
 
+  it('has no labels when the lookup fails, so that the results are still shown', async () => {
+    const elastic = { search: vi.fn(() => Promise.reject(new Error('index_not_found_exception'))) } as unknown as Client;
+
+    expect((await findLabels(elastic, [uri('place:GLOB2_894')])).size).toBe(0);
+  });
+
   it('asks nothing without ids', async () => {
     const { elastic, search } = elasticWith([]);
 

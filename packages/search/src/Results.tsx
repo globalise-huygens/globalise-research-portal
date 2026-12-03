@@ -1,16 +1,15 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Button } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import { getRouteApi, toViewerHref } from '@globalise/router';
 import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
 import { cn } from '@globalise/design';
 import searchQueryOptions from './queries/searchQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
-import getQueryErrors from './utils/getQueryErrors';
 import { getLastPage, isWithinReach, toNumberText } from './utils/pages';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
 import { isRecordsTab, tabDefinitions } from './fields/tabs';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -28,10 +27,9 @@ const route = getRouteApi('/search');
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
-  const { query } = useSearchFacet();
   const activeIndex = useActiveIndex();
   const searchState = useGlobaliseSearchState();
-  const canBeSearched = useMemo(() => getQueryErrors(query ?? '').length === 0, [query]);
+  const canBeSearched = useCanBeSearched();
 
   // The search bar says what is wrong with the query that is in it
   if (!canBeSearched) {
@@ -86,14 +84,14 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
   if (!data) {
     return <ResultsLoading/>;
   }
-  const { results, total } = data;
+  const { results, total, offset } = data;
 
   return (
     // While another page loads, the page before it stays, dimmed
     <div className={cn(classes.results, isPlaceholderData && classes.loading)} aria-busy={isPlaceholderData}
       data-test="result-page">
       <div ref={topRef}>
-        <ResultsBar shown={results.length} total={total}/>
+        <ResultsBar offset={offset} shown={results.length} total={total}/>
       </div>
 
       {results.length > 0 && (

@@ -5,7 +5,7 @@ import { overlapsYears } from '../../elasticsearch/yearRange';
 import { findSearch, type RecordsSearch } from '../../fields/fieldRegistry';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
-import { boosted, distribute, hasWords, lower, noMatch, oneOf } from '../queryParts';
+import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
 import { nothingResolved, type ResolvedQuery } from '../resolvedQuery';
 import { toConceptUris } from './recordUris';
 import whyNotSearched from './whyNotSearched';
@@ -56,7 +56,10 @@ class RecordsCompiler {
         return boosted(this.anyQuery(query), query.boost);
       case 'year': {
         const search = findSearch(query.field, this.tab);
-        return search?.by === 'years' ? overlapsYears(search.start, search.end, query.from, query.to) : noMatch;
+        // A record can have only a first or only a last date; its row shows that year, so `year:` finds it
+        return search?.by === 'years'
+          ? overlapsYears(search.start, search.end, query.from, query.to, { orOneDate: true })
+          : noMatch;
       }
       default:
         return this.inNames(query, true);
@@ -87,13 +90,10 @@ class RecordsCompiler {
           ...this.variants(query.value, expand).map((variant) => ({ match_phrase: { [names]: { query: variant } } })),
         ]);
       case 'regex':
-        return { regexp: { [names]: { value: query.value, boost: query.boost } } };
       case 'prefix-wildcard':
-        return { prefix: { [names]: { value: lower(query.value), boost: query.boost } } };
       case 'wildcard':
-        return { wildcard: { [names]: { value: lower(query.value), boost: query.boost } } };
       case 'fuzzy':
-        return { fuzzy: { [names]: { value: lower(query.value), fuzziness: query.distance, boost: query.boost } } };
+        return patternQuery(names, query);
       case 'entity':
         return { match_phrase: { [names]: { query: query.label } } };
       // What a tab with records can't search never gets here (whyNotSearched.ts)
@@ -184,7 +184,7 @@ class RecordsCompiler {
       case 'concept':
         return oneOf(search.fields.map((path) => ({ exists: { field: path } })));
       case 'years':
-        return { exists: { field: search.start } };
+        return oneOf([{ exists: { field: search.start } }, { exists: { field: search.end } }]);
       default:
         return noMatch;
     }

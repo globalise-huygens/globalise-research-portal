@@ -3,7 +3,7 @@ import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elasti
 import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
 import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
-import { boosted, distribute, hasWords, lower, noMatch, oneOf } from '../queryParts';
+import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
 import { canSearchAny, escapePattern, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../resolvedQuery';
 
@@ -73,13 +73,10 @@ class Compiler {
           ...this.variants(query.value, scope).map((variant) => ({ match_phrase: { [field]: { query: variant } } })),
         ]);
       case 'regex':
-        return { regexp: { [field]: { value: query.value, boost: query.boost } } };
       case 'prefix-wildcard':
-        return { prefix: { [field]: { value: lower(query.value), boost: query.boost } } };
       case 'wildcard':
-        return { wildcard: { [field]: { value: lower(query.value), boost: query.boost } } };
       case 'fuzzy':
-        return { fuzzy: { [field]: { value: lower(query.value), fuzziness: query.distance, boost: query.boost } } };
+        return patternQuery(field, query);
       case 'field':
         return boosted(this.fieldQuery(query, scope), query.boost);
       case 'entity':

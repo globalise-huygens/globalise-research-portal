@@ -1407,3 +1407,50 @@ area; the names of the concept schemes, which are not in the index.
 Lodewijk confirmed on 3 December what decision 80 asked: someone on the Ships tab who changes the
 query stays on Ships.
 
+### 90. Code review of task 6
+
+A fresh session ran `/code-review` on the whole branch and checked its findings in the browser
+and on the live indexes: 12 findings. All are fixed, each with a test.
+
+1. **A url with a filter of a tab with records broke the whole page** (`ships.type=fluit`: the
+   error page of the route, without search bar). The router keeps such a parameter (decision 80),
+   and it went into the state of the library, which breaks on the chip of a facet it does not
+   know. Decision 80 said "which keys a tab has is for task 7"; until then these parameters stay
+   in the url as they are and are kept out of the state, so they do nothing and break nothing.
+2. **The order was lost when a filter changed.** The library builds a new state without the
+   order when a filter is added or removed. The url now keeps its order, as it keeps the tab and
+   the size of a page.
+3. **After a search failed on one tab, every other tab showed the same error**, without asking
+   the server. The error message stayed until the query, a filter or the page changed; it now
+   also goes when the tab or the size of a page changes.
+4. **The tabs showed counts for a query with an error**, which the page does not search:
+   `person:` gave the number of all records on every tab. Such a query is not counted now; the
+   tabs show no counts.
+5. **A record with only a first or only a last date** (8,514 persons with a start and no end; 534
+   records the other way round) showed its year, but `year:` did not find it and one of the two
+   orders put it with the undated. Now the one date stands for both in `year:`, and the order
+   looks at the dates in both fields, as the row does. That takes a script in the sort: 0.1 s at
+   most, for all persons without a query. `year:*` finds a record with either date.
+   This changes decision 87: oldest first is by the earliest date of a result, newest first by
+   its latest, in both date fields.
+6. **A tab could be gone for an hour after one failed count** of its records, which was read as
+   "no records". A count that fails keeps the tab.
+7. **A failed lookup of the labels failed the whole page of results**, for instance while one
+   object index is being built again. The lookup now skips an index that is not there, and when
+   it fails the rows are shown without their second line. This changes decision 84, which let it
+   fail.
+8. **Another tab or size asked the server twice**: once for the page that was open, and then for
+   the first page. The page and the order are now read from the url, as the tab and the size are.
+9. **The line above the list named the next page while the rows of the page before were still
+   shown.** It now says which rows are shown: the results come with their place in the list.
+10. **The row of tabs stayed "busy" for assistive technology after the counts failed.**
+11. **"Previous" on a page beyond the last** went to another page that does not exist; it goes to
+    the last page.
+12. **Two small repetitions**: the two compilers share how a wildcard, a regular expression and a
+    fuzzy word are searched (`queryParts.ts`), and the tabs write a number as the pages do.
+
+Checked by the review and found right: the arithmetic of the pages and the 10,000 limit on both
+sides, the history entries, which results stay while a page loads, the validation of the
+requests, the label lookup for both addresses of a record, the queries on the record indexes on
+the live indexes, and the change to the button styles.
+

@@ -226,9 +226,10 @@ paged through up to its 10,000th result; with more results the list says so, and
 search (a filter, another word, a year) shows the others.
 
 **Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
-first**. The oldest are sorted by their first date, the newest by their last; results without a
-date come last. Places and concepts have no dates, so no order to pick. Sorting by name is not
-possible yet: the index does not hold the names in a way that can be sorted.
+first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
+the row shows. Results without a date come last. The order stays when you change the query or a
+filter. Places and concepts have no dates, so no order to pick. Sorting by name is not possible
+yet: the index does not hold the names in a way that can be sorted.
 
 Examples:
 
@@ -294,7 +295,7 @@ tab before; changing a filter, the page or the order is not a step.
 | `document_type` | Document type | |
 | `date` | Years, as `from:to` | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
-| `<tab>.<facet>` | A filter of a tab other than the documents, for task 7 | `persons.occupation` |
+| `<tab>.<facet>` | A filter of a tab other than the documents. Those filters come with task 7; until then the parameter stays in the url and does nothing | `persons.occupation` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
 | `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
 | `sort` | The order: `oldest` or `newest`. Without it: by relevance | `/search?q=batavia&sort=oldest` |

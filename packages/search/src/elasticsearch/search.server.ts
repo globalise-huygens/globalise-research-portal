@@ -20,9 +20,10 @@ const SearchRequestSchema = GlobaliseSearchStateSchema.extend({
   .refine(({ offset = 0, limit = defaultSearchPageSize }) => offset + limit <= maxResultWindow,
     `Only the first ${maxResultWindow} results can be asked for`);
 
-/** A page of results, and how many results the search has in all */
+/** A page of results, how many results are before it, and how many the search has in all */
 export type SearchResults = {
   results: DocumentIndexModel[];
+  offset: number;
   total: number;
 };
 
@@ -31,9 +32,11 @@ const search = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<SearchResults> => {
     const index: SearchIndexQuery = indices[data.index];
 
+    const offset = data.offset ?? 0;
+
     const result = await elastic.search({
       index: index.esIndex,
-      from: data.offset ?? 0,
+      from: offset,
       size: data.limit ?? defaultSearchPageSize,
       sort: toElasticSort(toSort(data.sort, data.index), data.index),
       // The pages are counted from the number of results, so all of them are counted
@@ -53,6 +56,7 @@ const search = createServerFn({ method: 'POST' })
     const labels = await findLabels(elastic, hits.flatMap((hit) => index.getLabelledIds?.(hit) ?? []));
     return {
       results: hits.map((hit) => index.toResult(hit, labels)),
+      offset,
       total: typeof total === 'number' ? total : total.value,
     };
   });

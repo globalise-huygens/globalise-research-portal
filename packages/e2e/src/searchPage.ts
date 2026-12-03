@@ -149,3 +149,9 @@ export function pageSize(page: Page, size: number): Locator {
 export async function expectResultsLoaded(page: Page) {
   await expect(page.getByTestId('result-page')).toHaveAttribute('aria-busy', 'false');
 }
+
+// Whether a request asks for results of this tab. The app writes the request in its own form, in
+// which the tab is the first value: {"k":["index",…],"v":[{"t":1,"s":"ships"},…
+export function isSearchOfTab(url: string, body: string | null, tab: string): boolean {
+  return isServerFunction(url, 'search') && new RegExp(`"k":\\["index",[^\\]]*\\],"v":\\[\\{"t":1,"s":"${tab}"\\}`).test(body ?? '');
+}

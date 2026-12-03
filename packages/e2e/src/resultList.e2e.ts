@@ -2,6 +2,7 @@ import { expect, test as it, type Page } from '@playwright/test';
 import {
   expectResultsLoaded,
   expectUrlParams,
+  isSearchOfTab,
   isServerFunction,
   pageSize,
   resultDates,
@@ -221,6 +222,31 @@ describe('result list', () => {
       await expectUrlParams(page, { page: null });
     });
 
+    it('goes from a page beyond the last to the last page with "Previous"', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships&size=50&page=99');
+      await expect(page.getByTestId('no-such-page')).toBeVisible();
+
+      await resultPages(page).getByRole('button', { name: /Previous/ }).click();
+
+      await expectUrlParams(page, { page: '2' });
+      await expect(resultRange(page)).toHaveText(/^51–\d+ of \d+ ships$/);
+    });
+
+    it('asks once for the results of another tab: its first page, not also the page that was open', async ({ page }) => {
+      await page.goto('/search?q=batavia&page=5');
+      await expect(resultRange(page)).toHaveText(/^41–50 of /);
+      let searches = 0;
+      page.on('request', (request) => {
+        searches += isSearchOfTab(request.url(), request.postData(), 'ships') ? 1 : 0;
+      });
+
+      await resultTab(page, 'Ships').click();
+      await expect(resultRange(page)).toHaveText(/^1–10 of \d+ ships$/);
+      await expectResultsLoaded(page);
+
+      expect(searches).toBe(1);
+    });
+
     it('says how far a search with more than 10,000 results can be paged through', async ({ page }) => {
       await page.goto('/search?q=batavia');
 
@@ -320,6 +346,24 @@ describe('result list', () => {
         await expect(page.getByRole('radiogroup', { name: 'Order of the results' }), tab).toHaveCount(0);
         await expect(results(page).first(), tab).toBeVisible();
       }
+    });
+
+    it('keeps the order when a filter is removed', async ({ page }) => {
+      await page.goto('/search?q=batavia&sort=oldest&date=1700:1750');
+      await expect(resultOrder(page, 'Oldest first')).toBeChecked();
+
+      await page.getByRole('button', { name: 'Clear 1 filter' }).click();
+
+      await expectUrlParams(page, { q: 'batavia', date: null, sort: 'oldest' });
+      await expect(resultOrder(page, 'Oldest first')).toBeChecked();
+    });
+
+    it('sorts a person with only a first year by that year, and finds that person by the year', async ({ page }) => {
+      // Person_2545 has a first date in 1620 and no last date
+      await page.goto('/search?q=person:"Gon Thay" year:1620&tab=persons&sort=newest');
+
+      const person = results(page).filter({ has: page.getByRole('heading', { name: 'Gon Thay', exact: true }) }).first();
+      await expect(person.getByTestId('result-date')).toHaveText('1620');
     });
 
     it('goes back to relevance', async ({ page }) => {

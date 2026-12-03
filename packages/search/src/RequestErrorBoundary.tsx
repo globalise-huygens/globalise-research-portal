@@ -1,9 +1,11 @@
 import { type ReactNode, useCallback, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CatchBoundary } from '@tanstack/react-router';
-import { useSearchState } from '@knaw-huc/faceted-search-react';
+import { getRouteApi } from '@globalise/router';
 import { isSearchMessage } from './elasticsearch/searchMessages';
 import RequestError from './RequestError';
+
+const route = getRouteApi('/search');
 
 type RequestErrorBoundaryProps = {
   message: string;
@@ -13,17 +15,18 @@ type RequestErrorBoundaryProps = {
 /**
  * Shows a failed request as a message in place, so the rest of the search stays usable.
  * Without it, the error replaces the whole page with the error page of the route.
- * "Try again" sends the request again, and so does every later search.
+ * "Try again" sends the request again, and so does every later search: whatever changes in the
+ * url, also the tab, the page and its size, which each ask for something else.
  */
 export default function RequestErrorBoundary({ message, children }: RequestErrorBoundaryProps) {
-  const searchState = JSON.stringify(useSearchState());
+  const shown = JSON.stringify(route.useSearch());
 
   const errorComponent = useCallback(({ error, reset }: { error: unknown; reset: () => void }) => (
     <FailedRequest error={error} message={message} onRetry={reset}/>
   ), [message]);
 
   return (
-    <CatchBoundary getResetKey={() => searchState} errorComponent={errorComponent}>
+    <CatchBoundary getResetKey={() => shown} errorComponent={errorComponent}>
       {children}
     </CatchBoundary>
   );

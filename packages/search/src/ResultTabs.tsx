@@ -10,6 +10,7 @@ import tabCountsQueryOptions from './queries/tabCountsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { toCountText, toShownTabs } from './utils/shownTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
+import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useAllTabsSearchState } from './utils/useGlobaliseSearchState';
 import RequestError from './RequestError';
 import classes from './ResultTabs.module.css';
@@ -28,12 +29,15 @@ export default function ResultTabs({ children }: { children: ReactNode }) {
   const activeTab = useActiveIndex();
   const navigate = route.useNavigate();
   const searchState = useAllTabsSearchState();
-  const { data: counts, isPlaceholderData, isError, refetch } = useQuery({
+  // A query with an error is not searched (Results.tsx), so it is not counted: the tabs have no counts
+  const canBeSearched = useCanBeSearched();
+  const { data, isPlaceholderData, isError, refetch } = useQuery({
     ...tabCountsQueryOptions(searchState ?? noSearch),
-    enabled: searchState !== undefined,
+    enabled: searchState !== undefined && canBeSearched,
   });
+  const counts = canBeSearched ? data : undefined;
   const reasonsId = useId();
-  const isCounting = searchState === undefined || counts === undefined || isPlaceholderData;
+  const isCounting = canBeSearched && !isError && (searchState === undefined || counts === undefined || isPlaceholderData);
 
   const openTab = (tab: Tab) => void navigate({
     // The documents are the tab of a url without one

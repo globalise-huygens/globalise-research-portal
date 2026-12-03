@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
-import { usePagination, useSearchState } from '@knaw-huc/faceted-search-react';
-import { defaultSearchPageSize, getRouteApi, type SearchPageSize } from '@globalise/router';
+import { defaultSearchPageSize, getRouteApi, type SearchPageSize, type SearchUrlParams } from '@globalise/router';
 import { defaultSort, type Sort, toSort } from '../indices/sorts';
 import type { ResultPage } from '../queries/searchQueryOptions';
 import { useActiveIndex } from './useActiveIndex';
@@ -9,7 +8,8 @@ const route = getRouteApi('/search');
 
 /**
  * Which page of the results of the open tab is shown, in which order and how many on a page. All
- * three are in the url; a new order or size starts at the first page again.
+ * three are read from the url and written to it, in place of the entry in the history; another
+ * order or size starts at the first page again.
  */
 export function useResultPage(): ResultPage & {
   setPage: (page: number) => void;
@@ -18,19 +18,21 @@ export function useResultPage(): ResultPage & {
 } {
   const tab = useActiveIndex();
   const navigate = route.useNavigate();
-  const { page, setPage } = usePagination();
-  const sort = toSort(useSearchState().sort, tab);
+  const page = route.useSearch({ select: (params) => params.page ?? 1 });
   const pageSize = route.useSearch({ select: ({ size }) => size ?? defaultSearchPageSize });
+  const sort = toSort(route.useSearch({ select: (params) => params.sort }), tab);
 
-  const setSort = useCallback((chosen: Sort) => void navigate({
-    search: (params) => ({ ...params, sort: chosen === defaultSort ? undefined : chosen, page: undefined }),
+  const show = useCallback((changed: Pick<SearchUrlParams, 'page' | 'sort' | 'size'>) => void navigate({
+    search: (params) => ({ ...params, page: undefined, ...changed }),
     replace: true,
   }), [navigate]);
 
-  const setPageSize = useCallback((chosen: SearchPageSize) => void navigate({
-    search: (params) => ({ ...params, size: chosen === defaultSearchPageSize ? undefined : chosen, page: undefined }),
-    replace: true,
-  }), [navigate]);
-
-  return { page, pageSize, sort, setPage, setSort, setPageSize };
+  return {
+    page,
+    pageSize,
+    sort,
+    setPage: useCallback((opened) => show({ page: opened > 1 ? opened : undefined }), [show]),
+    setSort: useCallback((chosen) => show({ sort: chosen === defaultSort ? undefined : chosen }), [show]),
+    setPageSize: useCallback((chosen) => show({ size: chosen === defaultSearchPageSize ? undefined : chosen }), [show]),
+  };
 }

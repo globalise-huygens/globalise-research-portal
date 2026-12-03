@@ -2,6 +2,7 @@ import { expect, test as it } from '@playwright/test';
 import {
   expectTabsCounted,
   expectUrlParams,
+  isSearchOfTab,
   isServerFunction,
   results,
   resultTab,
@@ -55,6 +56,15 @@ describe('result tabs', () => {
       expect(toNumber(await tabCount(page, 'Documents'))).toBeGreaterThan(300_000);
       expect(toNumber(await tabCount(page, 'Persons'))).toBeGreaterThan(700_000);
       expect(toNumber(await tabCount(page, 'Concepts'))).toBeGreaterThan(9_000);
+    });
+
+    it('does not count a query with an error, which is not searched either', async ({ page }) => {
+      await page.goto('/search?q=person:');
+
+      await expect(page.getByText('This query has an error, so it is not searched.')).toBeVisible();
+      await expectTabsCounted(page);
+      await expect(resultTabs(page).getByRole('tab')).toHaveCount(tabLabels.length);
+      await expect(resultTabs(page).getByTestId('tab-count')).toHaveCount(0);
     });
 
     it('has no tab for an object type without records', async ({ page }) => {
@@ -158,6 +168,18 @@ describe('result tabs', () => {
       await expect(resultTitles(page).first()).toHaveText('Batavia');
     });
 
+    it('opens with a filter of a tab with records in the url, and keeps it there', async ({ page }) => {
+      // The tabs with records get their filters with task 7; a link with one must not break the page
+      await page.goto('/search?q=batavia&tab=ships&ships.type=fluit');
+
+      await expect(results(page)).toHaveCount(10);
+      await expect(searchField(page)).toBeVisible();
+
+      await resultTab(page, 'Places').click();
+      await expect(resultTitles(page).first()).toBeVisible();
+      await expectUrlParams(page, { 'tab': 'places', 'ships.type': 'fluit' });
+    });
+
     it('keeps the open tab for a new query on the search page', async ({ page }) => {
       await page.goto('/search?q=batavia&tab=ships');
       await expect(resultTitles(page).first()).toHaveText('Batavia');
@@ -231,6 +253,21 @@ describe('result tabs', () => {
 
       await expect(results(page)).toHaveCount(10);
       await expect(page.getByTestId('results-loading')).toHaveCount(0);
+    });
+
+    it('searches the other tabs after the search of one tab failed', async ({ page }) => {
+      const message = page.getByRole('alert').filter({ hasText: 'This search could not be run.' });
+      // Only the search of the ships fails
+      await page.route((url) => isServerFunction(url.href, 'search'), (route) => (
+        isSearchOfTab(route.request().url(), route.request().postData(), 'ships') ? route.abort() : route.continue()
+      ));
+      await page.goto('/search?q=batavia&tab=ships');
+      await expect(message).toBeVisible();
+
+      await resultTab(page, 'Places').click();
+
+      await expect(message).toHaveCount(0);
+      await expect(resultTitles(page).first()).toBeVisible();
     });
 
     it('shows only the filters of the open tab', async ({ page }) => {

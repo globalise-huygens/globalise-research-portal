@@ -59,12 +59,13 @@ export default async function countTabs(
   });
 }
 
-// The tabs whose index has records, in their order
+// The tabs whose index has records, in their order. A count that failed is no count of 0: that
+// tab stays, rather than be gone for as long as this answer is kept
 async function findTabsWithRecords(elastic: Client): Promise<Tab[]> {
   const { responses } = await elastic.msearch({
     searches: tabs.flatMap((tab) => toCount(indices[tab].esIndex, { match_all: {} })),
   });
-  return tabs.filter((_tab, at) => (toTotal(responses[at]) ?? 0) > 0);
+  return tabs.filter((_tab, at) => toTotal(responses[at]) !== 0);
 }
 
 function toCount(index: string, query: object): [MsearchRequestItem, MsearchRequestItem] {

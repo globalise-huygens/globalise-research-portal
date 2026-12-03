@@ -375,11 +375,20 @@ packages/search/src/
 - **Labels are looked up once per page.** `getLabelledIds` of the index says which ids a hit
   shows; `search.server.ts` collects them for the page and `findLabels` asks the object indexes
   for their records in one request. A person among them gets the first name (`toPreferredLabel`).
-- **The page, its size and the order are url state.** `page` and `sort` are part of the search
-  state of `faceted-search-react`; `size` is read from the route. `useResultPage` gives all three
-  and resets the page when the order or the size changes.
-- **The order** is by relevance, or by date on the tabs with `dates`: the oldest by the lowest
-  value of the begin field, the newest by the highest of the end field, undated last.
+- **The page, its size and the order are url state.** `useResultPage` reads all three from the
+  route and writes them to it, and starts at the first page for another order or size. The
+  library's search state has a page and an order too, but it follows the url a render later and
+  drops the order when a filter changes; so `toSearchUrlParams` takes the order, the tab and the
+  size from the url as it is, and only the query, the facets and the page from the state.
+- **Facets of the tabs with records** (`ships.type`) pass through the url untouched and are kept
+  out of the library's state (`url/searchUrlParams.ts`) until task 7 defines them: the library
+  breaks on the chip of a facet that it does not know.
+- **The order** is by relevance, or by date on the tabs with `dates`: a script sort on the
+  earliest (oldest first) or latest (newest first) of the dates in both date fields, undated
+  last (`indices/sorts.ts`). Both fields, because a record can have only a first or only a last
+  date; `year:` reads the records the same way (`overlapsYears` with `orOneDate`).
+- **A failed search** is caught by `RequestErrorBoundary`, which starts again when anything in
+  the url changes: the query, a filter, the tab, the page, its size or the order.
 - **The number of results** comes with the page (`track_total_hits`), and gives the last page:
   no further than the 10,000th result, which is as far as Elasticsearch pages.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before

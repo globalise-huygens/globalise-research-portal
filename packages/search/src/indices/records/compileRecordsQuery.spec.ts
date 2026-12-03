@@ -3,12 +3,16 @@ import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../../fields/fieldRegistry';
 import type { RecordsTab } from '../../fields/tabs';
 import type { ResolvedQuery } from '../resolvedQuery';
+import { overlapsYears } from '../../elasticsearch/yearRange';
 import compileRecordsQuery from './compileRecordsQuery';
 
 const soldier = 'c0000000-0000-0000-0000-000000000001';
 const sergeant = 'c0000000-0000-0000-0000-000000000002';
 const swaardecroon = 'https://id.globalise.nl/hdl:20.500.14722/person:Person_26454';
 const siam = 'https://id.globalise.nl/hdl:20.500.14722/polity:Polity_10';
+
+// The records whose dates overlap the years; one date of a record stands for both (yearRange.spec)
+const inYears = (from: number, to: number) => overlapsYears('dateBegin', 'dateEnd', from, to, { orOneDate: true });
 
 // What the reference data says about the pills of the queries below
 const resolved: ResolvedQuery = {
@@ -135,16 +139,17 @@ describe('fields', () => {
     expect(compile('concept:eenhoorn', 'persons')).toEqual({ match_none: {} });
   });
 
-  it('finds the records whose dates overlap the years', () => {
-    expect(compile('year:1700-1710', 'ships')).toEqual({
-      bool: { filter: [{ range: { dateBegin: { lte: '1710-12-31' } } }, { range: { dateEnd: { gte: '1700-01-01' } } }] },
-    });
+  it('finds the records whose dates overlap the years, also those with only a first or a last date', () => {
+    expect(compile('year:1700-1710', 'ships')).toEqual(inYears(1700, 1710));
+    expect(JSON.stringify(compile('year:1700-1710', 'ships'))).toContain('"must_not":[{"exists":{"field":"dateEnd"}}]');
   });
 
   it('searches "any" of a field: every record of the tab, or every record with a value', () => {
     expect(compile('ship:*', 'ships')).toEqual({ match_all: {} });
     expect(compile('profession:*', 'persons')).toEqual({ exists: { field: 'personOccupation.tree' } });
-    expect(compile('year:*', 'ships')).toEqual({ exists: { field: 'dateBegin' } });
+    expect(compile('year:*', 'ships')).toEqual({
+      bool: { should: [{ exists: { field: 'dateBegin' } }, { exists: { field: 'dateEnd' } }], minimum_should_match: 1 },
+    });
   });
 
   it('combines a field with words and years', () => {
@@ -152,7 +157,7 @@ describe('fields', () => {
       bool: {
         must: [
           { match: { title: { query: 'batavia' } } },
-          { bool: { filter: [{ range: { dateBegin: { lte: '1700-12-31' } } }, { range: { dateEnd: { gte: '1700-01-01' } } }] } },
+          inYears(1700, 1700),
           { bool: { must_not: [{ match: { title: { query: 'jacht' } } }] } },
         ],
       },
