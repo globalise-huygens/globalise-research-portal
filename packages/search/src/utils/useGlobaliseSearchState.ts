@@ -1,18 +1,30 @@
 import { useMemo, useState } from 'react';
 import { useSearchState } from '@knaw-huc/faceted-search-react';
 import { useTermSelection } from '../queryExpansion/TermSelectionProvider';
-import getSearchState, { type GlobaliseSearchState } from './getSearchState';
+import getSearchState, { getAllTabsSearchState, type GlobaliseSearchState } from './getSearchState';
+import { useActiveIndex } from './useActiveIndex';
 
 /**
- * The search as the server gets it: the query, the selected facets and the selected spelling
- * variants. Undefined while the variants of the query are loading, so that the search does not run
+ * The search of the open tab as the server gets it: the query, the selected facets of the tab and
+ * the selected spelling variants. Undefined while the variants of the query are loading, so that the search does not run
  * twice: first without and then with them.
  */
 export function useGlobaliseSearchState(): GlobaliseSearchState | undefined {
   const state = useSearchState();
+  const tab = useActiveIndex();
   const { selectedExpansions } = useTermSelection();
   return useMemo(
-    () => (selectedExpansions ? getSearchState(state, selectedExpansions) : undefined),
+    () => (selectedExpansions ? getSearchState(state, selectedExpansions, tab) : undefined),
+    [state, selectedExpansions, tab],
+  );
+}
+
+/** The search of all tabs together, for their counts. Undefined while the variants are loading */
+export function useAllTabsSearchState(): GlobaliseSearchState | undefined {
+  const state = useSearchState();
+  const { selectedExpansions } = useTermSelection();
+  return useMemo(
+    () => (selectedExpansions ? getAllTabsSearchState(state, selectedExpansions) : undefined),
     [state, selectedExpansions],
   );
 }

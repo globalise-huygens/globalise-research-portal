@@ -3,7 +3,7 @@ import { DocumentResultContent } from './DocumentResultContent';
 import type { DocumentSearchResult, ElasticDocument } from './documentsTypes';
 import { hierarchyFacets, rangeFacets } from './facets';
 import compileQuery from './compileQuery.server';
-import resolveQuery from './resolveQuery.server';
+import resolveQuery from '../resolveQuery.server';
 import { toDocumentResult } from './toResult';
 
 const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {

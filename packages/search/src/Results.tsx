@@ -7,17 +7,24 @@ import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import getQueryErrors from './utils/getQueryErrors';
 import Result from './Result';
 import classes from './Results.module.css';
+import { createObjectCardPath } from '@globalise/common/uri';
+import { isRecordsTab, tabDefinitions } from './fields/tabs';
 import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
+import { RecordResultContent } from './indices/records/RecordResultContent';
+import type { RecordSearchResult } from './indices/records/recordsTypes';
+import whyNotSearched from './indices/records/whyNotSearched';
 import { useActiveIndex } from './utils/useActiveIndex';
 import RequestError from './RequestError';
 import RequestErrorBoundary from './RequestErrorBoundary';
 
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
+const isRecord = (result: DocumentIndexModel): result is RecordSearchResult => 'names' in result;
 
 export default function Results() {
   const { query } = useSearchFacet();
+  const activeIndex = useActiveIndex();
   const searchState = useGlobaliseSearchState();
   const canBeSearched = useMemo(() => getQueryErrors(query ?? '').length === 0, [query]);
 
@@ -32,12 +39,18 @@ export default function Results() {
 
   // Waits for the spelling variants of the query, which are part of the search
   if (!searchState) {
-    return 'Loading...';
+    return <ResultsLoading/>;
+  }
+
+  // The tab says why it has no results for a query that is not about its records
+  const reason = isRecordsTab(activeIndex) ? whyNotSearched(searchState.query, activeIndex) : undefined;
+  if (reason) {
+    return <p className={classes.messages} data-test="not-searched">{reason}</p>;
   }
 
   return (
     <RequestErrorBoundary message="This search could not be run. Check the query, or try again.">
-      <Suspense fallback={'Loading...'}>
+      <Suspense fallback={<ResultsLoading/>}>
         <ResultPages searchState={searchState}/>
       </Suspense>
     </RequestErrorBoundary>
@@ -73,14 +86,14 @@ function ResultPages({ searchState }: { searchState: GlobaliseSearchState }) {
   return (
     <div className={classes.results}>
       {pages[0].length === 0
-        ? <p className={classes.noResults}>No documents found.</p>
+        ? <p className={classes.noResults} data-test="no-results">No {tabDefinitions[activeIndex].results} found.</p>
         : <ul>
           {pages.map((pageItems, idx) =>
             <ResultItems key={idx} items={pageItems}/>)}
         </ul>}
 
       <div className={classes.loadingResults} ref={loadingResultsRef}>
-        {isFetchingNextPage && 'Loading...'}
+        {isFetchingNextPage && 'Loading…'}
       </div>
 
       {isFetchNextPageError && <RequestError message="More results could not be loaded."
@@ -92,7 +105,16 @@ function ResultPages({ searchState }: { searchState: GlobaliseSearchState }) {
 function ResultItems({ items }: { items: DocumentIndexModel[] }) {
   return (
     <>
-      {items.map((result) => (
+      {items.map((result) => (isRecord(result) ? (
+        <Result
+          key={result.id}
+          type={result.type}
+          title={result.title}
+          href={createObjectCardPath(result.id) ?? undefined}
+        >
+          <RecordResultContent result={result}/>
+        </Result>
+      ) : (
         <Result
           key={result.id}
           type={result.type}
@@ -103,7 +125,11 @@ function ResultItems({ items }: { items: DocumentIndexModel[] }) {
         >
           {isDocument(result) && <DocumentResultContent result={result}/>}
         </Result>
-      ))}
+      )))}
     </>
   );
+}
+
+function ResultsLoading() {
+  return <p className={classes.messages} role="status" data-test="results-loading">Loading…</p>;
 }

@@ -1,16 +1,12 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { RecordIndex } from '../fields/fieldRegistry';
-import { toLookupKey } from '../indices/documents/pills';
+import { toLookupKey } from '../indices/pills';
+import { toPreferredLabel, type NamedRecord } from '../indices/records/preferredLabel';
 import countDocuments from './countDocuments.server';
 import { findMatchingName, matchScore } from './matchScore';
 import { toNameQuery } from './nameQuery';
 import { toPill } from './pillText';
 import type { FoundSuggestion } from './suggestionTypes';
-
-type RecordSource = {
-  title?: string[];
-  label?: string;
-};
 
 // More than are shown: the records that are found in the most documents are picked from these.
 // At least this many, and three for each one that is shown
@@ -32,7 +28,7 @@ const maxNames = 200;
 export default async function findRecords(
   elastic: Client, field: string, index: RecordIndex, text: string, size: number,
 ): Promise<FoundSuggestion[]> {
-  const result = await elastic.search<RecordSource>({
+  const result = await elastic.search<NamedRecord>({
     index,
     size: Math.max(minimumCandidates, size * candidatesPerShown),
     _source: ['title', 'label'],
@@ -65,17 +61,6 @@ function tellApart(suggestions: FoundSuggestion[]): FoundSuggestion[] {
   return suggestions.map((suggestion) =>
     (isShared(suggestion.label) ? { ...suggestion, also: suggestion.id.slice(suggestion.id.indexOf(':') + 1) } : suggestion));
 }
-
-/**
- * The preferred label of a record. The index has it in `label`, except for persons: there it is
- * "Person Identified by Person_26454". For those the name that matches the text stands in, or the
- * first name: the same fallback as the prototype had (DECISIONS.md, task 5).
- */
-export function toPreferredLabel({ label, title = [] }: RecordSource, text: string): string | undefined {
-  return label && !isPlaceholder(label) ? label : findMatchingName(title, text) ?? title[0];
-}
-
-const isPlaceholder = (label: string) => /^\w+ Identified by /.test(label);
 
 // The name that matched what was typed, when the label does not show it
 function toOtherName(label: string, names: string[], text: string): string | undefined {

@@ -85,3 +85,32 @@ export async function expectUrlParams(page: Page, expected: Record<string, strin
     return Object.fromEntries(Object.keys(expected).map((key) => [key, urlParams.get(key)]));
   }).toEqual(expected);
 }
+
+export const tabLabels = ['Documents', 'Persons', 'Places', 'Ships', 'Organisations', 'Polities & rulers', 'Concepts', 'Conversions'];
+
+// The row of tabs above the results
+export function resultTabs(page: Page): Locator {
+  return page.getByTestId('result-tabs');
+}
+
+// The tab with this label; its name also has its count, as in "Ships (92)"
+export function resultTab(page: Page, label: string): Locator {
+  return resultTabs(page).getByRole('tab', { name: new RegExp(`^${label.replace('&', '\\&')} `) });
+}
+
+// The count of a tab as it is shown, without the brackets: "92", or "–"
+export async function tabCount(page: Page, label: string): Promise<string> {
+  const text = await resultTab(page, label).getByTestId('tab-count').innerText();
+  return text.replace(/[()]/g, '');
+}
+
+// Waits until the tabs show the counts of the search that is in the url
+export async function expectTabsCounted(page: Page) {
+  await expect(resultTabs(page)).toHaveAttribute('aria-busy', 'false');
+}
+
+// Whether a request is a call of the server function in this file of the search package
+export function isServerFunction(url: string, file: string): boolean {
+  const id = /\/_serverFn\/([^/?]+)/.exec(url)?.[1];
+  return id !== undefined && Buffer.from(decodeURIComponent(id), 'base64url').toString().includes(`/${file}.server`);
+}

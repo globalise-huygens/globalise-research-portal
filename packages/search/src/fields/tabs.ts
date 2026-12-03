@@ -14,6 +14,8 @@ export type TabDefinition = {
   icon: EntityTagType;
   // The Elasticsearch index or alias with its results
   index: string;
+  // A field with other names by which a record is found, held as whole values
+  alsoNamed?: string;
 };
 
 /**
@@ -28,7 +30,8 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   ships: { label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects' },
   // Of the two indexes with organisations, this one has the records as the other object indexes have them
   organisations: { label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects' },
-  polities: { label: 'Polities & rulers', results: 'polities', icon: 'polity', index: 'polity-objects' },
+  // `related` has the names of the rulers of a polity
+  polities: { label: 'Polities & rulers', results: 'polities', icon: 'polity', index: 'polity-objects', alsoNamed: 'related' },
   concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects' },
   conversions: { label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects' },
 };

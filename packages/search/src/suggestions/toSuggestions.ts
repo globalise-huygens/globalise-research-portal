@@ -1,6 +1,7 @@
 import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
 import { type FieldDefinition, fieldRegistry, findField } from '../fields/fieldRegistry';
-import { canSearchAny } from '../indices/documents/pills';
+import { recordsTabs } from '../fields/tabs';
+import { canSearchAny } from '../indices/pills';
 import { toFieldText } from './pillText';
 import { minimumLength } from './suggestionTypes';
 import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse } from './suggestionTypes';
@@ -183,8 +184,8 @@ function toFieldOptions(field: FieldDefinition, { isWritten = false } = {}): Sug
 
 // The properties of the objects of a field: the fields of that kind for the tab of the objects
 function getPropertiesOf(field: FieldDefinition): FieldDefinition[] {
-  const ownTab = field.kind === 'object' ? field.tabs.find((tab) => tab !== 'documents') : undefined;
-  return ownTab ? fieldRegistry.filter(({ kind, tabs }) => kind === 'property' && tabs.includes(ownTab)) : [];
+  const ownTab = recordsTabs.find((tab) => field.search[tab]?.by === 'record');
+  return ownTab ? fieldRegistry.filter(({ kind, search }) => kind === 'property' && search[ownTab]) : [];
 }
 
 function toCountText({ documents, persons, thesaurusOnly }: FoundSuggestion): string | undefined {

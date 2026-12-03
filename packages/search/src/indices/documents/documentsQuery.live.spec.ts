@@ -8,7 +8,7 @@ import { getSearchQuery } from '../../elasticsearch/elastic.server';
 import fetchQueryExpansion, { toAllExpansions } from '../../queryExpansion/fetchQueryExpansion';
 import compileQuery from './compileQuery.server';
 import documents from './index';
-import resolveQuery from './resolveQuery.server';
+import resolveQuery from '../resolveQuery.server';
 
 // Runs queries against the live documents index, to check what they find. Not part of `pnpm test`:
 //   LIVE_INDEX=true pnpm vitest run packages/search/src/indices/documents/documentsQuery.live.spec.ts

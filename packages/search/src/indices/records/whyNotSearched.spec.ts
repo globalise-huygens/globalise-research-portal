@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { getQuery } from '@knaw-huc/searchfield';
+import { fieldRegistry } from '../../fields/fieldRegistry';
+import type { RecordsTab } from '../../fields/tabs';
+import whyNotSearched from './whyNotSearched';
+
+const why = (source: string, tab: RecordsTab) => whyNotSearched(getQuery(source, { fields: fieldRegistry }).query ?? undefined, tab);
+
+describe(whyNotSearched.name, () => {
+  it('searches plain words on every tab, in the names of its records', () => {
+    for (const tab of ['persons', 'places', 'ships', 'organisations', 'polities', 'concepts', 'conversions'] as const) {
+      expect(why('batavia "prins eugenius" bat* jan~', tab), tab).toBeUndefined();
+    }
+  });
+
+  it('searches no query at all: every record', () => {
+    expect(whyNotSearched(undefined, 'ships')).toBeUndefined();
+  });
+
+  it('searches a field on the tabs that the registry gives it', () => {
+    expect(why('person:"Hendrick Swaardecroon"', 'persons')).toBeUndefined();
+    expect(why('profession:"Military occupations"', 'persons')).toBeUndefined();
+    expect(why('profession:"Military occupations"', 'concepts')).toBeUndefined();
+    expect(why('concept:binna', 'concepts')).toBeUndefined();
+    expect(why('polity:Mataram', 'places')).toBeUndefined();
+    expect(why('ship:batavia year:1700-1710', 'ships')).toBeUndefined();
+  });
+
+  it('says which tabs a field is about when the tab is not one of them', () => {
+    expect(why('doctype:letter', 'ships'))
+      .toBe('“doctype:” is about documents and concepts, so this query is not searched in the ships.');
+    expect(why('person:jan', 'places'))
+      .toBe('“person:” is about documents and persons, so this query is not searched in the places.');
+    expect(why('event:Payment', 'persons'))
+      .toBe('“event:” is about documents, so this query is not searched in the persons.');
+    expect(why('profession:koopman', 'ships'))
+      .toBe('“profession:” is about documents, persons and concepts, so this query is not searched in the ships.');
+  });
+
+  it('needs every part of the query to apply, also inside OR and NOT', () => {
+    expect(why('ship:batavia doctype:letter', 'ships')).toContain('“doctype:”');
+    expect(why('ship:batavia OR doctype:letter', 'ships')).toContain('“doctype:”');
+    expect(why('ship:batavia NOT doctype:letter', 'ships')).toContain('“doctype:”');
+    expect(why('(ship:batavia OR ship:zeelandia) NOT ship:amsterdam', 'ships')).toBeUndefined();
+  });
+
+  it('does not search what is about places in the text', () => {
+    expect(why('(peper nagelen)~5', 'places'))
+      .toBe('“( … )~N” is about the text of documents, so this query is not searched in the places.');
+    expect(why('batavia NOT IN place:*', 'places'))
+      .toBe('“NOT IN” is about the text of documents, so this query is not searched in the places.');
+  });
+
+  it('does not search years where the records have no dates', () => {
+    expect(why('year:1700', 'places')).toContain('“year:” is about documents, persons, ships');
+    expect(why('year:1700', 'concepts')).toBeDefined();
+    expect(why('year:1700', 'conversions')).toBeUndefined();
+  });
+
+  it('searches a picked suggestion as its field', () => {
+    expect(why('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick Swaardecroon}', 'persons')).toBeUndefined();
+    expect(why('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_26454|Hendrick Swaardecroon}', 'ships'))
+      .toContain('“person:”');
+  });
+
+  it('searches "any" of a field as the field, but no "any concept" among the concepts', () => {
+    expect(why('ship:*', 'ships')).toBeUndefined();
+    expect(why('profession:*', 'persons')).toBeUndefined();
+    expect(why('ship:*', 'persons')).toContain('“ship:”');
+    expect(why('profession:*', 'concepts')).toBe('“profession:*” is not searched in the concepts.');
+  });
+});

@@ -3,8 +3,8 @@ import type { Client } from '@elastic/elasticsearch';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import { fieldRegistry } from '../fields/fieldRegistry';
 import compileQuery from '../indices/documents/compileQuery.server';
-import resolveQuery from '../indices/documents/resolveQuery.server';
-import type { ResolvedQuery } from '../indices/documents/resolvedQuery';
+import resolveQuery from '../indices/resolveQuery.server';
+import type { ResolvedQuery } from '../indices/resolvedQuery';
 
 const documents = 'documents';
 

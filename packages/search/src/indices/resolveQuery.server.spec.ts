@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry } from '../../fields/fieldRegistry';
+import { fieldRegistry } from '../fields/fieldRegistry';
 import resolveQuery from './resolveQuery.server';
 
 type Request = { index: string; query?: object; aggs?: object };
@@ -117,5 +117,44 @@ describe(resolveQuery.name, () => {
     const pills = Array.from({ length: 51 }, (_, index) => `doctype:soort${index}`).join(' ');
 
     await expect(resolve(elastic, pills)).rejects.toThrow('at most 50 pills');
+  });
+
+  it('reads the narrower concepts for the persons from the paths of the persons', async () => {
+    const { elastic, search } = elasticWith(({ index }) => (index === 'thesaurus-objects'
+      ? { hits: [concept('gunner', 'konstabel')] }
+      : { paths: ['military|gunner|master-gunner'] }));
+    const query = getQuery('profession:konstabel', { fields: fieldRegistry }).query!;
+
+    const { concepts } = await resolveQuery(elastic, query, 'persons');
+
+    expect(concepts['profession|text|konstabel']).toEqual({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
+    expect(search.mock.calls[1][0]).toMatchObject({ index: 'persons', aggs: { paths: { terms: { field: 'occupationIdPaths.tree' } } } });
+  });
+
+  it('reads the narrower concepts of a document type for the Concepts tab, which the documents do not need', async () => {
+    const answer = ({ index }: Request) => (index === 'thesaurus-objects'
+      ? { hits: [concept('letter', 'brief')] }
+      : { paths: ['letter|missive'] });
+    const query = getQuery('doctype:brief', { fields: fieldRegistry }).query!;
+
+    const forConcepts = elasticWith(answer);
+    expect((await resolveQuery(forConcepts.elastic, query, 'concepts')).concepts['doctype|text|brief'].withNarrower)
+      .toEqual(['letter', 'missive']);
+
+    const forDocuments = elasticWith(answer);
+    expect((await resolveQuery(forDocuments.elastic, query, 'documents')).concepts['doctype|text|brief'].withNarrower)
+      .toEqual(['letter']);
+  });
+
+  it('looks up the names of a polity for the places, and nothing for a field that a tab searches in its own names', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [{ _id: 'polity:Polity_10', _source: { title: ['Ayutthaya', 'Siam'] } }] }));
+
+    const forPlaces = await resolveQuery(elastic, getQuery('polity:Ayutthaya', { fields: fieldRegistry }).query!, 'places');
+    expect(forPlaces.names['polity|text|ayutthaya']).toEqual(['Ayutthaya', 'Siam']);
+
+    search.mockClear();
+    const forPolities = await resolveQuery(elastic, getQuery('polity:Pegu', { fields: fieldRegistry }).query!, 'polities');
+    expect(forPolities).toEqual({ concepts: {}, names: {} });
+    expect(search).not.toHaveBeenCalled();
   });
 });
