@@ -7,10 +7,9 @@ const labels = { error: 'Error', warning: 'Note' };
  * The problems of the query in the search bar, under the bar. With an error the search is not run;
  * a warning says that the query is searched in another way than it reads.
  */
-export default function QueryProblems({ id, problems, className = '' }: {
+export default function QueryProblems({ id, problems }: {
   id: string;
   problems: QueryDiagnostic[];
-  className?: string;
 }) {
   // The same message once, also when it applies to more than one place in the query
   const messages = new Map(problems.map(({ message, severity }) => [message, severity]));
@@ -18,7 +17,7 @@ export default function QueryProblems({ id, problems, className = '' }: {
   // The alert is always there, so that the search bar can refer to it and a screen reader reads out
   // what appears in it
   return (
-    <div id={id} role="alert" className={`${classes.queryProblems} ${className}`}>
+    <div id={id} role="alert" className={classes.queryProblems}>
       {messages.size > 0 && (
         <ul data-test="query-problems">
           {[...messages].map(([message, severity]) => (

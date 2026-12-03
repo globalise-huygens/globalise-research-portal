@@ -4,6 +4,7 @@ import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/type
 import elastic from '../../elasticsearch/client.server';
 import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
 import { fieldRegistry } from '../../fields/fieldRegistry';
+import { getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
 import fetchQueryExpansion, { toAllExpansions } from '../../queryExpansion/fetchQueryExpansion';
 import compileQuery from './compileQuery.server';
@@ -225,5 +226,14 @@ describeLive('spelling variants from kweepeer', () => {
 
     expect(Object.keys(terms).sort()).toEqual(['paard', 'wilde paarden']);
     expect(toAllExpansions({ terms, query: '', original_query: '', query_expansion_template: '' }).paard).toContain('paerd');
+  }, timeout);
+});
+
+describeLive('the examples of the + menu', () => {
+  const examples = getMenu().flatMap(({ items }) => items)
+    .flatMap(({ example, unavailable }) => (example && !unavailable ? [example] : []));
+
+  it.each(examples)('finds documents with %s', async (example) => {
+    expect(await count(await compile(example))).toBeGreaterThan(0);
   }, timeout);
 });

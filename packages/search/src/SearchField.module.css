@@ -7,6 +7,38 @@
     align-items: stretch;
     border-bottom: 1px solid rgb(255 255 255 / 0.5);
 
+    /* Opens the + menu. The selector is as strong as the one that takes the look of buttons away
+       (Search.module.css) */
+    button.menu-toggle {
+        display: inline-flex;
+        width: var(--s44, 44px);
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--color-neutral-300, #b3b3b3);
+        font-size: var(--text-2xl, 1.5rem);
+        font-weight: 400;
+        line-height: 1;
+
+        &[data-hovered],
+        &[aria-expanded="true"] {
+            background: rgb(255 255 255 / 10%);
+            color: var(--color-brand-white, #fff);
+        }
+
+        /* A cross while the menu is open */
+        > span {
+            @media (prefers-reduced-motion: no-preference) {
+                transition: rotate 120ms ease-out;
+            }
+        }
+
+        &[aria-expanded="true"] > span {
+            rotate: 45deg;
+        }
+    }
+
     .input {
         display: flex;
         min-width: 0;

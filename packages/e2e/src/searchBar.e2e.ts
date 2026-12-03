@@ -1,6 +1,6 @@
 import { expect, test as it, type Page } from '@playwright/test';
 import {
-  expectUrlParams, implicitOperators, pills, queryProblems, results, resultTitles, search, searchField,
+  expectUrlParams, implicitOperators, pills, queryProblems, results, resultTitles, search, searchField, textOf,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -341,16 +341,6 @@ function lookOf(page: Page, part: string): Promise<string> {
   return searchField(page).getByText(part, { exact: true }).evaluate((element) => {
     const { color, fontWeight } = getComputedStyle(element);
     return `${color} ${fontWeight}`;
-  });
-}
-
-// The text of the bar as it is copied: without the faint operators, and with the pills as they are written
-async function textOf(page: Page): Promise<string> {
-  await searchField(page).press('ControlOrMeta+a');
-  return searchField(page).evaluate((bar) => {
-    const clipboardData = new DataTransfer();
-    bar.dispatchEvent(new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true }));
-    return clipboardData.getData('text/plain');
   });
 }
 

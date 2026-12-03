@@ -2,19 +2,22 @@ import { FieldList } from './lucene/ast/fields';
 import type { QueryField } from './lucene/ast/types';
 
 /**
- * What is being typed where the cursor is, for the suggestions: words without a field, or the
- * value after `field:`. `from` and `to` are the part of the text that a picked suggestion
- * replaces; for a value that starts at the name of the field, and for a value in quotes it ends
- * after the closing quote when there is one.
+ * What is being typed where the cursor is, for the suggestions: words without a field, the value
+ * after `field:`, or the field after `NOT IN`. `from` and `to` are the part of the text that a
+ * picked suggestion replaces; for a value that starts at the name of the field, and for a value in
+ * quotes it ends after the closing quote when there is one.
  */
 export type Typing =
   | { kind: 'words'; text: string; from: number; to: number }
-  | { kind: 'value'; field: string; text: string; from: number; to: number; quoted: boolean };
+  | { kind: 'value'; field: string; text: string; from: number; to: number; quoted: boolean }
+  | { kind: 'container'; text: string; from: number; to: number };
 
 // A name can have this many words: more are not looked up together
 const maxWords = 5;
 
 const fieldPrefix = /(^|[\s(])([\p{L}_]+):/gu;
+// The start of a field name after `NOT IN`, at the end of the text
+const afterNotIn = /\sNOT IN\s+([\p{L}_]*)$/u;
 const word = /^[\p{L}\p{N}'.-]+$/u;
 const operators = ['AND', 'OR', 'NOT', 'IN'];
 // What ends a run of words, besides a token that is no word: brackets, quotes, the end of a pill, a comma
@@ -30,7 +33,14 @@ export function getTyping(before: string, fields?: readonly QueryField[], after 
   if (word.test(after.charAt(0))) {
     return null;
   }
-  return getValueTyping(before, after, new FieldList(fields)) ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
+  return getContainerTyping(before)
+    ?? getValueTyping(before, after, new FieldList(fields))
+    ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
+}
+
+function getContainerTyping(before: string): Typing | null {
+  const name = isInPhrase(before) ? undefined : afterNotIn.exec(before)?.[1];
+  return name === undefined ? null : { kind: 'container', text: name, from: before.length - name.length, to: before.length };
 }
 
 function getValueTyping(before: string, after: string, fields: FieldList): Typing | null {

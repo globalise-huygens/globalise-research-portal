@@ -199,6 +199,27 @@ describe(toSuggestions.name, () => {
   });
 });
 
+describe('after NOT IN', () => {
+  const container = (text: string): Typing => ({ kind: 'container', text, from: 15, to: 15 + text.length });
+
+  it('lists the kinds of annotation of the text, once each, without asking the server', () => {
+    const { options } = toSuggestions(container(''));
+
+    expect(toSuggestRequest(container('pla'))).toBeUndefined();
+    expect(options.map(({ label }) => label)).toEqual([
+      'Pick what the text is not tagged as', 'Person', 'Place', 'Ship', 'Organisation', 'Voyage', 'Event',
+    ]);
+    expect(options[0].pick).toEqual({ do: 'search' });
+    expect(options[2]).toMatchObject({ detail: 'NOT IN place', type: 'place', pick: { do: 'write', text: 'place ' } });
+  });
+
+  it('keeps the kinds whose name starts with what is typed, and has no list when none does', () => {
+    expect(labels(container('p'))).toEqual(['Search as typed', 'Person', 'Place']);
+    expect(labels(container('org'))).toEqual(['Search as typed', 'Organisation']);
+    expect(labels(container('year'))).toEqual([]);
+  });
+});
+
 describe(toOpenedSuggestions.name, () => {
   const hierarchy: Hierarchy = {
     of: merchant,

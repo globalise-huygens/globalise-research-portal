@@ -6,9 +6,10 @@ import {
   redoDepth,
   standardKeymap,
   historyKeymap,
+  isolateHistory,
 } from '@codemirror/commands';
 import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { closeCompletion } from '@codemirror/autocomplete';
+import { closeCompletion, startCompletion } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -24,6 +25,7 @@ import createEntitiesPlugin from './createEntitiesPlugin';
 import createSuggestions from './suggestions';
 import createImplicitOperatorsPlugin from './implicitOperators';
 import createDiagnostics, { hasErrors } from './diagnostics';
+import { toQueryChange, type QueryEdit } from './queryEdits';
 import LuceneLanguageSupport, { wildcardTag } from './lucene/LuceneLanguageSupport';
 
 import { type Extension } from '@codemirror/state';
@@ -115,6 +117,17 @@ export default class SearchField {
       changes: { from: 0, to: this.view.state.doc.length, insert: '' },
     });
     this.view.focus();
+  }
+
+  // Writes what a query builder asks for around the selection or at the cursor, as one step to
+  // undo, and shows the suggestions for what is at the cursor then: the value of a field
+  public edit(edit: QueryEdit) {
+    const { doc, selection } = this.view.state;
+    const change = toQueryChange(edit, doc.toString(), selection.main, this.config.fields);
+    this.view.dispatch({ ...change, scrollIntoView: true, annotations: isolateHistory.of('full'), userEvent: 'input' });
+    this.view.focus();
+    // After the text is in the bar
+    setTimeout(() => startCompletion(this.view));
   }
 
   public focus() {
@@ -394,9 +407,10 @@ export default class SearchField {
     ]);
   }
 
-  // Escape clears the bar. Suggestions that are shown are closed by the same key first; suggestions
-  // that are being looked up for the first time are dropped, so that the key does not seem to do
-  // nothing. This goes before the keys of the autocompletion, which would take the key in that case.
+  // Escape clears the bar. Suggestions that are shown are closed by the same key first, and then
+  // what the page has open for the bar (`onEscape`); suggestions that are being looked up for the
+  // first time are dropped, so that the key does not seem to do nothing. This goes before the keys
+  // of the autocompletion, which would take the key in that case.
   private createClearKey(): Extension {
     return Prec.highest(keymap.of([{
       key: 'Escape',
@@ -404,7 +418,12 @@ export default class SearchField {
         // A list that is shown is closed first, also while it is being refreshed for the last key.
         // The editor does not say that it shows a list in that state, so the page is asked
         const showsList = view.dom.querySelector('.cm-tooltip-autocomplete') !== null;
-        if (showsList || view.state.doc.length === 0) {return false;}
+        if (showsList) {return false;}
+        if (this.config.onEscape?.()) {
+          closeCompletion(view);
+          return true;
+        }
+        if (view.state.doc.length === 0) {return false;}
         closeCompletion(view);
         this.clear();
         return true;

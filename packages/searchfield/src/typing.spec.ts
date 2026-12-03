@@ -108,6 +108,20 @@ describe(getTyping.name, () => {
     expect(getTyping('person:"hendrick swaa', fields)).toMatchObject({ quoted: true });
     expect(getTyping('person:hendrick swaa', fields)).toMatchObject({ quoted: false });
   });
+
+  it('reads the field after NOT IN, also before a letter of it is typed', () => {
+    expect(typing('batavia NOT IN ')).toEqual({ kind: 'container', text: '', covers: '' });
+    expect(typing('batavia NOT IN pla')).toEqual({ kind: 'container', text: 'pla', covers: 'pla' });
+    expect(typing('person:adriaan NOT IN pla')).toEqual({ kind: 'container', text: 'pla', covers: 'pla' });
+    expect(typing('(batavia NOT IN ', ')~5')).toEqual({ kind: 'container', text: '', covers: '' });
+  });
+
+  it('reads no field after NOT IN once it is written, in a phrase, or after words that only look like it', () => {
+    expect(typing('batavia NOT IN place ')).toEqual({ kind: 'words', text: 'place ', covers: 'place ' });
+    expect(typing('"batavia NOT IN ')).toBeNull();
+    expect(typing('batavia NOT INDIA')?.kind).toBe('words');
+    expect(typing('batavia NOT IN place:')).toBeNull();
+  });
 });
 
 describe(getWordsAfterValue.name, () => {

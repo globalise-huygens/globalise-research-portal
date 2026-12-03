@@ -11,11 +11,14 @@ import {
   Modal,
   ModalOverlay,
 } from 'react-aria-components';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
+import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import type { QueryDiagnostic } from '@knaw-huc/searchfield';
+import type { SearchFieldRef } from '@knaw-huc/searchfield/react';
 import Facets from './Facets';
 import FacetSearch from './FacetSearch';
 import QueryProblems from './QueryProblems';
+import QueryBuilder from './queryBuilder/QueryBuilder';
 import Selection from './Selection';
 import SearchField from './SearchField';
 import Results from './Results';
@@ -29,10 +32,18 @@ import classes from './Layout.module.css';
 // How long after the last key the values of the facets are searched
 const facetSearchDelay = 250;
 
+const closedMenu = { isOpen: false, takesFocus: false };
+
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
   const problemsId = useId();
   const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
+  // The + menu of the bar writes in the editor of the bar. Opened with the keyboard, it takes the focus
+  const editorRef = useRef<SearchFieldRef>(null);
+  const menuId = useId();
+  const menuRef = useRef<HTMLElement>(null);
+  const [menu, setMenu] = useState(closedMenu);
+  const { onSearch } = useSearchFacet();
   // The text of the search field above the facets is that of the open tab: another tab starts without
   const activeIndex = useActiveIndex();
   const [facetSearch, setFacetSearch] = useState({ tab: activeIndex, text: '' });
@@ -48,13 +59,37 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const showProblems = useCallback((reported: QueryDiagnostic[]) => {
     setProblems((shown) => (hasSameMessages(shown, reported) ? shown : reported));
   }, []);
+  const closeMenu = useCallback(() => setMenu(closedMenu), []);
+  // Whether the menu is open is asked of its element: the bar keeps this function as it first was
+  const closeMenuWithEscape = useCallback(() => {
+    const isOpen = menuRef.current !== null;
+    setMenu(closedMenu);
+    return isOpen;
+  }, []);
+
+  function leaveMenu() {
+    closeMenu();
+    editorRef.current?.focus();
+  }
+
+  function runExample(example: string) {
+    onSearch(example);
+    leaveMenu();
+  }
 
   return (
     <div className={classes.search}>
       <div className={classes.searchControls}>
         <div className={classes.searchHeader}>
-          <SearchField autoFocus={autoFocus} isMobile={isMobile}
-            problemsId={problemsId} onProblems={showProblems} />
+          <SearchField editorRef={editorRef} autoFocus={autoFocus} isMobile={isMobile}
+            problemsId={problemsId} onProblems={showProblems}
+            menu={{
+              id: menuId,
+              isOpen: menu.isOpen,
+              onToggle: (withKeyboard) => setMenu(({ isOpen }) => ({ isOpen: !isOpen, takesFocus: withKeyboard })),
+              onClose: closeMenu,
+              onEscape: closeMenuWithEscape,
+            }} />
           {isMobile && (
             <DialogTrigger>
               <ToolButton size="touch" aria-label="Open filters"
@@ -83,7 +118,15 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
           )}
         </div>
 
-        <QueryProblems id={problemsId} problems={problems} className={classes.queryProblems} />
+        {/* The menu is right under the bar, so that it stays where it is when a problem of the
+            query comes and goes */}
+        <div className={classes.underBar}>
+          {menu.isOpen && (
+            <QueryBuilder id={menuId} ref={menuRef} autoFocus={menu.takesFocus}
+              onEdit={(edit) => editorRef.current?.edit(edit)} onRun={runExample} onClose={leaveMenu} />
+          )}
+          <QueryProblems id={problemsId} problems={problems} />
+        </div>
 
         <div className={classes.selectionSlot}>
           <Selection/>
