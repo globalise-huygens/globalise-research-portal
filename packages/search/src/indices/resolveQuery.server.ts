@@ -10,7 +10,7 @@ import {
 } from '../fields/fieldRegistry';
 import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
-import type { ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
+import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
 
 // Enough to find every concept or record that a user means, and few enough for one query
 const maxConcepts = 20;
@@ -29,26 +29,30 @@ const pathSeparator = '|';
  */
 export default async function resolveQuery(elastic: Client, query: TreeQuery, tab: Tab = defaultTab): Promise<ResolvedQuery> {
   const lookups = collectLookups(query, tab);
-  if (lookups.concepts.length + lookups.names.length > maxLookups) {
+  if (lookups.concepts.length + lookups.names.length + lookups.records.length > maxLookups) {
     throw new Error(`A query can have at most ${maxLookups} pills that are looked up`);
   }
-  const [concepts, names] = await Promise.all([
+  const [concepts, names, records] = await Promise.all([
     Promise.all(lookups.concepts.map(async ({ key, narrower, value }) =>
       [key, await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value))] as const)),
     Promise.all(lookups.names.map(async ({ key, records, value }) =>
       [key, await cached(`names|${key}`, () => findNames(elastic, records, value))] as const)),
+    Promise.all(lookups.records.map(async ({ key, records, value }) =>
+      [key, await cached(`records|${records}|${key}`, () => findReferences(elastic, records, value))] as const)),
   ]);
-  return { concepts: Object.fromEntries(concepts), names: Object.fromEntries(names) };
+  return { concepts: Object.fromEntries(concepts), names: Object.fromEntries(names), records: Object.fromEntries(records) };
 }
 
 type Lookups = {
   // `narrower`: where the concepts below a concept are read
   concepts: { key: string; narrower: readonly ConceptPaths[]; value: PillValue }[];
   names: { key: string; records: RecordIndex; value: PillValue }[];
+  // The records themselves, for the records that name them
+  records: { key: string; records: RecordIndex; value: PillValue }[];
 };
 
 // What a tab needs to know of a pill before it can search it
-type Lookup = { narrower: readonly ConceptPaths[] } | { records: RecordIndex } | undefined;
+type Lookup = { narrower: readonly ConceptPaths[] } | { records: RecordIndex; as: 'names' | 'records' } | undefined;
 
 function toLookup(field: string, value: PillValue, tab: Tab): Lookup {
   return isRecordsTab(tab)
@@ -62,9 +66,9 @@ function toDocumentsLookup(search: DocumentsSearch | undefined, value: PillValue
       // Only the concept ids in the text need the narrower concepts: the paths of a document include them
       return { narrower: search.token ? search.narrower ?? [] : [] };
     case 'names':
-      return { records: search.records };
+      return { records: search.records, as: 'names' };
     case 'annotation':
-      return search.records && !search.idToken && value.kind === 'record' ? { records: search.records } : undefined;
+      return search.records && !search.idToken && value.kind === 'record' ? { records: search.records, as: 'names' } : undefined;
     default:
       return undefined;
   }
@@ -76,13 +80,15 @@ function toRecordsLookup(search: RecordsSearch | undefined): Lookup {
     case 'conceptRecord':
       return { narrower: search.narrower };
     case 'names':
-      return { records: search.records };
+      return { records: search.records, as: 'names' };
+    case 'link':
+      return { records: search.records, as: 'records' };
     default:
       return undefined;
   }
 }
 
-function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concepts: [], names: [] }): Lookups {
+function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concepts: [], names: [], records: [] }): Lookups {
   const addPill = (field: string | undefined, value: PillValue | undefined) => {
     const lookup = field && value ? toLookup(field, value, tab) : undefined;
     if (!field || !value || !lookup) {
@@ -92,7 +98,7 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
     if ('narrower' in lookup) {
       lookups.concepts.push({ key, narrower: lookup.narrower, value });
     } else {
-      lookups.names.push({ key, records: lookup.records, value });
+      lookups[lookup.as].push({ key, records: lookup.records, value });
     }
   };
 
@@ -191,6 +197,26 @@ async function findNames(elastic: Client, index: RecordIndex, value: PillValue):
   // A record that is not in the index is searched by the name it was picked or written with
   const fallback = value.kind === 'record' ? value.label : value.text;
   return names.length > 0 ? [...new Set(names)].slice(0, maxNames) : [fallback];
+}
+
+// How other records name the picked record, or the records with a name
+async function findReferences(elastic: Client, index: RecordIndex, value: PillValue): Promise<RecordReference[]> {
+  const result = await elastic.search<{ identifier?: string[] }>({
+    index,
+    size: maxRecords,
+    _source: ['identifier'],
+    query: value.kind === 'record'
+      ? { ids: { values: [toRecordId(value.id).documentId] } }
+      : toTitleQuery(value),
+  });
+  const references = result.hits.hits.map((hit): RecordReference => {
+    const { localId } = toRecordId(hit._id!);
+    return { localId, identifiers: (hit._source?.identifier ?? []).filter((identifier) => identifier !== localId) };
+  });
+  // A picked record that is not in the index is still named by its id
+  return references.length === 0 && value.kind === 'record'
+    ? [{ localId: toRecordId(value.id).localId, identifiers: [] }]
+    : references;
 }
 
 // The records or concepts with the text in a label, or with a label that fits the wildcard pattern

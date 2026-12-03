@@ -10,6 +10,8 @@ const soldier = 'c0000000-0000-0000-0000-000000000001';
 const sergeant = 'c0000000-0000-0000-0000-000000000002';
 const swaardecroon = 'https://id.globalise.nl/hdl:20.500.14722/person:Person_26454';
 const siam = 'https://id.globalise.nl/hdl:20.500.14722/polity:Polity_10';
+const amsterdam = 'https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937';
+const fluit = 'c0000000-0000-0000-0000-000000000003';
 
 // The records whose dates overlap the years; one date of a record stands for both (yearRange.spec)
 const inYears = (from: number, to: number) => overlapsYears('dateBegin', 'dateEnd', from, to, { orOneDate: true });
@@ -21,10 +23,17 @@ const resolved: ResolvedQuery = {
     'concept|text|soldaat': { ids: [soldier], withNarrower: [soldier, sergeant] },
     [`concept|record|thesaurus:${soldier}`]: { ids: [soldier], withNarrower: [soldier, sergeant] },
     'concept|text|eenhoorn': { ids: [], withNarrower: [] },
+    'concept|text|fluit': { ids: [fluit], withNarrower: [fluit] },
   },
   names: {
     'polity|text|siam': ['Ayutthaya', 'Siam'],
     [`polity|record|${siam}`]: ['Ayutthaya', 'Siam', 'Thonburi'],
+  },
+  records: {
+    [`place|record|${amsterdam}`]: [{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }],
+    'place|text|batavia': [{ localId: 'GLOB2_894', identifiers: [] }, { localId: 'GLOB_12', identifiers: [] }],
+    [`person|record|${swaardecroon}`]: [{ localId: 'Person_26454', identifiers: [] }],
+    'place|text|nergens': [],
   },
 };
 
@@ -114,6 +123,52 @@ describe('fields', () => {
     expect(compile('polity:Mataram', 'places')).toEqual({ match_phrase: { title: { query: 'Mataram' } } });
   });
 
+  it('finds the persons with a name of a polity as a whole value, whatever its capitals', () => {
+    expect(compile('polity:Siam', 'persons')).toEqual({
+      bool: {
+        should: ['Ayutthaya', 'Siam'].map((name) => ({ term: { personPolity: { value: name, case_insensitive: true } } })),
+        minimum_should_match: 1,
+      },
+    });
+  });
+
+  it('finds the records that name a picked record: by its identifier at the end, and by its addresses elsewhere', () => {
+    expect(compile(`@{place|${amsterdam}|Amsterdam}`, 'persons')).toEqual({
+      bool: {
+        should: [
+          { regexp: { place: { value: '.*[: ]GLOB2_937' } } },
+          { terms: { place: ['http://sws.geonames.org/2759794', 'http://sws.geonames.org/2759794/'] } },
+        ],
+        minimum_should_match: 1,
+      },
+    });
+    // The owners of a ship are named as `actor:Person_…`, the rulers of a polity by a placeholder label
+    expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'ships')).toEqual({ regexp: { shipOwner: { value: '.*[: ]Person_26454' } } });
+    expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'polities')).toEqual({ regexp: { polityRuler: { value: '.*[: ]Person_26454' } } });
+  });
+
+  it('finds the records that name a record with a name, in every field that names such records', () => {
+    expect(compile('place:batavia', 'ships')).toEqual({
+      bool: {
+        should: ['GLOB2_894', 'GLOB_12'].flatMap((id) => ['place', 'shipDeparture', 'shipArrival']
+          .map((field) => ({ regexp: { [field]: { value: `.*[: ]${id}` } } }))),
+        minimum_should_match: 1,
+      },
+    });
+    expect(compile('place:nergens', 'ships')).toEqual({ match_none: {} });
+    expect(compile('place:*', 'conversions')).toEqual({ exists: { field: 'place' } });
+  });
+
+  it('finds the records of the other types with a concept as their type', () => {
+    expect(compile('concept:fluit', 'ships')).toEqual({ terms: { shipClassification: uris(fluit) } });
+    expect(compile('concept:fluit', 'polities')).toEqual({
+      bool: {
+        should: ['polityType', 'polityDynastyClassification'].map((field) => ({ terms: { [field]: uris(fluit) } })),
+        minimum_should_match: 1,
+      },
+    });
+  });
+
   it('finds the persons with a concept or a narrower one, by either address of the concept', () => {
     expect(compile('profession:soldaat', 'persons')).toEqual({
       terms: { 'personOccupation.tree': [...uris(soldier), ...uris(sergeant)] },
@@ -170,6 +225,6 @@ describe('what a tab can’t search', () => {
     expect(compile('doctype:letter', 'ships')).toBeNull();
     expect(compile('ship:batavia doctype:letter', 'ships')).toBeNull();
     expect(compile('(peper nagelen)~5', 'places')).toBeNull();
-    expect(compile('person:jan', 'ships')).toBeNull();
+    expect(compile('person:jan', 'places')).toBeNull();
   });
 });

@@ -78,6 +78,28 @@ describe(resolveQuery.name, () => {
     ]);
   });
 
+  it('looks up how other records name a place, for the tabs whose records name places', async () => {
+    const amsterdam = { _id: 'place:GLOB2_937', _source: { identifier: ['GLOB2_937', 'http://sws.geonames.org/2759794'] } };
+    const { elastic, search } = elasticWith(() => ({ hits: [amsterdam] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const picked = await resolveQuery(elastic, query('@{place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937|Amsterdam}'), 'persons');
+    expect(Object.values(picked.records)).toEqual([[{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]]);
+    expect(search.mock.calls[0][0]).toMatchObject({ index: 'place-objects', query: { ids: { values: ['place:GLOB2_937'] } } });
+
+    const typed = await resolveQuery(elastic, query('place:amsterdam'), 'ships');
+    expect(typed.records['place|text|amsterdam']).toEqual([{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]);
+  });
+
+  it('names a picked record that is not in the index by its id, and has no record for a name that none has', async () => {
+    const { elastic } = elasticWith(() => ({ hits: [] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const picked = await resolveQuery(elastic, query('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_404|Gone}'), 'ships');
+    expect(Object.values(picked.records)).toEqual([[{ localId: 'Person_404', identifiers: [] }]]);
+    expect((await resolveQuery(elastic, query('place:nergensland'), 'ships')).records['place|text|nergensland']).toEqual([]);
+  });
+
   it('searches a record that is not in the index by the name it was written with', async () => {
     const { elastic } = elasticWith(() => ({ hits: [] }));
 
@@ -154,7 +176,7 @@ describe(resolveQuery.name, () => {
 
     search.mockClear();
     const forPolities = await resolveQuery(elastic, getQuery('polity:Pegu', { fields: fieldRegistry }).query!, 'polities');
-    expect(forPolities).toEqual({ concepts: {}, names: {} });
+    expect(forPolities).toEqual({ concepts: {}, names: {}, records: {} });
     expect(search).not.toHaveBeenCalled();
   });
 });
