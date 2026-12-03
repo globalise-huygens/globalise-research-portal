@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import { toJsonResponse, stringifyTyped, type JsonString } from '../utils/toJsonResponse.ts';
 import elastic from './client.server';
 import { getLabel } from './labels.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
@@ -26,19 +27,20 @@ const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
 });
 
 const separator = '|';
-const cache = new Map<string, Promise<HierarchyFacetItem[]>>();
+const cache = new Map<string, Promise<JsonString<HierarchyFacetItem[]>>>();
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .validator(HierarchyFacetItemsRequestSchema)
+  // Use JSON.stringify to serialize large amounts of data:
   .handler(async ({ data }) => {
     const cacheKey = `${data.index}:${data.key}`;
     if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
       if (!cache.has(cacheKey)) {
-        cache.set(cacheKey, getHierarchyFacetItems(data));
+        cache.set(cacheKey, getHierarchyFacetItems(data).then(stringifyTyped));
       }
-      return cache.get(cacheKey)!;
+      return toJsonResponse(await cache.get(cacheKey)!);
     }
-    return getHierarchyFacetItems(data);
+    return toJsonResponse(stringifyTyped(await getHierarchyFacetItems(data)));
   });
 
 function countMissing(items: HierarchyFacetItem[]) {

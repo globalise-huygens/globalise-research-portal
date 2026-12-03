@@ -18,7 +18,7 @@ describe(calculateHtrOffsets.name, () => {
       end: normalized.indexOf(barbaz) + barbaz.length,
     };
 
-    const hits = calculateHtrOffsets(barbazOffsets, mappings);
+    const [hits] = calculateHtrOffsets([barbazOffsets], mappings);
 
     expect(hits).toEqual([
       { canvasId: '1', start: 4, end: 7 },
@@ -36,7 +36,7 @@ describe(calculateHtrOffsets.name, () => {
       { htrPageOffset: 0, normalizedFrom: 4, normalizedTo: 7, canvasId: '1' },
     ];
 
-    const hits = calculateHtrOffsets({ start: 0, end: normalized.length }, mappings);
+    const [hits] = calculateHtrOffsets([{ start: 0, end: normalized.length }], mappings);
 
     const htrSnippets = hits.map(({ start, end }) => htr.slice(start, end));
     expect(htrSnippets).toEqual(['foo', 'bar']);
@@ -48,11 +48,39 @@ describe(calculateHtrOffsets.name, () => {
       { htrPageOffset: 0, normalizedFrom: 4, normalizedTo: 7, canvasId: '2' },
     ];
 
-    const hits = calculateHtrOffsets({ start: 0, end: 7 }, mappings);
+    const [hits] = calculateHtrOffsets([{ start: 0, end: 7 }], mappings);
 
     expect(hits).toEqual([
       { canvasId: '1', start: 0, end: 3 },
       { canvasId: '2', start: 0, end: 3 },
+    ]);
+  });
+
+  it('maps a hit within a long mapping that reaches past later ones', () => {
+    const mappings: TextRangeMapping[] = [
+      { htrPageOffset: 0, normalizedFrom: 0, normalizedTo: 9, canvasId: '1' },
+      { htrPageOffset: 2, normalizedFrom: 2, normalizedTo: 3, canvasId: '1' },
+      { htrPageOffset: 4, normalizedFrom: 4, normalizedTo: 5, canvasId: '1' },
+    ];
+
+    const [hits] = calculateHtrOffsets([{ start: 6, end: 8 }], mappings);
+
+    expect(hits).toEqual([{ canvasId: '1', start: 6, end: 8 }]);
+  });
+
+  it('maps each of several hits onto its own mappings', () => {
+    const mappings: TextRangeMapping[] = [
+      { htrPageOffset: 0, normalizedFrom: 0, normalizedTo: 3, canvasId: '1' },
+      { htrPageOffset: 0, normalizedFrom: 4, normalizedTo: 7, canvasId: '2' },
+    ];
+    const foo = { start: 0, end: 3 };
+    const bar = { start: 4, end: 7 };
+
+    const hits = calculateHtrOffsets([foo, bar], mappings);
+
+    expect(hits).toEqual([
+      [{ canvasId: '1', start: 0, end: 3 }],
+      [{ canvasId: '2', start: 0, end: 3 }],
     ]);
   });
 });

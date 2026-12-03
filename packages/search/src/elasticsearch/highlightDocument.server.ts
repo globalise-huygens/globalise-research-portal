@@ -26,7 +26,6 @@ const HighlightDocumentRequestSchema = GlobaliseSearchStateSchema
       z.object({ snippet: z.string() }),
       z.object({ hitIndex: z.number().int().min(0) }),
     ]),
-    // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
   }).superRefine((data, ctx) => validateFacets({ ...data, index: 'documents' }, ctx));
 
 const highlightDocument = createServerFn({ method: 'POST' })
@@ -39,8 +38,9 @@ const highlightDocument = createServerFn({ method: 'POST' })
     const { plainText, segments } = parseAnnotatedText(annotatedText);
     const esHits = segments.filter(isHit);
     const mappings = selectTextRangeMappings(data.docDbId);
-    const hits = esHits.flatMap((esHit, esHitIndex) => {
-      const htrOffsets = calculateHtrOffsets(esHit, mappings);
+    const htrOffsetsPerHit = calculateHtrOffsets(esHits, mappings);
+    const hits = esHits.flatMap((_, esHitIndex) => {
+      const htrOffsets = htrOffsetsPerHit[esHitIndex];
       const mergedOffsets = mergeContinuousOffsets(htrOffsets, '-\n'.length);
       return mergedOffsets.map((offsets, pageOffsetsIndex) => ({
         id: `urn:globalise:search-hit:${esHitIndex}-${pageOffsetsIndex}`,
@@ -71,7 +71,7 @@ async function fetchAnnotatedText(request: ManifestSearchState): Promise<string 
   const query = getSearchQuery(documents, request.query, { selected: request.facets, documentName: docDbId });
   const result = await elastic.search({
     // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
-    index: 'documents',
+    index: documents.esIndex,
     size: 1,
     _source: false,
     highlight: {

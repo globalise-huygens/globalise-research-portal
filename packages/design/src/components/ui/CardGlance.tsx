@@ -10,9 +10,9 @@ function cardGlanceVariants({ className }: { className?: string } = {}) {
 }
 
 type CardGlanceBaseProps = {
-  heading: string;
+  heading: React.ReactNode;
   subtitle: string;
-  description: string;
+  description: React.ReactNode;
   cta?: string;
   color?: CardGlanceColor;
   className?: string;

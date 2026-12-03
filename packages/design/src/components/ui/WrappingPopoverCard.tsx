@@ -21,7 +21,11 @@ export function WrappingPopoverCard({
 }: WrappingPopoverCardProps) {
   const [element, setElement] = useState<HTMLSpanElement | null>(null);
   const hasContent = Boolean(card.content) || Boolean(card.isPending);
-  const state = usePopoverCardState(element, { hasContent, onOpenChange });
+  const state = usePopoverCardState(element, {
+    hasContent,
+    onOpenChange,
+    focusRequiresFocusVisible: opening === 'action',
+  });
   const triggerHandlers = usePopoverTrigger(opening, state);
   const { id, visible, popupElement } = state;
   const attributes: AriaAttributes = hasContent ? {
