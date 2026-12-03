@@ -125,7 +125,7 @@ describe('result tabs', () => {
 
       await expect(resultTab(page, 'Ships')).toHaveAttribute('aria-selected', 'true');
       await expect(results(page)).toHaveCount(10);
-      await expect(results(page).first().getByText('ship', { exact: true })).toBeVisible();
+      await expect(results(page).first().getByTestId('result-type')).toHaveText(/^ship$/i);
     });
 
     it('opens the documents for a tab that does not exist', async ({ page }) => {
