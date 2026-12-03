@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handle, idBase } from '@globalise/common/uri';
-import type { Annotation, EntityBody } from '@globalise/common/annotation';
+import { getEntityCategoryConceptUri, type Annotation, type EntityBody } from '@globalise/common/annotation';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EntityPreviewCard } from '@globalise/design';
 import { createElement } from 'react';
@@ -10,6 +10,7 @@ import {
   getEquivalentTarget,
   getInternalConceptUri,
   getLinkedObjectCardHref,
+  getMentionHref,
 } from './ManifestEntityPreviewModel';
 
 const conceptId = '8fa3d88a-021c-4976-ab8e-1773b93889fe';
@@ -74,6 +75,93 @@ describe('manifest entity preview links', () => {
       'https://example.com/person/123',
     ))).toBeUndefined();
     expect(getLinkedObjectCardHref(createBody('#person'))).toBeUndefined();
+  });
+
+  it('creates a mention link only for the annotation’s own canvas', () => {
+    const annotation = `${idBase}/annotations:entities:NL-HaNA_1.04.02_10071_0260#annotation:190`;
+    const canvas = `${idBase}/canvas:NL-HaNA_1.04.02_10071_0260`;
+    const href = getMentionHref(annotation, canvas);
+    expect(href).toBeDefined();
+    const url = new URL(href!, 'https://example.org');
+    expect(url.pathname).toContain('10071/0260');
+    expect(url.searchParams.get('annotation')).toBe(annotation);
+    expect(getMentionHref(annotation, canvas.replace('_0260', '_0261'))).toBeUndefined();
+    expect(getMentionHref(annotation, 'invalid')).toBeUndefined();
+  });
+});
+
+describe('manifest place previews', () => {
+  const placeUri = `${idBase}/place:GLOB2_899`;
+  const classificationUri = `${idBase}/thesaurus:settlement`;
+
+  function placeAnnotation(subjectId = placeUri): Annotation<EntityBody> {
+    const body = createBody(subjectId);
+    body.classified_as = { id: 'ner:loc_name', type: 'Type', _label: 'Untrusted NER label' };
+    body.label = 'Bantam';
+    return { id: 'annotation', type: 'Annotation', body: [body], target: [] };
+  }
+
+  function renderProperties(data: ReturnType<typeof getEntityPreviewData>) {
+    return renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(EntityPreviewCard, { data }),
+    ));
+  }
+
+  it('shows resolved place details and recorded mention without trusting embedded labels', () => {
+    const data = getEntityPreviewData(placeAnnotation(), {
+      mentionHref: '/mention',
+      resource: {
+        id: placeUri, type: 'Place', prefLabel: 'Banten', description: 'A place.',
+        classified_as: [
+          { id: classificationUri, type: 'Type', _label: 'Untrusted classification' },
+          { id: classificationUri, type: 'Type' },
+          { type: 'Type' },
+        ],
+        is_classificatory_subject_of: [{
+          type: 'ClassificatoryStatus',
+          ascribes_classification: { id: 'https://example.org/classification', type: 'Type' },
+        }],
+      },
+    });
+    const html = renderProperties(data);
+    expect(data.title).toBe('Banten');
+    expect(data.description).toBe('A place.');
+    expect(data.openFullCardHref).toBe(`/${handle}/place:GLOB2_899`);
+    expect(data.copyLink?.href).toBe('/mention');
+    expect(html).toContain('Alt label');
+    expect(html).toContain('Bantam');
+    expect(html).toContain(`href="/${handle}/thesaurus:settlement"`);
+    expect(html).toContain('href="https://example.org/classification"');
+    expect(html.match(/href="\/hdl:20\.500\.14722\/thesaurus:settlement"/g)).toHaveLength(1);
+    expect(html).not.toContain('Untrusted');
+  });
+
+  it('keeps an unlinked mention without inventing place details', () => {
+    const data = getEntityPreviewData(placeAnnotation(`${idBase}/annotations:entities#1`));
+    expect(data.title).toBe('Bantam');
+    expect(data.openFullCardHref).toBeUndefined();
+    expect(data.description).toBeUndefined();
+    expect(data.properties?.map(({ label }) => label)).toEqual(['Type', 'Classified by']);
+  });
+
+  it('retains the mention and object link when linked details cannot be loaded', () => {
+    const data = getEntityPreviewData(placeAnnotation(), { unavailable: true });
+    expect(data.title).toBe('Bantam');
+    expect(data.openFullCardHref).toBe(`/${handle}/place:GLOB2_899`);
+    expect(data.properties).toContainEqual({
+      label: 'Details', value: 'Linked place details are unavailable.',
+    });
+  });
+
+  it('links place and person types to their NER hierarchy concepts', () => {
+    const place = renderProperties(getEntityPreviewData(placeAnnotation()));
+    const person = renderProperties(getEntityPreviewData({
+      id: 'annotation', type: 'Annotation', body: [createBody(`${idBase}/person:123`)], target: [],
+    }));
+    expect(place).toContain(`href="/${handle}/thesaurus:${getEntityCategoryConceptUri('ner:loc_name').split(':').pop()}"`);
+    expect(person).toContain(`href="/${handle}/thesaurus:${getEntityCategoryConceptUri('ner:per_name').split(':').pop()}"`);
   });
 });
 

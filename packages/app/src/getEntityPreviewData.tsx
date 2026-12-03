@@ -9,7 +9,8 @@ import {
   type EntityBody,
   type EntityPreviewStrategy,
 } from '@globalise/common/annotation';
-import { EntityCategoryPreview, RelationLink } from '@globalise/object-card';
+import { EntityCategoryPreview, getPreferredEntityLabel, RelationLink } from '@globalise/object-card';
+import { findByPath, getStatusValues, getValue, type LinkedArtNode } from '@globalise/common';
 import {
   EntityIcon,
   EntityTag,
@@ -27,21 +28,63 @@ import {
   getLinkedObjectCardHref,
 } from './ManifestEntityPreviewModel';
 
-export function getEntityPreviewData(annotation: Annotation<EntityBody>): EntityPreviewCardData {
+export function getEntityPreviewData(
+  annotation: Annotation<EntityBody>,
+  place?: { resource?: LinkedArtNode | null; unavailable?: boolean; mentionHref?: string },
+): EntityPreviewCardData {
   const body = getPrimaryEntityBody(annotation);
   const classificationId = getCidocEntityClassificationId(annotation);
   const definition = getPreviewDefinition(classificationId);
   const conceptReference = getClassificationConceptReference(body);
   const typeLabel = definition.typeLabel ?? getEntityTypeLabel(definition.type);
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
+  const isPlace = definition.type === 'place';
+  const resource = isPlace ? place?.resource : undefined;
+  const mentionedName = getNamedPreviewTitle(body);
+  const preferredName = resource ? getPreferredEntityLabel(resource) : undefined;
+  const title = preferredName ?? definition.getTitle(body);
+  const placeClassifications = resource ? [
+    ...getStatusValues(resource, ['classified_as']),
+    ...findByPath(resource, ['is_classificatory_subject_of', 'ascribes_classification']),
+  ].flatMap((classification) => {
+    const uri = typeof classification === 'string' ? classification : classification.id;
+    return uri ? [uri] : [];
+  }) : [];
+  const placeProperties: EntityPreviewCardProperty[] = [];
+  if (placeClassifications.length) {
+    placeProperties.push({
+      label: 'Classified as',
+      value: [...new Set(placeClassifications)].map((uri, index) => (
+        <span key={uri}>
+          {index > 0 && ', '}
+          {/^https?:\/\//i.test(uri) ? conceptLink(uri, 'Classification') : uri}
+        </span>
+      )),
+    });
+  }
+  if (isPlace && place?.unavailable) {
+    placeProperties.push({ label: 'Details', value: 'Linked place details are unavailable.' });
+  }
 
   return {
     type: definition.type,
     icon: <EntityIcon type={definition.type} />,
     openFullCardHref: getLinkedObjectCardHref(body),
-    title: definition.getTitle(body),
+    title,
+    description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
+    copyLink: isPlace ? { href: place?.mentionHref, label: 'Copy link to this mention' } : undefined,
     properties: [
-      { label: 'Entity type', value: typeLabel },
+      ...(resource && preferredName && mentionedName !== 'Name not recorded'
+        && mentionedName.trim().toLowerCase() !== preferredName.trim().toLowerCase()
+        ? [{ label: 'Alt label', value: mentionedName }]
+        : []),
+      {
+        label: isPlace ? 'Type' : 'Entity type',
+        value: classificationId
+          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Entity type')
+          : typeLabel,
+      },
+      ...placeProperties,
       ...strategyProperties,
       { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
     ],
@@ -58,6 +101,14 @@ function getClassifiedBy(
   if (!/^https?:\/\//i.test(uri)) {
     return uri;
   }
+  return conceptLink(uri, 'NER classification', classificationId);
+}
+
+function conceptLink(
+  uri: string,
+  label: string,
+  classificationId?: CidocEntityClassificationId,
+): ReactNode {
   const objectCardPath = createObjectCardPath(uri);
   return (
     <EntityCategoryPreview
@@ -66,7 +117,7 @@ function getClassifiedBy(
         conceptUri: classificationId ? getEntityCategoryConceptUri(classificationId) : undefined,
         isAppellativeSubject: classificationId === 'ner:loc_adj',
       }}
-      label="NER classification"
+      label={label}
       opening="link"
       resolveTriggerLabel
     >

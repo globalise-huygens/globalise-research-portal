@@ -24,4 +24,5 @@ export {
 } from './hydra';
 export { RelationLink } from './linkedart/RelationLink.tsx';
 export { EntityCategoryPreview, type EntityCategoryPreviewData } from './linkedart/EntityCategoryPreview.tsx';
+export { getPreferredEntityLabel } from './linkedart/PreferredEntityLabel.ts';
 export { entityResourceQueryOptions } from './linkedart/RelationValueResolver.ts';
