@@ -62,6 +62,8 @@ packages/search/src/
   Layout.tsx                the page: search bar, selected filters, facets, results
   SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
                             gives the bar the registry, the colours and the pill icons
+  queryBuilder/             the + menu of the bar (see "The + menu"): its items, made from the
+                            field registry (menu.ts), and the menu itself (QueryBuilder.tsx)
   QueryProblems.tsx         the problems of the query in the bar, under the bar
   Selection.tsx             chips of the selected filters of the open tab, with their labels
   FacetSearch.tsx           the search field above the facets
@@ -152,7 +154,9 @@ with the colours of `@globalise/design`, and the icon and colour of a pill.
 
 ```text
 packages/searchfield/src/
-  SearchField.ts            the editor: extensions, keys, theme; search(), setQuery(), undo(), …
+  SearchField.ts            the editor: extensions, keys, theme; search(), setQuery(), undo(),
+                            edit(), …
+  queryEdits.ts             what a query builder writes: an edit and the selection → a change
   SearchFieldConfig.ts      its options
   react.tsx                 the React component; follows the `query` it is given
   lucene/LuceneLanguageSupport.ts
@@ -185,7 +189,8 @@ packages/searchfield/src/
   button. The query that the bar searched itself is left alone when it comes back from the page,
   because the user may have typed on. A space around the query is no difference: the page trims.
 - **Escape** has a key binding before those of the autocompletion, which would take the key while
-  suggestions are being looked up.
+  suggestions are being looked up. Before it clears the bar, the page is asked whether it has
+  something of the bar to close (`onEscape`): the + menu.
 
 ## Suggestions
 
@@ -194,7 +199,8 @@ work together:
 
 ```text
 packages/searchfield/src/
-  typing.ts                 what is being typed at the cursor: words, or the value after `field:`
+  typing.ts                 what is being typed at the cursor: words, the value after `field:`,
+                            or the field after `NOT IN`
   suggestions.ts            the list (CodeMirror autocompletion): asks `autocomplete.suggest`,
                             shows the answer, picks, and opens a level with → ← or a button
 packages/search/src/suggestions/
@@ -249,6 +255,52 @@ packages/search/src/suggestions/
   keeps the counts.
 - **What can be opened** is checked: the id of a concept, an event category or an event type. A
   picked suggestion of an opened list replaces the text that the list it was opened from was for.
+- **After `NOT IN`** the list is the kinds of annotation of the text (`getAnnotationFields` of
+  the registry): a person, a place, an event. That list needs no request.
+
+## The + menu
+
+The + at the start of the bar opens the query builder (task 9; glob-portal-infomodel#122,
+section 2.2): everything one can search with, to click a query together.
+
+```text
+packages/search/src/
+  fields/fieldRegistry.ts   per field its `explanation` and `example`, and `earlier` for the
+                            fields of the earlier query language
+  queryBuilder/
+    menu.ts                 the rows of the menu: how words match and how terms combine (a list),
+                            and the fields of the registry by their kind
+    QueryBuilder.tsx        the menu: the rows, and a line about the item under the pointer or
+                            with the focus, with its example
+    lines.ts                the item above or below another one, for ↑ and ↓
+  SearchField.tsx           the + button
+  Layout.tsx                whether the menu is open; gives it the editor of the bar
+packages/searchfield/src/
+  queryEdits.ts             an edit (a field, a text around the selection, a text after it, an
+                            operator between its terms) → a change of the text and the cursor
+  SearchField.ts            `edit()` applies one, as a step of undo, and asks for suggestions
+```
+
+- **The menu is data.** An item (`MenuItem`) is its label, its explanation, its example and
+  what it writes (`QueryEdit`). `getMenu` puts every field of the registry in the row of its
+  kind, in the order of the registry, so a field that is added there is in the menu. A field
+  that the index can't search yet (the translation) is shown, and can't be chosen.
+- **What an item writes is decided in the editor package**, by `toQueryChange`: a function of
+  the edit, the text and the selection, which reads the syntax tree of the text for where a
+  word ends, where brackets are, and which terms of a selection follow each other. So the
+  rules are tested without a browser. A field that is about the whole document goes after the
+  `( … )~N` that the cursor is in: the kinds of the fields say which those are
+  (`isPositional`), as they do for the parser.
+- **The editor of the bar is a ref of `Layout.tsx`**, which the bar and the menu both get. An
+  item calls `edit`; the editor writes, takes the focus and asks for the suggestions of what
+  is at the cursor then, so a field opens the list for its value.
+- **Open or closed is state of `Layout.tsx`.** The bar is given its functions once, when the
+  editor is made, so the ones about the menu don't change (`useCallback`), and Escape asks
+  whether the menu is open by its element.
+- **Keys.** The items are a `Toolbar` of `react-aria-components` (← →, one stop for Tab);
+  `lines.ts` finds the item for ↑ and ↓ from where the items are on the page, because the rows
+  wrap.
+- **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The documents query
 
@@ -639,13 +691,13 @@ packages/app/src/share/useResolveManifestRoute.ts
 
 | Package | What is used |
 | --- | --- |
-| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref` with the url parameters of the viewer, `useSearch` |
-| `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
+| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref` with the url parameters of the viewer, `toContentHref` for the search guide, `useSearch` |
+| `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`) and what the + menu writes in it (`QueryEdit`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
-| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
+| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages), `IconInfo` (the search guide) and more |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
 | `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
-| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field |
+| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field, toolbar |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 
@@ -656,7 +708,8 @@ packages/app/src/share/useResolveManifestRoute.ts
   queries and run them on `https://search.globalise.nl`, to check what they find and which words
   they mark. They are skipped in `pnpm test`; run them with
   `LIVE_INDEX=true pnpm vitest run packages/search/src/indices/documents/documentsQuery.live.spec.ts`.
-  `suggestions/suggestions.live.spec.ts` does the same for the suggestions.
+  `suggestions/suggestions.live.spec.ts` does the same for the suggestions. The first also
+  checks that every example of the + menu finds documents.
 - **End-to-end tests** (Playwright, `packages/e2e/src/*.e2e.ts`): run with
   `pnpm --filter @globalise/e2e exec playwright test` against the live index. The config starts the
   app at `http://localhost:5173` (`E2E_URL`) unless it already runs.
@@ -682,6 +735,9 @@ packages/app/src/share/useResolveManifestRoute.ts
   - `snippets`: the snippets of task 8: what is marked for each kind of query and how, from a
     snippet to the highlighted hit in the viewer for every kind of query, the translation view
     from a link, and the viewer with a search that it can't show.
+  - `queryBuilder`: the + menu of task 9: what it lists, what an item writes at the cursor and
+    around a selection, the suggestions that follow, a query built by clicking, the examples,
+    the search guide, the keyboard, a phone-width screen.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
@@ -697,13 +753,13 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for task 9
+## Plan for task 10
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions), 6 (the tabs), 7 (the facets) and 8 (the snippets and the viewer) are done: see "The
-query language", "The search bar", "Suggestions", "The documents query", "The tabs", "The facets",
-"The result list" and "Snippets and the viewer".
+suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer) and 9 (the + menu)
+are done: see "The query language", "The search bar", "Suggestions", "The + menu", "The
+documents query", "The tabs", "The facets", "The result list" and "Snippets and the viewer".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 9 | The `+` menu: query builder and search help | `SearchField.tsx` and `packages/searchfield`, with the menu made from `fields/fieldRegistry.ts` |
+| 10 | A line under the bar that reads the query back in plain language | A function of the query tree and the field registry in `packages/search`, shown by `Layout.tsx` under the bar |

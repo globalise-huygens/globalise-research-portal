@@ -2,12 +2,14 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 7 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+Status: task 9 of [TASKS.md](TASKS.md). The page searches the documents and the records of
 persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
 more. The results are in a tab per type, each with its count, and each tab has its own filters
 next to the results. The search bar shows how it reads a query and what is wrong with it, and
-suggests persons, places, concepts and more while you type.
+suggests persons, places, concepts and more while you type. The **+** at the start of the bar
+opens a menu with everything you can search with, to build a query without knowing how it is
+written.
 
 ## Searching
 
@@ -20,8 +22,9 @@ suggests persons, places, concepts and more while you type.
    highlighted. The title opens the document in the viewer as well.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
-
-5. The tabs above the results show where else the query finds something: persons, places, ships
+5. Don't know how to write something? Click the **+** at the start of the bar. See "The + menu"
+   below.
+6. The tabs above the results show where else the query finds something: persons, places, ships
    and more. See "Tabs" below.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
@@ -59,12 +62,81 @@ The bar shows how it reads your query while you type.
 | Enter, or the search button | Search |
 | Ctrl+Z (⌘Z on a Mac), or the undo button | Undo the last edit |
 | Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
-| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions are open, Escape closes them first, and a second Escape clears the bar |
+| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions or the + menu are open, Escape closes those first: the suggestions, then the menu, then the bar is cleared |
+| The + button | Open and close the menu of everything you can search with. See "The + menu" |
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
 text box "Search the archives", and the messages under it are read out when they appear.
+
+## The + menu
+
+The **+** at the start of the bar opens the query builder, under the bar: everything you can
+search with. Click an item and it is written in the bar, with the cursor where its value goes.
+You see how a query is written while you put it together.
+
+| Row | Items | What they are |
+| --- | --- | --- |
+| Match | `"exact phrase"` · `* any letters` · `? one letter` · `similar~1` | How words are matched |
+| Combine | `AND` · `OR` · `NOT` · `( )` · within N words · not as a … | How terms go together |
+| Documents | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | What a document is: its title, date, type and place in the archive |
+| Mentions | `person:` `profession:` `status:` `identity:` `role:` `place:` `ship:` `organisation:` `polity:` `voyage:` `event:` `concept:` | What is tagged in the text: persons and their properties, places, ships, organisations, polities and their rulers, events, and the concepts of the thesaurus |
+| Translation | `translation:( … )` | The English translation. Greyed: it can't be searched yet |
+
+- **Point at an item** (or move to it with the keyboard) and the line under the items says
+  what it does, with an example. **Click the example** ("Try `place:Batavia`") to search for
+  it: it takes the place of your query. The back button of the browser brings your query back.
+- **Click a field**, such as `place:`, and the suggestions open for its value. Type a few
+  letters and pick one: *Batavia* becomes a pill for that place. For `event:`, `profession:`,
+  `status:`, `identity:`, `doctype:` and `concept:` the list starts at the top of the
+  hierarchy: open a level with its ›. For `year:` and `title:`, type the value.
+- **The menu stays open** while you build, so you can click the next item. A search closes
+  it, and so does the + (now a ✕).
+- **Every click is one step of undo**: the undo button, or Ctrl+Z, takes the last item back.
+- **ⓘ Search guide**, in the first line of the menu, opens the page about searching in a new
+  tab.
+
+**The items of Combine and Match work on what you select.** Select a part of your query with
+the mouse or with Shift and the arrow keys, then click:
+
+| Item | With a selection | With nothing selected |
+| --- | --- | --- |
+| within N words | Puts `( … )~5` around it, with the 5 selected: type another number to change it | Writes `( )~5` with the cursor between the brackets |
+| not as a … | Writes `NOT IN` after it, and lists what the text can be tagged as: pick Place for `batavia NOT IN place` | The same, at the cursor |
+| `NOT` | Writes `NOT` before it, with brackets around more than one term: `NOT (zadel mast)` | Writes `NOT` for the term that you type next |
+| `OR`, `AND` | Writes it between the terms: *paard ezel* becomes `paard OR ezel`. After a single term: `paard OR`, for the next term | Writes it for the term that you type next |
+| `( )`, `"exact phrase"` | Puts the brackets or the quotes around it | Writes both, with the cursor between them |
+| A field, such as `place:` | Makes the selection its value, and opens the suggestions for it | Writes `place:` |
+| `* any letters`, `? one letter`, `similar~1` | Writes it right after the selection | Writes it right where the cursor is: after *slav* it makes `slav*` |
+
+Good to know:
+
+- An item is written after the word that the cursor is in, never in the middle of it. Between
+  brackets it is written where the cursor is.
+- `year:`, `title:` and the other fields of Documents say something about the whole document,
+  so they can't be inside `( … )~N`. With the cursor between such brackets, the menu writes
+  them after the brackets.
+- After `NOT IN` the bar lists the kinds of things that are tagged in the text: Person, Place,
+  Ship, Organisation, Voyage, Event. That also works when you type `NOT IN` yourself.
+
+**Build a query by clicking**, for example the payments near Batavia in 1680–1690:
+
+1. Click **+**, then **within N words**: the bar has `( )~5`.
+2. Click `place:`, type `batavia` and pick *Jakarta* (Batavia is one of its names).
+3. Click `event:`, open *Trade & finance* with its ›, and pick *Payment*.
+4. Click `year:` and type `1680-1690`. The bar has
+   `(`*Jakarta*` event:Payment )~5 year:1680-1690`.
+5. Press Enter.
+
+| Key | What it does |
+| --- | --- |
+| Enter or Space on the + | Open the menu, with the first item selected; or close it |
+| ← → | The item before and after |
+| ↑ ↓ | The item above and below |
+| Enter or Space on an item | Write it in the bar. The cursor is in the bar then, for its value |
+| Tab | From the items to the example and the search guide; from the bar, past its buttons, back to the items |
+| Escape | In the menu: close it and go back to the bar. In the bar: close the suggestions, then the menu, then clear the bar |
 
 ## Suggestions
 
@@ -99,6 +171,9 @@ by status and by ethno-religious appellation.
 the suggestions of that field are listed. Before you type a value the first line says "Type a
 value for “person:”": Enter never writes something you did not choose. A field without suggestions,
 such as `year:`, has no list.
+
+**After `NOT IN`** the list is what a word can be tagged as: Person, Place, Ship, Organisation,
+Voyage, Event. Pick Place and `batavia NOT IN ` becomes `batavia NOT IN place`.
 
 **Where there are no suggestions**: inside a phrase in quotes, in the middle of a word, and for a
 word with a wildcard or a `~`. After such a part of the query the suggestions go on:
