@@ -2836,3 +2836,40 @@ was read per inventory number (up to 40 documents of more than one scan each):
   such documents (up to 12 checked each). Inventory numbers with a letter (1430A) were not checked.
 
 The manual and the end-to-end tests now name 1584 to 2041.
+
+## After task 8: the index findings counted again, and tried on globalise.nl (3 December 2026)
+
+### 158. The documents of an earlier run are 1,073, not 981 (corrects decision 145)
+
+Decision 145 counted the documents that have a place written in the earlier form. Counted by
+what they all share, an `identifier` that is a uuid instead of the name of the document, there
+are 1,073:
+
+- 1,056 have annotations in the earlier form (`[Batavia](Place&GLOB2_894)`); 981 of those have a
+  place, which is what decision 145 counted. 17 have no annotations at all.
+- All 1,073 have an empty `archiveDescription` and an empty title; 1,049 have no settlement.
+- They are of 35 inventory numbers: 31 with a letter (1457C, 11008B, 4084B, …) and 3827, 3828,
+  3829 and 9606. The inventory numbers with a letter are mixed: of their 1,794 documents, 828 are
+  in the current form. In 3828 all 31 documents are of the earlier run.
+- About one in five has lines in the offset database (82 of a sample of 400). Some have a
+  record on the data server (`document:NL-HaNA_1.04.02_3828_0019-0020`), others not
+  (`…_1604B_0009-0067`).
+
+### 159. The same problems are on globalise.nl
+
+The same viewer links were opened on https://globalise.nl and on `search-vibe` after task 8,
+one document per problem:
+
+| Problem | Document | globalise.nl | search-vibe |
+| --- | --- | --- | --- |
+| The index repeats text (decision 147) | 3025, scan 289, *aangereekent* | highlights "t werden. En" | highlights *aangereekent* |
+| The marked text loses its first white space (decision 154) | 2419, scan 1210, *timmerman* | highlights " timmerma" | highlights *timmerman* |
+| Offsets per scan (decisions 146, 157) | 1968 and 1826 | hit not located, or other words highlighted | the same |
+| Documents of an earlier run (decision 158) | 3828 and 1604B | no title in the results, hit not located | the same |
+| None | 7534, scan 875, *Batavia* | highlights *Batavia* | highlights *Batavia* |
+
+So the two that the app corrects are wrong on the live site and right here; the two that need
+new data are the same in both, as both use the same index and offset database.
+
+Two issues for the dev team are drafted, one for the offsets per scan and one for the documents
+of an earlier run. Lodewijk posts them.
