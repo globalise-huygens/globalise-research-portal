@@ -7,7 +7,7 @@ on:
 
 env:
   # push image when triggered from main or with a tag:
-  PUSH: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
+  PUSH: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/search-vibe' || startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   build:

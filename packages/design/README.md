@@ -65,3 +65,5 @@ These icons are [Material Symbols](https://fonts.google.com/icons) by Google, li
 - `IconSearch`
 - `IconShowMore`
 - `IconToll`
+- `IconEntityPolity` (Material Symbols Sharp: groups)
+- `TranslateIcon`

@@ -1,67 +1,42 @@
-import type { CanvasAnnotationPage } from '@globalise/common/annotation';
-import {
-  getAnnotationPages,
-  loadCanvasAnnotationPages,
-  useInitialCanvasId,
-  useSelectedCanvas,
-} from '@globalise/common/document';
-import { useDiplomaticViewScale } from '@globalise/common/document';
-import { CanvasNormalized } from '@iiif/parser/presentation-3-normalized/types';
-import { useManifest } from '@knaw-huc/osd-iiif-viewer';
-import { useCanvasDocuments } from '@globalise/metadata';
-import { useEffect, useMemo, useRef } from 'react';
+import type { CanvasId } from '@globalise/common/document';
+import { useInitialCanvasId, useSelectedCanvas } from '@globalise/common/document';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import {
   canvasIndexAttribute,
   canvasIndexSelector,
   getCanvasIndex,
 } from './canvasIndexAttribute.ts';
-import { LazyLineByLineCanvas } from './LazyLineByLineCanvas.tsx';
+import { useManifestCanvases } from './useManifestCanvases.ts';
 import { useScrollToActiveHit } from './useScrollToActiveHit.ts';
 
-type CanvasInfo = {
-  canvasId: string;
-  annotationPages: CanvasAnnotationPage[];
-};
-
 type Props = {
-  showLayoutElements: boolean;
-  onCanvasChange: (canvasId: string) => void;
+  'data-test': string;
+  onCanvasChange: (canvasId: CanvasId) => void;
+  onRangeChange: (canvasIds: CanvasId[]) => void;
+  renderCanvas: (canvasId: CanvasId, isCurrentCanvas: boolean) => ReactNode;
 };
 
 const CANVAS_BUFFER_RANGE = 7;
 const DEFAULT_ITEM_HEIGHT = 600;
 const INCREASE_VIEWPORT_BY = 0;
 
-export function ManifestLineByLineViewer({
-  showLayoutElements,
+export function LazyCanvasList({
+  'data-test': dataTest,
   onCanvasChange,
+  onRangeChange,
+  renderCanvas,
 }: Props) {
-  const { vault, id: manifestId, isReady: isManifestReady } = useManifest();
   const initialCanvasId = useInitialCanvasId();
-  const transcriptionScale = useDiplomaticViewScale();
-  const canvasDocuments = useCanvasDocuments();
-
-  const canvasInfos: CanvasInfo[] = useMemo(() => {
-    if (!manifestId || !isManifestReady) {
-      return [];
-    }
-    const manifest = vault.get({ id: manifestId, type: 'Manifest' });
-    return manifest.items.map((item: { id: string; type: string }) => {
-      const canvas: CanvasNormalized = vault.get(item);
-      return {
-        canvasId: canvas.id,
-        annotationPages: getAnnotationPages(vault, canvas),
-      };
-    });
-  }, [vault, manifestId, isManifestReady]);
-
   const { id: selectedCanvasId, selectedCanvasSource } = useSelectedCanvas();
+  const lastSelectedCanvasId = useRef(selectedCanvasId);
+
+  const canvases = useManifestCanvases();
+  const canvasIds = useMemo(() => canvases.map((canvas) => canvas.id), [canvases]);
 
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
 
-  const lastSelectedCanvasId = useRef(selectedCanvasId);
 
   useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
   const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
@@ -74,7 +49,7 @@ export function ManifestLineByLineViewer({
     if (selectedCanvasSource === 'transcription' || !selectedCanvasId) {
       return;
     }
-    const index = canvasInfos.findIndex((c) => c.canvasId === selectedCanvasId);
+    const index = canvasIds.indexOf(selectedCanvasId);
     if (index === -1) {
       return;
     }
@@ -93,16 +68,11 @@ export function ManifestLineByLineViewer({
     endIndex: number;
   }) {
     const from = Math.max(0, startIndex - CANVAS_BUFFER_RANGE);
-    const to = Math.min(canvasInfos.length - 1, endIndex + CANVAS_BUFFER_RANGE);
-    for (let i = from; i <= to; i++) {
-      const info = canvasInfos[i];
-      if (info?.annotationPages.length) {
-        void loadCanvasAnnotationPages(info.canvasId, info.annotationPages);
-      }
-    }
+    const to = Math.min(canvasIds.length - 1, endIndex + CANVAS_BUFFER_RANGE);
+    onRangeChange(canvasIds.slice(from, to + 1));
   }
 
-  useEffect(observeScroll, [onCanvasChange, canvasInfos]);
+  useEffect(observeScroll, [onCanvasChange, canvasIds]);
   function observeScroll() {
     const scroller = scrollerRef.current;
     if (!scroller) {
@@ -124,10 +94,10 @@ export function ManifestLineByLineViewer({
         if (index === null) {
           return;
         }
-        const info = canvasInfos[index];
-        if (info && info.canvasId !== prevCanvasId) {
-          prevCanvasId = info.canvasId;
-          onCanvasChange(info.canvasId);
+        const canvasId = canvasIds[index];
+        if (canvasId && canvasId !== prevCanvasId) {
+          prevCanvasId = canvasId;
+          onCanvasChange(canvasId);
         }
         return;
       }
@@ -141,21 +111,21 @@ export function ManifestLineByLineViewer({
     scrollerRef.current = ref instanceof HTMLElement ? ref : null;
   }
 
-  if (!canvasInfos.length) {
+  if (!canvasIds.length) {
     return null;
   }
 
   const initialIndex = initialCanvasId
-    ? canvasInfos.findIndex((c) => c.canvasId === initialCanvasId)
+    ? canvasIds.indexOf(initialCanvasId)
     : 0;
 
   return (
     <Virtuoso
       ref={virtuosoRef}
-      data-test="normalized-view"
+      data-test={dataTest}
       className="transcription-scroll"
       style={{ height: '100%' }}
-      totalCount={canvasInfos.length}
+      totalCount={canvasIds.length}
       defaultItemHeight={DEFAULT_ITEM_HEIGHT}
       initialTopMostItemIndex={Math.max(0, initialIndex)}
       // Scroll smoother by start loading and rendering outside of viewport:
@@ -166,14 +136,7 @@ export function ManifestLineByLineViewer({
       totalListHeightChanged={scrollToActiveHit}
       itemContent={(index) => (
         <div {...{ [canvasIndexAttribute]: index }}>
-          <LazyLineByLineCanvas
-            canvasId={canvasInfos[index].canvasId}
-            annotationPages={canvasInfos[index].annotationPages}
-            canvasDocuments={canvasDocuments.get(canvasInfos[index].canvasId)}
-            scale={transcriptionScale}
-            showLayoutElements={showLayoutElements}
-            isCurrentCanvas={selectedCanvasId === canvasInfos[index].canvasId}
-          />
+          {renderCanvas(canvasIds[index], canvasIds[index] === selectedCanvasId)}
         </div>
       )}
     />

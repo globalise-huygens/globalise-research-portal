@@ -3,7 +3,7 @@ import { toHref } from '@globalise/router';
 import { IconArrowLeftAlt } from '@globalise/design';
 import { Link } from 'react-aria-components';
 import type { ContentPage, PageMeta } from '@globalise/content';
-import { BlogCards } from './BlogCards.tsx';
+import { ContentCards } from './ContentCards.tsx';
 import { blogPostDate } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import { renderHtmlTree } from './renderHtmlTree.ts';
@@ -60,14 +60,14 @@ export function BlogPostView({
       {relatedPosts.length > 0 && (
         <section className="related" aria-labelledby="related-posts">
           <h2 id="related-posts">Related posts</h2>
-          <BlogCards posts={relatedPosts} heading="h3"/>
+          <ContentCards pages={relatedPosts} heading="h3"/>
         </section>
       )}
     </main>
   );
 }
 
-function PostHero({ hero }: { hero: NonNullable<PageMeta['hero']> }) {
+export function PostHero({ hero }: { hero: NonNullable<PageMeta['hero']> }) {
   const { src, alt, caption, credit, source, licence } = hero;
   const attribution = [credit, licence].filter(Boolean).join(' · ');
   const sourceUrl = source?.startsWith('https://') ? source : undefined;

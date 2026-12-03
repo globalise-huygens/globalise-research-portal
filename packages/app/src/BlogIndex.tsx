@@ -1,7 +1,7 @@
 import { getRouteApi, toHref } from '@globalise/router';
 import { IconArrowLeftAlt } from '@globalise/design';
 import { Link } from 'react-aria-components';
-import { BlogCards } from './BlogCards.tsx';
+import { ContentCards } from './ContentCards.tsx';
 import { useContentSearchIndex } from './useContentSearchIndex.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import './BlogIndex.css';
@@ -50,5 +50,5 @@ function BlogPostList({
   if (!posts.length) {
     return <p className="empty">{emptyMessage}</p>;
   }
-  return <BlogCards posts={posts}/>;
+  return <ContentCards pages={posts}/>;
 }
