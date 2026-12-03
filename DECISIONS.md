@@ -2463,3 +2463,10 @@ Both merges had conflicts this time.
 - **For later syncs:** the home page now loads the built content, so the end-to-end tests need
   `pnpm content:build` after `pnpm build`. Otherwise the app doesn't start in time. That
   requirement is now in ARCHITECTURE.md.
+
+### 137. The four end-to-end tests pass with the offset database
+
+The 4 tests of decision 136 that need the offset database were run again, now that
+`globalise.db` is in `data/` of the repo (the default `GLOBALISE_DB` of the Playwright config).
+All 49 tests of `resultList` and `searchToViewer` passed, these 4 included. With the 246 of the
+earlier run, all 250 end-to-end tests pass after the merge.
