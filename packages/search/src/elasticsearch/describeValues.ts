@@ -57,13 +57,18 @@ export default async function describeValues(
 /**
  * The label and the other names of concepts, by their id in the thesaurus: for the levels of a
  * tree, which are not all values of the index. A concept that the index does not have is not in
- * the answer.
+ * the answer. `ids` are concepts of the thesaurus; `asked` are ids that a request came with, which
+ * can be anything.
  */
-export async function describeConcepts(elastic: Client, ids: readonly string[]): Promise<Map<string, Pick<FacetItem, 'label' | 'names'>>> {
+export async function describeConcepts(
+  elastic: Client,
+  ids: readonly string[],
+  asked: readonly string[] = [],
+): Promise<Map<string, Pick<FacetItem, 'label' | 'names'>>> {
   // The index has a concept under either of its addresses; the lookup takes any
   const toAddress = (id: string) => toConceptUris(id)[0];
-  const records = await lookUpRecords(elastic, ids.map(toAddress), []);
-  return new Map(ids.flatMap((id) => {
+  const records = await lookUpRecords(elastic, ids.map(toAddress), asked.map(toAddress));
+  return new Map([...ids, ...asked].flatMap((id) => {
     const record = records.get(toAddress(id));
     return record ? [[id, { label: record.label, ...(record.names && { names: record.names }) }] as const] : [];
   }));

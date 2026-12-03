@@ -14,7 +14,7 @@ async function open(page: Page, path: string) {
   await expectResultsLoaded(page);
 }
 
-// How the parts of the page line up (Lodewijk, 3 December; DECISIONS.md 113)
+// How the parts of the page line up (Lodewijk, 3 December; DECISIONS.md 116)
 describe('search layout', () => {
   for (const width of [1920, 1440, 1100]) {
     describe(`at ${width} px`, () => {
@@ -74,6 +74,19 @@ describe('search layout', () => {
     await expect.poll(async () => (await box(resultTab(page, 'Organisations'))).y).toBeGreaterThan((await box(resultTab(page, 'Documents'))).y);
     expect((await box(resultTab(page, 'Ships'))).y).toBe((await box(resultTab(page, 'Documents'))).y);
     expect((await box(resultTab(page, 'Organisations'))).x).toBe((await box(resultTab(page, 'Documents'))).x);
+  });
+
+  // The largest counts are those of a search for everything
+  it('shows the name and the count of every tab whole, at every width between a phone and a wide screen', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, '/search');
+
+    for (const width of [320, 360, 520, 620, 700, 800, 920, 1000, 1040, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => resultTabs(page).getByRole('tab').evaluateAll((tabs) => tabs
+        .filter((tab) => [...tab.querySelectorAll('span')].some((text) => text.scrollWidth > text.clientWidth + 1))
+        .map((tab) => tab.textContent)), `at ${width} px`).toEqual([]);
+    }
   });
 
   it('shows no dark bar behind a bar of the date histogram under the pointer, and names its years in the sans', async ({ page }) => {

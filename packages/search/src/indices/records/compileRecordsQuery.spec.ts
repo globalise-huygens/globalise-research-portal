@@ -24,6 +24,9 @@ const resolved: ResolvedQuery = {
     [`concept|record|thesaurus:${soldier}`]: { ids: [soldier], withNarrower: [soldier, sergeant] },
     'concept|text|eenhoorn': { ids: [], withNarrower: [] },
     'concept|text|fluit': { ids: [fluit], withNarrower: [fluit] },
+    // Looked up with what the fields of the conversions hold of it: one unit, and no commodity
+    'concept|text|maat': { ids: [soldier], withNarrower: [soldier, sergeant], held: { conversionUnit: ['unit:el'], conversionCommodity: [] } },
+    'concept|text|leeg': { ids: [soldier], withNarrower: [soldier], held: { conversionUnit: [], conversionCommodity: [] } },
   },
   names: {
     'polity|text|siam': ['Ayutthaya', 'Siam'],
@@ -180,6 +183,11 @@ describe('fields', () => {
         minimum_should_match: 1,
       },
     });
+  });
+
+  it('searches a field by what it holds of the concepts, when that was looked up: not by every concept of the thesaurus', () => {
+    expect(compile('concept:maat', 'conversions')).toEqual({ terms: { conversionUnit: ['unit:el'] } });
+    expect(compile('concept:leeg', 'conversions')).toEqual({ match_none: {} });
   });
 
   it('finds the concept itself and its narrower concepts on the Concepts tab', () => {

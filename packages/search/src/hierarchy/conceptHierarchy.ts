@@ -13,7 +13,7 @@ export type ConceptHierarchy = {
   hasConcept: (id: string) => boolean;
   hasScheme: (id: string) => boolean;
   schemeLabel: (id: string) => string | undefined;
-  /** The concept and every concept below it; for a scheme, every concept in it */
+  /** The concept and every concept below it; for a scheme, every concept in it and below those */
   withNarrower: (id: string) => ReadonlySet<string>;
   /**
    * The ways from the top down to a concept, each from broad to narrow and ending with the
@@ -41,7 +41,11 @@ export function createConceptHierarchy({ concepts, schemes }: ConceptHierarchyFi
     if (known) {
       return known;
     }
-    const found = new Set<string>(Object.hasOwn(schemes, id) ? inScheme.get(id) : [id]);
+    // An id that the thesaurus does not know is only itself, and is not kept: a request can ask for any text
+    if (!Object.hasOwn(schemes, id) && !Object.hasOwn(concepts, id)) {
+      return new Set([id]);
+    }
+    const found = new Set<string>(Object.hasOwn(schemes, id) ? [...(inScheme.get(id) ?? []), ...schemes[id].top] : [id]);
     // Every concept once, so a concept that is below itself by mistake does not go round
     for (const concept of found) {
       narrower.get(concept)?.forEach((below) => found.add(below));

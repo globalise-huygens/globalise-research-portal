@@ -4,13 +4,15 @@ import type {
   AggregationsStringTermsAggregate, AggregationsStringTermsBucket, QueryDslQueryContainer,
 } from '@elastic/elasticsearch/lib/api/types';
 import { escapeRegex } from '../elasticsearch/escapeRegex';
+import { findHeldConcepts, toHeldValues } from '../elasticsearch/heldConcepts';
+import { toRuntimeMappings } from '../elasticsearch/storedFields';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import {
   type ConceptPaths, type DocumentsSearch, findField, findSearch, type RecordIndex, type RecordsSearch,
 } from '../fields/fieldRegistry';
-import { pathSeparator } from '../fields/facets';
+import { pathSeparator, tabFacets } from '../fields/facets';
 import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
-import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
+import { defaultTab, isRecordsTab, type RecordsTab, tabDefinitions, type Tab } from '../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
 
@@ -34,8 +36,10 @@ export default async function resolveQuery(elastic: Client, query: TreeQuery, ta
     throw new Error(`A query can have at most ${maxLookups} pills that are looked up`);
   }
   const [concepts, names, records] = await Promise.all([
-    Promise.all(lookups.concepts.map(async ({ key, narrower, value }) =>
-      [key, await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value, isRecordsTab(tab)))] as const)),
+    Promise.all(lookups.concepts.map(async ({ key, narrower, fields, value }) => [
+      key,
+      await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value, isRecordsTab(tab) ? { tab, fields } : undefined)),
+    ] as const)),
     Promise.all(lookups.names.map(async ({ key, records, value }) =>
       [key, await cached(`names|${key}`, () => findNames(elastic, records, value))] as const)),
     Promise.all(lookups.records.map(async ({ key, records, value }) =>
@@ -45,15 +49,19 @@ export default async function resolveQuery(elastic: Client, query: TreeQuery, ta
 }
 
 type Lookups = {
-  // `narrower`: where the concepts below a concept are read
-  concepts: { key: string; narrower: readonly ConceptPaths[]; value: PillValue }[];
+  // `narrower`: where the concepts below a concept are read. `fields`: the fields of the records
+  // of the tab that hold the concept
+  concepts: { key: string; narrower: readonly ConceptPaths[]; fields?: readonly string[]; value: PillValue }[];
   names: { key: string; records: RecordIndex; value: PillValue }[];
   // The records themselves, for the records that name them
   records: { key: string; records: RecordIndex; value: PillValue }[];
 };
 
 // What a tab needs to know of a pill before it can search it
-type Lookup = { narrower: readonly ConceptPaths[] } | { records: RecordIndex; as: 'names' | 'records' } | undefined;
+type Lookup =
+  | { narrower: readonly ConceptPaths[]; fields?: readonly string[] }
+  | { records: RecordIndex; as: 'names' | 'records' }
+  | undefined;
 
 function toLookup(field: string, value: PillValue, tab: Tab): Lookup {
   return isRecordsTab(tab)
@@ -78,6 +86,7 @@ function toDocumentsLookup(search: DocumentsSearch | undefined, value: PillValue
 function toRecordsLookup(search: RecordsSearch | undefined): Lookup {
   switch (search?.by) {
     case 'concept':
+      return { narrower: search.narrower, fields: search.fields };
     case 'conceptRecord':
       return { narrower: search.narrower };
     case 'names':
@@ -97,7 +106,7 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
     }
     const key = toLookupKey(field, value);
     if ('narrower' in lookup) {
-      lookups.concepts.push({ key, narrower: lookup.narrower, value });
+      lookups.concepts.push({ key, narrower: lookup.narrower, fields: lookup.fields, value });
     } else {
       lookups[lookup.as].push({ key, records: lookup.records, value });
     }
@@ -144,15 +153,18 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
 
 /**
  * The concepts of a pill, with the concepts below them. Those are read from the paths that the
- * indexes hold (`narrowerIn`), and for a tab with records also from the hierarchy of the thesaurus,
- * which knows every concept. The documents are searched by the paths of the index only: their text
- * holds a token per concept, and a broad concept has thousands of concepts below it.
+ * indexes hold (`narrowerIn`), and for a tab with records (`records`) also from the hierarchy of
+ * the thesaurus, which knows every concept. The documents are searched by the paths of the index
+ * only: their text holds a token per concept, and a broad concept has thousands of concepts below it.
+ *
+ * For the fields of the records that hold the concept, the answer also has what each of them holds
+ * of these concepts: that is what the tab is searched by.
  */
 async function findConcepts(
   elastic: Client,
   narrowerIn: readonly ConceptPaths[],
   value: PillValue,
-  fromHierarchy = false,
+  records?: { tab: RecordsTab; fields?: readonly string[] },
 ): Promise<ResolvedConcepts> {
   const ids = value.kind === 'record'
     ? [toRecordId(value.id).localId]
@@ -160,9 +172,16 @@ async function findConcepts(
   const narrower = ids.length > 0
     ? await Promise.all(narrowerIn.map((paths) => findNarrower(elastic, paths, ids)))
     : [];
-  const hierarchy = fromHierarchy && ids.length > 0 ? await getConceptHierarchy() : undefined;
+  const hierarchy = records && ids.length > 0 ? await getConceptHierarchy() : undefined;
   const below = hierarchy ? ids.flatMap((id) => [...hierarchy.withNarrower(id)]) : [];
-  return { ids, withNarrower: [...new Set([...ids, ...narrower.flat(), ...below])] };
+  const withNarrower = [...new Set([...ids, ...narrower.flat(), ...below])];
+  if (!records?.fields || withNarrower.length === 0) {
+    return { ids, withNarrower };
+  }
+  const index = { esIndex: tabDefinitions[records.tab].index, runtimeMappings: toRuntimeMappings(tabFacets[records.tab]) };
+  const held = await Promise.all(records.fields.map(async (field) =>
+    [field, toHeldValues(await findHeldConcepts(elastic, index, field), withNarrower)] as const));
+  return { ids, withNarrower, held: Object.fromEntries(held) };
 }
 
 // The concepts with this label. A concept whose label is exactly the text goes before concepts that

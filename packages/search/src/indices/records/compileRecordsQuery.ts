@@ -172,8 +172,15 @@ class RecordsCompiler {
         return oneOf((this.resolved.records[key] ?? []).flatMap((record) =>
           search.fields.flatMap((linked) => toReferenceQueries(linked, record))));
       case 'concept': {
-        const uris = (this.resolved.concepts[key]?.withNarrower ?? []).flatMap(toConceptUris);
-        return uris.length > 0 ? oneOf(search.fields.map((path) => ({ terms: { [path]: uris } }))) : noMatch;
+        const concepts = this.resolved.concepts[key];
+        // By what each field holds of the concepts, when that was looked up; or else by the
+        // concepts themselves, under either address
+        const uris = (concepts?.withNarrower ?? []).flatMap(toConceptUris);
+        const queries = search.fields.flatMap((path): Query[] => {
+          const values = concepts?.held?.[path] ?? uris;
+          return values.length > 0 ? [{ terms: { [path]: values } }] : [];
+        });
+        return queries.length > 0 ? oneOf(queries) : noMatch;
       }
       case 'conceptRecord': {
         const ids = this.resolved.concepts[key]?.withNarrower ?? [];

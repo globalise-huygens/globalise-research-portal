@@ -52,9 +52,11 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
     [shown, filter],
   );
   const toItemPill = useCallback((item: FacetItem) => {
-    // A concept scheme, the first level of some trees, is no concept
+    // A concept scheme, the first level of some trees, is no concept. And a pill of a concept
+    // is also every concept below it, which the row of a level itself is not
     const isScheme = facet.type === 'concepts' && facet.fromSchemes && !item.id.includes(pathSeparator);
-    if (!facet.pill || isScheme) {
+    const isOwnRow = facet.type === 'concepts' && item.id.endsWith(pathSeparator);
+    if (!facet.pill || isScheme || isOwnRow) {
       return undefined;
     }
     // The pill of a part of the archive is its whole path; that of a concept the concept itself

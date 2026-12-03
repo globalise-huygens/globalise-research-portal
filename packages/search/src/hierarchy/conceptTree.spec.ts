@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { createConceptHierarchy } from './conceptHierarchy';
-import { buildConceptTree, groupConcepts, toLastLevel } from './conceptTree';
+import { buildConceptTree, groupConcepts, toLastLevel, toTreeLevel } from './conceptTree';
 
 const hierarchy = createConceptHierarchy({
   generated: '2026-12-03',
   source: 'test',
-  schemes: { occupations: { label: 'Occupations', top: ['by-activity', 'rank'] } },
+  schemes: {
+    occupations: { label: 'Occupations', top: ['by-activity', 'rank'] },
+    seafarers: { label: 'Seafarers', top: ['mate'] },
+  },
   concepts: {
+    // A sailor is in the scheme of the seafarers, and hangs below the top of the occupations
+    'sailor': { broader: ['by-activity'], schemes: ['occupations', 'seafarers'] },
+    'mate': { broader: [], schemes: ['seafarers'] },
     'by-activity': { broader: [], schemes: ['occupations'] },
     'rank': { broader: [], schemes: ['occupations'] },
     'military': { broader: ['by-activity'], schemes: ['occupations'] },
     'soldier': { broader: ['military'], schemes: ['occupations'] },
     'sergeant': { broader: ['soldier', 'rank'], schemes: ['occupations'] },
-    'sailor': { broader: ['by-activity'], schemes: ['occupations'] },
   },
 });
 const labels: Record<string, string> = {
@@ -44,6 +49,15 @@ describe(groupConcepts.name, () => {
     expect(paths).toEqual([['occupations', 'by-activity', 'sailor'], ['stranger']]);
     expect([...groups.keys()]).toEqual(['occupations', 'by-activity']);
   });
+
+  it('gives a scheme every value that is in it, also one that hangs below the top of another scheme: what its filter finds', () => {
+    const { paths, groups } = groupConcepts(hierarchy, ['sailor', 'mate', 'soldier'], true);
+
+    // The sailor is shown below the occupations only
+    expect(paths).toEqual([['occupations', 'by-activity', 'sailor'], ['seafarers', 'mate'], ['occupations', 'by-activity', 'military', 'soldier']]);
+    expect([...groups.get('seafarers')!].sort()).toEqual(['mate', 'sailor', 'seafarers']);
+    expect([...groups.get('occupations')!].sort()).toEqual(['occupations', 'sailor', 'soldier']);
+  });
 });
 
 describe(buildConceptTree.name, () => {
@@ -72,6 +86,23 @@ describe(buildConceptTree.name, () => {
     expect(tree[0].children![0]).toMatchObject({ id: 'by-activity|sailor', label: 'sailor', names: ['matroos'] });
   });
 
+  it('gives a level that is a value itself a row of its own, the first below it: the rows below a level are together the level', () => {
+    const { paths } = groupConcepts(hierarchy, ['sergeant', 'soldier', 'sailor']);
+    const own: Record<string, number> = { soldier: 6, sergeant: 2, sailor: 5 };
+    const tree = buildConceptTree(paths, { count, describe: describeConcept, countOwn: (id) => own[id] });
+
+    const [byActivity] = tree;
+    const [military, sailor] = byActivity.children!;
+    const [soldier] = military.children!;
+    // The military are no value, so they have no row of their own; a sailor has nothing below it
+    expect(shape(military.children!)).toEqual([['by-activity|military|soldier', 8, [
+      ['by-activity|military|soldier|', 6],
+      ['by-activity|military|soldier|sergeant', 2],
+    ]]]);
+    expect(soldier.children![0]).toEqual({ id: 'by-activity|military|soldier|', label: 'Soldier itself', count: 6 });
+    expect(sailor.children).toEqual([]);
+  });
+
   it('keeps only the levels with values below them, for values that are the results themselves', () => {
     const { paths, groups } = groupConcepts(hierarchy, ['soldier', 'sergeant', 'sailor'], true);
     const tree = buildConceptTree(paths, { count, describe: describeConcept, onlyGroups: new Set(groups.keys()) });
@@ -83,6 +114,18 @@ describe(buildConceptTree.name, () => {
         ['occupations|rank', 2],
       ]],
     ]);
+  });
+});
+
+describe(toTreeLevel.name, () => {
+  it('is the concept at the end of a way, with what is below it', () => {
+    expect(toTreeLevel('a|b|c')).toEqual({ id: 'c', itself: false });
+    expect(toTreeLevel('https://id.globalise.nl/hdl:20.500.14722/thesaurus:c')).toEqual({ id: 'c', itself: false });
+  });
+
+  it('is the concept itself for the row of a level itself, whose way ends with nothing', () => {
+    expect(toTreeLevel('a|b|')).toEqual({ id: 'b', itself: true });
+    expect(toTreeLevel('b|')).toEqual({ id: 'b', itself: true });
   });
 });
 

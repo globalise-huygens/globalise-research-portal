@@ -41,8 +41,15 @@ describe(createConceptHierarchy.name, () => {
     expect([...hierarchy.withNarrower('unknown')]).toEqual(['unknown']);
   });
 
-  it('gives every concept of a scheme', () => {
+  it('gives every concept of a scheme, with what is below them', () => {
     expect([...hierarchy.withNarrower('ships')].sort()).toEqual(['loop-a', 'loop-b', 'sloop', 'stray', 'watercraft']);
+    // The military are in the scheme of the commanders; the soldiers below them are not, and count
+    expect([...hierarchy.withNarrower('commanders')].sort()).toEqual(['military', 'sergeant', 'soldier']);
+  });
+
+  it('gives the same answer for a concept each time, and does not keep what it does not know', () => {
+    expect(hierarchy.withNarrower('military')).toBe(hierarchy.withNarrower('military'));
+    expect(hierarchy.withNarrower('unknown')).not.toBe(hierarchy.withNarrower('unknown'));
   });
 
   it('gives each way from the top down to a concept: one per broader concept', () => {

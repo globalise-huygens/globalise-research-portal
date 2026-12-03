@@ -4,7 +4,7 @@
  *
  * Run it when the thesaurus has changed: `pnpm --filter @globalise/search hierarchy:build`.
  * It asks the search index which concepts and schemes there are, and the thesaurus for the record
- * of each: some 9,400 requests, a few minutes.
+ * of each: some 9,400 requests.
  */
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -20,8 +20,11 @@ const output = fileURLToPath(new URL('../../data/conceptHierarchy.json', import.
 const concurrency = 12;
 const attempts = 4;
 
+// As many concepts as the index gives in one answer
+const maxConcepts = 10000;
+
 type IndexAnswer = {
-  hits: { hits: { _id: string }[] };
+  hits: { total: { value: number }; hits: { _id: string }[] };
   aggregations: { schemes: { buckets: { key: string }[] } };
 };
 
@@ -29,12 +32,22 @@ async function findIds(): Promise<{ concepts: string[]; schemes: string[] }> {
   const response = await fetch(index, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ size: 10000, _source: false, sort: ['_doc'], aggs: { schemes: { terms: { field: 'conceptScheme', size: 1000 } } } }),
+    body: JSON.stringify({
+      size: maxConcepts,
+      track_total_hits: true,
+      _source: false,
+      sort: ['_doc'],
+      aggs: { schemes: { terms: { field: 'conceptScheme', size: 1000 } } },
+    }),
   });
   if (!response.ok) {
     throw new Error(`The index could not be asked for its concepts: ${response.status}`);
   }
   const { hits, aggregations } = await response.json() as IndexAnswer;
+  if (hits.total.value > hits.hits.length) {
+    // A file without some of the concepts would show those outside the hierarchy
+    throw new Error(`The index has ${hits.total.value} concepts, more than the ${maxConcepts} that are read at once: read them in parts`);
+  }
   return {
     concepts: hits.hits.map(({ _id }) => toThesaurusId(_id)),
     schemes: aggregations.schemes.buckets.map(({ key }) => toThesaurusId(key)),

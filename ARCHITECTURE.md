@@ -374,6 +374,7 @@ packages/search/src/
                             the tree of a hierarchy facet, with counts and labels
     conceptFacetItems.server.ts
                             the tree of a facet of concepts, by the hierarchy of the thesaurus
+    heldConcepts.ts         the concepts that a field of an index holds: what a search asks for
     storedFields.ts         the fields that an index has but can't search, read at search time
     resultPoints.server.ts  where the results are, for the globe
     termsFacetItems.server.ts
@@ -405,9 +406,25 @@ packages/search/src/
   ways lead down to it; `hierarchy/conceptTree.ts` puts the values of a field under those ways.
   `conceptFacetItems.server.ts` counts the values, and in a second request every level with the
   values at or below it, so the number of a level is exact. A ticked level filters on the
-  concept and everything below it (`toFacetFilters` with `withNarrower`), and a concept pill on a
-  tab with records finds the same (`resolveQuery`). The file is read on the server only, as text,
-  when it is first asked for.
+  concept and everything below it (`toFacetFilters`, `findConceptValues` in `elastic.server.ts`),
+  and a concept pill on a tab with records finds the same (`resolveQuery`). A concept scheme is
+  every concept in it and below those, for the count and the filter alike. The file is read as
+  text when a server function first asks for it. The build has it as a file of its own that the
+  page never asks for; its content is that of the public thesaurus.
+- **A search asks for the concepts that a field holds, not for all of the thesaurus.** A broad
+  concept has thousands of concepts below it, and a request with all of them under both their
+  addresses is larger than the search server takes (1 MB: nginx answers 413). `heldConcepts.ts`
+  asks an index once per ten minutes for every value of a field of concepts; the filters and the
+  concept pills of the tabs with records send the values that are among the wanted concepts, as
+  the field holds them. The level counts use the values of their own first request, in as many
+  requests as keep each under 4,000 values (`utils/toBatches.ts`). The client also zips its
+  requests (`compression` in `client.server.ts`), which the server takes.
+- **A level that is a value itself** (a person can be a *steward*, and a *steward's mate* below
+  it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `conceptTree.ts`): the
+  filter of that row is the concept without what is below it. The library that keeps the ticks of
+  a tree takes a level for the sum of its rows; with this row that is true. The tree of the
+  Concepts tab has no such rows: its values are the results. `FacetTree` keeps a selected value
+  that the tree does not have (no results, or a concept without its way in the url).
 - **Stored fields.** A facet with `stored` is on a field that the index has with its records but
   not in its mapping. `storedFields.ts` makes a runtime field of it, which every request to that
   index carries (`runtimeMappings` of the index).

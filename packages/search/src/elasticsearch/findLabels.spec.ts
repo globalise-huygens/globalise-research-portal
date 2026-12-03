@@ -119,6 +119,24 @@ describe(findRecords.name, () => {
     expect(records.get(uri('place:GLOB2_894'))).toEqual({ id: uri('place:GLOB2_894'), label: 'Jakarta', type: 'Place', names: ['Batavia'] });
   });
 
+  it('gives a place where it is, when its record says so', async () => {
+    const jakarta = { _id: 'place:GLOB2_894', _source: { id: uri('place:GLOB2_894'), label: 'Jakarta', geoPoint: { lon: 106.8, lat: -6.1 } } };
+    const nowhere = { _id: 'place:GLOB2_1', _source: { id: uri('place:GLOB2_1'), label: 'Nowhere' } };
+
+    const records = await findRecords(elasticWith([jakarta, nowhere]).elastic, [uri('place:GLOB2_894'), uri('place:GLOB2_1')]);
+
+    expect(records.get(uri('place:GLOB2_894'))?.point).toEqual([106.8, -6.1]);
+    expect(records.get(uri('place:GLOB2_1'))).not.toHaveProperty('point');
+  });
+
+  it('asks for many values in parts, which the search server takes', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    await findRecords(elastic, Array.from({ length: 4500 }, (_, at) => uri(`place:GLOB2_${at}`)));
+
+    expect(search).toHaveBeenCalledTimes(3);
+  });
+
   it('has no record for a value that no index knows, and fails when the lookup fails', async () => {
     expect((await findRecords(elasticWith([amsterdam]).elastic, ['http://sws.geonames.org/1/'])).size).toBe(0);
 

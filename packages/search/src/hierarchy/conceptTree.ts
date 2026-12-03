@@ -1,6 +1,7 @@
 import type { FacetItem } from '../elasticsearch/facetItems';
 import { pathSeparator } from '../fields/facets';
 import type { ConceptHierarchy } from './conceptHierarchy';
+import { toThesaurusId } from './thesaurusRecords';
 
 /** The concepts of a tree: the ways to them, and per level the values that are at or below it */
 export type GroupedConcepts = {
@@ -15,14 +16,23 @@ export type GroupedConcepts = {
  * `fromSchemes`: the concept schemes are the first level.
  */
 export function groupConcepts(hierarchy: ConceptHierarchy, values: Iterable<string>, fromSchemes = false): GroupedConcepts {
+  const all = [...values];
   const paths: string[][] = [];
   const groups = new Map<string, Set<string>>();
-  for (const value of values) {
+  for (const value of all) {
     const ways = hierarchy.pathsTo(value, fromSchemes);
     for (const way of ways.length > 0 ? ways : [[value]]) {
       paths.push(way);
       // Every level above the value has the value below it
       way.slice(0, -1).forEach((level) => groups.set(level, (groups.get(level) ?? new Set([level])).add(value)));
+    }
+  }
+  // A scheme also has the values that are in it but hang below the top of another scheme: its
+  // filter finds those too (`withNarrower`), so they count
+  for (const [level, members] of groups) {
+    if (hierarchy.hasScheme(level)) {
+      const inScheme = hierarchy.withNarrower(level);
+      all.filter((value) => inScheme.has(value)).forEach((value) => members.add(value));
     }
   }
   return { paths, groups };
@@ -35,14 +45,22 @@ type TreeOptions = {
   describe: (id: string) => Pick<FacetItem, 'label' | 'names'> | undefined;
   // Only the levels with values below them: for values that are the results themselves
   onlyGroups?: ReadonlySet<string>;
+  // The number of results of a level itself, when it is a value of the field. Such a level gets a
+  // row for itself among the levels below it (`toOwnId`)
+  countOwn?: (id: string) => number | undefined;
 };
 
 /**
  * The tree of a facet from the ways to its values. The id of an item is its way, as the ids of the
  * archive tree are: a concept with two broader concepts is in the tree twice, with the same count.
  * Each level has its items with the most results first.
+ *
+ * A level that is a value itself has more than the levels below it: the records with just that
+ * concept. With `countOwn` those are a row of their own, the first below the level. The rows
+ * below a level are then together what the level is, which is what the ticks of a tree say: a
+ * level is ticked when every row below it is.
  */
-export function buildConceptTree(paths: readonly string[][], { count, describe, onlyGroups }: TreeOptions): FacetItem[] {
+export function buildConceptTree(paths: readonly string[][], { count, describe, onlyGroups, countOwn }: TreeOptions): FacetItem[] {
   const roots: FacetItem[] = [];
   const byId = new Map<string, FacetItem>();
 
@@ -64,16 +82,49 @@ export function buildConceptTree(paths: readonly string[][], { count, describe, 
       siblings = item.children!;
     });
   }
-  return sortLevels(roots);
+  sortLevels(roots);
+  if (countOwn) {
+    addOwnRows(roots, countOwn);
+  }
+  return roots;
 }
 
-function sortLevels(items: FacetItem[]): FacetItem[] {
+function sortLevels(items: FacetItem[]) {
   items.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   items.forEach((item) => sortLevels(item.children ?? []));
-  return items;
+}
+
+function addOwnRows(items: FacetItem[], countOwn: (id: string) => number | undefined) {
+  for (const item of items) {
+    const below = item.children ?? [];
+    const own = below.length > 0 ? countOwn(toLastLevel(item.id)) : undefined;
+    addOwnRows(below, countOwn);
+    if (own !== undefined) {
+      below.unshift({ id: toOwnId(item.id), label: toOwnLabel(item.label), count: own });
+    }
+  }
 }
 
 /** The id of the concept or scheme of a value of a tree: the last level of its way */
 export function toLastLevel(path: string): string {
   return path.slice(path.lastIndexOf(pathSeparator) + 1);
+}
+
+/** The id of the row of a level itself, without what is below it: its way with nothing after it, `a|b|` */
+export const toOwnId = (path: string) => `${path}${pathSeparator}`;
+
+/** The label of the row of a level itself: "steward itself", next to the kinds of steward */
+export const toOwnLabel = (label: string) => `${label} itself`;
+
+/** What a value of a tree of concepts stands for: a concept or scheme, by its id in the thesaurus */
+export type TreeLevel = {
+  id: string;
+  // The concept without the concepts below it: the value is the row of a level itself
+  itself: boolean;
+};
+
+/** The level that a value of a tree of concepts stands for. A value is the way to a row, or just a concept */
+export function toTreeLevel(value: string): TreeLevel {
+  const itself = value.endsWith(pathSeparator);
+  return { id: toThesaurusId(toLastLevel(itself ? value.slice(0, -pathSeparator.length) : value)), itself };
 }

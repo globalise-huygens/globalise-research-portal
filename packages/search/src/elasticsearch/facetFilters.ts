@@ -1,7 +1,6 @@
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
-import type { FacetDefinition } from '../fields/facets';
-import { toLastLevel } from '../hierarchy/conceptTree';
-import { toThesaurusId } from '../hierarchy/thesaurusRecords';
+import type { ConceptsFacet, FacetDefinition } from '../fields/facets';
+import { toTreeLevel, type TreeLevel } from '../hierarchy/conceptTree';
 import { toConceptUris } from '../indices/records/recordUris';
 import { overlapsYears } from './yearRange';
 
@@ -14,20 +13,24 @@ export function toYears(value: string | undefined): [from: number, to: number] |
   return from === undefined ? undefined : [Number(from), Number(to)];
 }
 
-/** A concept or concept scheme with every concept below it, by its id in the thesaurus */
-export type WithNarrower = (id: string) => Iterable<string>;
+/**
+ * The values of the field of a facet that a level of its tree stands for: the concept, and unless
+ * it is the level itself every concept below it, as the field holds them
+ */
+export type ToConceptValues = (facet: ConceptsFacet, level: TreeLevel) => Iterable<string>;
 
-const onlyItself: WithNarrower = (id) => [id];
+// Without the hierarchy and the index: the concept itself, under either address
+const onlyItself: ToConceptValues = (_facet, { id }) => toConceptUris(id);
 
 /**
  * The filters for the selected values of the facets of an index. The values of one facet are
  * alternatives; every facet with a selection has to fit (glob-portal-infomodel#122, section 3.1).
- * A level of a concept tree is also every concept below it: `withNarrower` knows those.
+ * A level of a concept tree is also every concept below it: `toConceptValues` knows those.
  */
 export function toFacetFilters(
   facets: readonly FacetDefinition[],
   selected: SelectedFacets = {},
-  withNarrower: WithNarrower = onlyItself,
+  toConceptValues: ToConceptValues = onlyItself,
 ): QueryDslQueryContainer[] {
   return facets.flatMap((facet): QueryDslQueryContainer[] => {
     const values = selected[facet.key] ?? [];
@@ -45,8 +48,8 @@ export function toFacetFilters(
         return [{ terms: { [facet.field]: values } }];
       case 'concepts': {
         // A value is the way to a level; the level is at its end
-        const concepts = new Set(values.flatMap((value) => [...withNarrower(toThesaurusId(toLastLevel(value)))]));
-        return [{ terms: { [facet.field]: [...concepts].flatMap(toConceptUris) } }];
+        const concepts = new Set(values.flatMap((value) => [...toConceptValues(facet, toTreeLevel(value))]));
+        return [{ terms: { [facet.field]: [...concepts] } }];
       }
     }
   });

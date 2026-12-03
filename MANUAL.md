@@ -186,7 +186,8 @@ with the number of results on each tab:
   its title or its snippets.
 - With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
   one. The tabs are in one row on a wide screen, four next to each other on a narrower one, and
-  two on a phone.
+  two where the results have little room: on a phone, and on a small laptop screen next to the
+  filters.
 
 Example queries (3 December 2026):
 
@@ -293,6 +294,10 @@ search bar says what you are looking for on all tabs.
   filters on all of them. A concept with two broader concepts is in the tree under both. Status
   starts at the concept schemes. While you search the filters, a tree is open down to what was
   found.
+- **"… itself"** is the first row below a level that is a value too. *steward* has the persons
+  who are a steward's mate, and the persons whose record says just "steward": those are *steward
+  itself*. Tick it to get them without the levels below. When every row below a level is ticked,
+  the level is ticked, and the other way round.
 - **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
   the concepts that have concepts below them.
 - **The globe** (Map) is under the Place filter of every tab whose records have places, and on the
@@ -322,7 +327,7 @@ search bar says what you are looking for on all tabs.
 ### Add to search
 
 Every value has a **+** behind its number. It writes the value in the search bar as a pill, empties
-that filter, and searches again: you get as many results as the number behind the value says. Use it to combine a value with the rest of the query
+that filter, and searches again: you get as many results as the number behind the value says (a `concept:` pill can find more, see below). Use it to combine a value with the rest of the query
 language (`OR`, `NOT`, `( … )~5`), or to keep it when you go to another tab: a filter is only for
 its own tab, a pill is searched on every tab.
 
@@ -340,7 +345,12 @@ its own tab, a pill is searched on every tab.
 
 - The pill is the thing itself, so it can find more than the filter did: *Voyage departure
   place: Texel* becomes `place:Texel`, the ships with Texel as any of their places. The pill of a
-  level of a tree finds what the level does: the concept and everything below it.
+  level of a tree finds what the level does: the concept and everything below it. A `concept:`
+  pill looks in every field of concepts of a tab, so from Unit or Commodity it also finds the
+  conversions with that concept as the other of the two, and from Relation the persons with it as
+  an occupation, status or identity: for a broad level that can be many more (*commodities*: 699
+  conversions as a commodity, 1,210 with the pill).
+- "… itself" has no +: a pill of a concept is always the concept with everything below it.
 - "Part of", "Country", "Collection", a concept scheme, and a place outside the gazetteer have no
   +: the query language has no field for them.
 - The back button returns to the search before the +.

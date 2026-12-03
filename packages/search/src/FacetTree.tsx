@@ -44,6 +44,10 @@ const ownPill = (item: FacetItem) => item.pill;
  */
 export default function FacetTree({ label, stateKey, items, shown = items, openAtFirst, toPill = ownPill }: FacetTreeProps) {
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
+  // The tree keeps the selection by the values it has. A selected value that it does not have,
+  // because the search has no results for it or the url names it in another way, stays selected
+  const known = useMemo(() => toIds(items), [items]);
+  const selectKnown = (ticked: Set<string>) => onSelect(new Set([...ticked, ...[...selected].filter((value) => !known.has(value))]));
   const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(() => new Set(openAtFirst));
   const hasLevels = shown.some((item) => item.children && item.children.length > 0);
 
@@ -55,7 +59,7 @@ export default function FacetTree({ label, stateKey, items, shown = items, openA
 
   return (
     // The selection is kept by all values, also those that are not shown
-    <Hierarchy items={items} selected={selected} setSelected={onSelect}
+    <Hierarchy items={items} selected={selected} setSelected={selectKnown}
       getKey={(item) => item.id} getChildren={(item) => item.children}>
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: 24, gap: 8 }}>
         <Tree
@@ -72,6 +76,15 @@ export default function FacetTree({ label, stateKey, items, shown = items, openA
       </Virtualizer>
     </Hierarchy>
   );
+}
+
+// The ids of the items of a tree, at every level
+function toIds(items: readonly FacetItem[], ids = new Set<string>()): Set<string> {
+  items.forEach((item) => {
+    ids.add(item.id);
+    toIds(item.children ?? [], ids);
+  });
+  return ids;
 }
 
 type FacetTreeItemProps = {

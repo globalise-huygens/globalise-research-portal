@@ -157,7 +157,7 @@ describe('facets', () => {
 
   describe('trees of concepts', () => {
     // The concepts above a value come from the thesaurus, not from the index (DECISIONS.md 112)
-    it('shows the occupations of the persons under the concepts above them, and counts each level', async ({ page }) => {
+    it('shows the occupations of the persons under the concepts above them, each level with its number of persons', async ({ page }) => {
       await open(page, '/search?tab=persons');
       const rows = facetValues(page, 'Occupation');
       const top = facet(page, 'Occupation').getByRole('row', { name: 'occupations by activity group', exact: true });
@@ -167,7 +167,7 @@ describe('facets', () => {
 
       await top.locator('button[slot="chevron"]').click();
 
-      // The level below it: fewer persons each, and together at least as many
+      // The level below it has no more persons than the level
       await expect(rows.nth(1)).toHaveAttribute('aria-level', '2');
       expect(await facetCount(rows.nth(1))).toBeLessThanOrEqual(below);
     });
@@ -222,6 +222,97 @@ describe('facets', () => {
       await tick(rank);
       await expect(selectedFilters(page)).toContainText('Concept scheme: rank');
       expect(await resultTotal(page)).toBe(below);
+    });
+
+    // A broad level has thousands of concepts below it in the thesaurus. A search asks for the
+    // ones that the records have: with all of them a request is larger than the search server takes
+    it('keeps the other facets and the counts of the tabs when a broad level is ticked or added to the search', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      const broad = facet(page, 'Occupation').getByRole('row', { name: 'occupations by activity group', exact: true });
+      const below = await facetCount(broad);
+
+      await tick(broad);
+      expect(await resultTotal(page)).toBe(below);
+      expect(await countedTab(page, 'Persons')).toBe(below);
+      await expect(facetValues(page, 'Status').first()).toBeVisible();
+      await expect(page.getByText('could not be loaded')).toHaveCount(0);
+
+      await addToSearch(broad).click();
+      await expect(pills(page)).toHaveText([/occupations by activity group/]);
+      expect(await resultTotal(page)).toBe(below);
+      await expect(facetValues(page, 'Status').first()).toBeVisible();
+      await expect(page.getByText('could not be loaded')).toHaveCount(0);
+      // The other tabs are counted with the pill too
+      expect(await countedTab(page, 'Concepts')).toBeGreaterThan(1000);
+    });
+
+    it('filters the concepts by two large schemes at once', async ({ page }) => {
+      await open(page, '/search?tab=concepts');
+      const commodities = facet(page, 'Concept scheme').getByRole('row', { name: 'Commodities', exact: true });
+      const occupations = facet(page, 'Concept scheme').getByRole('row', { name: 'Occupations', exact: true });
+      const [inCommodities, inOccupations] = [await facetCount(commodities), await facetCount(occupations)];
+
+      await tick(commodities);
+      await tick(occupations);
+      await expect(selectedFilters(page)).toContainText('Concept scheme: Occupations');
+
+      // A few concepts are in both
+      const inEither = await resultTotal(page);
+      expect(inEither).toBeGreaterThan(Math.max(inCommodities, inOccupations));
+      expect(inEither).toBeLessThanOrEqual(inCommodities + inOccupations);
+      expect(await countedTab(page, 'Concepts')).toBe(inEither);
+      await expect(page.getByText('could not be loaded')).toHaveCount(0);
+    });
+
+    it('counts a scheme by every concept that is in it, also those that hang below the top of another scheme', async ({ page }) => {
+      await open(page, '/search?tab=concepts');
+      const scheme = facet(page, 'Concept scheme').getByRole('row', { name: 'Not otherwise classified in this thesaurus', exact: true });
+      const inScheme = await facetCount(scheme);
+
+      await tick(scheme);
+
+      expect(await resultTotal(page)).toBe(inScheme);
+    });
+
+    // A level that is a value itself has persons with just that occupation. They are a row of
+    // their own, so that a tick of the one level below it is not a tick of the level (DECISIONS.md 123)
+    it('gives a level that is an occupation itself a row of its own, and filters by exactly what is ticked', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      await facetSearch(page).fill('steward');
+      const steward = facet(page, 'Occupation').getByRole('row', { name: 'steward', exact: true }).first();
+      const all = await facetCount(steward);
+      await steward.locator('button[slot="chevron"]').click();
+      const itself = facet(page, 'Occupation').getByRole('row', { name: 'steward itself', exact: true }).first();
+      const mate = facet(page, 'Occupation').getByRole('row', { name: "steward's mate", exact: true }).first();
+      const [plain, mates] = [await facetCount(itself), await facetCount(mate)];
+      expect(plain).toBeLessThan(all);
+      // The row of the level itself is no concept with everything below it: no "+"
+      await expect(addToSearch(itself)).toHaveCount(0);
+      await expect(addToSearch(mate)).toHaveCount(1);
+
+      await tick(mate);
+      await expect(selectedFilters(page)).toContainText("Occupation: steward's mate");
+      expect(await resultTotal(page)).toBe(mates);
+
+      // With every row below the level ticked, the level is
+      await tick(itself);
+      await expect(steward.getByRole('checkbox')).toBeChecked();
+      expect(await resultTotal(page)).toBe(all);
+
+      await mate.locator('label').click();
+      await expect(selectedFilters(page)).toContainText('Occupation: steward itself');
+      expect(await resultTotal(page)).toBe(plain);
+    });
+
+    it('keeps a selected concept that the url names without its way, when another value is ticked', async ({ page }) => {
+      // The concept "soldier", as a link from elsewhere names it
+      const soldier = '16c0ecc0-2b8c-454c-850f-e494d3ca0587';
+      await open(page, `/search?tab=persons&persons.occupation=${soldier}`);
+      const rank = facet(page, 'Occupation').getByRole('row', { name: 'rank', exact: true });
+
+      await tick(rank);
+
+      await expect.poll(() => new URL(page.url()).searchParams.getAll('persons.occupation')).toContain(soldier);
     });
 
     it('shows the types of ships, places and organisations as trees too', async ({ page }) => {

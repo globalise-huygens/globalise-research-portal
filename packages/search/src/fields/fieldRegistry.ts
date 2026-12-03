@@ -63,7 +63,8 @@ export type RecordsSearch =
   // The records with the concept or a narrower one in one of these fields, which hold the concept
   // itself. So the narrower concepts are looked up: in the hierarchy of the thesaurus, and in `narrower`
   | { by: 'concept'; fields: readonly string[]; narrower: readonly ConceptPaths[] }
-  // On the Concepts tab: the concept itself, with its narrower concepts as far as `narrower` has them
+  // On the Concepts tab: the concept itself with its narrower concepts, from the hierarchy of the
+  // thesaurus and from `narrower`
   | { by: 'conceptRecord'; narrower: readonly ConceptPaths[] }
   // The records whose dates overlap the years
   | { by: 'years'; start: string; end: string };

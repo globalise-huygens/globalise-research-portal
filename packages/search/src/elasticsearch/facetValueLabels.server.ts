@@ -6,8 +6,7 @@ import { maxFacetValueLength, maxFacetValues } from './elastic.server';
 import { getPathLabel } from './labels.server';
 import { findFacet } from '../fields/facets';
 import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
-import { toLastLevel } from '../hierarchy/conceptTree';
-import { toThesaurusId } from '../hierarchy/thesaurusRecords';
+import { toOwnLabel, toTreeLevel } from '../hierarchy/conceptTree';
 import { indexKeys } from '../indices';
 
 const FacetValueLabelsRequestSchema = z.object({
@@ -31,13 +30,14 @@ const facetValueLabels = createServerFn({ method: 'POST' })
       return Object.fromEntries(data.values.map((value) => [value, getPathLabel(value)]));
     }
     if (facet.type === 'concepts') {
-      // A value is the way to a level of the tree: a concept scheme, or a concept
+      // A value is the way to a level of the tree: a concept scheme, or a concept. Or to the
+      // row of a concept itself, without what is below it
       const hierarchy = await getConceptHierarchy();
-      const levels = data.values.map((value) => [value, toThesaurusId(toLastLevel(value))] as const);
-      const concepts = await describeConcepts(elastic, levels.map(([, id]) => id).filter((id) => !hierarchy.hasScheme(id)));
-      return Object.fromEntries(levels.flatMap(([value, id]) => {
+      const levels = data.values.map((value) => [value, toTreeLevel(value)] as const);
+      const concepts = await describeConcepts(elastic, [], levels.map(([, { id }]) => id).filter((id) => !hierarchy.hasScheme(id)));
+      return Object.fromEntries(levels.flatMap(([value, { id, itself }]) => {
         const label = hierarchy.schemeLabel(id) ?? concepts.get(id)?.label;
-        return label ? [[value, label]] : [];
+        return label ? [[value, itself ? toOwnLabel(label) : label]] : [];
       }));
     }
     const describe = await describeValues(elastic, facet, [], data.values);

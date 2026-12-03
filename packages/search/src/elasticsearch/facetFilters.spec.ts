@@ -16,11 +16,26 @@ describe(toFacetFilters.name, () => {
     ]);
   });
 
-  it('filters a tree of concepts by the level at the end of a way, with every concept below it, under either address', () => {
-    const below: Record<string, string[]> = { military: ['military', 'soldier'], sailor: ['sailor'] };
-    const filters = toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military', 'sailor'] }, (id) => below[id] ?? [id]);
+  it('filters a tree of concepts by the level at the end of a way: by the values that it stands for', () => {
+    const below: Record<string, string[]> = { military: ['uri:military', 'uri:soldier'], sailor: ['uri:sailor'] };
+    const filters = toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military', 'sailor'] },
+      (facet, { id }) => (facet.key === 'occupation' ? below[id] : []));
 
-    expect(filters).toEqual([{ terms: { 'personOccupation.tree': ['military', 'soldier', 'sailor'].flatMap(toConceptUris) } }]);
+    expect(filters).toEqual([{ terms: { 'personOccupation.tree': ['uri:military', 'uri:soldier', 'uri:sailor'] } }]);
+  });
+
+  it('tells the row of a level itself, whose way ends where the levels below it would start, from the level', () => {
+    const asked: unknown[] = [];
+    toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military|', 'by-activity|military'] }, (_facet, level) => {
+      asked.push(level);
+      return [];
+    });
+
+    expect(asked).toEqual([{ id: 'military', itself: true }, { id: 'military', itself: false }]);
+  });
+
+  it('finds nothing for a level that stands for no value of the field', () => {
+    expect(toFacetFilters(tabFacets.persons, { occupation: ['a|b'] }, () => [])).toEqual([{ terms: { 'personOccupation.tree': [] } }]);
   });
 
   it('filters by the concept itself when nothing says what is below it, also for a value that is an address', () => {

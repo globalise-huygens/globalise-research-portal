@@ -2,6 +2,9 @@
 export type ResolvedConcepts = {
   ids: string[];
   withNarrower: string[];
+  // For a tab with records: what each field of the tab that is searched holds of these concepts,
+  // as it holds them. A broad concept has thousands of concepts below it, a field a few of them
+  held?: Record<string, string[]>;
 };
 
 /**

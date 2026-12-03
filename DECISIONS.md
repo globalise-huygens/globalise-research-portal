@@ -2130,3 +2130,113 @@ If the ticks should still follow the results, that is a change to #122; a questi
 - **Black under the last facet**, as everywhere; it was grey.
 - **Facets for the entities and events in the documents** wait until the index has those tags
   (Lodewijk, 3 December), though the annotated text could give them now (decision 112).
+
+## Task 7, code review of the second and third round (3 December 2026)
+
+### 123. Code review of the trees of concepts, the stored fields, GeoNames and the layout
+
+A fresh session reviewed the two commits after decision 111 (`a1f797c4..0be8e547`), in the browser
+and on the live indexes. The globe was reviewed too, and is left as it is until upstream PR #192,
+which changes `packages/map`, is merged (Lodewijk, 3 December): decision 126 lists what was found.
+Fixed, each with a test, unless it says otherwise:
+
+1. **A broad level made requests larger than the search server takes** (1 MB; nginx answers
+   413). Every concept below a level went into the request, under both its addresses, once per
+   field: 2,314 concepts below "occupations by activity group", 4,099 below "commodities". A tick
+   or "+" on such a level broke another facet, the counts of the tabs or the whole search. Now a
+   search asks for the concepts that the field holds (`heldConcepts.ts`, kept ten minutes): the
+   filters of the trees, the concept pills of the tabs with records, and the level counts, which
+   are also split over more requests above 4,000 values. The client zips its requests as a
+   second guard; the server takes those (tried: 1.85 MB refused plain, taken zipped). A concept
+   that is new in a field is found by a filter or pill after at most ten minutes.
+2. **A concept scheme counted fewer concepts than its filter found**: "Not otherwise classified
+   in this thesaurus" said 418 and found 485. 67 concepts are in that scheme and hang below the
+   top of another. A scheme is now, for its count too, every concept in it and below those. Its
+   number can be more than what the tree shows below it: those concepts are shown under their
+   own top.
+3. **A tick of the only level below a level became the level** (decision 118, first point, which
+   said this of "Ship types" only). It was common: 84 levels of Occupation are a value themselves
+   with one level below them. *steward's mate* (2,866) ticked became *steward* (5,555). See
+   decision 124.
+4. **A selected value that the tree does not have was dropped at the next tick**: a concept
+   without its way in the url, a level without results. `FacetTree` now keeps such values.
+5. **The tabs cut their names and counts** at screens of 920–1030 and 520–620 px: "Documents
+   (337,…". Four tabs next to each other now need a column of 40rem, where the longest fits, and
+   on the narrowest phones (under 340 px) the icons go. Between 780 and 1060 px, next to the
+   filters, the tabs are two next to each other: decision 116 and the manual said four.
+6. **Texts of a request were kept without a bound**: `withNarrower` kept a set for every id it
+   was asked, and the chips asked the labels of selected concepts as if they were values of the
+   index, so that "has no record" was kept for any text. Only concepts of the thesaurus are kept
+   now, and the chips ask as the lists do (`asked`).
+7. **`hierarchy:build` stopped at 10,000 concepts without saying so** (there are 9,336). It now
+   fails when the index has more than it read. Not tested: it is a script against the live index.
+8. **The Concepts tab looked up the labels of all 9,336 concepts** to label some 1,260 levels. It
+   asks for the levels only.
+9. **A concept under both its addresses in one field** would have been counted by one of them.
+   The counts are added. No field has both today.
+10. **A data file that could not be read** stayed failed until a restart. The next call reads it again.
+11. Texts: the test that said "counts each level" says what it checks; `searchLayout.e2e.ts`
+    names decision 116; comments on the Concepts tab and the build script.
+
+Answered, not changed:
+
+- **The hierarchy file is in the client build** as a file of its own (1.5 MB), because
+  `resolveQuery.server.ts` is reachable from code that the browser loads. No code of the page
+  asks for it, so a browser never downloads it, and its content is the public thesaurus.
+  ARCHITECTURE.md said "on the server only"; it now says this.
+- **The tree of a facet is asked again at every tick in it**, because the ticked values are part
+  of the request (a ticked concept stays in the tree without results). It takes 0.05–0.2 s.
+- **Unticking one level below a ticked level** now leaves the other rows ticked, among them
+  "… itself", so it no longer drops the records of the level itself.
+
+### 124. A level that is a value has a row for itself (replaces the first point of decision 118)
+
+The library that keeps the ticks of a tree (`Hierarchy` of `@knaw-huc/faceted-search-react`) takes
+a level for the sum of the rows below it: all of them ticked is the level ticked. For concepts
+that is not so: a level can be a value itself. So such a level gets a first row for itself,
+"steward itself", with the records that have just that concept. Its value in the url is the way to
+the level with nothing after it (`a|b|`), and its filter is the concept without what is below it.
+
+- **Why not keep the selection ourselves**, without the library: the code would have to say what
+  unticking one level below a ticked level means, and the answer needs this row anyway.
+- **No "+"**: a pill of a concept is the concept with everything below it; the query language has
+  no way to say "without".
+- **Not on the Concepts tab**: its tree has the levels above the results, not the results. There
+  a tick of every level below a level still adds the level itself and the concepts directly below
+  it that have nothing below them. Known, and small: a few concepts.
+- **The wording "itself"** is mine; it is one function (`toOwnLabel`).
+
+### 125. Question: fields for Unit, Commodity and Relation in the query language?
+
+"+" on a level of Unit, Commodity (conversions) or Relation (persons) writes a `concept:` pill,
+and `concept:` looks in every field of concepts of a tab. A level that is above values of both
+Unit and Commodity then finds more than its number: *commodities* 699 as a commodity, 1,210 with
+the pill; 16 levels of each differ. Relation differs by a few persons on 4 levels. The types of
+polities and dynasties share `concept:` too, and do not differ today.
+
+Exact would be a field of its own for each (`unit:`, `commodity:`, `relation:`), as `profession:`,
+`status:` and `identity:` are. That is three new fields of the query language of #122, which the
+Documents tab can't search, and the registry asks every field to say how the documents are
+searched. **Question for Lodewijk and the dev team: add these fields, or keep `concept:`?** Until
+then the manual says that a `concept:` pill can find more than the level.
+
+### 126. The globe: found in the review, to look at after upstream PR #192
+
+Not changed now. For each: where it is solved.
+
+1. **Places on the far side of the globe are named and clicked**: the pointer on open ocean can
+   name a place behind the horizon, and a click filters on it. `packages/map` (`drawMap.ts`).
+2. **The first place within 5 px wins, not the nearest**, so in a dense region most places can't
+   be picked. `packages/map`.
+3. **1.2 MB per search on the Persons tab** (8,591 places with address, label and coordinates),
+   also when the Map facet is closed. `packages/search`: shorter values, and ask when it is open.
+4. **Every new set of places redraws from 110°E and then turns.** `packages/map`; in
+   `packages/search` only the turning can be skipped.
+5. **Mouse only**: no keyboard way to a dot, and on the Places tab the place facet has no list
+   next to the globe. Partly `packages/search` (a list or search for that facet), partly `packages/map`.
+6. **The tests click the middle of the canvas after a fixed wait.** `packages/e2e`, with a way
+   to ask the globe where a place is.
+7. **`placeRadius` changes the files that #192 changes**: expect a conflict. `packages/map`.
+8. Small, in `packages/search`: `ResultsGlobe.tsx` redefines a type of the map package and has
+   its own `geoCentroid`; `geojson` types without `@types/geojson`; ARCHITECTURE.md says "the
+   Places tab" in two places where it is every tab with places.

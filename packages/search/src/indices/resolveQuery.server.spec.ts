@@ -6,11 +6,13 @@ import resolveQuery from './resolveQuery.server';
 
 type Request = { index: string; query?: object; aggs?: object };
 
-// An Elasticsearch that answers each request with what `answer` gives for it
-function elasticWith(answer: (request: Request) => { hits?: object[]; paths?: string[] }) {
+// An Elasticsearch that answers each request with what `answer` gives for it: hits, the paths of
+// concept ids of a field, or the values of a field
+function elasticWith(answer: (request: Request) => { hits?: object[]; paths?: string[]; values?: string[] }) {
+  const toBuckets = (keys: string[]) => ({ buckets: keys.map((key) => ({ key })) });
   const search = vi.fn((request: Request) => {
-    const { hits = [], paths = [] } = answer(request);
-    return Promise.resolve({ hits: { hits }, aggregations: { paths: { buckets: paths.map((key) => ({ key })) } } });
+    const { hits = [], paths = [], values = [] } = answer(request);
+    return Promise.resolve({ hits: { hits }, aggregations: { paths: toBuckets(paths), values: toBuckets(values) } });
   });
   return { elastic: { search } as unknown as Client, search };
 }
@@ -149,8 +151,32 @@ describe(resolveQuery.name, () => {
 
     const { concepts } = await resolveQuery(elastic, query, 'persons');
 
-    expect(concepts['profession|text|konstabel']).toEqual({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
+    expect(concepts['profession|text|konstabel']).toMatchObject({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
     expect(search.mock.calls[1][0]).toMatchObject({ index: 'persons', aggs: { paths: { terms: { field: 'occupationIdPaths.tree' } } } });
+  });
+
+  it('gives, for a tab with records, what each field of the tab holds of the concepts: the tab is searched by that', async () => {
+    const address = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/thesaurus:${id}`;
+    const { elastic, search } = elasticWith(({ index, aggs }) => {
+      if (index === 'thesaurus-objects') {
+        return { hits: [concept('vessel', 'vaartuig')] };
+      }
+      // The ships have this concept, and one that was not asked for
+      return aggs && 'values' in aggs ? { values: [address('vessel'), address('anchor')] } : {};
+    });
+    const query = getQuery('concept:vaartuig', { fields: fieldRegistry }).query!;
+
+    const { concepts } = await resolveQuery(elastic, query, 'ships');
+
+    expect(concepts['concept|text|vaartuig']).toEqual({
+      ids: ['vessel'], withNarrower: ['vessel'], held: { shipClassification: [address('vessel')] },
+    });
+    expect(search.mock.calls.at(-1)![0]).toMatchObject({
+      index: 'ship-objects', aggs: { values: { terms: { field: 'shipClassification' } } },
+    });
+    // The Concepts tab is searched by the concepts themselves, and the documents by their paths
+    expect((await resolveQuery(elastic, query, 'concepts')).concepts['concept|text|vaartuig'].held).toBeUndefined();
+    expect((await resolveQuery(elastic, query)).concepts['concept|text|vaartuig'].held).toBeUndefined();
   });
 
   it('reads the narrower concepts of a document type for the Concepts tab, which the documents do not need', async () => {
