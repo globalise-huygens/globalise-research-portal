@@ -1,13 +1,18 @@
 import './Home.css';
 import {
-  CardFeatured,
+  // CardFeatured,
   CardGlance,
   Container,
   IconArrowRight,
+  IconContentWarning,
   IconSearch,
   Typography,
 } from '@globalise/design';
-import { getRouteApi, toContentHref, toHref } from '@globalise/router';
+import {
+  getRouteApi,
+  // toContentHref,
+  toHref,
+} from '@globalise/router';
 import { Link } from 'react-aria-components';
 import type { HomeLoaderData } from './routeLoaders.ts';
 import { getHomeContent } from './homeContent.ts';
@@ -22,7 +27,7 @@ export function Home() {
   const {
     home,
     pages,
-    recentPosts,
+    // recentPosts,
   }: HomeLoaderData = route.useLoaderData();
   const content = getHomeContent(home);
   const featuredPages = pages.filter((page) => {
@@ -43,23 +48,29 @@ export function Home() {
           <Typography variant="lead" as="div" className="home-introduction">
             {renderHtmlTree(content.hero)}
           </Typography>
-          <Link
-            href={`${toHref({ to: '/search' })}#archive-search`}
-            className="home-search"
-          >
-            <IconSearch aria-hidden="true" />
-            <span>{landingPageContent.hero.searchLabel}</span>
-            <IconArrowRight aria-hidden="true" />
-          </Link>
+          <ArchiveSearchLink/>
         </Container>
-        <Container className="home-content" size="narrow">
-          {renderHtmlTree(content.body)}
-          {content.warning.children.length > 0 && (
-            <aside className="warning">
-              {renderHtmlTree(content.warning)}
+        <HomeHeroCards featuredPages={featuredPages} />
+        <Container className="home-content">
+          <div className="explanation">{renderHtmlTree(content.body)}</div>
+          <ArchiveSearchLink/>
+          {content.warning && (
+            <aside className="warning" aria-labelledby="home-warning-title">
+              <IconContentWarning aria-hidden="true"/>
+              <div>
+                <h2 id="home-warning-title">{content.warning.title}</h2>
+                {renderHtmlTree(content.warning.body)}
+                {content.warning.more && (
+                  <Link className="more-link" href={content.warning.more.href}>
+                    {content.warning.more.title}
+                    <IconArrowRight aria-hidden="true"/>
+                  </Link>
+                )}
+              </div>
             </aside>
           )}
         </Container>
+        {/*
         {recentPosts.length > 0 && (
           <section
             className="home-recent-posts"
@@ -87,7 +98,7 @@ export function Home() {
             />
           </section>
         )}
-        <HomeHeroCards featuredPages={featuredPages} />
+        */}
         <section
           className="home-sections"
           aria-labelledby="home-sections-title"
@@ -103,6 +114,7 @@ export function Home() {
                     </Link>
                   }
                   subtitle=""
+                  cta={landingPageContent.cards.sectionAction}
                   description={renderHtmlTree(tile.description)}
                   color={sectionCardColors[index % sectionCardColors.length]}
                 />
@@ -116,12 +128,28 @@ export function Home() {
   );
 }
 
+
+function ArchiveSearchLink() {
+  return (
+    <Link
+      href={`${toHref({ to: '/search' })}#archive-search`}
+      className="home-search"
+    >
+      <IconSearch aria-hidden="true"/>
+      <span>{landingPageContent.hero.searchLabel}</span>
+      <IconArrowRight aria-hidden="true"/>
+    </Link>
+  );
+}
+
+/*
 const blogCardColors = [
   'var(--color-brand-turquoise)',
   'var(--color-brand-vermilion)',
   'var(--color-brand-parchment)',
   'var(--color-brand-mint)',
 ];
+*/
 
 const sectionCardColors = [
   'parchment',

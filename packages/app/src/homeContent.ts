@@ -29,10 +29,31 @@ export function getHomeContent(page: ContentPage) {
     title: title ? getText(title) : page.meta.title,
     hero: toTree(heroIndex < 0 ? [] : [nodes[heroIndex]]),
     body: toTree(intro.filter((node) => !isContentWarning(node))),
-    warning: toTree(intro.filter(isContentWarning)),
+    warning: getHomeWarning(intro.find(isContentWarning)),
     sectionsTitle: sectionIndex < 0 ? '' : getText(nodes[sectionIndex]),
     tiles,
     sectionNotes: toTree(notes),
+  };
+}
+
+function getHomeWarning(node?: RootContent) {
+  if (node?.type !== 'element') {
+    return;
+  }
+  const [label, ...body] = node.children;
+  const last = body.at(-1);
+  const more = last?.type === 'element' && last.tagName === 'a'
+    && typeof last.properties.href === 'string'
+    ? { title: getText(last), href: last.properties.href }
+    : undefined;
+  const paragraph = {
+    ...node,
+    children: more ? body.slice(0, -1) : body,
+  };
+  return {
+    title: getText(label),
+    body: toTree([paragraph]),
+    more,
   };
 }
 
