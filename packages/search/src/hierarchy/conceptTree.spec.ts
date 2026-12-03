@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createConceptHierarchy } from './conceptHierarchy';
-import { buildConceptTree, groupConcepts, toLastLevel, toTreeLevel } from './conceptTree';
+import { buildConceptTree, groupConcepts, toLastLevel, toRowKey, toTreeLevel } from './conceptTree';
 
 const hierarchy = createConceptHierarchy({
   generated: '2026-12-03',
@@ -126,6 +126,19 @@ describe(toTreeLevel.name, () => {
   it('is the concept itself for the row of a level itself, whose way ends with nothing', () => {
     expect(toTreeLevel('a|b|')).toEqual({ id: 'b', itself: true });
     expect(toTreeLevel('b|')).toEqual({ id: 'b', itself: true });
+  });
+});
+
+describe(toRowKey.name, () => {
+  it('is the concept of a row, whatever the way to it', () => {
+    expect(toRowKey('a|b|c')).toBe('c');
+    expect(toRowKey('x|c')).toBe('c');
+    expect(toRowKey('c')).toBe('c');
+  });
+
+  it('is another thing for the row of a concept itself', () => {
+    expect(toRowKey('a|b|')).toBe('b|');
+    expect(toRowKey('x|b|')).toBe('b|');
   });
 });
 

@@ -116,6 +116,16 @@ export const toOwnId = (path: string) => `${path}${pathSeparator}`;
 /** The label of the row of a level itself: "steward itself", next to the kinds of steward */
 export const toOwnLabel = (label: string) => `${label} itself`;
 
+/**
+ * What a row of a tree of concepts is, wherever it is in the tree: its concept, or that concept
+ * itself. A concept with two broader concepts has two rows, which are ticked together
+ */
+export function toRowKey(path: string): string {
+  const isOwn = path.endsWith(pathSeparator);
+  const concept = toLastLevel(isOwn ? path.slice(0, -pathSeparator.length) : path);
+  return isOwn ? toOwnId(concept) : concept;
+}
+
 /** What a value of a tree of concepts stands for: a concept or scheme, by its id in the thesaurus */
 export type TreeLevel = {
   id: string;

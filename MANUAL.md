@@ -291,13 +291,14 @@ search bar says what you are looking for on all tabs.
   concepts of the thesaurus: occupation, status, identity, the types of places, ships and
   organisations, unit, commodity. Open a level with its arrow to see what is below it. The number
   of a level is the results with that concept or any concept below it, and ticking a level
-  filters on all of them. A concept with two broader concepts is in the tree under both. Status
+  filters on all of them. A concept with two broader concepts is in the tree under both, and
+  ticked in both when you tick one: *steward's mate* is below *steward* and below *mate*. Status
   starts at the concept schemes. While you search the filters, a tree is open down to what was
   found.
 - **"… itself"** is the first row below a level that is a value too. *steward* has the persons
   who are a steward's mate, and the persons whose record says just "steward": those are *steward
   itself*. Tick it to get them without the levels below. When every row below a level is ticked,
-  the level is ticked, and the other way round.
+  the level is ticked, and the other way round. A level with only some rows ticked shows a dash.
 - **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
   the concepts that have concepts below them.
 - **The globe** (Map) is under the Place filter of every tab whose records have places, and on the

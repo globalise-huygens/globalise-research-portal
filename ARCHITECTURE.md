@@ -421,10 +421,17 @@ packages/search/src/
   requests (`compression` in `client.server.ts`), which the server takes.
 - **A level that is a value itself** (a person can be a *steward*, and a *steward's mate* below
   it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `conceptTree.ts`): the
-  filter of that row is the concept without what is below it. The library that keeps the ticks of
-  a tree takes a level for the sum of its rows; with this row that is true. The tree of the
-  Concepts tab has no such rows: its values are the results. `FacetTree` keeps a selected value
-  that the tree does not have (no results, or a concept without its way in the url).
+  filter of that row is the concept without what is below it. A level is ticked when every row
+  below it is; with this row that says what is filtered. The tree of the Concepts tab has no such
+  rows: its values are the results.
+- **The ticks of a tree** (`utils/treeSelection.ts`, used by `FacetTree`) are kept as the menu of
+  entity tags in the viewer keeps its own: by the rows at the ends of the tree, with the levels
+  above them derived (ticked, or partly ticked with a dash). `toKey` says which rows are the same
+  thing in another place, for a tree of concepts the concept of a row (`toRowKey`): a concept
+  with two broader concepts is ticked in both places. The url holds as few rows as say the same;
+  a row stands for all below it. A selected value that the tree does not have stays selected,
+  and a concept without the way to it in the url is ticked where it is. This replaces
+  `Hierarchy` of `@knaw-huc/faceted-search-react`, which keeps ticks by the place of a row.
 - **Stored fields.** A facet with `stored` is on a field that the index has with its records but
   not in its mapping. `storedFields.ts` makes a runtime field of it, which every request to that
   index carries (`runtimeMappings` of the index).

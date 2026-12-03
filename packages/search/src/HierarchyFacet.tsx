@@ -2,7 +2,7 @@ import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { type FacetItem, filterTree, findOpenLevels, findPathIds, isFilterText } from './elasticsearch/facetItems';
 import { type ConceptsFacet, type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
-import { toLastLevel } from './hierarchy/conceptTree';
+import { toLastLevel, toRowKey } from './hierarchy/conceptTree';
 import treeFacetItemsQueryOptions, { treeFacetItemsQueryKey } from './queries/treeFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
@@ -71,6 +71,6 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
     // The key: a tree with other levels open at first is another tree. A large tree without a text
     // has none, so it stays as it was opened by hand, also after another search
     <FacetTree key={`${filter.trim()}|${openAtFirst.join(' ')}`} label={facet.label} stateKey={stateKey} items={items} shown={shown}
-      openAtFirst={openAtFirst} toPill={toItemPill}/>
+      openAtFirst={openAtFirst} toPill={toItemPill} toKey={facet.type === 'concepts' ? toRowKey : undefined}/>
   );
 }

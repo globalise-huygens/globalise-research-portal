@@ -2315,3 +2315,25 @@ of the viewer. Both checked in the browser:
   empty, and *mate* shows no dash, though the filter is the same concept. A value of a tree is
   the way to a row (decision 112), and the tree library keeps the ticks by that. Showing both
   rows ticked needs our own rule for what a click on the other row then does.
+
+### 130. The ticks of a tree are kept by the concept, as in the viewer (replaces parts of 124 and 129)
+
+Lodewijk, 3 December: a concept with two broader concepts should be ticked in both places, as he
+remembered from the viewer. Checked: the viewer's menu of entity tags (`EntityHighlightMenu`)
+has every tag in one group, so it never shows one tag twice. But its rule gives exactly this: it
+keeps the ticks by the tags, and a group is ticked when all its tags are and partly ticked when
+some are. The rule is inside that component, so it could not be imported; `utils/treeSelection.ts`
+does the same for the facets:
+
+- **The ticks are kept by the rows at the ends of the tree**, and by what a row is, not where it
+  is: for a tree of concepts its concept (`toRowKey`). *steward's mate* ticked below *steward* is
+  ticked below *mate*, *mate* shows a dash, and a click on either place unticks both.
+- **The url holds as few rows as say the same**, as before: a level for all below it, and one
+  place of a concept, the one in the largest ticked level.
+- **A concept that the url names without the way to it** is now ticked where it is, and written
+  with its way at the next tick. Decision 123, point 4, only kept it.
+- **`Hierarchy` of the facet library is no longer used** by the tree. Decision 124 said we would
+  not keep the selection ourselves; the row "… itself" of that decision stays, and makes the rule
+  true: a level is the sum of its rows.
+- The archive tree and the lists use the same code, with every row only itself: they behave as
+  they did.

@@ -304,15 +304,45 @@ describe('facets', () => {
       expect(await resultTotal(page)).toBe(plain);
     });
 
-    it('keeps a selected concept that the url names without its way, when another value is ticked', async ({ page }) => {
+    // The ticks are kept by the concept, as the menu of entity tags in the viewer keeps its own
+    it('ticks a concept with two broader concepts in both places, and shows it in the levels above each', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      await facetSearch(page).fill("steward's mate");
+      const places = facet(page, 'Occupation').getByRole('row', { name: "steward's mate", exact: true });
+      await expect(places).toHaveCount(2);
+      const mates = await facetCount(places.first());
+
+      await tick(places.first());
+
+      await expect(places.nth(1).getByRole('checkbox')).toBeChecked();
+      for (const above of ['steward', 'mate']) {
+        const level = facet(page, 'Occupation').getByRole('row', { name: above, exact: true });
+        await expect(level.locator('label'), above).toHaveAttribute('data-indeterminate', 'true');
+      }
+      // One filter, whichever place was ticked
+      await expect(selectedFilters(page).getByTestId('selected-filter')).toHaveCount(1);
+      expect(await resultTotal(page)).toBe(mates);
+
+      // Unticked in the other place, it is unticked
+      await places.nth(1).locator('label').click();
+      await expect(places.first().getByRole('checkbox')).not.toBeChecked();
+      await expect(selectedFilters(page)).toHaveCount(0);
+    });
+
+    it('ticks a concept that the url names without the way to it, and keeps it when another value is ticked', async ({ page }) => {
       // The concept "soldier", as a link from elsewhere names it
       const soldier = '16c0ecc0-2b8c-454c-850f-e494d3ca0587';
       await open(page, `/search?tab=persons&persons.occupation=${soldier}`);
-      const rank = facet(page, 'Occupation').getByRole('row', { name: 'rank', exact: true });
+      await expect(selectedFilters(page)).toContainText('Occupation: soldier');
+      const top = facet(page, 'Occupation').getByRole('row', { name: 'occupations by activity group', exact: true });
+      await expect(top.locator('label')).toHaveAttribute('data-indeterminate', 'true');
 
-      await tick(rank);
+      await tick(facet(page, 'Occupation').getByRole('row', { name: 'rank', exact: true }));
 
-      await expect.poll(() => new URL(page.url()).searchParams.getAll('persons.occupation')).toContain(soldier);
+      // Still selected, now by the way to it
+      await expect.poll(() => new URL(page.url()).searchParams.getAll('persons.occupation').filter((value) => value.endsWith(soldier)))
+        .toHaveLength(1);
+      await expect(selectedFilters(page)).toContainText('Occupation: soldier');
     });
 
     it('shows the types of ships, places and organisations as trees too', async ({ page }) => {

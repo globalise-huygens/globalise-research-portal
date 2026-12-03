@@ -1,6 +1,6 @@
-import { CSSProperties, useMemo, useState } from 'react';
+import { createContext, CSSProperties, useContext, useMemo, useState } from 'react';
 import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
-import { Hierarchy, useHierarchy, useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
+import { useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
 import {
   Tree,
   TreeItem,
@@ -14,6 +14,7 @@ import {
 } from 'react-aria-components';
 import type { FacetItem } from './elasticsearch/facetItems';
 import { toNumberText } from './utils/pages';
+import { createTreeSelection, type TickState } from './utils/treeSelection';
 import { useAddToSearch } from './utils/useAddToSearch';
 import classes from './FacetTree.module.css';
 
@@ -31,7 +32,18 @@ type FacetTreeProps = {
   openAtFirst?: readonly string[];
   // What "add to search" writes for a value, when the value does not come with it
   toPill?: (item: FacetItem) => string | undefined;
+  // Which values are the same value in another place of the tree: those with the same key. They
+  // are ticked together. Without it every value is only itself
+  toKey?: (id: string) => string;
 };
+
+// The ticks of the values of the tree, and what a click on one does
+type Ticks = {
+  stateOf: (id: string) => TickState;
+  toggle: (id: string) => void;
+};
+
+const TicksContext = createContext<Ticks>({ stateOf: () => 'empty', toggle: () => undefined });
 
 // "Add to search" of a value, when it has one
 type AddToSearch = (item: FacetItem) => (() => void) | undefined;
@@ -42,12 +54,14 @@ const ownPill = (item: FacetItem) => item.pill;
  * The values of a facet with a checkbox, their number of results and "add to search": a tree for
  * values in a hierarchy, a list for the others.
  */
-export default function FacetTree({ label, stateKey, items, shown = items, openAtFirst, toPill = ownPill }: FacetTreeProps) {
+export default function FacetTree({ label, stateKey, items, shown = items, openAtFirst, toPill = ownPill, toKey }: FacetTreeProps) {
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
-  // The tree keeps the selection by the values it has. A selected value that it does not have,
-  // because the search has no results for it or the url names it in another way, stays selected
-  const known = useMemo(() => toIds(items), [items]);
-  const selectKnown = (ticked: Set<string>) => onSelect(new Set([...ticked, ...[...selected].filter((value) => !known.has(value))]));
+  // The selection is kept by all values, also those that are not shown
+  const selection = useMemo(() => createTreeSelection(items, selected, toKey), [items, selected, toKey]);
+  const ticks = useMemo(
+    (): Ticks => ({ stateOf: selection.stateOf, toggle: (id) => onSelect(selection.toggle(id)) }),
+    [selection, onSelect],
+  );
   const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(() => new Set(openAtFirst));
   const hasLevels = shown.some((item) => item.children && item.children.length > 0);
 
@@ -58,9 +72,7 @@ export default function FacetTree({ label, stateKey, items, shown = items, openA
   };
 
   return (
-    // The selection is kept by all values, also those that are not shown
-    <Hierarchy items={items} selected={selected} setSelected={selectKnown}
-      getKey={(item) => item.id} getChildren={(item) => item.children}>
+    <TicksContext value={ticks}>
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: 24, gap: 8 }}>
         <Tree
           selectionMode="multiple"
@@ -74,17 +86,8 @@ export default function FacetTree({ label, stateKey, items, shown = items, openA
           {(item) => <FacetTreeItem item={item} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={addItem}/>}
         </Tree>
       </Virtualizer>
-    </Hierarchy>
+    </TicksContext>
   );
-}
-
-// The ids of the items of a tree, at every level
-function toIds(items: readonly FacetItem[], ids = new Set<string>()): Set<string> {
-  items.forEach((item) => {
-    ids.add(item.id);
-    toIds(item.children ?? [], ids);
-  });
-  return ids;
 }
 
 type FacetTreeItemProps = {
@@ -130,10 +133,8 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   isExpanded: boolean;
   onAdd: AddToSearch;
 }) {
-  const { toggle, isSelected, isPartial } = useHierarchy();
-
-  const selected = useMemo(() => isSelected(item.id), [item, isSelected]);
-  const indeterminate = useMemo(() => isPartial(item.id), [item, isPartial]);
+  const { stateOf, toggle } = useContext(TicksContext);
+  const state = stateOf(item.id);
   const add = onAdd(item);
 
   return (
@@ -141,7 +142,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
       style={{ '--indent': level > 1 ? `${(level - 1) * 0.5}rem` : 0 } as CSSProperties}>
       <Checkbox slot="selection" className={classes.checkbox} name={item.id}
         indicatorClassName={classes.indicator}
-        isSelected={selected} isIndeterminate={indeterminate}
+        isSelected={state === 'ticked'} isIndeterminate={state === 'partly'}
         onChange={() => toggle(item.id)}>
         <span className={classes.inner}>
           <span>
