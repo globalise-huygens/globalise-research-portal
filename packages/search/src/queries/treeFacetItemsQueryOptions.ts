@@ -25,7 +25,7 @@ export default function treeFacetItemsQueryOptions(index: IndexKey, facet: Hiera
     retry: retryUnlessStopped,
     queryFn: (): Promise<FacetItem[]> => (facet.type === 'concepts'
       ? conceptFacetItems({ data: { ...search, selected } })
-      : hierarchyFacetItems({ data: search })),
+      : hierarchyFacetItems({ data: search }).then((response) => response.json())),
   });
 }
 

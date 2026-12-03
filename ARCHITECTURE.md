@@ -575,6 +575,9 @@ packages/search/src/
 - **End-to-end tests** (Playwright, `packages/e2e/src/*.e2e.ts`): run with
   `pnpm --filter @globalise/e2e exec playwright test` against the live index. The config starts the
   app at `http://localhost:5173` (`E2E_URL`) unless it already runs.
+  The home page needs the built content (`pnpm content:build`; `pnpm build` empties `dist`), and
+  the snippets need the offset database (`GLOBALISE_DB`): without them, the app doesn't start in
+  time, or snippets have no scan.
   - `searchPage`: what the page shows. `searchUrl`: the url parameters. `searchToViewer`: from a
     snippet to the highlighted hit in the viewer (retried: the viewer doesn't always scroll to the
     hit, see DECISIONS.md, decision 10). `queryLanguage`: the syntax of task 2 reaches the index.
