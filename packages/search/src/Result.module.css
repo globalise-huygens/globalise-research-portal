@@ -95,8 +95,9 @@
             li {
                 display: inline;
 
+                /* The sign between two parts is not read out */
                 &:not(:first-child)::before {
-                    content: '•';
+                    content: '•' / '';
                     margin-inline: 0.2rem;
                 }
             }
@@ -150,16 +151,22 @@
         }
 
         /* Where a document is in the archive, on one line. A level that does not fit is cut short;
-           the first and the last, which say the most, are cut last */
-        ul.archive {
+           the first and the last, which say the most, are cut last. A press shows all of it */
+        .archive {
             display: flex;
             min-width: 0;
+            max-width: 100%;
+            background: transparent;
+            color: #99a1af;
+            cursor: pointer;
+            font-size: 0.8rem;
             font-style: italic;
+            letter-spacing: -0.02em;
             line-height: 1.3;
+            text-align: start;
             white-space: nowrap;
 
-            li {
-                display: block;
+            span {
                 flex: 0 1 auto;
                 min-width: 2.5rem;
                 overflow: hidden;
@@ -175,8 +182,27 @@
                     max-width: 55%;
                 }
 
+                /* The sign between two levels is not read out: the label of the button has the path */
                 &:not(:first-child)::before {
-                    content: '›';
+                    content: '›' / '';
+                    margin-inline: 0.2rem;
+                }
+            }
+
+            &[data-hovered] {
+                color: var(--color-neutral-200, #e5e5e5);
+            }
+
+            /* All of it, on as many lines as it takes */
+            &.open {
+                flex-wrap: wrap;
+                white-space: normal;
+
+                span,
+                span:last-child {
+                    min-width: 0;
+                    max-width: none;
+                    overflow: visible;
                 }
             }
         }
@@ -201,13 +227,17 @@
             gap: 0.3em;
         }
 
-        /* Only the last level, which names the volume */
-        .main ul.archive li:not(:last-child) {
+        /* Only the last level, which names the volume; a press shows the others */
+        .main .archive:not(.open) span:not(:last-child) {
             display: none;
         }
 
-        .main ul.archive li:last-child::before {
-            content: none;
+        .main .archive:not(.open) span:last-child {
+            max-width: 100%;
+
+            &::before {
+                content: none;
+            }
         }
     }
 }

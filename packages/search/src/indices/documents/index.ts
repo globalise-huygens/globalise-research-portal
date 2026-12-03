@@ -28,8 +28,10 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
     'startDate',
     'endDate',
   ],
-  // One snippet more than is shown, to know at once whether a document has more
-  highlight: { fields: { annotatedText: { type: 'annotated', number_of_fragments: shownSnippets + 1 } } },
+  // Only counted, for the room that a result keeps for its snippets. They are not shown: these are
+  // the best passages of a document, and a result shows the first, in the order of the text
+  // (documentSnippets.server.ts)
+  highlight: { fields: { annotatedText: { type: 'annotated', number_of_fragments: shownSnippets } } },
   toResult: toDocumentResult,
 };
 export default documents;
