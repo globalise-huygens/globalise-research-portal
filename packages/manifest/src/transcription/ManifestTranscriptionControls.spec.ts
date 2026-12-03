@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ManifestTranscriptionControls } from './ManifestTranscriptionControls.tsx';
 
 vi.mock('@globalise/common/document', () => ({
-  setDiplomaticViewScale: vi.fn(),
+  setTranscriptionScale: vi.fn(),
   setTranscriptionMode: vi.fn(),
-  useDiplomaticViewScale: () => 100,
+  useTranscriptionScale: () => 100,
   useTranscriptionMode: () => 'line-by-line',
 }));
 

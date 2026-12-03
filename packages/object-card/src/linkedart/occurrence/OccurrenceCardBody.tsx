@@ -14,7 +14,7 @@ import {
   ObjectCardSection,
 } from '@globalise/design';
 import { occurrenceDetailGroups } from '../LabeledKey.ts';
-import { getPersonNameRecords } from '../PersonStatusModel.ts';
+import { getEntityNameRecords } from '../PersonStatusModel.ts';
 import { RecordedDatesValue } from '../RecordedDatesValue.tsx';
 import { getNotes, isVisibleSource, SourceList } from '../SourceList.tsx';
 import { getAdditionalDates } from '../TimespanFormat.ts';
@@ -102,14 +102,14 @@ export function getOccurrenceTitle(entity: LinkedArtNode): string {
     .filter((identifier) => identifier.type === 'Name')
     .map(getContent)
     .find(Boolean);
-  const [recordedName] = getPersonNameRecords(entity);
+  const [recordedName] = getEntityNameRecords(entity);
   const candidates = [recordedTitle, recordedName?.name, getContent(entity)];
   return candidates.find(Boolean) ?? 'Name not recorded';
 }
 
 export function OccurrenceOverview({ entity }: { entity: LinkedArtNode }) {
   const title = getOccurrenceTitle(entity);
-  const recordedNames = getPersonNameRecords(entity).map(({ name }) => name);
+  const recordedNames = getEntityNameRecords(entity).map(({ name }) => name);
   const names = [...new Set(recordedNames)].filter((name) => name !== title);
   if (!names.length) {
     return null;

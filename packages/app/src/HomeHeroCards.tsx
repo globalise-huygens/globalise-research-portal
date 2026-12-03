@@ -2,6 +2,7 @@ import { CardHero } from '@globalise/design';
 import { toContentHref } from '@globalise/router';
 import type { PageMeta } from '@globalise/content';
 import { landingPageContent } from './landingPageContent';
+import { isResearchGuide } from './researchGuide.ts';
 import './HomeHeroCards.css';
 
 export function HomeHeroCards({
@@ -12,20 +13,20 @@ export function HomeHeroCards({
   if (!featuredPages.length) {
     return null;
   }
-  const { featuredLabel } = landingPageContent.cards;
+  const { featuredLabel, researchGuideLabel } = landingPageContent.cards;
 
   return (
     <div className="home-hero-cards">
       <ul>
-        {featuredPages.map(({ slug, title, hero }) => (
-          <li key={slug}>
+        {featuredPages.map((page) => (
+          <li key={page.slug}>
             <CardHero
-              label={featuredLabel}
-              title={title}
-              href={toContentHref(slug)}
+              label={isResearchGuide(page) ? researchGuideLabel : featuredLabel}
+              title={page.title}
+              href={toContentHref(page.slug)}
             >
-              {hero
-                ? <img src={hero.src} alt="" loading="lazy"/>
+              {page.hero
+                ? <img src={page.hero.src} alt="" loading="lazy"/>
                 : <div className="card-cover" aria-hidden="true"/>}
             </CardHero>
           </li>

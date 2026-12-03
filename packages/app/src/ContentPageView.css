@@ -136,6 +136,83 @@
         }
     }
 
+    &[data-layout="guide"] {
+        .eyebrow {
+            margin: 2rem 0 0;
+            color: var(--color-neutral-700);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .heading h1 {
+            margin-top: 0.5rem;
+        }
+
+        .subtitle {
+            font-family: var(--font-serif);
+        }
+
+        .byline {
+            margin-top: 1.5rem;
+            font-size: 0.875rem;
+        }
+
+        .prose img {
+            display: block;
+            width: 100%;
+            margin-block: 2rem 0.5rem;
+        }
+
+        .prose p:has(> img) + p > em:only-child {
+            color: var(--color-neutral-700);
+            font-size: 0.875rem;
+        }
+
+        .hero {
+            margin: 0 0 clamp(3rem, 5vw, 5rem);
+
+            img {
+                display: block;
+                width: 100%;
+            }
+
+            figcaption {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.25rem 0.75rem;
+                margin-top: 0.5rem;
+                color: var(--color-neutral-700);
+                font-size: 0.75rem;
+            }
+        }
+    }
+
+    &[data-layout="explore"] {
+        --content-width: 70rem;
+
+        article {
+            max-width: var(--content-width);
+        }
+
+        .heading,
+        .guide-overview > .introduction,
+        .guide-overview > .section-overview {
+            max-width: 45rem;
+            margin-inline: auto;
+        }
+
+        .guide-overview .content-cards {
+            width: 100%;
+            margin-block: 0 3rem;
+        }
+
+        #research-guides {
+            scroll-margin-top: var(--s32);
+        }
+    }
+
     .section-overview {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -328,7 +405,7 @@
             font-size: 0.875rem;
         }
 
-        .blog-cards {
+        .content-cards {
             margin-inline: auto;
         }
     }
