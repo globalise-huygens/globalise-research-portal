@@ -5,6 +5,8 @@ import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './el
 import { locateSnippets } from './locateSnippets';
 import { parseAnnotatedText } from './parseAnnotatedText';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
+import { findTextOffsets } from './textOffsets.server';
+import { toSnippet } from './toSnippet';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 import documents from '../indices/documents/index.ts';
 import { type DocumentSnippets, maxSnippets } from '../indices/documents/snippets';
@@ -45,10 +47,11 @@ const documentSnippets = createServerFn({ method: 'POST' })
       throw new Error(toTimeoutMessage(data.query));
     }
     const all = found.hits.hits[0]?.highlight?.annotatedText ?? [];
-    const listed = all.slice(0, data.limit);
-    const scans = locateSnippets(listed, plainText, selectTextRangeMappings(data.document));
+    const listed = all.slice(0, data.limit).map(toSnippet);
+    const mappings = selectTextRangeMappings(data.document);
+    const scans = locateSnippets(listed, plainText, mappings, await findTextOffsets(data.document, plainText, mappings));
 
-    return { total: all.length, snippets: listed.map((text, at) => ({ text, scan: scans[at] })) };
+    return { total: all.length, snippets: listed.map((snippet, at) => ({ ...snippet, scan: scans[at] })) };
   });
 
 export default documentSnippets;

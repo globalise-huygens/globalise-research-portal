@@ -1,0 +1,55 @@
+import { gunzipSync } from 'node:zlib';
+import { idBase, parseDocumentName } from '@globalise/common/uri';
+import type { TextRangeMapping } from './calculateHtrOffsets';
+import { findRepeatsWithin, fitLines, sameOffset, skipRepeats, withoutRepeats, type ToTextOffset } from './repeatedText';
+import { createTimedCache, oneHour } from './timedCache';
+
+// The text of an inventory number is a megabyte or two. A page of results has the documents of up
+// to ten of them, so that many are kept, and the next page asks again
+const cached = createTimedCache({ maxAge: oneHour, maxEntries: 12, maxKeyLength: 20 });
+// The scans and the highlights are shown without the correction rather than late
+const timeout = 5000;
+const gzipStart = [0x1f, 0x8b];
+// The lines of the offset database fit a text that is right, but for a line here and there
+const rightFit = 0.98;
+// Less than this is no text that the offset database counts in
+const leastFit = 0.9;
+
+/**
+ * Where the places in the text of a document in the index are in the document itself. The index
+ * repeats text where annotations overlap (repeatedText.ts), and the offset database counts in the
+ * text without the repeats. The repeats are found with the text of the inventory number on the
+ * data server, and `mappings`, the lines of the offset database, say whether they are right: its
+ * lines end between the words of the text that it counts in. A text that fits as it is needs no
+ * correction. Without the text of the inventory number, or when it does not make the lines fit,
+ * the places are taken as the index has them: right up to the first repeat.
+ */
+export async function findTextOffsets(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<ToTextOffset> {
+  const inventory = parseDocumentName(documentName)?.inventory;
+  const fit = fitLines(indexText, mappings);
+  if (!inventory || fit >= rightFit) {
+    return sameOffset;
+  }
+  try {
+    const inventoryText = await cached(inventory, () => fetchInventoryText(inventory));
+    const repeats = findRepeatsWithin(indexText, inventoryText, (found) => {
+      const fitWithout = fitLines(withoutRepeats(indexText, found), mappings);
+      return fitWithout > fit && fitWithout >= leastFit;
+    });
+    return skipRepeats(repeats ?? []);
+  } catch (error) {
+    console.warn(`The text of inventory ${inventory} is unavailable: its hits are placed as the index has them.`, error);
+    return sameOffset;
+  }
+}
+
+async function fetchInventoryText(inventory: string): Promise<string> {
+  const response = await fetch(`${idBase}/inventory:${inventory}.txt`, { signal: AbortSignal.timeout(timeout) });
+  if (!response.ok) {
+    throw new Error(`${response.status} ${response.statusText}`);
+  }
+  const body = Buffer.from(await response.arrayBuffer());
+  // Some of these files are stored zipped, without saying so
+  const isZipped = gzipStart.every((byte, at) => body[at] === byte);
+  return (isZipped ? gunzipSync(body) : body).toString('utf8');
+}

@@ -10,6 +10,7 @@ import { findActiveEsHitIndex } from './findActiveEsHitIndex';
 import { findFirstHitIndex } from './findFirstHitIndex';
 import { mergeContinuousOffsets } from './mergeContinuousOffsets.ts';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
+import { findTextOffsets } from './textOffsets.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
 import documents from '../indices/documents/index.ts';
@@ -42,7 +43,10 @@ const highlightDocument = createServerFn({ method: 'POST' })
     const { plainText, segments } = parseAnnotatedText(annotatedText);
     const esHits = segments.filter(isHit);
     const mappings = selectTextRangeMappings(data.docDbId);
-    const htrOffsetsPerHit = calculateHtrOffsets(esHits, mappings);
+    // The offset database counts in the text of the document, which the index has with repeats
+    const toTextOffset = await findTextOffsets(data.docDbId, plainText, mappings);
+    const hitRanges = esHits.map(({ start, end }) => ({ start: toTextOffset(start), end: toTextOffset(end) }));
+    const htrOffsetsPerHit = calculateHtrOffsets(hitRanges, mappings);
     const hits = esHits.flatMap((_, esHitIndex) => {
       const htrOffsets = htrOffsetsPerHit[esHitIndex];
       const mergedOffsets = mergeContinuousOffsets(htrOffsets, '-\n'.length);

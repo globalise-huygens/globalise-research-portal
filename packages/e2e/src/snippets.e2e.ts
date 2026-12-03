@@ -1,0 +1,223 @@
+import { expect, test as it, type Locator, type Page } from '@playwright/test';
+import { results, snippets } from './searchPage.ts';
+
+const describe = it.describe;
+
+const marks = (page: Page): Locator => snippets(page).locator('mark');
+const annotations = (page: Page, family: string): Locator => snippets(page).locator(`[data-presentation-family="${family}"]`);
+
+async function searchFor(page: Page, query: string, urlParams = '') {
+  await page.goto(`/search?q=${encodeURIComponent(query)}${urlParams}`);
+  await expect(marks(page).first()).toBeVisible();
+}
+
+// The marked words of the snippets that are on the page
+async function markedWords(page: Page): Promise<string[]> {
+  return marks(page).allInnerTexts();
+}
+
+// Whether a word is another with at most one letter added, left out or changed
+function isOneEditFrom(word: string, other: string): boolean {
+  let same = 0;
+  while (same < word.length && word[same] === other[same]) {
+    same++;
+  }
+  const [rest, otherRest] = [word.slice(same), other.slice(same)];
+  return [rest === otherRest, rest.slice(1) === otherRest.slice(1), rest.slice(1) === otherRest, rest === otherRest.slice(1)].some(Boolean);
+}
+
+// Snippets, their marks and the way to the viewer (task 8)
+describe('snippets', () => {
+  describe('the marked words', () => {
+    it('marks every word of a query', async ({ page }) => {
+      await searchFor(page, 'peper nagelen');
+
+      await expect(marks(page).filter({ hasText: /peper/i }).first()).toBeVisible();
+      await expect(marks(page).filter({ hasText: /nagelen/i }).first()).toBeVisible();
+    });
+
+    it('marks the words that a wildcard finds', async ({ page }) => {
+      await searchFor(page, 'slav*');
+
+      for (const word of await markedWords(page)) {
+        expect(word).toMatch(/^slav/i);
+      }
+    });
+
+    it('marks the words that a fuzzy term finds', async ({ page }) => {
+      await searchFor(page, 'timmerman~1');
+
+      for (const word of await markedWords(page)) {
+        expect(isOneEditFrom(word.toLowerCase(), 'timmerman'), word).toBe(true);
+      }
+    });
+
+    it('marks the words of a pill, inside their annotation', async ({ page }) => {
+      await searchFor(page, 'person:"Hendrick Swaardecroon"');
+
+      for (const word of await markedWords(page)) {
+        expect(word).toMatch(/hendrick|swaardecroon/i);
+      }
+    });
+
+    it('marks every mention of "any …"', async ({ page }) => {
+      await searchFor(page, 'place:*');
+
+      await expect(marks(page).first()).toBeVisible();
+      // A marked mention is a place: it has the colour of a place
+      const unmarkedPlaces = await marks(page).evaluateAll((found) =>
+        found.filter((mark) => !mark.closest('[data-presentation-family="location"]')).map((mark) => mark.textContent));
+      expect(unmarkedPlaces).toEqual([]);
+    });
+
+    it('marks both sides of a proximity search, each with its annotation', async ({ page }) => {
+      await searchFor(page, '(place:Batavia event:Payment)~5');
+
+      await expect(annotations(page, 'location').locator('mark').filter({ hasText: /batavia/i }).first()).toBeVisible();
+      await expect(annotations(page, 'event').locator('mark').first()).toBeVisible();
+    });
+
+    it('marks the spelling variants of a word', async ({ page }) => {
+      await searchFor(page, 'paard');
+
+      await expect(marks(page).filter({ hasText: /^p(?!aard$)\w+$/i }).first()).toBeVisible();
+    });
+  });
+
+  describe('the annotations', () => {
+    it('shows the annotations of the text in the colours of the viewer', async ({ page }) => {
+      await searchFor(page, '(place:Batavia event:Payment)~5');
+      const place = annotations(page, 'location').first();
+      const event = annotations(page, 'event').first();
+
+      await expect(place).toHaveAttribute('title', /Place/);
+      // The tint of the colour of a place, and an underline in the colour of an event
+      const colours = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('span'));
+        const colourOf = (variable: string) => {
+          probe.style.color = `var(${variable})`;
+          return getComputedStyle(probe).color;
+        };
+        const found = { event: colourOf('--annotation-event'), page: getComputedStyle(document.body).backgroundColor };
+        probe.remove();
+        return found;
+      });
+      expect(await place.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+      expect(await event.evaluate((element) => getComputedStyle(element).textDecorationLine)).toBe('underline');
+      expect(await event.evaluate((element) => getComputedStyle(element).textDecorationColor)).toBe(colours.event);
+    });
+
+    it('keeps the hit terms of the index out of the page', async ({ page }) => {
+      await searchFor(page, 'profession:koopman');
+
+      await expect(results(page)).toHaveCount(10);
+      expect(await page.content()).not.toContain('_hit_term');
+    });
+
+    it('says on which scan every snippet is', async ({ page }) => {
+      await searchFor(page, '(place:Batavia event:Payment)~5');
+      const first = results(page).first();
+
+      await expect(first.getByTestId('snippet')).toHaveCount(3);
+      await expect(first.getByTestId('snippet-scan')).toHaveCount(3);
+    });
+  });
+
+  // Every kind of query of the query language (TASKS.md, the table of task 2). A query that only
+  // filters the documents, as `title:` and `year:` do, has a word next to it: it has no snippets
+  const queries = [
+    'peper',
+    '"prins eugenius"',
+    'peper nagelen',
+    'peper OR nagelen',
+    'peper NOT nagelen',
+    '(peper OR nagelen) AND Banda',
+    'slav*',
+    '*javaans*',
+    'j?cob',
+    'timmerman~1',
+    '"slaven Batavia"~5',
+    'person:adriaan',
+    'person:"Hendrick Swaardecroon"',
+    'title:missive peper',
+    'ship:*',
+    'event:Payment',
+    'event:"Movement & transport"',
+    'peper year:1680',
+    'peper year:1680-1690',
+    '(place:Batavia event:Payment)~5',
+    '(slaa* OR slav* place:*javaans*)~5',
+    'batavia NOT IN place:*',
+    'batavia NOT IN place',
+    'occupation:koopman',
+    'ethnicity:chinese',
+  ];
+
+  describe('from a snippet to the viewer', () => {
+    for (const query of queries) {
+      it(`opens the scan of a snippet with its hit highlighted: ${query}`, async ({ page }) => {
+        await searchFor(page, query, byRelevance.has(query) ? '' : newestFirst);
+
+        const { scan, word } = await openFirstSnippet(page);
+
+        await expect(page).toHaveURL(new RegExp(`/inventory:\\w+/0*${scan}$`));
+        await expect(activeHit(page).first()).toBeInViewport();
+        expect(isSameWord(await highlightedText(page), withoutSpaces(word)), `"${await highlightedText(page)}" is highlighted for "${word}"`).toBe(true);
+      });
+    }
+  });
+});
+
+const withoutSpaces = (text: string) => text.replace(/\s/g, '');
+
+// The highlight of the hit that the viewer opened at, in the text next to the scan
+function activeHit(page: Page): Locator {
+  return page.locator('span.active-hit');
+}
+
+// The highlighted text of that hit: a hit is in as many parts as it has annotations and lines
+async function highlightedText(page: Page): Promise<string> {
+  return withoutSpaces((await activeHit(page).allInnerTexts()).join(''));
+}
+
+// The offset database places some lines a character off (DECISIONS.md, decision 146): the
+// highlight is then the word but for its first or last letter. A highlight on another word is not
+function isSameWord(highlighted: string, word: string): boolean {
+  const isMostOfIt = highlighted.length >= Math.max(1, word.length - 2);
+  return isMostOfIt && (word.includes(highlighted) || highlighted.includes(word));
+}
+
+// The documents of these inventory numbers have their scans and highlights in the wrong place:
+// the offset database counts their text per scan (DECISIONS.md, decision 146)
+function hasRightOffsets(href: string): boolean {
+  const inventory = Number(/inventory:(\d+)/.exec(href)?.[1]);
+  return inventory < 1597 || inventory > 2038;
+}
+
+// The first results by relevance are often of those inventory numbers, which are of 1697 to 1726
+const newestFirst = '&sort=newest';
+
+// But for these: `NOT IN` finds the documents of an earlier run of the index, which write their
+// annotations in another way, and those are its newest. The offset database does not have them
+// (DECISIONS.md, decision 145)
+const byRelevance = new Set(['batavia NOT IN place:*', 'batavia NOT IN place']);
+
+/**
+ * Opens the first snippet that says on which scan it is, of a document that the offset database
+ * has right.
+ *
+ * @returns the number of that scan, and the first marked word of the snippet
+ */
+async function openFirstSnippet(page: Page): Promise<{ scan: string; word: string }> {
+  const located = snippets(page).filter({ has: page.getByTestId('snippet-scan') });
+  await expect(located.first()).toBeVisible();
+  const hrefs = await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  const snippet = located.nth(hrefs.findIndex(hasRightOffsets));
+  const scan = (await snippet.getByTestId('snippet-scan').innerText()).replace('Scan ', '');
+  const word = await snippet.locator('mark').first().innerText();
+
+  await snippet.click();
+
+  await expect(page).toHaveURL(/\/inventory:/);
+  return { scan, word };
+}

@@ -10,10 +10,20 @@ export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 
  */
 export const maxSnippets = 10_000;
 
+/** A part of the text of a snippet that the search found, that has annotations, or both */
+export type SnippetMark = {
+  start: number;
+  end: number;
+  isHit: boolean;
+  // Its annotation types in the index: `Place`, `Payment`
+  types: string[];
+};
+
 /** A snippet of the text of a document that matches the search */
 export type Snippet = {
-  // The text as the index gives it: with its annotations and its hits marked
   text: string;
+  // In the order of the text; they don't overlap
+  marks: SnippetMark[];
   // The number of the scan that its first hit is on, when that is known
   scan?: string;
 };

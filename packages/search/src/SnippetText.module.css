@@ -1,0 +1,18 @@
+/* An annotation of the text, in the colour of its type: the design sets the colours of a family on
+   `data-presentation-family`. On the dark page an entity has the tint of its colour, where the
+   viewer fills it on its light page */
+.annotation {
+    border-radius: 0.125rem;
+    background: var(--annotation-family-surface);
+    box-decoration-break: clone;
+
+    /* An event is underlined, as in the viewer */
+    &[data-presentation-family="event"] {
+        background: none;
+        text-decoration-line: underline;
+        text-decoration-color: var(--annotation-family-color);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+        text-decoration-skip-ink: none;
+    }
+}
