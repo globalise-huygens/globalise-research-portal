@@ -5,6 +5,7 @@ import { tabDefinitions } from '../../fields/tabs';
 import { hierarchyFacets, rangeFacets } from './facets';
 import compileQuery from './compileQuery.server';
 import resolveQuery from '../resolveQuery.server';
+import { maxSnippets } from './snippets';
 import { toDocumentResult } from './toResult';
 
 const { label, icon, index } = tabDefinitions.documents;
@@ -28,7 +29,8 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
     'startDate',
     'endDate',
   ],
-  highlight: { fields: { annotatedText: { type: 'annotated' } } },
+  // One snippet more than is listed, to know whether a document has more than that
+  highlight: { fields: { annotatedText: { type: 'annotated', number_of_fragments: maxSnippets + 1 } } },
   toResult: toDocumentResult,
   ResultComponent: DocumentResultContent,
 };

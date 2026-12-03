@@ -107,12 +107,46 @@
             margin: 0;
             padding: 0;
             gap: 0.5rem;
-            /* Three snippets of one line; the others by scrolling */
-            max-height: 8.25rem;
-            overflow-y: scroll;
-            scrollbar-color: var(--color-neutral-500) transparent;
-            scrollbar-gutter: stable;
-            scrollbar-width: thin;
+        }
+
+        /* Under the first snippets: how many more there are, and the way to them */
+        .more-mentions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem 1rem;
+            color: #99a1af;
+            font-size: 0.8rem;
+            letter-spacing: -0.02em;
+            line-height: 1.25rem;
+        }
+
+        .toggle-mentions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            background: transparent;
+            color: var(--color-brand-white, #fff);
+            white-space: nowrap;
+
+            svg {
+                flex: none;
+                width: 1rem;
+                height: 1rem;
+            }
+
+            &[data-hovered] {
+                text-decoration: underline;
+            }
+        }
+
+        .all-mentions {
+            color: var(--color-brand-turquoise, #29bfcc);
+
+            &[data-hovered],
+            &[data-focus-visible] {
+                text-decoration: none;
+            }
         }
 
         /* Where a document is in the archive, on one line. A level that does not fit is cut short;
@@ -174,11 +208,6 @@
 
         .main ul.archive li:last-child::before {
             content: none;
-        }
-
-        .main ul.mentions {
-            max-height: none;
-            overflow: visible;
         }
     }
 }

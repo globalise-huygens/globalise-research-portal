@@ -5,7 +5,10 @@ export type DocumentSearchResult = DocumentIndexModel & {
   // Where it is in the archive, from the archive down to its inventory number
   archive: string[];
   name: string;
+  // The snippets of its text that match the search, in the order of the text: `maxSnippets` at most
   mentions: string[];
+  // Whether its text has more snippets than those
+  hasMoreMentions: boolean;
 };
 
 export type ElasticDocument = {

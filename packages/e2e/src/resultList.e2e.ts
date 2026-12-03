@@ -166,6 +166,64 @@ describe('result list', () => {
     });
   });
 
+  describe('the snippets of a document', () => {
+    const moreSnippets = /^Show (\d+) more snippets?$/;
+
+    it('shows three snippets of a document at most, and says how many more there are', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expect(results(page)).toHaveCount(10);
+
+      const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
+      expect(Math.max(...perDocument)).toBe(3);
+      await expect(page.getByTestId('more-snippets').first()).toHaveText(moreSnippets);
+      await expect(page.getByTestId('more-snippets').first()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('shows the other snippets in place, and hides them again', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const document = results(page).filter({ has: page.getByTestId('more-snippets') }).first();
+      const button = document.getByTestId('more-snippets');
+      const more = Number(moreSnippets.exec(await button.innerText())?.[1]);
+
+      await button.click();
+
+      await expect(document.getByTestId('snippet')).toHaveCount(3 + more);
+      await expect(button).toHaveText('Show fewer snippets');
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+
+      await button.click();
+
+      await expect(document.getByTestId('snippet')).toHaveCount(3);
+      await expect(button).toHaveText(moreSnippets);
+    });
+
+    it('has no button for a document with three snippets or fewer', async ({ page }) => {
+      await page.goto('/search?q=kweekeling');
+      await expect(results(page).first()).toBeVisible();
+
+      const withoutMore = results(page).filter({ hasNot: page.getByTestId('more-snippets') });
+      await expect(withoutMore.first()).toBeVisible();
+      expect(await withoutMore.first().getByTestId('snippet').count()).toBeLessThanOrEqual(3);
+    });
+
+    it('lists ten snippets at most, and then points to the viewer for all hits', async ({ page }) => {
+      await page.goto('/search?q=batavia&size=50');
+      await expect(results(page)).toHaveCount(50);
+      // A document with ten snippets or more: three are shown, seven more are listed. By its place
+      // in the list, because the text of its button changes when it is opened
+      const place = await results(page).evaluateAll((rows) => rows.findIndex((row) =>
+        row.querySelector('[data-test="more-snippets"]')?.textContent.includes('Show 7 more snippets')));
+      const long = results(page).nth(place);
+
+      await long.getByTestId('more-snippets').click();
+
+      await expect(long.getByTestId('snippet')).toHaveCount(10);
+      await expect(long.getByTestId('snippets-limit')).toContainText('These are the first 10.');
+      await expect(long.getByTestId('snippets-limit').getByRole('link', { name: 'Open the document' }))
+        .toHaveAttribute('href', /\/hdl:20\.500\.14722\/inventory:[^?]+\?.*q=batavia/);
+    });
+  });
+
   describe('pages', () => {
     it('shows ten results, says which, and lists the pages', async ({ page }) => {
       await page.goto('/search?q=batavia&tab=ships');
@@ -464,6 +522,15 @@ describe('result list', () => {
       await pageSize(page, 50).scrollIntoViewIfNeeded();
       await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    });
+
+    it('shows three snippets of a document at most, as on a wide screen', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expect(results(page)).toHaveCount(10);
+
+      const perDocument = await results(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('[data-test="snippet"]').length));
+      expect(Math.max(...perDocument)).toBe(3);
+      await expect(page.getByTestId('more-snippets').first()).toBeVisible();
     });
   });
 });

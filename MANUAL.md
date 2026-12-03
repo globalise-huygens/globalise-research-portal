@@ -218,6 +218,10 @@ other.
   dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card
   has them all.
+- **A document shows its first three snippets.** When it has more, a button under them says how
+  many ("Show 4 more snippets") and shows them in place. Ten are listed at most; for a document
+  with more, a line says so, with a link that opens the document in the viewer, where every hit
+  is marked.
 - **Where a document is in the archive** is one line, from the archive down to the volume. A
   level that does not fit is cut short; hold the pointer on the line to read all of it. On a
   small screen only the volume is shown.

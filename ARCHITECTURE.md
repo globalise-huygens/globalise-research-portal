@@ -358,6 +358,9 @@ packages/search/src/
     dateText.ts             the date of a document ("11 Feb 1694") and the years of a record
     sorts.ts                the orders, which a tab has, and how Elasticsearch sorts them
     documents/toResult.ts   scans, settlement, archival path, snippets
+    documents/snippets.ts   how many snippets are shown (3) and listed at most (10)
+    documents/DocumentResultContent.tsx
+                            the archival path, the first snippets and the button for the rest
     records/toResult.ts     years, label, the types by their labels
   elasticsearch/
     search.server.ts        one page of results and their number

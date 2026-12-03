@@ -1488,3 +1488,22 @@ Lodewijk tried the result lists and asked for these changes. Where they differ f
 Added to task 7 at his request, in TASKS.md: one search field at the top of the facet bar that
 searches the values of all facets of the open tab.
 
+### 92. Three snippets, and a button for the rest
+
+Lodewijk on 3 December: it has to be visible when a document has more than three snippets. A wide
+screen showed three in a box that scrolled, without a sign that there was more; a narrow screen
+showed all of them, which is too much for a long document.
+
+- **Every document shows its first three snippets**, on every screen. Under them a button says
+  how many more there are ("Show 4 more snippets") and shows them in place; "Show fewer snippets"
+  hides them again. No box that scrolls inside the list.
+- **Ten snippets are listed at most.** A long document can have hundreds of hits. When it has more
+  than ten, a line under the opened list says "These are the first 10" with a link to the
+  document in the viewer, where every hit is marked. The index is asked for eleven snippets per
+  document, to know whether there are more than ten; that takes no more time than the five it
+  gave before (measured), only more bytes: 3 kB per document.
+- **The snippets are in the order of the text**, as before.
+- **Not the number of hits in a document** ("347 mentions" in the design of #158). The index
+  gives snippets, not a count; a count needs the whole text of every document on the page, as the
+  prototype fetched it in the background. That fits task 8, which is about the snippets.
+
