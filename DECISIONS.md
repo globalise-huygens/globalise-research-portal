@@ -2568,3 +2568,271 @@ The 4 tests of decision 136 that need the offset database were run again, now th
 `globalise.db` is in `data/` of the repo (the default `GLOBALISE_DB` of the Playwright config).
 All 49 tests of `resultList` and `searchToViewer` passed, these 4 included. With the 246 of the
 earlier run, all 250 end-to-end tests pass after the merge.
+
+## Task 8: snippets, highlights and the viewer (3 December 2026)
+
+### 143. Live indexes and index definitions: unchanged; no translation field
+
+`/_cat/indices`, `/_cat/aliases` and the mapping of `documents` are as in the snapshot of
+2 December: the index has no field for the English translation. The index `3598` has the same
+mapping as `documents`, also without one. `reference-data-pipeline/data/paths` on origin/main is
+unchanged since decision 128 (`ba22c17`), and the object indexes have no new broader or path
+field (the standing check of decision 88).
+
+What did change is outside the index: the records of the documents on the data server now have
+the English translation per page for more inventory numbers than the two of 1 December (3025,
+for one). See decision 148.
+
+### 144. Upstream pull requests
+
+- **#324 (translation view) and #327 (scrolling to a search hit)** are merged upstream and are in
+  `search-vibe` since decision 141. This task builds on both: a snippet of the translation opens
+  the translation view of #324, and the tests rely on the scrolling of #327.
+- **The viewer already used the parser and the compiler of tasks 2 and 3**: since task 3,
+  `getManifestSearchState` reads the query with the field registry and `highlightDocument`
+  compiles it with the documents index. Nothing had to change for that.
+- **Open, and touching the same files:** #328 (fewer rerenders of the viewer) changes
+  `ManifestPage.tsx` and `searchToViewer.e2e.ts`; #340 (a config file for the addresses) changes
+  `client.server.ts` and `selectTextRangeMappings.server.ts`; #335, #264, #253 and #161 change
+  the viewer. None does what this task does. This task changes two upstream files outside the
+  search, each by a few lines: `router/src/params/manifestUrlParams.ts` and
+  `app/src/share/useResolveManifestRoute.ts` (decision 148).
+- The new code fetches from the data server with the address in `@globalise/common` (`idBase`).
+  When #340 is merged, that address should come from its config file.
+
+### 145. 981 documents are in the index in the form of an earlier run
+
+Of the 337,817 documents, 981 have their annotations written as `[Batavia](Place&GLOB2_894)`
+instead of `[Batavia](type%3APlace&placeId%3AGLOB2_894)`. Their `identifier` is a uuid, they have
+no title and no archive description, and the offset database has no lines for them. They are of
+inventory numbers such as 1430A, 1604B, 9014B and 3828.
+
+- **What it does.** The search looks for `type:Place`, which these documents don't have. So
+  `place:*` and every other pill does not find them, and `batavia NOT IN place:*` finds all of
+  them: their *Batavia* is a place, but not one that the index can tell. Their snippets have no
+  scan, and the viewer can't highlight in them.
+- **What the app does.** A snippet reads both forms, so the annotations of these documents have
+  their colours too. Nothing else: searching both forms would double every query for 0.3% of the
+  documents.
+- **For the index:** these documents should be indexed again in the current form, or removed.
+
+### 146. The offset database is wrong for a tenth of the documents
+
+The offset database (`globalise.db`) says which part of the text of a document is on which scan,
+line by line. Two problems in it can't be solved in the app:
+
+- **Per scan instead of per document.** For the documents of inventory numbers 1597 to 2038 (the
+  years 1697 to 1726, roughly) the offsets start at 0 on every scan, where they should count on
+  through the document. In a sample of 2,983 documents of more than one scan, 289 had this
+  (9.7%): all 203 of inventory numbers 1700 to 1999, 47 of the 59 of 1600 to 1699, and 35 of the
+  75 of 2000 to 2099. For these documents the scan of a snippet is wrong after the first scan,
+  and the viewer highlights other words, or none. Adding up the scans to make document offsets
+  gives the right places for some of these documents and not for others, so the app leaves them
+  as they are.
+- **A character off.** On some scans the highlight is the word but for its first or last
+  letter (inventory 2419, scan 1210: *timmerma* of *timmerman*). The text of the index is the
+  text of the document there, so the place of the line in the scan is off.
+
+Both are for the pipeline. Upstream said on 3 December that a better offset database is being
+made (glob-portal-infomodel#93 and #117). The end-to-end tests of this task take a document
+outside those inventory numbers, and accept a highlight that is the word but for a letter.
+
+### 147. The viewer highlights the right words: the repeats of the index are skipped
+
+Clicking a snippet often opened the viewer with other words highlighted: a few characters further
+on, or a few hundred in a long document (decision 39 noted "a letter short").
+
+- **The cause.** Where two annotations of a text overlap, the index has the text that they share
+  twice: `'s CompComp„ss` where the document has `'s Comp„s`. A table can also have cells in the
+  index that the document lacks. The search counts the place of a hit in the text of the index;
+  the offset database counts in the text of the document. After every repeat the two are further
+  apart. Upstream names this cause in glob-portal-infomodel#117 (3 December), to be solved in the
+  index (#89, #157).
+- **Solved in the app until then**, as Lodewijk prefers. The data server has the text of every
+  inventory number without repeats (`inventory:<number>.txt`). `repeatedText.ts` reads the text
+  of the index next to it and skips what the index has too much; `skipRepeats` then gives the
+  place in the document of a place in the index. `highlightDocument` (the viewer) and
+  `documentSnippets` (the scan of a snippet) both use it.
+- **It checks itself with the offset database.** The lines of the database end between the words
+  of the text that it counts in (`fitLines`). A text of the index that fits needs no correction,
+  and the inventory number is not fetched. A correction is used only when it makes the lines fit:
+  better than before, and for 90% of them or more. Otherwise the places stay as the index has
+  them.
+- **Measured** on 150 random documents of three scans or more: 76 fitted as they were, 59 were
+  corrected (58 to a fit of all lines, one to 99.5%), and 15 could not be: all 15 are of the
+  inventory numbers of decision 146. So outside those, every document of the sample is right now,
+  where 44% was not. It takes 170 ms per document at most, with the fetch of the text of its
+  inventory number (1.4 MB for a large one, kept for an hour, twelve at a time); reading a text
+  of a megabyte takes 60 ms.
+- **Limits.** A document that starts with a repeat in its first 30 characters is not found in
+  the text of its inventory number, and is not corrected. A hit that is itself in a repeat is
+  highlighted from where the text goes on. When the data server does not answer within five
+  seconds, the places are those of the index, and the server logs it.
+- **When the index is fixed**, `fitLines` says that every text fits, and nothing is fetched. The
+  code can then go: `repeatedText.ts`, `textOffsets.server.ts` and their two calls.
+
+### 148. Translations: what is built, and what waits for the index
+
+The index has no translation field (decision 143), so `translation:( … )` still says
+"Translations are not searchable yet" (decision 38). Searching 337,817 translations needs an
+index: this is not something the app can stand in for. What the task asks is built so that it
+works when the field is there:
+
+- **The viewer opens with the translation from a link.** A new url parameter of the viewer,
+  `view=translation`, opens the translation view of upstream #324 next to the scan. The viewer
+  takes it from the url as it does a search hit, and the address stays that of the scan. This
+  works now, and is tested on a scan with a translation (inventory 3025, scan 269).
+- **Snippets of the translation.** When the registry says that the field is there
+  (`available: true`), the index is asked to mark the translation field too. It marks each text
+  with the part of the query that searches it, as #122 says (section 1.6). The snippets of the
+  translation come first; then every snippet of that document says which text it is from:
+  "English translation · scan 12", "Original · scan 3". A snippet of the translation opens the
+  viewer on its scan with `view=translation`.
+- **The scan of a translation snippet comes from the record of the document** on the data
+  server, which has the translation per page: the page whose translation has the text of the
+  snippet. That is the record the viewer shows the translation from (`findTranslation` of
+  `@globalise/metadata`). The search reads it with the helpers of `@globalise/common` instead of
+  importing that package: its entry loads the components of the viewer, which a server function
+  should not.
+- **Tried against the live index** with the title of a document standing in for its translation
+  (not committed): the snippets of both texts were listed, labelled and marked as described.
+- **Assumptions**, to check when the field appears: it is one text field of a document, with the
+  translations of its pages after each other (decision 38). A snippet that runs from one page
+  into the next then has no scan, and opens the document with the translation. If the
+  translations come per scan as nested documents, the index can give the scan itself, and
+  `locateTranslationSnippets` can go.
+- **Differences with #122.** Its example shows one snippet of each text. The list shows the first
+  three snippets, those of the translation first, so a document with three or more translation
+  snippets shows its original ones after "Show more". And the viewer does not highlight in the
+  translation: the translation view of #324 shows a text without marks.
+- **To switch on:** set the name of the field and `available: true` in the registry
+  (`fields/fieldRegistry.ts`), and switch on the live tests of task 3.
+
+### 149. A snippet shows the annotations in the colours of the viewer
+
+- **Colours.** A person, a place, an organisation, a date and a quantity have the colour of
+  their family in the design, as in the viewer. On the dark page that colour is a tint behind
+  the text (`--annotation-family-surface`), where the viewer fills it on its light page; an
+  event is underlined, as in the viewer. The pointer on an annotation says what it is ("Place").
+- **Ships, documents and goods have one neutral colour.** The index has one annotation type for
+  all three (`HumanMadeObject`), where the viewer tells them apart by the NER class of its own
+  annotations. A snippet gives them the colour that the viewer gives an entity without a family.
+  The types and their colours are one list in `fields/annotationTypes.ts`.
+- **A hit that is one word of a longer annotation has no colour.** The index writes a hit in
+  place of the annotation it is in: of *Hendrick Swaardecroon*, a person, a search for
+  `person:hendrick` marks *Hendrick* without saying that it is a person.
+- **The browser gets a snippet as a text and its marks** (`toSnippet`), not as the index writes
+  it. The index writes what it searched for in every hit, and for a concept with many concepts
+  below it that is thousands of characters per hit.
+
+### 150. The scan of a snippet is found as the viewer finds it (changes decision 93)
+
+Decision 93 took the scan of the line that the first hit of a snippet starts in. The viewer takes
+the first line that the hit overlaps. Where the offset database is a character off (decision
+146), the two could differ by a scan: the snippet said 2383 and the viewer opened 2384. The scan
+of a snippet is now found with the function of the viewer (`calculateHtrOffsets`), with the same
+correction (decision 147), so the two agree. A snippet whose hit the viewer can't place has no
+scan.
+
+### 151. The viewer with a search that it can't show
+
+The viewer was safe already: a search that fails on the server, an error in the query, a
+`translation:` part and a snippet that is not in the document all open the document, with the
+message "Search result could not be located" and no error page. The url of the search can also
+carry the tab, the page, the order and the facets of other tabs to the viewer; it reads the
+query and the facets of the documents from them. This is now tested, and nothing was changed.
+
+### 152. Known, and left
+
+- **A snippet whose text is in a document twice** opens the first of the two in the viewer: the
+  link has the text of the snippet, not its place. A place in the link would need a change in
+  the route of the viewer and its share links, in code that upstream is changing (#328).
+- **The viewer searches every spelling variant** (decision 36), so it can highlight more hits
+  than the search page marked.
+- **`searchToViewer` still knows the hit by its first three letters.** The new tests in
+  `snippets.e2e.ts` check the whole word.
+
+### 153. No colours for the annotations in a snippet; the hits in yellow (replaces decision 149)
+
+Lodewijk on 3 December, when he saw the snippets of decision 149: he was not sure about the
+colours and asked whether they have a special value for some queries; if not, they should go.
+And bold alone is not enough for the search terms.
+
+- **The value was small and uneven.** Only with `place:*`, `event:Payment` or `NOT IN` did a
+  colour say something about a hit: that the marked word is, or is not, a place or an event. A
+  marked word inside a longer name had no colour, and ships, documents and goods had one
+  neutral colour (decision 149). Against that, every snippet was full of tints that have nothing
+  to do with the search.
+- **So the colours are gone.** A snippet is its text with the hits marked, and the browser gets
+  only the places of the hits. This is not what the task says ("annotations in snippets keep
+  their colours"); Lodewijk decides.
+- **The hits are marked in the yellow of a search hit in the viewer** (`--search-hit`, with
+  dark text), so a hit looks the same in the list and in the viewer.
+- **How the colours were built**, to bring them back: commit `6863f787` of this branch has it
+  whole. `toSnippet` gave every mark its annotation types; `describeAnnotations` in
+  `fields/annotationTypes.ts` gave a type the presentation family of the design that the viewer
+  uses for it; `SnippetText.tsx` set that as `data-presentation-family`, on which the design
+  package defines the tint and the underline.
+
+### 154. A character off was the index, not the offset database (corrects decision 146)
+
+Decision 146 said that the offset database places some lines a character off (*timmerma* of
+*timmerman*). It does not. The index gives the text of a document with its hits marked without
+the white space that the text starts with, and a document that starts with a header starts with
+the end of a line. The viewer counted its hits in that shorter text, so in such a document
+every highlight was a character early. The scan of a snippet was counted in the text itself,
+which is how the two came to differ (decision 150).
+
+`findHitsInText` now counts the hits of the viewer from the start of the text as the index has
+it; the request of the viewer asks for that text too. The 25 end-to-end tests from a snippet to
+the viewer now expect the whole marked word, without the allowance for a letter. The first point
+of decision 146, the offsets per scan of inventory numbers 1597 to 2038, stands.
+
+### 155. Code review of task 8
+
+`/code-review` on the branch found nine things. Fixed:
+
+1. **A hit on the second of two annotations that overlap was cut short, or empty**: its text
+   starts in the repeat. Such a hit now starts in the text that the repeat is a copy of, so
+   *Comp„s* of `'s CompComp„s` is highlighted whole. A hit in text that the document does not
+   have at all (a cell of a table) is left out, where it was counted without being shown. This
+   replaces the limit of decision 147 about a hit in a repeat.
+2. **After one link with `view=translation` the viewer stayed in the translation**, also for a
+   snippet of the text, whose hit was then not shown: the viewer remembers the text it showed
+   last. A link to a search hit now leaves the translation view.
+3. **With a data server that does not answer, every snippet waited five seconds**, again and
+   again. After a failure the data server is not asked for a minute. An inventory number
+   without a text on the data server is no failure.
+4. **Two translation snippets with the same text on two pages both got the first page.** Each
+   is now looked for after the one before, on the page and then on the next pages.
+5. **On a phone, a link with `view=translation` could open the scan**: the link now opens the
+   text there too, as the menu of the viewer does.
+6. **A document without snippets of its text still fetched the text of its inventory number**,
+   and the record of a document was fetched for every request. The first is skipped; the
+   translations of the pages of a document are kept for ten minutes.
+7. **The page of a scan was rebuilt from its number** ("647" to "0647"), which only holds for
+   pages of four digits. A snippet now has the page as the data has it, and the number is made
+   from it for the label.
+8. **The test helper opened the last snippet when none was usable.** It now says so.
+9. **The record of a document was fetched with code of its own** where `fetchJson` of
+   `@globalise/common` does that. It uses `fetchJson` now.
+
+### 156. An older test of the facets failed on `search-vibe` itself
+
+The complete end-to-end run had one failure outside this task: `searchUrl`, "writes a selected
+facet value to the url". It fails on `search-vibe` without this branch too, since the columns of
+the page stay in view (decision 138): the test ticked the hidden checkbox of a value, which the
+page no longer scrolls to. It now ticks as a user does, with the helper that the tests of the
+facets use (`tick`). Nothing in the search was wrong.
+
+### 157. The inventory numbers with offsets per scan, counted per inventory number (refines decision 146)
+
+Decision 146 gave 1597 to 2038 from a sample. For the issue to the dev team the offset database
+was read per inventory number (up to 40 documents of more than one scan each):
+
+- **1655 to 2028:** every document checked has its offsets per scan.
+- **1584 to 1654 and 2029 to 2041:** some documents have, others not, within one inventory number.
+- **Before 1584 and from 2042:** none. Nor in any of the 6,341 other inventory numbers that have
+  such documents (up to 12 checked each). Inventory numbers with a letter (1430A) were not checked.
+
+The manual and the end-to-end tests now name 1584 to 2041.

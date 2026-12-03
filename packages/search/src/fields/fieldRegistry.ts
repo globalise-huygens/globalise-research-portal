@@ -344,6 +344,12 @@ export function findField(name: string): FieldDefinition | undefined {
   return fieldsByName.get(name);
 }
 
+/** The field of the documents index with the English translation, once the index has it */
+export function findTranslationField(): string | undefined {
+  const search = findField('translation')?.search.documents;
+  return search?.by === 'translation' && search.available ? search.field : undefined;
+}
+
 /** The name of the field with this name or alias, regardless of case: `inventoryNumber` is `inventory` */
 export function toFieldName(nameOrAlias: string): string | undefined {
   const wanted = nameOrAlias.toLowerCase();

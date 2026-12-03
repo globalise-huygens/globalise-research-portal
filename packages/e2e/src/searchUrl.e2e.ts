@@ -1,5 +1,5 @@
 import { expect, test as it } from '@playwright/test';
-import { expectUrlParams, facet, facetValue, results, search, searchField, selectedFilters } from './searchPage.ts';
+import { expectUrlParams, facet, facetValue, results, search, searchField, selectedFilters, tick } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -25,7 +25,7 @@ describe('search url', () => {
     const zeeland = facetValue(page, 'Archive', 'Deel II Kamer Zeeland');
     await page.goto('/search?q=paard');
 
-    await zeeland.getByRole('checkbox').check({ force: true });
+    await tick(zeeland);
 
     await expectUrlParams(page, { q: 'paard', ead: kamerZeeland });
     await expect(selectedFilters(page)).toContainText('Archive: Deel II Kamer Zeeland');

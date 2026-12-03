@@ -48,9 +48,9 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    (`indices/sorts.ts`), with the number of results. The index maps a hit to a result
    (`indices/documents/toResult.ts`, `indices/records/toResult.ts`); what a record names by an id
    is shown by its label, looked up once for the page (`elasticsearch/findLabels.ts`). See "The
-   result list" below. The highlighted snippets of a document
-   are shown by `Mention`, which links to the viewer. The viewer asks `highlightDocument.server.ts`
-   for the hits of the same query in one document, with every spelling variant.
+   result list" below. The snippets of a document are shown by `Mention`, which links to the
+   viewer. The viewer asks `highlightDocument.server.ts` for the hits of the same query in one
+   document, with every spelling variant. See "Snippets and the viewer" below.
 
 ## Package layout
 
@@ -93,7 +93,8 @@ packages/search/src/
   elasticsearch/            server functions and what they share, including the highlighting
                             for the viewer (highlightDocument.server.ts and its offset helpers)
   indices/                  per tab: Elasticsearch index, query compiler, facets, result
-    documents/              compileQuery, queryMessages (see "The documents query")
+    documents/              compileQuery, queryMessages (see "The documents query"); snippets and
+                            snippetLink (see "Snippets and the viewer")
     records/                the tabs with records: one compiler and result for all (see "The tabs")
     resolveQuery.server.ts  looks up what the pills refer to, for the search of a tab
     pills.ts, resolvedQuery.ts, queryParts.ts
@@ -296,7 +297,8 @@ packages/search/src/
   the word or any of its selected variants, each variant as a phrase.
 - **Translations.** The index has no translation field yet. The registry holds the assumed name
   (`translation`) and `available: false`; until that is true, a `translation:` query gets the
-  message "Translations are not searchable yet."
+  message "Translations are not searchable yet." `findTranslationField` gives the field to the
+  code that asks for snippets, once it is there.
 
 ## The tabs
 
@@ -560,23 +562,89 @@ packages/search/src/
   a result will show (`highlight`, three fragments, counted and not shown: they are the best
   passages of a document, not the first), so that a result keeps their room. When a document
   comes into view, or nearly (`utils/useInView.ts`), `documentSnippets` gives its number of
-  snippets, and as many of them as are listed, in the order of the text, each with its scan: the index gives all snippets of a document in one
-  request, each is found in the text of the document in order, and the offset database
-  (`selectTextRangeMappings`, as for the viewer) gives the scan of that place.
+  snippets, and as many of them as are listed, in the order of the text, each with its scan. See
+  "Snippets and the viewer" below.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
   `RequestErrorBoundary`, which shows "Try again".
+
+## Snippets and the viewer
+
+A snippet shows why a document matched, and opens the viewer at its hit (task 8).
+
+```text
+packages/search/src/
+  Mention.tsx               a snippet: its label, its text with the hits marked, its link to the viewer
+  indices/documents/
+    snippets.ts             what a snippet is, how many are shown, what the index is asked to mark
+    snippetLink.ts          where a snippet opens in the viewer, and what it says before its text
+  elasticsearch/
+    documentSnippets.server.ts
+                            the snippets of one document for a search, with their scans
+    toSnippet.ts            a snippet as the index writes it → a text and the places of its hits
+    locateSnippets.ts       the scan of each snippet of the text
+    pageTranslations.ts     the translation of each page of a document, from its record, and the
+                            scan of each snippet of the translation
+    scanNumber.ts           "647" of page 0647
+    highlightDocument.server.ts
+                            the hits of a search in one document, for the viewer
+    findHitsInText.ts       the places of those hits in the text of the document
+    calculateHtrOffsets.ts, selectTextRangeMappings.server.ts
+                            a place in the text of a document → a scan and a place on it (the
+                            offset database)
+    repeatedText.ts         the text that the index has too much, and the places without it
+    textOffsets.server.ts   fetches the text of an inventory number for that, and checks the result
+packages/router/src/params/manifestUrlParams.ts
+                            the url parameters of the viewer: `q` and the facets, `snippet`,
+                            `hit-index`, and `view` for the text it opens with
+packages/app/src/share/useResolveManifestRoute.ts
+                            takes them from the url into the stores of the viewer
+```
+
+- **A snippet is a text and the places of its hits** (`Snippet`), with the page of its scan.
+  `toSnippet` makes it on the server from what the `annotated` highlighter of the index writes
+  (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
+  be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
+  hits in the colour that the viewer gives a search hit (`--search-hit`). The annotations of the
+  text are not shown (DECISIONS.md, decision 153).
+- **The link** of a snippet is its document with the url parameters of the search and
+  `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
+  `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
+  by the text, and opens its scan. The index gives the text with its hits marked without the
+  white space that a document starts with; `findHitsInText` counts the hits from the start of
+  the text as the index has it, where the offset database counts from.
+- **From a hit to a scan.** The offset database has, per document, the lines of its text: where
+  each starts and ends in the text, and on which scan it is. `calculateHtrOffsets` gives a hit
+  its scan and its place there. The scan of a snippet is found with the same function
+  (`locateSnippets`), so a snippet and the viewer agree.
+- **The index repeats text.** Where annotations overlap, the text of a document in the index has
+  the shared text twice, so a hit after it is further on in the index than in the document, where
+  the offset database counts. `findTextRanges` corrects that: `fitLines` checks whether the
+  lines of the database end between the words of the text; if not, it fetches the text of the
+  inventory number from the data server (`inventory:<number>.txt`, kept for an hour),
+  `findRepeatsWithin` reads the two next to each other and gives the repeats, and `skipRepeats`
+  counts a part of the text without them. The correction is only used when it makes the lines
+  fit. A data server that does not answer is not asked again for a minute. See DECISIONS.md,
+  decisions 146 and 147, for what it can't correct.
+- **Translations.** When the index has the translation field (`findTranslationField`),
+  `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
+  text has. Those snippets come first, and are found on the page of the record of the document
+  whose translation has their text (`locateTranslationSnippets`). `toSnippetLabel` then names
+  the text of every snippet of that document, and a translation snippet links to its scan with
+  `view=translation`, which opens the translation view of the viewer
+  (`useResolveManifestRoute`). A link to a hit of the text leaves the translation view, which
+  the viewer would otherwise remember: it has no highlights.
 
 ## What is used from other packages
 
 | Package | What is used |
 | --- | --- |
-| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref`, `useSearch` |
+| `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref` with the url parameters of the viewer, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
 | `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages) and more |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
-| `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle` |
+| `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
 | `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
@@ -611,11 +679,14 @@ packages/search/src/
   - `facets`: the facets of task 7: which each tab has, labels instead of ids, the counts and
     what ticking does, the selection per tab and the shared date, "add to search", the search
     field above the facets, the trees of concepts, the globe, a phone-width screen.
+  - `snippets`: the snippets of task 8: what is marked for each kind of query and how, from a
+    snippet to the highlighted hit in the viewer for every kind of query, the translation view
+    from a link, and the viewer with a search that it can't show.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
-    `GLOBALISE_DB=<path>`. On Lodewijk's machine it is at `/Volumes/storage/globalise.db`.
+    `GLOBALISE_DB=<path>`.
 
 ## Run
 
@@ -626,12 +697,13 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for task 8
+## Plan for task 9
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions), 6 (the tabs) and 7 (the facets) are done: see "The query language", "The search
-bar", "Suggestions", "The documents query", "The tabs", "The facets" and "The result list".
+suggestions), 6 (the tabs), 7 (the facets) and 8 (the snippets and the viewer) are done: see "The
+query language", "The search bar", "Suggestions", "The documents query", "The tabs", "The facets",
+"The result list" and "Snippets and the viewer".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 8 | Snippets, highlights and the viewer | `Mention.tsx`, `elasticsearch/parseAnnotatedText.ts`, `highlightDocument.server.ts` and `getManifestSearchState`, so the viewer highlights every query the search understands |
+| 9 | The `+` menu: query builder and search help | `SearchField.tsx` and `packages/searchfield`, with the menu made from `fields/fieldRegistry.ts` |

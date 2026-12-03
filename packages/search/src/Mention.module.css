@@ -9,10 +9,14 @@
         background: var(--color-neutral-800, #363636);
     }
 
+    /* What the search found, in the yellow that the viewer gives a search hit */
     mark {
-        color: inherit;
-        background: none;
-        font-weight: bold;
+        padding: 0 0.125rem;
+        border-radius: 0.125rem;
+        background: var(--search-hit, #ff0);
+        box-decoration-break: clone;
+        color: var(--color-brand-black, #0c0a09);
+        font-weight: 600;
     }
 }
 
@@ -31,6 +35,12 @@
 
     /* The scan above the text, where the width is for the text */
     @media (width < 48rem) {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    /* And where it says which text the snippet is from: that is too long to stand before it */
+    &.named {
         flex-direction: column;
         gap: 0;
     }

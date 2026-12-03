@@ -45,8 +45,9 @@ function ArchivePath({ levels }: { levels: string[] }) {
 
 /**
  * The snippets of a document: the first three in the order of its text, each with the scan it is
- * on, and under them how many there are and a button for more. They are asked per document, when
- * it comes into view; until they are there, their room is kept.
+ * on, and under them how many there are and a button for more. Those of its translation come
+ * first, and then every snippet says which text it is from. They are asked per document, when it
+ * comes into view; until they are there, their room is kept.
  */
 function Snippets({ result }: { result: DocumentSearchResult }) {
   const searchState = useGlobaliseSearchState();
@@ -59,6 +60,7 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
   });
 
   const shown = data?.snippets.length ?? 0;
+  const namesText = data?.snippets.some(({ isTranslation }) => isTranslation) ?? false;
   const more = data ? Math.min(data.total - shown, moreSnippets(shown), maxSnippets - shown) : 0;
   const canShowFewer = shown > shownSnippets;
 
@@ -75,7 +77,7 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
   return (
     <>
       <ul id={listId} ref={listRef} className={classes.mentions} aria-busy={isFetching || (!data && !isError)}>
-        {data?.snippets.map(({ text, scan }, idx) => <Mention key={idx} document={result} snippet={text} scan={scan}/>)}
+        {data?.snippets.map((snippet, idx) => <Mention key={idx} document={result} snippet={snippet} namesText={namesText}/>)}
         {/* The room of the snippets that are on their way */}
         {!data && !isError && Array.from({ length: result.shownSnippets }, (_, idx) =>
           <li key={idx} className={cn(mentionClasses.mention, mentionClasses.pending)} aria-hidden="true"/>)}

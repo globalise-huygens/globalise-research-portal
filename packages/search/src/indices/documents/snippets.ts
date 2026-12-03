@@ -1,3 +1,6 @@
+import type { SearchHighlight } from '@elastic/elasticsearch/lib/api/types';
+import type { Offsets } from '@knaw-huc/faceted-search-react';
+
 /** How many snippets of a document a result shows before it is asked for more */
 export const shownSnippets = 3;
 
@@ -10,12 +13,35 @@ export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 
  */
 export const maxSnippets = 10_000;
 
+// What the index writes around a hit in the translation, which has no annotations to write it in:
+// two characters that no text has
+export const hitStart = '\uE000';
+export const hitEnd = '\uE001';
+
+/**
+ * What the index is asked to mark, for at most `count` snippets of each text of a document: its
+ * own text and, when the index has it, its English translation. The index marks each with the
+ * part of the query that searches it, so the translation only for what is inside `translation:( … )`.
+ */
+export function toSnippetHighlight(count: number, translationField?: string): SearchHighlight {
+  return {
+    fields: {
+      annotatedText: { type: 'annotated', number_of_fragments: count },
+      ...(translationField && { [translationField]: { number_of_fragments: count, pre_tags: [hitStart], post_tags: [hitEnd] } }),
+    },
+  };
+}
+
 /** A snippet of the text of a document that matches the search */
 export type Snippet = {
-  // The text as the index gives it: with its annotations and its hits marked
   text: string;
-  // The number of the scan that its first hit is on, when that is known
-  scan?: string;
+  // The parts of the text that the search found, in the order of the text
+  hits: Offsets[];
+  // The page of the scan that its first hit is on, as the address of the viewer has it ("0647"),
+  // when that is known
+  page?: string;
+  // From the English translation of the document, and not from its text
+  isTranslation?: boolean;
 };
 
 /** The snippets of a document: the first of them, and how many there are in all */
