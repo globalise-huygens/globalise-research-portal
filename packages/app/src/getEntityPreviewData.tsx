@@ -1,5 +1,7 @@
 import {
   getCidocEntityClassificationId,
+  getEntityClassificationUri,
+  getEntityCategoryConceptUri,
   getEntityClassificationDefinition,
   getPrimaryEntityBody,
   type Annotation,
@@ -7,16 +9,18 @@ import {
   type EntityBody,
   type EntityPreviewStrategy,
 } from '@globalise/common/annotation';
-import { RelationLink } from '@globalise/object-card';
+import { EntityCategoryPreview, RelationLink } from '@globalise/object-card';
 import {
   EntityIcon,
+  EntityTag,
+  ObjectCardExternalLink,
   getEntityTypeLabel,
   type EntityPreviewCardData,
   type EntityPreviewCardProperty,
   type EntityPreviewCardType,
 } from '@globalise/design';
 import type { ReactNode } from 'react';
-import { ClassificationPreview } from './ClassificationPreview.tsx';
+import { createObjectCardPath } from '@globalise/common/uri';
 import {
   getEquivalentTarget,
   getInternalConceptUri,
@@ -48,41 +52,37 @@ function getClassifiedBy(
   body: EntityBody,
   classificationId: CidocEntityClassificationId | undefined,
 ): ReactNode {
-  if (!classificationId) {
-    return body.classified_as._label;
+  const uri = classificationId
+    ? getEntityClassificationUri(classificationId)
+    : body.classified_as.id;
+  if (!/^https?:\/\//i.test(uri)) {
+    return uri;
   }
-
-  const classification = getClassificationReference(body, classificationId);
+  const objectCardPath = createObjectCardPath(uri);
   return (
-    <ClassificationPreview
-      label={classification.label}
-      data={getClassificationPreviewData(classification)}
-    />
+    <EntityCategoryPreview
+      data={{
+        uri,
+        conceptUri: classificationId ? getEntityCategoryConceptUri(classificationId) : undefined,
+        isAppellativeSubject: classificationId === 'ner:loc_adj',
+      }}
+      label="NER classification"
+      opening="link"
+      resolveTriggerLabel
+    >
+      {(attributes, label) => objectCardPath ? (
+        <EntityTag {...attributes} type="concept" href={objectCardPath}>
+          {label}
+        </EntityTag>
+      ) : (
+        <ObjectCardExternalLink {...attributes} href={uri}>{label}</ObjectCardExternalLink>
+      )}
+    </EntityCategoryPreview>
   );
-}
-
-type LinkedClassificationReference = {
-  identifier: string;
-  label: string;
-};
-
-function getClassificationPreviewData(
-  reference: LinkedClassificationReference,
-): EntityPreviewCardData {
-  return {
-    type: 'classification',
-    icon: <EntityIcon type="classification" />,
-    title: reference.label,
-    properties: [
-      { label: 'Type', value: 'NER classification' },
-      { label: 'Identifier', value: reference.identifier },
-    ],
-  };
 }
 
 type LinkedConceptReference = {
   uri: string;
-  fallbackLabel: string;
 };
 
 function getClassificationConceptReference(
@@ -98,26 +98,13 @@ function getClassificationConceptReference(
   if (!uri) {
     return undefined;
   }
-  return {
-    uri,
-    fallbackLabel: classification._label ?? body.label ?? 'Concept',
-  };
-}
-
-function getClassificationReference(
-  body: EntityBody,
-  classificationId: CidocEntityClassificationId,
-): LinkedClassificationReference {
-  return {
-    identifier: classificationId.replace(/^ner:/, ''),
-    label: body.classified_as._label,
-  };
+  return { uri };
 }
 
 function getNamedPreviewTitle(body: EntityBody) {
   return body.label
     ?? body.ascribes_appellation?.content
-    ?? body.classified_as._label;
+    ?? 'Name not recorded';
 }
 
 type EntityPreviewDefinition = {
@@ -146,7 +133,7 @@ const classificationPreview: EntityPreviewBehavior = {
   getProperties: ({ body, conceptReference }) => [{
     label: 'Classified as',
     value: conceptReference ? (
-      <RelationLink node={{ id: conceptReference.uri, type: 'Concept', prefLabel: conceptReference.fallbackLabel }} />
+      <RelationLink node={{ id: conceptReference.uri, type: 'Concept' }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',
   }],
 };
@@ -157,16 +144,19 @@ const dimensionPreview: EntityPreviewBehavior = {
     ?? getDimensionValueTitle(body),
   getProperties: ({ body }) => [
     { label: 'Value', value: body.value ?? '-' },
-    { label: 'Unit', value: body.unit?._label ?? '-' },
+    { label: 'Unit', value: body.unit
+      ? /^https?:\/\//i.test(body.unit.id)
+        ? <RelationLink node={{ id: body.unit.id, type: body.unit.type }} />
+        : body.unit.id
+      : '-' },
   ],
 };
 
 function getDimensionValueTitle(body: EntityBody): string {
   if (body.value === undefined) {
-    return body.classified_as._label;
+    return 'Value not recorded';
   }
-  const unit = body.unit?._label;
-  return unit ? `${body.value} ${unit}` : String(body.value);
+  return String(body.value);
 }
 
 const previewBehaviorByStrategy = {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { handle, idBase } from '@globalise/common/uri';
-import type { EntityBody } from '@globalise/common/annotation';
+import type { Annotation, EntityBody } from '@globalise/common/annotation';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { EntityPreviewCard } from '@globalise/design';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { getEntityPreviewData } from './getEntityPreviewData';
 import {
   getEquivalentTarget,
   getInternalConceptUri,
@@ -84,6 +89,74 @@ describe('recorded equivalent targets', () => {
     expect(getEquivalentTarget({
       type: 'Concept', is_similarity_subject_of: [match],
     })).toEqual(target);
+  });
+
+  describe('manifest NER classification preview', () => {
+    const uri = `${idBase}/thesaurus:per_name`;
+
+    function renderClassification(body: EntityBody, resource: object | null) {
+      const annotation: Annotation<EntityBody> = {
+        id: 'annotation', type: 'Annotation', body: [body], target: [],
+      };
+      const client = new QueryClient();
+      client.setQueryData(['entity-resource', uri], resource);
+      const classifiedBy = getEntityPreviewData(annotation).properties
+        ?.find((property) => property.label === 'Classified by')?.value;
+      return renderToStaticMarkup(createElement(QueryClientProvider, { client }, classifiedBy));
+    }
+
+    it('uses the resolved NER label and links to the classification card', () => {
+      const html = renderClassification(createBody(`${idBase}/person:123`), {
+        id: uri, type: 'Concept', prefLabel: 'Resolved name', _label: 'Untrusted resource label',
+      });
+      expect(html).toContain('Resolved name');
+      expect(html).toContain(`href="/${handle}/thesaurus:per_name"`);
+      expect(html).not.toContain('Name of Person');
+      expect(html).not.toContain('Untrusted resource label');
+    });
+
+    it('keeps the classification link when its details are unavailable', () => {
+      const html = renderClassification(createBody(`${idBase}/person:123`), null);
+      expect(html).toContain(uri);
+      expect(html).toContain(`href="/${handle}/thesaurus:per_name"`);
+      expect(html).not.toContain('Name of Person');
+    });
+
+    it('does not turn an unknown short identifier into a link or use its label', () => {
+      const body = createBody(`${idBase}/person:123`);
+      body.classified_as = { id: 'ner:unknown', type: 'Type', _label: 'Untrusted label' };
+      const html = renderClassification(body, null);
+      expect(html).toBe('ner:unknown');
+    });
+
+    it('keeps an unknown external classification URI clickable', () => {
+      const body = createBody(`${idBase}/person:123`);
+      const uri = 'https://example.org/classification';
+      body.classified_as = { id: uri, type: 'Type', _label: 'Untrusted label' };
+      const html = renderClassification(body, null);
+      expect(html).toContain(`href="${uri}"`);
+      expect(html).toContain(uri);
+      expect(html).not.toContain('Untrusted label');
+    });
+
+    it('does not use embedded labels for missing names, classifications, or units', () => {
+      const body = createBody(`${idBase}/person:123`, 'Dimension');
+      body.classified_as = { id: 'ner:cmty_quant', type: 'Type', _label: 'Untrusted classification' };
+      body.unit = { id: `${idBase}/thesaurus:unit`, type: 'Concept', _label: 'Untrusted unit' };
+      const annotation: Annotation<EntityBody> = {
+        id: 'annotation', type: 'Annotation', body: [body], target: [],
+      };
+      const data = getEntityPreviewData(annotation);
+      const html = renderToStaticMarkup(createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(EntityPreviewCard, { data }),
+      ));
+      expect(html).toContain('Value not recorded');
+      expect(html).toContain(`href="/${handle}/thesaurus:unit"`);
+      expect(html).not.toContain('Untrusted classification');
+      expect(html).not.toContain('Untrusted unit');
+    });
   });
 
   it('does not choose between different equivalent targets', () => {
