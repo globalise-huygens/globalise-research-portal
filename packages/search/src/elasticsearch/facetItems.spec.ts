@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type FacetItem, filterTree, isFilterText, listValues, maxListedValues } from './facetItems';
+import { type FacetItem, filterTree, findPathIds, isFilterText, listValues, maxListedValues } from './facetItems';
 
 const labels: Record<string, string> = { a: 'Amsterdam', b: 'Batavia', c: 'Cirebon', d: 'Curaçao' };
 const toItem = (value: string) => (labels[value] ? { label: labels[value] } : undefined);
@@ -78,6 +78,26 @@ describe(filterTree.name, () => {
   it('keeps nothing when no item has the text, and everything without a text', () => {
     expect(filterTree(tree, 'ceylon')).toEqual([]);
     expect(filterTree(tree, '  ')).toEqual(tree);
+  });
+});
+
+describe(findPathIds.name, () => {
+  const item = (label: string, children: FacetItem[] = []): FacetItem => ({ id: label, label, count: 1, children });
+  const tree = [
+    item('Heren Zeventien', [item('Ingekomen stukken', [item('Batavia 1684')]), item('Resoluties')]),
+    item('Kamer Zeeland', [item('Kopieboeken')]),
+  ];
+
+  it('gives the path to what was found, which a searched tree opens', () => {
+    expect(findPathIds(filterTree(tree, 'batavia'), 'batavia')).toEqual(['Heren Zeventien', 'Ingekomen stukken']);
+  });
+
+  it('leaves an item that has the text itself closed, with what is below it', () => {
+    expect(findPathIds(filterTree(tree, 'zeeland'), 'zeeland')).toEqual([]);
+  });
+
+  it('opens nothing without a text', () => {
+    expect(findPathIds(tree, ' ')).toEqual([]);
   });
 });
 

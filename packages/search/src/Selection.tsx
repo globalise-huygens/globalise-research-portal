@@ -56,7 +56,7 @@ function SelectedFacetValues({ facet, values, onRemove }: SelectedFacet & { onRe
   const activeIndex = useActiveIndex();
   // The labels are asked here and not taken from the list of the facet, which is not always on
   // the page (a narrow screen), and does not always have the value
-  const { data: labels, isPending } = useQuery({
+  const { data: labels, isPending, isError } = useQuery({
     ...facetValueLabelsQueryOptions(activeIndex, facet.key, values),
     enabled: facet.type !== 'range',
   });
@@ -65,8 +65,14 @@ function SelectedFacetValues({ facet, values, onRemove }: SelectedFacet & { onRe
     if (facet.type === 'range') {
       return toYears(value)?.join('–') ?? value;
     }
+    if (labels?.[value]) {
+      return labels[value];
+    }
+    if (isPending || isError) {
+      return isError ? 'label not loaded' : '…';
+    }
     // A value without a label is an id, which says nothing: the chip then says that it has none
-    return labels?.[value] ?? (isPending ? '…' : unknownLabel);
+    return unknownLabel;
   };
 
   return values.map((value) => (

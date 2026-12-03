@@ -18,14 +18,17 @@ import { useAddToSearch } from './utils/useAddToSearch';
 import classes from './FacetTree.module.css';
 
 type FacetTreeProps = {
+  // The label of the facet, which names the tree
+  label: string;
   // The key of the facet in the url
   stateKey: string;
   // Every value of the facet that can be ticked, as a tree or as a list
   items: FacetItem[];
   // The values to show, when not all of them: the ones that fit the search field above the facets
   shown?: FacetItem[];
-  // Open every level: for a tree that is narrowed to what was searched
-  isOpen?: boolean;
+  // The levels that are open at first: for a tree that is narrowed to what was searched. A tree
+  // with other levels to open is another tree: give it another `key`
+  openAtFirst?: readonly string[];
   // What "add to search" writes for a value, when the value does not come with it
   toPill?: (item: FacetItem) => string | undefined;
 };
@@ -39,17 +42,15 @@ const ownPill = (item: FacetItem) => item.pill;
  * The values of a facet with a checkbox, their number of results and "add to search": a tree for
  * values in a hierarchy, a list for the others.
  */
-export default function FacetTree({ stateKey, items, shown = items, isOpen = false, toPill = ownPill }: FacetTreeProps) {
+export default function FacetTree({ label, stateKey, items, shown = items, openAtFirst, toPill = ownPill }: FacetTreeProps) {
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
-  const [opened, setOpened] = useState<Set<Key>>(new Set());
-  const expandedKeys = useMemo(() => (isOpen ? new Set<Key>(toParentIds(shown)) : opened), [isOpen, shown, opened]);
+  const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(() => new Set(openAtFirst));
   const hasLevels = shown.some((item) => item.children && item.children.length > 0);
 
   const addToSearch = useAddToSearch(stateKey);
-  // The value itself is taken out of the selection: the query now asks for it
   const addItem: AddToSearch = (item) => {
     const pill = toPill(item);
-    return pill === undefined ? undefined : () => addToSearch(pill, [item.id]);
+    return pill === undefined ? undefined : () => addToSearch(pill);
   };
 
   return (
@@ -59,11 +60,11 @@ export default function FacetTree({ stateKey, items, shown = items, isOpen = fal
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: 24, gap: 8 }}>
         <Tree
           selectionMode="multiple"
-          aria-label="Facet items"
+          aria-label={`Values of ${label}`}
           className={classes.tree}
           items={shown}
           expandedKeys={expandedKeys}
-          onExpandedChange={setOpened}
+          onExpandedChange={setExpandedKeys}
           dependencies={[expandedKeys, hasLevels]}
         >
           {(item) => <FacetTreeItem item={item} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={addItem}/>}
@@ -150,9 +151,4 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
       </Button>}
     </div>
   );
-}
-
-// The ids of the items that have items below them, at every level
-function toParentIds(items: FacetItem[]): string[] {
-  return items.flatMap((item) => (item.children?.length ? [item.id, ...toParentIds(item.children)] : []));
 }

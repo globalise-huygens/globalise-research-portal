@@ -24,7 +24,13 @@ export type RangeFacet = FacetBase & {
 export type HierarchyFacet = FacetBase & {
   type: 'hierarchy';
   tree: string;
+  // The id of the pill of a value is its whole path, and not its last level, which is the id of
+  // the value itself: a concept
+  pillOfPath?: boolean;
 };
+
+/** What separates the levels of a path in the indexes: `a|b|c` */
+export const pathSeparator = '|';
 
 /**
  * A list of values. What a value of `field` is says how it is shown:
@@ -71,7 +77,7 @@ const recordPlace: TermsFacet = { type: 'terms', key: 'place', label: 'Place', f
 export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
   documents: [
     { type: 'range', key: 'date', label: 'Date', start: 'startDate', end: 'endDate', pill: 'year' },
-    { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive' },
+    { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive', pillOfPath: true },
     { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype' },
   ],
   persons: [

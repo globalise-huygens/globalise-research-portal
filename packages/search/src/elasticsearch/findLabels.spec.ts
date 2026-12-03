@@ -100,6 +100,17 @@ describe(findRecords.name, () => {
     }
   });
 
+  it('finds the place itself for an address that the forts and offices in it have too, whatever comes first', async () => {
+    const address = 'http://sws.geonames.org/1622786';
+    const makassar = { _id: 'place:GLOB_189', _source: { id: uri('place:GLOB_189'), label: 'Makassar', type: 'Place', identifier: ['GLOB_189', address] } };
+    const office = { _id: 'place:GLOB_189_HUM_1', _source: { id: uri('place:GLOB_189_HUM_1'), label: 'Maccassar (VOC area)', type: 'Place', identifier: ['GLOB_189_HUM_1', address] } };
+
+    for (const hits of [[makassar, office], [office, makassar]]) {
+      const records = await findRecords(elasticWith(hits).elastic, [`${address}/`]);
+      expect(records.get(`${address}/`)?.label).toBe('Makassar');
+    }
+  });
+
   it('gives the other names of a record, by which it can be found too', async () => {
     const jakarta = { _id: 'place:GLOB2_894', _source: { id: uri('place:GLOB2_894'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
 

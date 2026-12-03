@@ -50,8 +50,9 @@ export async function findRecords(elastic: Client, values: readonly string[]): P
     index: recordIndexes,
     // An index that is being built again is not there for a moment
     ignore_unavailable: true,
-    // Two records can have the same address elsewhere as an identifier
-    size: Math.min(references.size * 2, maxRecords),
+    // More hits than values: records share an address elsewhere, and a record lists identifiers
+    // of other records, which finds it too
+    size: Math.min(references.size * 4 + 20, maxRecords),
     _source: ['id', 'label', 'title', 'type', 'identifier'],
     timeout: searchTimeout,
     query: {
@@ -76,7 +77,14 @@ export async function findRecords(elastic: Client, values: readonly string[]): P
       // Its own identifier is the one in its id. A record also lists identifiers of other records:
       // a polity those of its rulers. Of those only an address elsewhere is a name of the record itself
       byIdentifier.set(toRecordId(_id!).localId, record);
-      source.identifier?.filter(isAddress).forEach((address) => byIdentifier.set(address, record));
+      // Several records can have the same address: a place and the forts and offices in it. The
+      // one with the shortest id is the place itself (`GLOB_189`, not `GLOB_189_HUM_1`)
+      source.identifier?.filter(isAddress).forEach((address) => {
+        const other = byIdentifier.get(address);
+        if (!other || isBefore(record.id, other.id)) {
+          byIdentifier.set(address, record);
+        }
+      });
     }
   }
 
@@ -87,6 +95,9 @@ export async function findRecords(elastic: Client, values: readonly string[]): P
 }
 
 const isAddress = (identifier: string) => identifier.includes('://');
+
+// The order in which records are preferred for the same address: the shortest id, then by the alphabet
+const isBefore = (id: string, other: string) => id.length < other.length || (id.length === other.length && id < other);
 
 // The names by which the record of a value can be found: its id in the index, and its identifiers
 function toReferences(value: string): { documentId: string; identifiers: string[] } {

@@ -12,6 +12,8 @@ globalise.db-> select * from facet_value_titles;
 ╰──┴────────────────────────────────────┴───────────────────────────────────────────────────────────────╯
  */
 
+import { pathSeparator } from '../fields/facets';
+
 const url = 'https://objectstore.surf.nl/87435b768620494e8e911c83d1997f24:globalise-data/objects/inventory/facets.json';
 // const facets: Map<string, string[]> = Record<string, Facet> = {};
 let facets = new Map<string, string[]>();
@@ -55,9 +57,6 @@ export function getLabel(facet: string, identifier: string) {
   // return getLabels(facet).get(identifier) ?? [];
   return facets.get(identifier) ?? [];
 }
-
-/** What separates the levels of a path of a hierarchy facet: `a|b|c` */
-export const pathSeparator = '|';
 
 /** The label of a value of a hierarchy facet, which is that of the last level of its path; its id without one */
 export function getPathLabel(path: string): string {

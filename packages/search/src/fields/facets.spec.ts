@@ -55,6 +55,12 @@ describe('the facets of the tabs', () => {
     }
   });
 
+  it('make the pill of a part of the archive from its path, and that of a document type from the concept', () => {
+    expect(findFacet('documents', 'ead')).toMatchObject({ pill: 'archive', pillOfPath: true });
+    expect(findFacet('documents', 'document_type')).toMatchObject({ pill: 'doctype' });
+    expect(findFacet('documents', 'document_type')).not.toHaveProperty('pillOfPath');
+  });
+
   it('leave out the facets that the list of Lodewijk does not have for the documents', () => {
     expect(tabFacets.documents.map(({ label }) => label)).toEqual(['Date', 'Archive', 'Document type']);
   });

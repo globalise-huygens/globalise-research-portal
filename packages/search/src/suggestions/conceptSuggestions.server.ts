@@ -2,6 +2,7 @@ import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import { escapeRegex } from '../elasticsearch/escapeRegex';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
+import { pathSeparator } from '../fields/facets';
 import type { ConceptPaths } from '../fields/fieldRegistry';
 import countDocuments, { toTotal } from './countDocuments.server';
 import { findDutchLabels } from './dutchLabels.server';
@@ -12,7 +13,6 @@ import type { FoundSuggestion, Hierarchy, HierarchyNode } from './suggestionType
 
 const thesaurus = 'thesaurus-objects';
 const idPrefix = 'thesaurus:';
-const pathSeparator = '|';
 
 // The thesaurus is asked for more concepts than are counted, and more are counted than are shown.
 // A concept with many labels is far down the answer of the index, also when one of its labels is

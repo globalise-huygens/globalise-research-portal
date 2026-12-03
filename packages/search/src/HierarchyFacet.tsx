@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useMemo } from 'react';
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
-import { type FacetItem, filterTree, isFilterText } from './elasticsearch/facetItems';
-import type { HierarchyFacet as HierarchyFacetDefinition } from './fields/facets';
+import { type FacetItem, filterTree, findPathIds } from './elasticsearch/facetItems';
+import { type HierarchyFacet as HierarchyFacetDefinition, pathSeparator } from './fields/facets';
 import hierarchyFacetItemsQueryOptions, { hierarchyFacetItemsQueryKey } from './queries/hierarchyFacetItemsQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
@@ -43,12 +43,20 @@ function HierarchyFacetTree({ facet, stateKey, filter, searchState }: HierarchyF
   const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
   // The whole tree is here, so it is searched here
   const shown = useMemo(() => filterTree(items, filter), [items, filter]);
-  // The whole path of a value is the id of its pill: the field of the index holds every level of it
-  const { pill } = facet;
-  const toItemPill = useCallback((item: FacetItem) => (pill ? toPill(pill, item.id, item.label) : undefined), [pill]);
+  // A searched tree is open down to what was found, and can be closed and opened from there
+  const openAtFirst = useMemo(() => findPathIds(shown, filter), [shown, filter]);
+  const { pill, pillOfPath } = facet;
+  const toItemPill = useCallback((item: FacetItem) => {
+    const id = pillOfPath ? item.id : item.id.slice(item.id.lastIndexOf(pathSeparator) + 1);
+    return pill ? toPill(pill, id, item.label) : undefined;
+  }, [pill, pillOfPath]);
 
   if (shown.length === 0) {
     return <NoFacetValues filter={filter}/>;
   }
-  return <FacetTree stateKey={stateKey} items={items} shown={shown} isOpen={isFilterText(filter)} toPill={toItemPill}/>;
+  return (
+    // The key: another text is another tree, with its own levels open; without a text the tree is as it was
+    <FacetTree key={filter.trim()} label={facet.label} stateKey={stateKey} items={items} shown={shown}
+      openAtFirst={openAtFirst} toPill={toItemPill}/>
+  );
 }

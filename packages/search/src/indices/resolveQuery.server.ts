@@ -8,6 +8,7 @@ import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import {
   type ConceptPaths, type DocumentsSearch, findField, findSearch, type RecordIndex, type RecordsSearch,
 } from '../fields/fieldRegistry';
+import { pathSeparator } from '../fields/facets';
 import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
@@ -20,7 +21,6 @@ const maxNames = 200;
 const maxLookups = 50;
 
 const thesaurus = 'thesaurus-objects';
-const pathSeparator = '|';
 
 /**
  * Looks up what the pills of a query refer to in the reference data, for the search of a tab: the

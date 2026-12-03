@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 
-/** A value that follows `value` once it has not changed for `delay` milliseconds: for what is typed */
-export function useDebounced<T>(value: T, delay: number): T {
+/**
+ * A value that follows `value` once it has not changed for `delay` milliseconds: for what is
+ * typed. A value that is `urgent` is followed at once: an emptied field.
+ */
+export function useDebounced<T>(value: T, delay: number, urgent?: T): T {
   const [settled, setSettled] = useState(value);
+  const isUrgent = urgent !== undefined && value === urgent;
 
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
+    const timer = setTimeout(() => setSettled(value), isUrgent ? 0 : delay);
     return () => clearTimeout(timer);
-  }, [value, delay]);
+  }, [value, delay, isUrgent]);
 
-  return settled;
+  return isUrgent ? value : settled;
 }

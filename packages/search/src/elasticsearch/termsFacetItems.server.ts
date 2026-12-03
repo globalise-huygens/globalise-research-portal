@@ -3,7 +3,9 @@ import { createServerFn } from '@tanstack/react-start';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
 import describeValues from './describeValues';
-import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import {
+  validateFacets, getSearchQuery, GlobaliseSearchStateSchema, maxFacetValueLength, maxFacetValues,
+} from './elastic.server';
 import { type FacetItemList, listValues } from './facetItems';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { findFacet, type TermsFacet } from '../fields/facets';
@@ -18,7 +20,7 @@ const TermsFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   // What the label of a value has to have: the text of the search field above the facets
   text: z.string().max(100).optional(),
   // The selected values of the facet itself. They are listed first, whatever their number of results
-  selected: z.array(z.string().max(500)).max(200).optional(),
+  selected: z.array(z.string().max(maxFacetValueLength)).max(maxFacetValues).optional(),
 }).superRefine((data, ctx) => {
   validateFacets(data, ctx);
   if (findFacet(data.index, data.key)?.type !== 'terms') {
@@ -50,7 +52,7 @@ const termsFacetItems = createServerFn({ method: 'POST' })
     const buckets = (result.aggregations?.values as AggregationsStringTermsAggregate).buckets as AggregationsStringTermsBucket[];
     const counted = buckets.map((bucket) => ({ value: bucket.key as string, count: bucket.doc_count }));
     const selected = data.selected ?? [];
-    const describe = await describeValues(elastic, facet, [...selected, ...counted.map(({ value }) => value)]);
+    const describe = await describeValues(elastic, facet, counted.map(({ value }) => value), selected);
     return listValues(counted, describe, { text: data.text, selected });
   });
 

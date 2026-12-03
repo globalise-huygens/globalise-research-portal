@@ -312,6 +312,31 @@ describe('facets', () => {
       await to.press('Enter');
       await expectUrlParams(page, { date: null });
     });
+
+    it('adds the years of a link that are outside the slider as they are, and takes the filter away', async ({ page }) => {
+      // The slider went to 1899 before, so there are such links
+      await open(page, '/search?date=1750:1850');
+      await expect(selectedFilters(page)).toContainText('Date: 1750–1850');
+      await expect(facet(page, 'Date').getByRole('textbox', { name: 'To' })).toHaveValue('1799');
+      const add = facet(page, 'Date').getByTestId('add-to-search');
+      await expect(add).toContainText('Add 1750–1850 to the search');
+
+      await add.click();
+
+      await expectUrlParams(page, { q: 'year:1750-1850', date: null });
+      await expect(selectedFilters(page)).toHaveCount(0);
+    });
+
+    it('keeps the period when a year is emptied', async ({ page }) => {
+      await open(page, '/search?tab=ships&date=1700:1710');
+      const from = facet(page, 'Date').getByRole('textbox', { name: 'From' });
+
+      await from.fill('');
+      await from.press('Tab');
+
+      await expect(from).toHaveValue('1700');
+      await expectUrlParams(page, { date: '1700:1710' });
+    });
   });
 
   describe('add to search', () => {
@@ -332,6 +357,39 @@ describe('facets', () => {
       expect(await countedTab(page, 'Ships')).toBe(sloops);
       // The value itself is still in the list, and not ticked
       await expect(facetValue(page, 'Ship type', 'sloop').getByRole('checkbox')).not.toBeChecked();
+    });
+
+    it('finds as many as the number behind the value, also when another value of the facet is ticked', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+      await tick(facetValue(page, 'Ship type', 'sloop'));
+      await expect(selectedFilters(page)).toContainText('Ship type: sloop');
+      // Values of one facet are alternatives: the others keep their number
+      const pankor = facetValue(page, 'Ship type', 'pankor');
+      const pankors = await facetCount(pankor);
+
+      await addToSearch(pankor).click();
+
+      // The selection of the facet goes; with the sloops still ticked, a ship would have to be both
+      await expect(pills(page)).toHaveText([/pankor/]);
+      await expect(selectedFilters(page)).toHaveCount(0);
+      await expectUrlParams(page, { 'ships.type': null });
+      expect(await resultTotal(page)).toBe(pankors);
+    });
+
+    it('adds a document type below another as the concept that it is', async ({ page }) => {
+      await open(page, '/search');
+      const top = facetValues(page, 'Document type').first();
+      await top.getByRole('button', { name: /expand|open|collapse/i }).or(top.locator('button[slot="chevron"]')).first().click();
+      const below = facetValues(page, 'Document type').nth(1);
+      await expect(below).toHaveAttribute('aria-level', '2');
+      const documents = await facetCount(below);
+
+      await addToSearch(below).click();
+
+      // The id of the pill is the concept, not the path to it, so the Concepts tab knows it too
+      expect(new URL(page.url()).searchParams.get('q')).toMatch(/^@\{doctype\|[0-9a-f-]{36}\|/);
+      expect(await resultTotal(page)).toBe(documents);
+      expect(await countedTab(page, 'Concepts')).toBeGreaterThan(0);
     });
 
     it('adds to the query that is there, and goes back to it with the back button', async ({ page }) => {
@@ -394,19 +452,34 @@ describe('facets', () => {
       expect(await resultTotal(page)).toBe(inZeeland);
     });
 
-    it('adds an owner as a person or as an organisation, and a ruler as a person', async ({ page }) => {
+    it('adds an owner as an organisation or as a person, whichever it is, and a ruler as a person', async ({ page }) => {
+      const query = () => new URL(page.url()).searchParams.get('q');
+
       await open(page, '/search?tab=ships');
       const company = facetValue(page, 'Owner', 'The Dutch East India Company');
       const owned = await facetCount(company);
       await addToSearch(company).click();
-      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toMatch(/^@\{organisation\|/);
+      await expect.poll(query).toMatch(/^@\{organisation\|/);
       expect(await resultTotal(page)).toBe(owned);
 
+      await open(page, '/search?tab=ships');
+      await facetSearch(page).fill('todalima');
+      const person = facet(page, 'Owner').getByRole('row', { name: 'Todalima', exact: true });
+      const ownedByPerson = await facetCount(person);
+      await addToSearch(person).click();
+      await expect.poll(query).toMatch(/^@\{person\|/);
+      expect(await resultTotal(page)).toBe(ownedByPerson);
+
+      // Three polities are called Bone or have it in a name; one of them had this ruler
       await open(page, '/search?tab=polities&q=Bone');
+      const all = await resultTotal(page);
       await facetSearch(page).fill('palakka');
-      await addToSearch(facet(page, 'Ruler').getByRole('row', { name: 'Arung Palakka', exact: true })).click();
-      await expect.poll(() => new URL(page.url()).searchParams.get('q')).toMatch(/^Bone @\{person\|/);
-      await expect(results(page).first()).toContainText('Bone');
+      const ruler = facet(page, 'Ruler').getByRole('row', { name: 'Arung Palakka', exact: true });
+      const ruled = await facetCount(ruler);
+      await addToSearch(ruler).click();
+      await expect.poll(query).toMatch(/^Bone @\{person\|/);
+      expect(ruled).toBeLessThan(all);
+      expect(await resultTotal(page)).toBe(ruled);
     });
 
     it('has a "+" on every value that the query language has a field for, and on no other', async ({ page }) => {
@@ -490,6 +563,25 @@ describe('facets', () => {
       await expect(facetValues(page, 'Archive').filter({ hasText: /ceylon/i }).first()).toBeVisible();
       expect(await facetValues(page, 'Archive').count()).toBeGreaterThan(2);
       await expect(facetValue(page, 'Archive', 'Deel II Kamer Zeeland')).toHaveCount(0);
+    });
+
+    it('opens a searched tree down to what was found, lets it be closed, and closes it when the field is emptied', async ({ page }) => {
+      await open(page, '/search');
+      await facetSearch(page).fill('ceylon');
+      const rows = facetValues(page, 'Archive');
+      const first = rows.first();
+      // The levels on the way to what was found are open
+      await expect(first).toHaveAttribute('aria-expanded', 'true');
+      await expect(rows.nth(1)).toHaveAttribute('aria-level', '2');
+
+      // The arrow of a level closes it, as in a tree that is not searched
+      await first.locator('button[slot="chevron"]').click();
+      await expect(first).toHaveAttribute('aria-expanded', 'false');
+      await expect(rows.nth(1)).toHaveAttribute('aria-level', '1');
+
+      await page.getByRole('button', { name: 'Clear the search of the filters' }).click();
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(1)).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('starts empty on another tab', async ({ page }) => {

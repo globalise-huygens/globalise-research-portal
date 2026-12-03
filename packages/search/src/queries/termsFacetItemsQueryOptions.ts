@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { withoutFacet } from '../elasticsearch/facetFilters';
 import termsFacetItems from '../elasticsearch/termsFacetItems.server';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
+import { retryUnlessStopped } from './retryUnlessStopped';
 import type { IndexKey } from '../indices';
 
 /**
@@ -17,6 +18,7 @@ export default function termsFacetItemsQueryOptions(index: IndexKey, key: string
   return queryOptions({
     queryKey: [...termsFacetItemsQueryKey(index, key), state.query, facets, state.queryExpansions, selected, text],
     staleTime: 1000 * 60 * 5, // 5 minutes
+    retry: retryUnlessStopped,
     queryFn: () => termsFacetItems({
       data: { index, key, query: state.query, facets, queryExpansions: state.queryExpansions, selected, text: text || undefined },
     }),

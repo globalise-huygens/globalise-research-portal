@@ -73,6 +73,33 @@ describe(describeValues.name, () => {
     expect(search).toHaveBeenCalledTimes(1);
   });
 
+  it('does not keep that a value of a request has no record: a request can come with any text', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    await describeValues(elastic, facetOf('ships', 'place'), [], ['anything-93']);
+    const describe = await describeValues(elastic, facetOf('ships', 'place'), [], ['anything-93']);
+
+    expect(describe('anything-93')).toBeUndefined();
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks the thesaurus for the schemes of the index, and of a request only for what is an address of the thesaurus', async () => {
+    const fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ prefLabel: [{ '@language': 'en', '@value': 'Place types' }] }) }));
+    vi.stubGlobal('fetch', fetch);
+    const asked = uri('thesaurus:00000000-0000-4000-8000-000000000094');
+
+    const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [], [asked, 'anything-94', 'https://example.org/x']);
+
+    expect(describe(asked)).toEqual({ label: 'Place types' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails when no scheme can be read: the thesaurus is not there, which is not a facet without values', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 503 })));
+
+    await expect(describeValues(elasticWith([]).elastic, facetOf('concepts', 'scheme'), [uri('thesaurus:scheme-95')])).rejects.toThrow();
+  });
+
   it('shows a concept scheme by the English label of its record in the thesaurus, or none when it can’t be read', async () => {
     const fetch = vi.fn((url: string) => Promise.resolve(url.endsWith('scheme-1')
       ? { ok: true, json: () => Promise.resolve({ prefLabel: [{ '@language': 'nl', '@value': 'Goederen' }, { '@language': 'en', '@value': 'Commodities' }] }) }

@@ -70,16 +70,21 @@ function TermsFacetList({ facet, stateKey, filter, searchState }: TermsFacetProp
   const canShowMore = shown.length < items.length;
   return (
     <>
-      <FacetTree stateKey={stateKey} items={items} shown={shown}/>
+      <FacetTree label={facet.label} stateKey={stateKey} items={items} shown={shown}/>
 
       {total > shownAtFirst && (
         <p className={classes.more} data-test="facet-more" ref={moreRef}>
           <span>{toNumberText(shown.length)} of {toNumberText(total)}</span>
           {canShowMore && (
-            <Button className={classes.button} onPress={() => setWanted(wanted + shownMore)}>Show more</Button>
+            <Button className={classes.button} aria-label={`Show more values of ${facet.label}`}
+              onPress={() => setWanted(wanted + shownMore)}>
+              Show more
+            </Button>
           )}
           {wanted > shownAtFirst && (
-            <Button className={classes.button} onPress={showFewer}>Show fewer</Button>
+            <Button className={classes.button} aria-label={`Show fewer values of ${facet.label}`} onPress={showFewer}>
+              Show fewer
+            </Button>
           )}
           {!canShowMore && total > maxListedValues && (
             <span className={classes.note}>These are the {maxListedValues} with the most results. Search above to find others.</span>

@@ -286,11 +286,13 @@ search bar says what you are looking for on all tabs.
   Search for the others in the field above the filters. What you ticked is always at the top of
   its list.
 - **Archive and Document type are trees.** Open a value with its arrow to see the values below it.
+  While you search the filters, a tree is open down to what was found.
 - **Date** is a period of years from 1600 to 1799, set with the slider or the two fields. The
   bars show the number of results per 25 years; hold the pointer on a bar for the number. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
-  have none. `year:1700-1710` in the query does the same, and also takes years outside 1600–1799.
+  have none. A link can have years outside 1600–1799: the filter and its chip then have those
+  years, and the slider shows the part of them that it has. `year:1700-1710` in the query does the same, and also takes years outside 1600–1799.
 - **The search field above the filters** ("Search the properties") searches the values of all
   filters of the tab at once: type `texel` on the Ships tab, and Place, Departure and Arrival
   show Texel, while the others say that they have no value with it. Every word you type has to
@@ -304,8 +306,8 @@ search bar says what you are looking for on all tabs.
 
 ### Add to search
 
-Every value has a **+** behind its number. It writes the value in the search bar as a pill, takes
-it out of the filter, and searches again. Use it to combine a value with the rest of the query
+Every value has a **+** behind its number. It writes the value in the search bar as a pill, empties
+that filter, and searches again: you get as many results as the number behind the value says. Use it to combine a value with the rest of the query
 language (`OR`, `NOT`, `( … )~5`), or to keep it when you go to another tab: a filter is only for
 its own tab, a pill is searched on every tab.
 

@@ -88,6 +88,18 @@ export function filterTree(items: readonly FacetItem[], text: string): FacetItem
   });
 }
 
+/**
+ * The items of a searched tree (`filterTree`) that are there for an item below them: the path to
+ * what was found, which a tree opens. An item that has the text itself stays closed.
+ */
+export function findPathIds(shown: readonly FacetItem[], text: string): string[] {
+  const words = toWords(text);
+  if (words.length === 0) {
+    return [];
+  }
+  return shown.flatMap((item) => (hasWords(item.label, words) ? [] : [item.id, ...findPathIds(item.children ?? [], text)]));
+}
+
 /** Whether a text is something to look for: more than spaces */
 export const isFilterText = (text: string) => toWords(text).length > 0;
 

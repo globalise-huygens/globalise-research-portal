@@ -1874,3 +1874,73 @@ the map. Not built; a facet for later.
   ticked.
 - **The place facet of the polities** has one polity per place for nearly all of its 261 values.
   It is in the list of facets, so it is there.
+
+### 111. Code review of task 7
+
+A fresh session ran `/code-review` on the whole branch and checked its findings in the browser and
+on the live indexes: 12 findings and some smaller points. Fixed, each with a test, unless it says
+otherwise:
+
+1. **A period in the url outside 1600–1799** (the slider went to 1899 before, so such links
+   exist) gave a wrong pill: for `date=1750:1850` the button wrote `year:1750-1799` and the filter
+   stayed; for `date=1800:1899` it wrote `year:1800-1799`, which the bar refuses. The date facet now
+   reads the period of the url itself: the chip and the "+" have its years, the slider shows the
+   part of them that it has. The filter was right all along. An emptied year field no longer
+   writes `NaN` to the url (this was so before the task).
+2. **"+" on a value while another value of the same facet was ticked** found far fewer than the
+   number behind the value: *sloop* ticked and "+" on *pankor* (1,160) gave 0, the ships that
+   are both. "+" now empties the selection of its facet, so that it finds what the number says.
+   This changes decision 105, which said that only the value itself goes from the selection.
+3. **A searched tree could not be closed, and stayed open after the field was emptied.** A
+   searched tree now starts open down to what was found, and no further: a level that has the
+   text itself stays closed (decision 106 says "the path to it, opened"; the levels below it were
+   opened too). Its arrows work, and an emptied field gives the tree as it is without a text.
+4. **The "+" of a document type below another** wrote a pill with the path as its id, which the
+   Concepts tab took for a concept it does not know. The pill of a document type is now the
+   concept, the last level of its path; only a part of the archive is its path.
+5. **A facet request that Elasticsearch stopped after ten seconds was sent three more times.**
+   The facets now leave such a request, as the result list does. Not tested: it needs a search
+   that takes ten seconds.
+6. **Values of a request reached the thesaurus and the kept labels unchecked.** A selected value
+   is only asked from the thesaurus when it is an address of the thesaurus, a hundred at most; and
+   that a value has no record is only kept for values of the index, not for whatever a request
+   comes with. A lookup that waits for its answer no longer loses what was kept when that expires.
+7. **A selection of more than 200 values failed every request.** Unticking one part of a level of
+   the archive leaves all its other parts selected, and the largest level has 2,924. The limit,
+   which this task added, is now 3,000. Not tested in the browser: a link with that many values is
+   too long anyway.
+8. **The label lookup could miss a record, and took any of several records with the same
+   address.** It asks for more hits, and for an address that a place shares with the forts and
+   offices in it (Makassar: `GLOB_189`, `GLOB_189_HUM_1`), it takes the place itself.
+9. **A failure looked like no value.** A chip whose label could not be asked says "label not
+   loaded", not "unknown", and keeps the labels it has while one more is asked. The concept scheme
+   facet fails with "could not be loaded" when the thesaurus can't be read, instead of saying
+   that it has no values.
+10. **Smaller**: an emptied search field of the facets is followed at once, also when typing goes
+    on right after it; every list is named after its facet for a screen reader ("Values of Ship
+    type"), as are "Show more" and "Show fewer"; "No values with …" is announced; the separator of
+    paths is defined once; the test of the owners now tests a person too, and the ruler by its
+    number.
+
+**Known, and left: a place can be in a list twice.** The persons name a place by its Globalise
+address or by its GeoNames address, and for 28 places some persons have the one and some the
+other: "Makassar 118" and "Makassar 62", "Cape of Good Hope 33,719" and "759". Each row finds the
+persons with that form of the address only. Making one row of them means that a tick stands for
+more than one value of the index, which the selection, the url and the chips don't do now. Mostly
+the second row is small and far down the list. Better solved in the index: one address per place
+(a question for the pipeline, with the labels of decision 102). The pill does find both: the "+"
+of either row writes the place itself, which finds all 180 persons (checked on the index).
+
+Also left:
+
+- **A list facet that failed while a text was searched stays failed while typing on**, until "Try
+  again": the message goes when the url changes, and the text of the search field is not in the url.
+- **A query that ends in `OR`** gets the added part as another alternative. Such a query has an
+  error and is not searched until it is corrected.
+- **More than 10,000 values in one list** would be cut short without a sign. The largest has 8,768.
+- From before this task: Space on a row does not tick it, the remove buttons of the chips all
+  have the same name, and the bars of the histogram have no name.
+
+Checked by the review and found right: every pill finds its own value on its own tab (all values
+of all facets, on the live index); the counts and filters; the selection per tab and the shared
+date; the history; a narrow screen; the keyboard; what of a request reaches Elasticsearch.

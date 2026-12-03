@@ -408,7 +408,7 @@ packages/search/src/
   request.
 - **The search field** above the facets is state of `Layout.tsx`, per tab, debounced. The lists
   ask the server with it; the trees, which the browser has whole, are searched there
-  (`filterTree`) and opened.
+  (`filterTree`) and start open down to what was found (`findPathIds`).
 - **Selection.** The library keeps the selected values (`useFilterFacetSelection`) and works out a
   tree selection (`Hierarchy`) from every value it is given, so a list always includes the
   selected values, and a searched tree is given whole and shown in part.
@@ -416,7 +416,7 @@ packages/search/src/
   on the server from the facet definition and the record of the value. A tree makes the pills of
   its values in the browser, from their path and label: it has thousands of values.
   `useAddToSearch` writes it
-  to `q`, with the selection of the facet without that value, in one navigation. The field
+  to `q` and empties the selection of the facet, in one navigation. The field
   registry has a search on the tab of the facet for every field that a facet writes
   (`fields/facets.spec.ts` checks that).
 - **Chips.** `Selection.tsx` builds the chips from the search state and the facet definitions, and

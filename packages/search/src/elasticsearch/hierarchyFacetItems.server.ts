@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
-import { getPathLabel, pathSeparator } from './labels.server';
+import { getPathLabel } from './labels.server';
 import { cachePromise } from './cachePromise';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import type { FacetItem } from './facetItems';
-import { findFacet, type HierarchyFacet } from '../fields/facets';
+import { findFacet, type HierarchyFacet, pathSeparator } from '../fields/facets';
 import { indexKeys, indices } from '../indices';
 
 type HierarchyFacetItemsRequest = z.infer<typeof HierarchyFacetItemsRequestSchema>;

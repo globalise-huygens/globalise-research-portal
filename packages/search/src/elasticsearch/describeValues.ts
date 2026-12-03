@@ -18,24 +18,28 @@ export type ShownValue = Pick<FacetItem, 'label' | 'pill'> & { names?: readonly 
  * How the values of a list facet are shown (fields/facets.ts): a name as it is, the id of a record
  * by the label of its record, a concept scheme by the label of its record in the thesaurus. A
  * value without a label is not shown: the answer has none for it.
+ *
+ * `values` are values of the index. `asked` are values that a request came with, the selected
+ * ones: they can be anything, so less is done and kept for them.
  */
 export default async function describeValues(
   elastic: Client,
   facet: TermsFacet,
   values: readonly string[],
+  asked: readonly string[] = [],
 ): Promise<(value: string) => ShownValue | undefined> {
   switch (facet.values) {
     case 'names':
       return (value) => (value ? { label: value, pill: facet.pill && toFieldText(facet.pill, value) } : undefined);
     case 'records': {
-      const records = await lookUpRecords(elastic, values);
+      const records = await lookUpRecords(elastic, values, asked);
       return (value) => {
         const record = records.get(value);
         return record ? { label: record.label, pill: toRecordPill(facet, record), names: record.names } : undefined;
       };
     }
     case 'schemes': {
-      const labels = await findSchemeLabels(values);
+      const labels = await findSchemeLabels([...values, ...asked.filter(isThesaurusAddress)]);
       return (value) => (labels.has(value) ? { label: labels.get(value)! } : undefined);
     }
   }
@@ -49,35 +53,64 @@ function toRecordPill({ pill }: TermsFacet, record: FoundRecord): string | undef
 
 // The records of the values are kept for a while, also that a value has none: the list of a facet
 // is asked for again with every search, and its values are mostly the same
-const keptRecords = new Map<string, FoundRecord | null>();
+let keptRecords = new Map<string, FoundRecord | null>();
 const keepRecordsFor = oneHour / 6;
 const maxKeptRecords = 100_000;
 let keptSince = Date.now();
 
-async function lookUpRecords(elastic: Client, values: readonly string[]): Promise<ReadonlyMap<string, FoundRecord | null>> {
+// The record of each value that has one. That a value has none is only kept for the values of the
+// index: a request can ask for any text, and as many of them as it likes
+async function lookUpRecords(
+  elastic: Client,
+  values: readonly string[],
+  asked: readonly string[],
+): Promise<ReadonlyMap<string, FoundRecord>> {
   if (Date.now() - keptSince > keepRecordsFor || keptRecords.size > maxKeptRecords) {
-    keptRecords.clear();
+    // A new map: a lookup that is waiting for its answer keeps the one it started with
+    keptRecords = new Map();
     keptSince = Date.now();
   }
-  const unknown = values.filter((value) => !keptRecords.has(value));
-  if (unknown.length > 0) {
-    const found = await findRecords(elastic, unknown);
-    unknown.forEach((value) => keptRecords.set(value, found.get(value) ?? null));
-  }
-  return keptRecords;
+  const kept = keptRecords;
+  const all = [...new Set([...values, ...asked])];
+  const unknown = all.filter((value) => !kept.has(value));
+  const found = unknown.length > 0 ? await findRecords(elastic, unknown) : new Map<string, FoundRecord>();
+  const ofIndex = new Set(values);
+  unknown.forEach((value) => {
+    if (found.has(value) || ofIndex.has(value)) {
+      kept.set(value, found.get(value) ?? null);
+    }
+  });
+
+  return new Map(all.flatMap((value) => {
+    const record = found.get(value) ?? kept.get(value);
+    return record ? [[value, record] as const] : [];
+  }));
 }
 
 // A scheme has many concepts, so its record is large: it is given time, and kept for a day
 const schemeTimeout = 10_000;
 const keptSchemes = createTimedCache({ maxAge: 24 * oneHour, maxEntries: 1000, maxKeyLength: 100 });
+// The thesaurus has some twenty schemes and collections; more than this is not asked at once
+const maxSchemes = 100;
 
-// The English label of each concept scheme or collection, or its Dutch one. A record that can't be
-// read has no label now, and is asked for again the next time
+// The address of a record of the thesaurus, which is what a value of these facets is
+const isThesaurusAddress = (value: string) => /^https:\/\/[\w.-]+\/hdl:[\d.]+\/thesaurus:[\da-f-]{36}$/.test(value);
+
+/**
+ * The English label of each concept scheme or collection, or its Dutch one. A record that can't be
+ * read has no label now, and is asked for again the next time. When none can be read the thesaurus
+ * is not there: that is a failure, not a facet without values.
+ */
 async function findSchemeLabels(ids: readonly string[]): Promise<Map<string, string>> {
-  const labels = await Promise.all(ids.map(async (id) => {
+  const asked = [...new Set(ids)].slice(0, maxSchemes);
+  const labels = await Promise.all(asked.map(async (id) => {
     const uuid = toRecordId(id).localId;
     const label = await keptSchemes(uuid, async () => getValue(await fetchPrefLabels(uuid, schemeTimeout))).catch(() => '');
     return [id, label] as const;
   }));
-  return new Map(labels.filter(([, label]) => label));
+  const found = new Map(labels.filter(([, label]) => label));
+  if (asked.length > 0 && found.size === 0) {
+    throw new Error('The names of the concept schemes could not be read from the thesaurus');
+  }
+  return found;
 }

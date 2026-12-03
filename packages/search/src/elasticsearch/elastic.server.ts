@@ -14,9 +14,10 @@ const maxTermLength = 200;
 const maxVariants = 200;
 const maxExpandedTerms = 50;
 
-// More values than anyone ticks; a request with more is not a search
-const maxFacetValues = 200;
-const maxFacetValueLength = 500;
+// More values than a selection ever has; a request with more is not a search. Unticking one
+// part of a level of the archive leaves all its other parts selected, and the largest level has 2,924
+export const maxFacetValues = 3000;
+export const maxFacetValueLength = 500;
 
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
