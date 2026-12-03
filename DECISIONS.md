@@ -2240,3 +2240,59 @@ Not changed now. For each: where it is solved.
 8. Small, in `packages/search`: `ResultsGlobe.tsx` redefines a type of the map package and has
    its own `geoCentroid`; `geojson` types without `@types/geojson`; ARCHITECTURE.md says "the
    Places tab" in two places where it is every tab with places.
+
+### 127. `concept:` stays for Unit, Commodity and Relation (answers decision 125)
+
+Lodewijk, 3 December: keep `concept:` for now. Nothing is counted twice: a conversion is one
+result. The row of Commodity counts the conversions with the concept as their commodity (699 for
+*commodities*); the pill finds those with it as their commodity or their unit (1,210). The 569
+with it as a unit are coins, which the thesaurus has below "commodities": stuiver, pagoda,
+rixdollar, rupee, reales. 91 of the 380 unit concepts in the index are below it. The manual says
+that a `concept:` pill can find more than its level.
+
+### 128. What the indexes need for the hierarchy (checked against reference-data-pipeline)
+
+Lodewijk, 3 December: the hierarchy will come to the Elastic indexes, and the facets are looked
+at again then. Checked: `data/paths/*.yaml` of reference-data-pipeline at origin/main (`ba22c17`;
+the files last changed in `6d563a6`, which marks most facets `# hierarchy`), and the live mappings.
+
+**The yaml files do not give a hierarchy yet.** Two things are missing:
+
+- **The paths of a facet select the value itself**: `…ascribes_social_status[*].id` is the
+  concept, and nothing follows it to its broader concepts. `# hierarchy` is a comment on the
+  type of the field. The live index shows what that gives: `personOccupation` and `placeHierarchy`
+  already have the hierarchy mapping, and `personOccupation.tree` holds single concepts, no paths.
+  That is why decision 112 reads the hierarchy from the thesaurus.
+- **The hierarchy mapping of today finds "a concept and below", not "the concept itself"**: the
+  field is `text` with a subfield `.tree` (tokenizer `path_hierarchy`, delimiter `|`). The `text`
+  field can't be filtered by a whole value or counted (Elasticsearch answers 400).
+
+What the index needs, for the facets to work from it:
+
+1. **The value is the way from the top down to the value**, ids joined with `|`:
+   `top|…|broader|concept`. As `occupationIdPaths` of the index `persons` and
+   `documentTypeIdPaths` of `documents` have it. The pipeline has to follow the id to its record
+   and walk up its `broader` (for a place: what it falls within).
+2. **One value per way**: a concept with two broader concepts has two.
+3. **The main field as `keyword`, next to `.tree`.** A filter on the whole path in the keyword
+   field is the concept itself ("steward itself", decision 124); on `.tree` it is the concept and
+   everything below it. Or a second keyword field with the concept alone. Without one of the two
+   the row "… itself" has no count and no filter, and a tick of the one level below a level is
+   again a tick of the level.
+4. **The same form of id at every level**, the one that `id` of `thesaurus-objects` (or
+   `place-objects`) has, so that the labels of the levels can be looked up.
+5. **The concept scheme as the first level** where the values are of more than one scheme
+   (`person_status`).
+6. **For the Concepts tab, the way of the concept itself** in `thesaurus-objects`.
+   `concept_scheme` selects the ids of schemes only (`topConceptOf` of the concept or of a broader
+   one): a list of schemes, without the levels between a scheme and a concept that the tree shows now.
+7. **Places**: `6d563a6` takes `place_hierarchy` and `place_country` out of `place.yaml`. The
+   facets "Part of" and "Country" are on those two fields. Either they stay, or `place` becomes
+   the way along "falls within" and the two facets move to it; a country is then a level of the
+   way, or has no source.
+
+What goes from the app when the index has this: the hierarchy file and its script (but for the
+Concepts tab without point 6), the lookup of what a field holds and its ten minutes, the second
+request for the numbers of the levels, and the size of the requests: a level is one value. What
+stays: the row "… itself", for the reasons of decision 124, which are the data and the tree
+library, not where the hierarchy is kept.
