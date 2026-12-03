@@ -1,0 +1,77 @@
+@layer components {
+  .thesaurus-page {
+    box-sizing: border-box;
+    display: grid;
+    min-height: 100%;
+    align-content: start;
+    gap: var(--s24);
+    background: var(--color-background-fixed-card);
+    padding: clamp(var(--s24), 4vw, var(--s64));
+  }
+
+  .thesaurus-header {
+    h1 {
+      margin: 0;
+      color: var(--color-brand-white);
+      font-family: var(--font-serif);
+      font-size: clamp(var(--text-4xl), 5vw, var(--text-6xl));
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+    }
+  }
+
+  .thesaurus-scheme-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      min-width: 0;
+    }
+  }
+
+  .thesaurus-scheme-card {
+    min-height: 18rem;
+    text-decoration: none;
+  }
+
+  .thesaurus-scheme-card .gds-card-glance__body {
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-top: var(--s24);
+  }
+
+  .thesaurus-scheme-card .gds-card-glance__footer {
+    margin-top: var(--s16);
+  }
+
+  .thesaurus-scheme-definition {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+  }
+
+  @media (min-width: 560px) {
+    .thesaurus-scheme-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 900px) {
+    .thesaurus-scheme-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .thesaurus-scheme-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+}
