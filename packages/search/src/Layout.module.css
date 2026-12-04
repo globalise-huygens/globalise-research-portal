@@ -57,8 +57,7 @@
         background: var(--color-brand-black, #0c0a09);
     }
 
-    .facets > :first-child,
-    .facets > :first-child > :first-child {
+    .facets > :first-child {
         border-top: 0;
     }
 
