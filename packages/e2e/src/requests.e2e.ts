@@ -1,6 +1,6 @@
 import { expect, test as it, type Locator, type Page, type Route } from '@playwright/test';
 import {
-  facet, facetLabels, facetValue, isServerFunction, resultTabs, results, searchField, snippets, suggestionList,
+  facet, facetLabels, facetValue, isServerFunction, resultTabs, results, search, searchField, snippets, suggestionList,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -104,13 +104,20 @@ describe('requests', () => {
     it('are stopped after ten seconds for the hits of a search in the viewer, which then shows the document', async ({ page }) => {
       await routeServerFunction(page, 'highlightDocument', hang);
       const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'highlightDocument'));
+      // The time is that of the request: the viewer is busy drawing its scans, and shows its
+      // message when it gets to it
+      const stopped = page.waitForEvent('requestfailed', {
+        predicate: (request) => isServerFunction(request.url(), 'highlightDocument'), timeout: 20_000,
+      });
       await page.goto('/hdl:20.500.14722/inventory:3025/0259-0892?q=Batavia&snippet=Batavia');
       await asked;
       const since = Date.now();
 
-      const seconds = await secondsUntil(page.getByRole('alert').filter({ hasText: 'Search result could not be located' }), since);
+      await stopped;
+      const seconds = (Date.now() - since) / 1000;
       expect(seconds).toBeGreaterThan(9);
       expect(seconds).toBeLessThan(notLongAfter);
+      await expect(page.getByRole('alert').filter({ hasText: 'Search result could not be located' })).toBeVisible();
       await expect(page.locator('.fallback-page')).toHaveCount(0);
     });
   });
@@ -143,6 +150,24 @@ describe('requests', () => {
       // Long enough for a retry, which comes a second after a failure
       await page.waitForTimeout(1500);
       expect(sent).toHaveLength(1);
+    });
+
+    it('say so when the browser itself is offline, and are sent again with "Try again" once it is back', async ({ page, context }) => {
+      await page.goto('/search?q=paard');
+      await expect(results(page)).toHaveCount(10);
+
+      await context.setOffline(true);
+      // In quotes: a search without spelling variants, which are asked of another server
+      await search(page, '"ezel"');
+      const since = Date.now();
+      const message = page.getByRole('tabpanel').getByRole('alert').filter({ hasText: 'This search could not be run.' });
+
+      // The browser does not wait for the network without a word
+      expect(await secondsUntil(message, since)).toBeLessThan(5);
+
+      await context.setOffline(false);
+      await retry(message).click();
+      await expect(snippets(page).first()).toContainText(/ezel/i);
     });
 
     it('say so within a few seconds when they keep failing, with "Try again"', async ({ page }) => {

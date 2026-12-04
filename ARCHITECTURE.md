@@ -800,7 +800,10 @@ packages/search/src/
   fails with `noAnswerMessage`. A request that did not reach the server (`fetch` fails with a
   `TypeError`) is sent again, twice, a second apart; an error that the server answered with is
   not: the same request would get it again. TanStack Query does not retry these queries: there
-  each retry would start its own time. A query that can be cancelled (the suggestions, the
+  each retry would start its own time. And it sends them also when the browser says that it is
+  offline (`networkMode: 'always'`): it would wait for the network without a word, where a
+  request that fails says so. Both are `askedWithinTimeLimit`, which goes in the options of
+  every query that asks with `withinTimeLimit`. A query that can be cancelled (the suggestions, the
   years of the ships) hands its own signal in, and is not asked again once that is stopped.
 - **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
   values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,

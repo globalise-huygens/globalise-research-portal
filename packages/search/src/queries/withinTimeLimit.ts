@@ -13,14 +13,22 @@ const didNotArrive = (error: unknown) => error instanceof TypeError;
 type Ask<Answer> = (signal: AbortSignal) => Promise<Answer>;
 
 /**
+ * For the options of a query whose `queryFn` asks with `withinTimeLimit`. TanStack Query does not
+ * retry: there every retry would start its own ten seconds. And it asks also when the browser
+ * says that it is offline: it would wait for the network without a word, where a request that
+ * fails says so.
+ */
+export const askedWithinTimeLimit = { retry: false, networkMode: 'always' } as const;
+
+/**
  * Asks the server, and asks again when the request did not arrive, all within the time limit:
  * after ten seconds the request is stopped and fails with a message for the user. So the page never waits longer
  * than that without saying something, whatever the cause: the network, the server, or a search
  * that the search server does not stop itself. `ask` gets the signal that stops its request;
  * `cancelled` is the signal of a query whose answer is no longer wanted, which stops it too.
  *
- * The retries are here and not left to TanStack Query (`retry: false` goes with this function):
- * there every retry would start its own ten seconds.
+ * The retries are here and not left to TanStack Query: `askedWithinTimeLimit` goes with this
+ * function in the options of a query.
  */
 export async function withinTimeLimit<Answer>(ask: Ask<Answer>, cancelled?: AbortSignal): Promise<Answer> {
   const stop = new AbortController();

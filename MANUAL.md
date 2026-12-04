@@ -1027,7 +1027,7 @@ longer than ten seconds without a message.
 | "This query has an error, so it is not searched. Correct it in the search bar and press Enter." | The address of the page has a query with an error | Correct it in the bar |
 | "This wildcard is too broad to search quickly; add more letters." or "This search takes too long. Make it more specific, for example with a year or an extra word." | The search server worked on the search for eight seconds and stopped | Change the search as the message says. "Try again" searches the same again |
 | "No answer within ten seconds." | The page asked, asked again, and after ten seconds stopped waiting: the network or the server is slow or down | "Try again", right behind the message |
-| "This search could not be run. Check the query, or try again." | The server answered with an error, or the request did not reach it three times in a row | "Try again"; when it keeps failing, try a simpler query |
+| "This search could not be run. Check the query, or try again." | The server answered with an error, or the request did not reach it three times in a row: also when your own connection is gone | "Try again", once the connection is back; when it keeps failing, try a simpler query |
 | "This filter could not be loaded.", "The number of results per tab could not be loaded.", "The snippets of this document could not be loaded." | That part of the page failed; the other parts are there | "Try again" in that part |
 | A question mark as the count of a tab | The count of that tab failed; the other tabs have theirs | Open the tab: its list is searched anew |
 | "label not loaded" in a chip of a filter | The name of the selected value could not be read; the filter itself works | Reload the page |

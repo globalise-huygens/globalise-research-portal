@@ -4361,3 +4361,15 @@ error never is one in the browser; the checks of a request refuse nothing that t
 (all 337,817 names of documents fit). Not read by either round: the code that places a hit on a
 scan (`repeatedText.ts`, `calculateHtrOffsets.ts`, `scanOffsets.ts`), `conceptTree.ts`,
 `conceptHierarchy.ts`, `describeValues.ts`, and most end-to-end files line by line.
+
+### 230. Offline, the page waited without a word
+
+Found after the two rounds, while writing down how to try the ten seconds: with the browser
+offline a search stayed on "Loading…". TanStack Query does not send a request then; it waits
+for the network (`networkMode: 'online'`, its default), so the time limit never started. The
+queries of the search page and the lookup of the spelling variants are sent anyway now
+(`networkMode: 'always'`): the request fails, is tried twice more, and after two seconds the
+page says "This search could not be run. Check the query, or try again." What is given up: a
+search that waited went on by itself when the network came back; now that takes "Try again".
+A message is what the criterion asks, and a page that hangs looks broken. Test:
+`requests.e2e.ts`, offline and back.

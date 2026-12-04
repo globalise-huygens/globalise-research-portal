@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { withoutFacet } from '../elasticsearch/facetFilters';
 import rangeFacetItems from '../elasticsearch/rangeFacetItems.server';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
-import { withinTimeLimit } from './withinTimeLimit';
+import { askedWithinTimeLimit, withinTimeLimit } from './withinTimeLimit';
 import type { IndexKey } from '../indices';
 
 export default function rangeFacetItemsQueryOptions(index: IndexKey, key: string, state: GlobaliseSearchState) {
@@ -12,7 +12,7 @@ export default function rangeFacetItemsQueryOptions(index: IndexKey, key: string
   return queryOptions({
     queryKey: [...rangeFacetItemsQueryKey(index, key), state.query, facets, state.queryExpansions],
     staleTime: 1000 * 60 * 5, // 5 minutes
-    retry: false,
+    ...askedWithinTimeLimit,
     queryFn: () => withinTimeLimit((signal) => rangeFacetItems({
       data: { index, key, query: state.query, facets, queryExpansions: state.queryExpansions },
       signal,

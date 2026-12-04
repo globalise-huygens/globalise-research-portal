@@ -5,7 +5,7 @@ import type { FacetItem } from '../elasticsearch/facetItems';
 import hierarchyFacetItems from '../elasticsearch/hierarchyFacetItems.server';
 import type { ConceptsFacet, HierarchyFacet } from '../fields/facets';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
-import { withinTimeLimit } from './withinTimeLimit';
+import { askedWithinTimeLimit, withinTimeLimit } from './withinTimeLimit';
 import type { IndexKey } from '../indices';
 
 /**
@@ -22,7 +22,7 @@ export default function treeFacetItemsQueryOptions(index: IndexKey, facet: Hiera
   return queryOptions({
     queryKey: [...treeFacetItemsQueryKey(index, facet.key), state.query, facets, state.queryExpansions, selected],
     staleTime: 1000 * 60 * 5, // 5 minutes
-    retry: false,
+    ...askedWithinTimeLimit,
     queryFn: () => withinTimeLimit((signal): Promise<FacetItem[]> => (facet.type === 'concepts'
       ? conceptFacetItems({ data: { ...search, selected }, signal })
       : hierarchyFacetItems({ data: search, signal }).then((response) => response.json()))),
