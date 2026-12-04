@@ -10,47 +10,9 @@ async function searchFor(page: Page, query: string, urlParams = '') {
 }
 
 // What each kind of pill finds in the documents (task 3). That the marked words fit the query is
-// checked on the index itself, in packages/search/src/indices/documents/documentsQuery.live.spec.ts
+// checked on the index itself, in packages/search/src/indices/documents/documentsQuery.live.spec.ts.
+// The worked examples of #122 are in workedExamples.e2e.ts
 describe('documents query', () => {
-  describe('the worked examples of #122', () => {
-    it('finds payments near Batavia in 1680-1690', async ({ page }) => {
-      await searchFor(page, '(place:Batavia event:Payment)~5 year:1680-1690');
-
-      await expect(results(page)).toHaveCount(10);
-      await expect(marks(page).filter({ hasText: /batavia/i }).first()).toBeVisible();
-    });
-
-    it('finds batavia where it is not a place', async ({ page }) => {
-      await searchFor(page, 'batavia NOT IN place:*');
-
-      await expect(results(page)).toHaveCount(10);
-      await expect(marks(page).first()).toHaveText(/batavia/i);
-    });
-
-    it('finds a person by name', async ({ page }) => {
-      await searchFor(page, 'person:"Hendrick Swaardecroon"');
-
-      await expect(results(page)).toHaveCount(10);
-      await expect(marks(page).first()).toHaveText(/hendrick|swaardecroon/i);
-    });
-
-    it('finds an occupation, with its narrower occupations', async ({ page }) => {
-      await searchFor(page, 'profession:"Military occupations"');
-
-      await expect(results(page)).toHaveCount(10);
-      await expect(marks(page).first()).toBeVisible();
-    });
-
-    it('finds letters, and words with a wildcard in documents from Ternate', async ({ page }) => {
-      await searchFor(page, 'doctype:letter');
-      await expect(results(page)).toHaveCount(10);
-
-      await searchFor(page, 'settlement:Ternate slav*');
-      await expect(results(page)).toHaveCount(10);
-      await expect(marks(page).first()).toHaveText(/^slav/i);
-    });
-  });
-
   it('finds a wildcard at both ends within ten seconds', async ({ page }) => {
     await searchFor(page, '*javaans*');
 
