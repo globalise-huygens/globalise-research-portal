@@ -3567,3 +3567,61 @@ user types, and would be read out again and again. The problems are one, as befo
   annotation type “person”, not "any person".
 - **The search page is not rendered on the server** (`ssr: false` on its route), so the line
   comes with the page, not with the html.
+
+### 195. Code review of task 10
+
+`/code-review` on the branch found nine things, eight of them in the sentence: places where it
+said something else than the search does. All are fixed.
+
+1. **Brackets with only punctuation gave "… and undefined"** (`(- -)~5`), and quotes without a
+   word read "the exact word “”". The search finds nothing for these and has no message, so
+   such a query now has no sentence. `(peper -)~5` reads “peper”, as it is searched.
+2. **A field around brackets was given to each part for every field** (adds to decision 190).
+   The sentence now follows the compiler: `person:(jan pietersz)` is both words inside one
+   tagged person, "(“jan” and “pietersz”) (as a person)"; `polity:(Siam Mataram)` is either
+   name, as are the ids of the earlier query language; an event or a concept inside
+   `( … )~N` or next to `NOT IN` is one place in the text, so two of them are either.
+3. **The earlier `containing(field, …)` read as that field for every field**, while the search
+   only has it for a title and the fields of the documents, and finds nothing for the others
+   (`containing(person, adriaan)`). Those have no sentence. That the search says nothing there
+   is as it was; `containing(type:person, adriaan)` is the form that works.
+4. **"but not" before brackets with a NOT of their own lost the brackets**: `peper NOT (a NOT
+   b)` read "but not “a”, but not “b”". What is not wanted now always keeps its brackets:
+   "but not (“a”, but not “b”)", "without (“peper” or “nagelen”)", and "but not (“nagelen”
+   and “foelie”)", which without them reads as neither.
+5. **A wildcard in `archive:` read as a word in the description**, but it is for the whole
+   description: `archive:kamer*` is "an archive starting with “kamer”". A value without a
+   wildcard is “kamer zeeland” in the archive, as before.
+6. **"Any" of a property of persons read as any such property**: `status:*` as "any status".
+   It finds every tagged person, with or without a status, so it reads "any person", and
+   after `NOT IN` "(not as a person)".
+7. **A pill as the value of `title:`** is searched as its record in the text, whatever the
+   title. Not a query that the bar or the menu makes; it has no sentence.
+8. **Brackets inside brackets of the same kind** (found with 2) read as one list: `(peper
+   nagelen) Banda` is “peper”, “nagelen” and “Banda”.
+9. **The whole page was drawn again at every pause in the typing**, for one line (changes
+   decision 191). The text of the bar is now state of the line: `Layout.tsx` hands it over
+   through a ref, as it hands edits to the editor, and only the line is drawn again. The wait
+   of 200 ms is in the line; the bar tells its text with every key.
+
+To keep in mind: the sentence follows the compiler by hand. A change in how the documents are
+searched (`compileQuery.server.ts`) is also a change in `readQuery.ts`; its tests name the
+cases.
+
+### 196. Tests of task 10, and one more thing that is known
+
+- **Unit tests** (`indices/documents/readQuery.spec.ts`, 62): one per query of the table of
+  task 2, the example of the task and the other worked examples of #122, and what is not
+  wanted, years, words, near, fields, `NOT IN`, the earlier query language, what is not read,
+  and every field of the registry with a value, with "any" and with a value in brackets.
+- **End-to-end tests** (`queryReading.e2e.ts`, 9): the sentence of the example in one line
+  between the bar and the tabs; the line follows the typing before a search, the back button
+  and an emptied bar; a picked suggestion against a typed value; no line with an error, and
+  the line again when it is corrected; no line on another tab, with the tabs where they were;
+  the description of the bar; a phone. The test that builds the example with the + menu
+  (`queryBuilder.e2e.ts`) also checks the line of what was built.
+- `pnpm build` passes with 1,240 unit tests. The complete end-to-end run passed twice, before
+  the code review and after its fixes: 352 tests, none retried.
+- **Known, and left (adds to decision 194):** the list of suggestions opens under the bar and
+  lies over the line, as it lies over the problems, while it is open. The line is there again
+  when a suggestion is picked or the list is closed.

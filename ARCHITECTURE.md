@@ -349,9 +349,10 @@ glob-portal-infomodel#122, section 2.3): `(place:Batavia event:Payment)~5 year:1
 packages/search/src/
   indices/documents/readQuery.ts
                             query tree → sentence, with the field registry
-  QueryReading.tsx          the line: parses the text of the bar, and reads it when it has no error
-  SearchField.tsx           tells the page the text of the bar, a moment after the last key
-  Layout.tsx                keeps that text, and gives it to the line
+  QueryReading.tsx          the line: keeps the text of the bar, parses it a moment after the last
+                            key, and reads it when it has no error
+  SearchField.tsx           tells the page the text of the bar, with every key
+  Layout.tsx                hands that text to the line, through a ref
 packages/searchfield/src/
   SearchField.ts            reports its text with every update (`source` in `UpdateState`)
 ```
@@ -361,14 +362,23 @@ packages/searchfield/src/
   concept, an event, a text of the document, a year) and names it by its label. So a field that
   is added to the registry is read without a change. The event types and categories give an
   event its label (`findEventType`, `findEventCategory` in `fields/annotationTypes.ts`).
-- **The tree is first made flat where the query has a field around brackets** (`spreadFields`):
-  `event:(Payment OR Purchase)` reads as either event. Then every node has one reading, and
-  the lists decide about brackets and commas (`toList`).
+- **A field around brackets is first given to the parts of its value, where the search does
+  that** (`spreadFields`): `event:(Payment OR Purchase)` reads as either event. As the compiler
+  does it: each value as it is combined (concepts, events, fields of the documents), any of the
+  values (names and ids, and events and concepts inside `( … )~N` or next to `NOT IN`), or not
+  at all (the words in a tagged person stay together). Then every node has one reading, and the
+  lists decide about brackets and commas (`toList`).
+- **A sentence says what is searched, or there is none.** `isNotRead` knows what the search
+  finds nothing for, or searches in another way than it is written, without a message: quotes
+  or brackets without a word, a pill as the value of a title, the earlier `containing(field, …)`
+  with a field that is no text. When the compiler changes how it searches, this file follows.
 - **It reads the documents.** A tab with records searches a query in another way, so the line
   is on the Documents tab only (DECISIONS.md, decision 189).
-- **The line follows the bar, not the search.** The editor reports its text with every update;
-  `SearchField.tsx` passes it on 200 ms after the last key (`useDebounced`), so that the page
-  is not drawn again with every key. `Layout.tsx` starts with the query of the page.
+- **The line follows the bar, not the search.** The editor reports its text with every update,
+  and `Layout.tsx` hands it to the line through a ref (`QueryReadingRef`), as it hands edits to
+  the editor of the bar. So the text is state of the line, and only the line is drawn again
+  while the user types. The line starts with the query of the page, and reads the text 200 ms
+  after the last key (`useDebounced`).
 - **A query with an error has no line** (`getQueryErrors`): it is not searched, and the tree
   leaves out what the parser could not read.
 - **Room.** On a wide screen the row under the bar is at least one line high, and the row of

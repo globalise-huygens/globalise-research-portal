@@ -88,8 +88,10 @@ item that you click in the + menu, before you search.
 - **A word that you typed after a field** is that word inside a tagged mention: `place:batavia`
   reads "“batavia” (as a place)". **A suggestion that you picked** is the record, in every
   spelling: the pill of Jakarta reads "the place “Jakarta”".
-- **Brackets** are where they are in your query, and what must not be found comes last, after
-  "but not".
+- **Brackets** are kept where they say what belongs together, and what must not be found comes
+  last, after "but not".
+- **"Any" of a property of persons** (`profession:*`, `status:*`) reads "any person": that is
+  what it finds, every tagged person.
 - **The line is about the documents**, so it is there on the Documents tab. The other tabs
   search the same query in the names and the fields of their records (see "Tabs").
 - **A query with an error has no line**: it is not searched. The message under the bar says
