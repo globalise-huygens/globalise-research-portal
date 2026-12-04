@@ -5,7 +5,7 @@ import type { GlobaliseSearchState } from '../utils/getSearchState';
 import type { IndexKey } from '../indices';
 import type { Sort } from '../indices/sorts';
 import { keepSameSearch } from './keepSameSearch';
-import { retryUnlessStopped } from './retryUnlessStopped';
+import { withinTimeLimit } from './withinTimeLimit';
 
 export type ResultPage = {
   // The first page is 1
@@ -20,10 +20,10 @@ export default function searchQueryOptions(index: IndexKey, state: GlobaliseSear
   return queryOptions({
     queryKey: [...searchKey, sort, pageSize, page],
     staleTime: 1000 * 60 * 5, // 5 minutes
-    retry: retryUnlessStopped,
+    retry: false,
     // Another page or order of the same search: the results that are shown stay until it is there
     placeholderData: keepSameSearch(searchKey),
-    queryFn: () => search({
+    queryFn: () => withinTimeLimit((signal) => search({
       data: {
         index: index,
         query: state.query,
@@ -33,6 +33,7 @@ export default function searchQueryOptions(index: IndexKey, state: GlobaliseSear
         offset: pageSize * (page - 1),
         limit: pageSize,
       },
-    }),
+      signal,
+    })),
   });
 }

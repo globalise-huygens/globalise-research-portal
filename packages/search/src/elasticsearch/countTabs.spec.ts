@@ -3,6 +3,7 @@ import type { Client } from '@elastic/elasticsearch';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../fields/fieldRegistry';
 import type { Tab } from '../fields/tabs';
+import { searchTimeout } from './searchMessages';
 
 type Search = { index?: string; query?: object; size?: number };
 type Answer = { hits: { total: { value: number } } } | { error: object } | { timed_out: true; hits: { total: { value: number } } };
@@ -53,7 +54,7 @@ describe('countTabs', () => {
     expect(msearch).toHaveBeenCalledTimes(2);
     const searches = msearch.mock.calls[1][0].searches;
     expect(searches.filter((_part, at) => at % 2 === 0).map(({ index }) => index)).toEqual(allIndexes);
-    expect(searches[1]).toMatchObject({ size: 0, track_total_hits: true, timeout: '10s' });
+    expect(searches[1]).toMatchObject({ size: 0, track_total_hits: true, timeout: searchTimeout });
     expect(searches[7]).toMatchObject({ query: { bool: { must: { match: { title: { query: 'batavia' } } } } } });
 
     await countTabs(elastic, { query: parse('zeelandia') });

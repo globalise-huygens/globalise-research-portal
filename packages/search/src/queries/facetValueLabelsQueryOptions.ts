@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import facetValueLabels from '../elasticsearch/facetValueLabels.server';
 import type { IndexKey } from '../indices';
+import { withinTimeLimit } from './withinTimeLimit';
 
 /** The labels of the selected values of a facet, by the value */
 export default function facetValueLabelsQueryOptions(index: IndexKey, key: string, values: string[]) {
@@ -9,6 +10,7 @@ export default function facetValueLabelsQueryOptions(index: IndexKey, key: strin
     staleTime: 1000 * 60 * 60, // An hour: the label of a value does not change with the search
     // The labels that are shown stay while those of one more value are asked
     placeholderData: keepPreviousData,
-    queryFn: () => facetValueLabels({ data: { index, key, values } }),
+    retry: false,
+    queryFn: () => withinTimeLimit((signal) => facetValueLabels({ data: { index, key, values }, signal })),
   });
 }

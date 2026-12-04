@@ -1,0 +1,144 @@
+import { expect, test as it, type Locator, type Page, type Route } from '@playwright/test';
+import {
+  facet, facetLabels, facetValue, isServerFunction, resultTabs, results, searchField, snippets, suggestionList,
+} from './searchPage.ts';
+
+const describe = it.describe;
+
+const serverFunctions = '**/_serverFn/**';
+const noAnswer = 'No answer within ten seconds.';
+
+// A request that gets no answer: the server never says anything
+const hang = () => new Promise<void>(() => undefined);
+
+// Lets the requests of one server function of the search package hang or fail, and the others through
+async function routeServerFunction(page: Page, file: string, handle: (route: Route) => Promise<void>) {
+  await page.route(serverFunctions, (route) => (isServerFunction(route.request().url(), file) ? handle(route) : route.fallback()));
+}
+
+// Lets the requests through again, also the ones that still hang
+const answerAgain = (page: Page) => page.unrouteAll({ behavior: 'ignoreErrors' });
+
+// How long after `since` the message is on the page, in seconds
+async function secondsUntil(message: Locator, since: number): Promise<number> {
+  await expect(message).toBeVisible({ timeout: 15_000 });
+  return (Date.now() - since) / 1000;
+}
+
+const retry = (message: Locator) => message.getByRole('button', { name: 'Try again' });
+
+// The messages on the page that say something; the page also has places for messages that are empty
+const messages = (page: Page) => page.getByRole('alert').filter({ hasText: /\S/ });
+
+// No request of the search page takes more than ten seconds without a message, and a request that
+// failed says so with a way to send it again (task 12)
+describe('requests', () => {
+  describe('that get no answer', () => {
+    it('are stopped after ten seconds, with a message and "Try again": the results, the filters and the tabs', async ({ page }) => {
+      await page.route(serverFunctions, hang);
+      const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'search'));
+      await page.goto('/search?q=paard');
+      await asked;
+      const since = Date.now();
+      const ofResults = page.getByRole('tabpanel').getByRole('alert').filter({ hasText: noAnswer });
+
+      // Not before the ten seconds are over, and not long after
+      await page.waitForTimeout(8000);
+      await expect(messages(page)).toHaveCount(0);
+      const seconds = await secondsUntil(ofResults, since);
+      expect(seconds).toBeGreaterThan(9);
+      expect(seconds).toBeLessThan(11.5);
+
+      for (const label of facetLabels) {
+        await expect(facet(page, label).getByRole('alert')).toContainText(noAnswer);
+      }
+      const ofTabs = resultTabs(page).locator('..').getByRole('alert').filter({ hasText: 'The number of results per tab could not be loaded.' });
+      await expect(ofTabs).toBeVisible();
+
+      // Each message sends its own request again
+      await answerAgain(page);
+      await retry(ofResults).click();
+      await expect(results(page)).toHaveCount(10);
+      await retry(facet(page, 'Archive').getByRole('alert')).click();
+      await expect(facetValue(page, 'Archive', 'Deel II Kamer Zeeland')).toBeVisible();
+      await retry(ofTabs).click();
+      await expect(resultTabs(page)).toContainText(/Documents \([\d,]+\)/);
+      await expect(ofTabs).toHaveCount(0);
+    });
+
+    it('are stopped after ten seconds for the snippets of a document', async ({ page }) => {
+      await routeServerFunction(page, 'documentSnippets', hang);
+      const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'documentSnippets'));
+      await page.goto('/search?q=paard');
+      await asked;
+      const since = Date.now();
+      const message = results(page).first().getByRole('alert').filter({ hasText: 'The snippets of this document could not be loaded.' });
+
+      const seconds = await secondsUntil(message, since);
+      expect(seconds).toBeGreaterThan(9);
+      expect(seconds).toBeLessThan(11.5);
+
+      await answerAgain(page);
+      await retry(message).click();
+      await expect(results(page).first().getByTestId('snippet').first()).toContainText(/pa[ae]r[dt]/i);
+    });
+
+    it('leave the search bar as it is when they are for its suggestions', async ({ page }) => {
+      await routeServerFunction(page, 'suggest', hang);
+      await page.goto('/search');
+
+      await searchField(page).click();
+      await page.keyboard.type('swaard');
+      await page.waitForTimeout(1000);
+
+      // No list, nothing that waits, and Enter searches the word
+      await expect(suggestionList(page)).toHaveCount(0);
+      await expect(messages(page)).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      // The word or a spelling variant of it
+      await expect(snippets(page).first()).toContainText(/swaar[dt]/i);
+    });
+
+    it('are stopped after ten seconds for the hits of a search in the viewer, which then shows the document', async ({ page }) => {
+      await routeServerFunction(page, 'highlightDocument', hang);
+      const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'highlightDocument'));
+      await page.goto('/hdl:20.500.14722/inventory:3025/0259-0892?q=Batavia&snippet=Batavia');
+      await asked;
+      const since = Date.now();
+
+      const seconds = await secondsUntil(page.getByRole('alert').filter({ hasText: 'Search result could not be located' }), since);
+      expect(seconds).toBeGreaterThan(9);
+      expect(seconds).toBeLessThan(11.5);
+      await expect(page.locator('.fallback-page')).toHaveCount(0);
+    });
+  });
+
+  describe('that fail', () => {
+    it('are sent again by the page itself: a request that fails once is not seen', async ({ page }) => {
+      let failed = 0;
+      await routeServerFunction(page, 'search', (route) => (failed++ === 0 ? route.abort() : route.fallback()));
+
+      await page.goto('/search?q=paard');
+
+      await expect(results(page)).toHaveCount(10);
+      expect(failed).toBeGreaterThan(1);
+      await expect(messages(page)).toHaveCount(0);
+    });
+
+    it('say so within a few seconds when they keep failing, with "Try again"', async ({ page }) => {
+      await page.route(serverFunctions, (route) => route.abort());
+      const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'search'));
+      await page.goto('/search?q=paard');
+      await asked;
+      const since = Date.now();
+      const message = page.getByRole('tabpanel').getByRole('alert').filter({ hasText: 'This search could not be run.' });
+
+      // Three times, a second apart
+      expect(await secondsUntil(message, since)).toBeLessThan(5);
+      await expect(retry(message)).toBeVisible();
+      for (const label of facetLabels) {
+        await expect(retry(facet(page, label).getByRole('alert').filter({ hasText: 'This filter could not be loaded.' }))).toBeVisible();
+      }
+    });
+  });
+});

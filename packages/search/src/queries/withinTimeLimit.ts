@@ -1,0 +1,51 @@
+import { isSearchMessage, noAnswerMessage } from '../elasticsearch/searchMessages';
+
+/** How long the page waits for an answer before it says that there is none: its retries included */
+export const timeLimit = 10_000;
+
+// A request that failed is sent again by itself, for a network that dropped for a moment
+const retries = 2;
+const retryDelay = 1000;
+
+type Ask<Answer> = (signal: AbortSignal) => Promise<Answer>;
+
+/**
+ * Asks the server, and asks again when that fails, all within the time limit: after ten seconds
+ * the request is stopped and fails with a message for the user. So the page never waits longer
+ * than that without saying something, whatever the cause: the network, the server, or a search
+ * that the search server does not stop itself. `ask` gets the signal that stops its request;
+ * `cancelled` is the signal of a query whose answer is no longer wanted, which stops it too.
+ *
+ * The retries are here and not left to TanStack Query (`retry: false` goes with this function):
+ * there every retry would start its own ten seconds.
+ */
+export async function withinTimeLimit<Answer>(ask: Ask<Answer>, cancelled?: AbortSignal): Promise<Answer> {
+  const stop = new AbortController();
+  const stopped = new Promise<never>((_resolve, reject) => {
+    stop.signal.addEventListener('abort', () => reject(stop.signal.reason as Error));
+  });
+  cancelled?.addEventListener('abort', () => stop.abort(cancelled.reason), { once: true });
+  const timer = setTimeout(() => stop.abort(new Error(noAnswerMessage)), timeLimit);
+  try {
+    return await Promise.race([askAgainAfterFailure(ask, stop.signal), stopped]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function askAgainAfterFailure<Answer>(ask: Ask<Answer>, stopped: AbortSignal): Promise<Answer> {
+  for (let failures = 0; ; failures++) {
+    try {
+      return await ask(stopped);
+    } catch (error) {
+      // What the server says about the search is its answer: the same search gets it again
+      if (stopped.aborted || isSearchMessage(error) || failures === retries) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, retryDelay));
+      if (stopped.aborted) {
+        throw error;
+      }
+    }
+  }
+}
