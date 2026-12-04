@@ -9,9 +9,9 @@ export type SkosConcept = {
   prefLabel?: SkosValue[];
   altLabel?: SkosValue[];
   definition?: SkosValue[];
-  references?: SkosValue;
+  references?: SkosValue | SkosValue[];
   hiddenLabel?: SkosValue[];
-  source?: SkosValue;
+  source?: SkosValue | SkosValue[];
   notation?: string | string[];
 
   /**
