@@ -5,18 +5,24 @@ import {
   ViewPlugin,
   ViewUpdate,
   WidgetType,
+  keymap,
 } from '@codemirror/view';
 import { entityTokenRegex, decodeEntityToken } from './entityToken';
 
+import type { Extension } from '@codemirror/state';
 import type { DecorationSet } from '@codemirror/view';
 import type { AutocompleteConfig } from './SearchFieldConfig';
 import type { EntityToken } from './entityToken';
+
+type Range = { from: number; to: number };
 
 export default function createEntitiesPlugin(config: AutocompleteConfig, classNames: {
   entity?: string;
   entityIcon?: string;
   entityCross?: string;
-}) {
+}): Extension {
+  const onOpen = config.token?.onOpen;
+
   class EntityWidget extends WidgetType {
     private readonly entityToken: EntityToken;
     private readonly config: AutocompleteConfig;
@@ -56,6 +62,11 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
         }
       }
 
+      // The label is an element of its own, so that a label that is longer than the bar is cut off
+      const label = document.createElement('span');
+      label.classList = 'cm-entity-label';
+      label.textContent = this.entityToken.label;
+
       const cross = document.createElement('span');
       cross.textContent = '✕';
       cross.classList = `cm-entity-cross ${classNames.entityCross ?? ''}`.trim();
@@ -63,14 +74,20 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
         e.preventDefault();
         e.stopPropagation();
 
-        const pos = view.posAtDOM(el);
-        if (pos != null) {
-          view.plugin(entitiesPlugin)?.entities.between(pos, pos, (from, to) =>
-            view.dispatch({ changes: { from, to, insert: '' } }));
+        const range = findEntity(view, view.posAtDOM(el), 'from');
+        if (range) {
+          view.dispatch({ changes: { ...range, insert: '' } });
         }
       });
 
-      el.append(document.createTextNode(this.entityToken.label), cross);
+      if (onOpen) {
+        el.classList.add('cm-entity-opens');
+        // The click is for the pill: the cursor stays where it is
+        el.addEventListener('mousedown', (e) => e.preventDefault());
+        el.addEventListener('click', () => open(view, findEntity(view, view.posAtDOM(el), 'from')));
+      }
+
+      el.append(label, cross);
 
       return el;
     }
@@ -100,5 +117,34 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
     provide: (plugin) => EditorView.atomicRanges.of((view) => view.plugin(plugin)?.entities ?? Decoration.none),
   });
 
-  return entitiesPlugin;
+  // The pill that starts or ends at a position. Two pills can touch: only one of them is meant
+  function findEntity(view: EditorView, position: number, side: keyof Range): Range | undefined {
+    let found: Range | undefined;
+    view.plugin(entitiesPlugin)?.entities.between(position, position, (from, to) => {
+      if ({ from, to }[side] === position) {
+        found = { from, to };
+      }
+    });
+    return found;
+  }
+
+  // Tells the page that a pill is opened, and where it is on the screen
+  function open(view: EditorView, range: Range | undefined): boolean {
+    const token = range && decodeEntityToken(view.state.sliceDoc(range.from, range.to));
+    if (!range || !token || !onOpen) {return false;}
+
+    onOpen({ token, ...range, left: view.coordsAtPos(range.from, 1)?.left ?? view.contentDOM.getBoundingClientRect().left });
+    return true;
+  }
+
+  // Alt+↓, as it opens a list of choices elsewhere: the pill before the cursor, or else the one after it
+  const openKey = keymap.of([{
+    key: 'Alt-ArrowDown',
+    run: (view) => {
+      const { main } = view.state.selection;
+      return main.empty && open(view, findEntity(view, main.head, 'to') ?? findEntity(view, main.head, 'from'));
+    },
+  }]);
+
+  return onOpen ? [entitiesPlugin, openKey] : entitiesPlugin;
 }

@@ -34,6 +34,16 @@ export function pills(page: Page): Locator {
   return searchField(page).locator('.cm-entity');
 }
 
+// The card of a pill that is clicked
+export function pillCard(page: Page): Locator {
+  return page.getByTestId('pill-card');
+}
+
+// A way to search what a pill stands for, in its card: "This person", "Any person whose name contains …"
+export function pillWay(page: Page, name: string | RegExp): Locator {
+  return pillCard(page).getByRole('radio', { name });
+}
+
 // The faint "and" and "near" between the terms in the search bar
 export function implicitOperators(page: Page): Locator {
   return searchField(page).locator('.cm-implicit-operator');

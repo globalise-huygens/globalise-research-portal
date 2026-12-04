@@ -1,5 +1,6 @@
 import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
 import { type FieldDefinition, fieldRegistry, findField, getAnnotationFields } from '../fields/fieldRegistry';
+import { toNameContainsLabel } from '../fields/pillChoices';
 import { recordsTabs } from '../fields/tabs';
 import { canSearchAny } from '../indices/pills';
 import { toFieldText } from './pillText';
@@ -81,9 +82,7 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
   // it is typed, also when the value is still to come, so that Enter never writes something else
   const asTyped: Suggestion = text
     ? {
-      label: !text.includes(' ') && field.suggest?.from === 'records'
-        ? `Any ${field.label.toLowerCase()} whose name contains “${text}”`
-        : 'Search as typed',
+      label: !text.includes(' ') && field.suggest?.from === 'records' ? toNameContainsLabel(field, text) : 'Search as typed',
       detail: `${field.name}:${text}`,
       pick: { do: 'search' },
     }
@@ -166,7 +165,7 @@ function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Sug
 
 function toNameContainsOption(field: FieldDefinition, text: string, section: string): Suggestion {
   return {
-    label: `Any ${field.label.toLowerCase()} whose name contains “${text}”`,
+    label: toNameContainsLabel(field, text),
     detail: toFieldText(field.name, text),
     section,
     pick: { do: 'write', text: `${toFieldText(field.name, text)} ` },

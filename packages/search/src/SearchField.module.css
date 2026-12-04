@@ -135,13 +135,24 @@
             color: var(--color-neutral-400, #999);
         }
 
-        /* A picked suggestion */
+        /* A picked suggestion: as wide as its icon, label and cross, in the letters of the text
+           around it. It fits in the line, so that the bar is as high with a pill as without */
         .pill {
+            box-sizing: border-box;
+            /* With its margins it is never wider than the line, or it would leave a line empty */
+            max-width: calc(100% - 2px);
             margin-inline: 1px;
-            /* Fits in the line, so that the bar is as high with a pill as without */
             padding-block: 0;
+            padding-inline: var(--s4, 4px);
+            font-size: inherit;
+            font-weight: inherit;
             line-height: 1.3;
             vertical-align: baseline;
+
+            /* The icon has the room of an icon in the list of suggestions otherwise */
+            > .autocompleteIcon {
+                margin-right: var(--s4, 4px);
+            }
         }
 
         /* The "and" or "near" between two terms, which is not part of the text */

@@ -22,6 +22,6 @@ export {
   loadCatalog,
   useCollection,
 } from './hydra';
-export { RelationLink } from './linkedart/RelationLink.tsx';
+export { RelationLink, RelationValue } from './linkedart/RelationLink.tsx';
 export { entityResourceQueryOptions } from './linkedart/RelationValueResolver.ts';
 export { getResourcePreview } from './linkedart/ResourcePreviewModel.ts';

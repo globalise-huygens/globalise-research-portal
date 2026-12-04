@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -10,15 +10,20 @@ import {
 } from '@globalise/design';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import { UpdateState, ThemeConfig, AutocompleteConfig, QueryDiagnostic } from '@knaw-huc/searchfield';
-import type { SuggestionRequest, Suggestions } from '@knaw-huc/searchfield';
+import type { OpenedEntity, SuggestionRequest, Suggestions } from '@knaw-huc/searchfield';
 import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
 import { fieldRegistry } from './fields/fieldRegistry';
 import { getPillColor, getPillIcon } from './fields/pillPresentation';
 import { getQueryMessages } from './indices/documents/queryMessages';
+import PillCard from './PillCard';
 import suggestQueryOptions from './queries/suggestQueryOptions';
 import { fromOpenKey, toOpenedSuggestions, toSuggestRequest, toSuggestions } from './suggestions/toSuggestions';
 import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
+
+// The pill whose card is open: what it is, where it is in the text of the bar, also once the card
+// has written something else there, and how far it is from the left side of the bar
+type OpenedPill = Pick<OpenedEntity, 'token' | 'from' | 'to'> & { offset: number };
 
 export default function SearchField({
   editorRef,
@@ -54,6 +59,11 @@ export default function SearchField({
   const queryClient = useQueryClient();
   const { query, onSearch } = useSearchFacet();
   const [history, updateHistory] = useState({ canUndo: false, canRedo: false });
+  // The card of a pill closes when the text of the bar changes by anything but the card
+  const barRef = useRef<HTMLDivElement>(null);
+  const barText = useRef(query ?? '');
+  const cardWrites = useRef(false);
+  const [openedPill, setOpenedPill] = useState<OpenedPill | null>(null);
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
     {
@@ -109,9 +119,34 @@ export default function SearchField({
   }
 
   function onUpdate({ source, canUndo, canRedo, diagnostics }: UpdateState) {
+    if (source !== barText.current) {
+      barText.current = source;
+      if (!cardWrites.current) {
+        setOpenedPill(null);
+      }
+    }
     onText?.(source);
     updateHistory({ canUndo, canRedo });
     onProblems?.(diagnostics);
+  }
+
+  function openPill({ token, from, to, left }: OpenedEntity) {
+    setOpenedPill({ token, from, to, offset: left - (barRef.current?.getBoundingClientRect().left ?? 0) });
+  }
+
+  // What the card writes takes the place of the pill, and after that of what the card wrote there
+  function writeInsteadOfPill(pill: OpenedPill, text: string) {
+    cardWrites.current = true;
+    editorRef.current?.replace(pill, text);
+    cardWrites.current = false;
+    setOpenedPill({ ...pill, to: pill.from + text.length });
+  }
+
+  // The bar has the focus again, so that Enter searches what the card changed. Once the card is
+  // gone: while it is open, nothing else on the page can have the focus
+  function closePillCard() {
+    setOpenedPill(null);
+    requestAnimationFrame(() => editorRef.current?.focus());
   }
 
   // Asks the server; a request that is no longer wanted is cancelled
@@ -136,11 +171,12 @@ export default function SearchField({
     token: {
       color: (token) => getPillColor(token.type),
       icon: (token) => getPillIcon(token.type),
+      onOpen: openPill,
     },
   };
 
   return (
-    <div id="archive-search" data-test="search-field" className={classes.searchField}>
+    <div id="archive-search" data-test="search-field" className={classes.searchField} ref={barRef}>
       <Button className={classes.menuToggle} aria-label="Query builder" data-test="query-builder-toggle"
         aria-expanded={menu.isOpen} aria-controls={menu.id}
         onPress={({ pointerType }) => menu.onToggle(pointerType === 'keyboard' || pointerType === 'virtual')}>
@@ -155,6 +191,11 @@ export default function SearchField({
           theme={{ dark: darkTheme }} autocomplete={autocomplete}
           enableHistory enableLuceneQuerySyntax/>
       </div>
+
+      {openedPill && (
+        <PillCard token={openedPill.token} barRef={barRef} offset={openedPill.offset}
+          onWrite={(text) => writeInsteadOfPill(openedPill, text)} onClose={closePillCard}/>
+      )}
 
       {isMobile ? (
         <MenuTrigger>

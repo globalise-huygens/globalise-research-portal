@@ -408,7 +408,7 @@ Acceptance criteria:
       1680–1690".
 - [ ] Unit tests for every query in the task 2 table.
 
-## Task 11 [C] Editing pills
+## Task 11 [C] Editing pills and improving their design
 
 Inputs: #122 section 2.1 (last point).
 
@@ -416,6 +416,7 @@ Acceptance criteria:
 - [ ] Clicking a pill shows a small card: what it refers to (label, type, a line of detail, link
       to the object card) and buttons to switch between *this specific record* and *any …
       containing this text*, and to remove it.
+- [ ] Pill size fits the text inside; text in a pill never spills over one line (so everything on one line), font weight and size similar to text outside pills.
 
 ## Task 12 [L] Hardening and the user guide
 
@@ -430,6 +431,8 @@ Acceptance criteria:
       "Searching" content page).
 - [ ] Code cleaned up: no dead code, no TODOs without a note in `DECISIONS.md`, `ARCHITECTURE.md`
       matches the code.
+- [ ] Code properly commented: short comments included to facilitate manual review.
+- [ ] 2 rounds of adversarial code reviews ran using an independent subagent, which focus on unnecessary complexity, duplicated functionality, architectural inconsistencies, unhandled edge cases, insufficient test coverage and changes outside the requested scope. Identified issues addressed between review rounds.
 
 ---
 

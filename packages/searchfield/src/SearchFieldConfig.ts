@@ -87,7 +87,18 @@ export type AutocompleteConfig = {
   token?: {
     color?: (entityToken: EntityToken) => string | undefined | null;
     icon?: (entityToken: EntityToken) => SVGElement | undefined | null;
+    // A click on a pill, or Alt+↓ with the cursor next to it. With it, a pill shows that it can be clicked
+    onOpen?: (pill: OpenedEntity) => void;
   };
+};
+
+// A pill that was opened: what it is, where it is in the text of the bar, and where its left side
+// is on the screen
+export type OpenedEntity = {
+  token: EntityToken;
+  from: number;
+  to: number;
+  left: number;
 };
 
 export type SuggestionRequest = {

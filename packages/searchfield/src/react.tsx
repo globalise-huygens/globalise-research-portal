@@ -10,6 +10,7 @@ export type SearchFieldRef = {
   clear: () => void;
   focus: () => void;
   edit: (edit: QueryEdit) => void;
+  replace: (range: { from: number; to: number }, text: string) => void;
   searchFor: (query: string) => void;
 };
 
@@ -54,6 +55,7 @@ export default function SearchField({ className, ref, ...config }: SearchFieldPr
     clear: () => instanceRef.current?.clear(),
     focus: () => instanceRef.current?.focus(),
     edit: (edit) => instanceRef.current?.edit(edit),
+    replace: (range, text) => instanceRef.current?.replace(range, text),
     searchFor: (query) => instanceRef.current?.searchFor(query),
   }), []);
 
