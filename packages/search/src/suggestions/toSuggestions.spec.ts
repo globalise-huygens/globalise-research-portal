@@ -101,6 +101,13 @@ describe(toSuggestions.name, () => {
         pick: { do: 'write', text: 'event:Payment ' },
       });
     });
+
+    it('says of a static event that it is one', () => {
+      const possession: FoundSuggestion = { ...payment, id: 'OwnershipStatus', label: 'Possession', also: 'Bezit', value: 'OwnershipStatus', isState: true };
+      const [, event] = toSuggestions(words('bezit'), { text: 'bezit', groups: [{ field: 'event', suggestions: [possession] }] }).options;
+
+      expect(event.note).toBe('Bezit · Trade & finance · static event');
+    });
   });
 
   describe('for the value of a field', () => {

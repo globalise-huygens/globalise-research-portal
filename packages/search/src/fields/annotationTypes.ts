@@ -31,24 +31,28 @@ export type EventType = {
   // Follows the Dutch labels of #149 where the type has a class there; the others are translated here
   dutchLabel: string;
   category?: EventCategoryKey;
+  // A static event: a situation that holds for some time (a presence at a place, a possession).
+  // The other types are dynamic events, which change such a situation, and lead to the static
+  // event of their category (the event ontology, on the content page `event-ontology`)
+  isState?: true;
 };
 
 export const eventTypes: readonly EventType[] = [
   { type: 'Voyage', label: 'Voyage', dutchLabel: 'Reis', category: 'movement' },
   { type: 'Move', label: 'Movement', dutchLabel: 'Verplaatsing', category: 'movement' },
-  { type: 'PhysicalLocativeStatus', label: 'Presence at a place', dutchLabel: 'Aanwezigheid op een plaats', category: 'movement' },
+  { type: 'PhysicalLocativeStatus', label: 'Presence at a place', dutchLabel: 'Aanwezigheid op een plaats', category: 'movement', isState: true },
   { type: 'Acquisition', label: 'Acquisition', dutchLabel: 'Verwerving', category: 'possession' },
   { type: 'DeclarativeAcquisition', label: 'Declared acquisition', dutchLabel: 'Verklaarde verwerving', category: 'possession' },
-  { type: 'OwnershipStatus', label: 'Possession', dutchLabel: 'Bezit', category: 'possession' },
+  { type: 'OwnershipStatus', label: 'Possession', dutchLabel: 'Bezit', category: 'possession', isState: true },
   { type: 'Payment', label: 'Payment', dutchLabel: 'Betaling', category: 'trade' },
   { type: 'Purchase', label: 'Purchase', dutchLabel: 'Aankoop', category: 'trade' },
   { type: 'Production', label: 'Production', dutchLabel: 'Productie', category: 'trade' },
-  { type: 'ObligationStatus', label: 'Obligation', dutchLabel: 'Verplichting', category: 'trade' },
+  { type: 'ObligationStatus', label: 'Obligation', dutchLabel: 'Verplichting', category: 'trade', isState: true },
   { type: 'CorrespondenceEvent', label: 'Correspondence', dutchLabel: 'Correspondentie', category: 'communication' },
   { type: 'SpeechAct', label: 'Speech act', dutchLabel: 'Taalhandeling', category: 'communication' },
-  { type: 'SocialRelationStatus', label: 'Relationship', dutchLabel: 'Relatie', category: 'relations' },
+  { type: 'SocialRelationStatus', label: 'Relationship', dutchLabel: 'Relatie', category: 'relations', isState: true },
   { type: 'PromissoryAgreement', label: 'Agreement', dutchLabel: 'Overeenkomst', category: 'relations' },
-  { type: 'PromissoryStatus', label: 'Promise', dutchLabel: 'Belofte', category: 'relations' },
+  { type: 'PromissoryStatus', label: 'Promise', dutchLabel: 'Belofte', category: 'relations', isState: true },
   { type: 'DeclarativeJoining', label: 'Entering service', dutchLabel: 'In dienst treden', category: 'office' },
   { type: 'DeclarativeLeaving', label: 'Leaving service', dutchLabel: 'Uit dienst treden', category: 'office' },
   { type: 'ExerciseOfAuthority', label: 'Exercise of authority', dutchLabel: 'Uitoefening van gezag', category: 'office' },
@@ -60,7 +64,7 @@ export const eventTypes: readonly EventType[] = [
   { type: 'Transformation', label: 'Transformation', dutchLabel: 'Verandering', category: 'damage' },
   // Too general for a category of #149
   { type: 'InternalChange', label: 'Internal change', dutchLabel: 'Interne verandering' },
-  { type: 'InternalState', label: 'Internal state', dutchLabel: 'Interne toestand' },
+  { type: 'InternalState', label: 'Internal state', dutchLabel: 'Interne toestand', isState: true },
   { type: 'SymbolicAct', label: 'Symbolic act', dutchLabel: 'Symbolische handeling' },
   { type: 'Event', label: 'Other event', dutchLabel: 'Overige gebeurtenis' },
 ];

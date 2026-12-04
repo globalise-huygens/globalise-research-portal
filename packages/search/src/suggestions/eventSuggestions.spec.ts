@@ -44,6 +44,16 @@ describe(getEventHierarchy.name, () => {
     expect(hierarchy.narrower.map(({ label }) => label)).toEqual(['Payment', 'Purchase', 'Production', 'Obligation']);
   });
 
+  it('lists the dynamic events of a category first, and then the static events that they lead to', () => {
+    const kindsOf = (category: string) => getEventHierarchy(category)!.narrower.map(({ label, isState }) => [label, isState]);
+
+    expect(kindsOf('category:trade')).toEqual([['Payment', false], ['Purchase', false], ['Production', false], ['Obligation', true]]);
+    expect(kindsOf('category:relations')).toEqual([['Agreement', false], ['Relationship', true], ['Promise', true]]);
+    expect(kindsOf('category:movement').at(-1)).toEqual(['Presence at a place', true]);
+    // A category is neither
+    expect(findEvents('').every(({ isState }) => isState === undefined)).toBe(true);
+  });
+
   it('has the category of an event type above it', () => {
     const hierarchy = getEventHierarchy('Payment')!;
 

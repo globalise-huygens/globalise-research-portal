@@ -145,7 +145,7 @@ function toRelatedOptions({ of, broader, narrower }: Hierarchy): Suggestion[] {
 }
 
 function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Suggestion {
-  const { field, id, label, value, also, paths = [], hasNarrower } = suggestion;
+  const { field, id, label, value, also, paths = [], hasNarrower, isState } = suggestion;
   const shownPaths = paths.slice(0, maxPaths).map((path) => path.map((node) => node.label).join(' › '));
   const morePaths = paths.length > maxPaths ? `+${paths.length - maxPaths} more` : undefined;
   // Among other kinds of suggestions an event says that it is one: "Event: Payment"
@@ -154,7 +154,7 @@ function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Sug
   return {
     label: `${kind}${label}`,
     detail: toCountText(suggestion),
-    note: [also, ...shownPaths, morePaths].filter(Boolean).join(' · ') || undefined,
+    note: [also, ...shownPaths, morePaths, isState && 'static event'].filter(Boolean).join(' · ') || undefined,
     type: field,
     pick: value === undefined
       ? { do: 'pill', type: field, id, label }

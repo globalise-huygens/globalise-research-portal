@@ -32,6 +32,9 @@ export type FoundSuggestion = {
   thesaurusOnly?: boolean;
   // Where a concept or event sits: its broader ones, one list per path, the top first
   paths?: HierarchyNode[][];
+  // For an event type: whether it is a static event (a situation that holds) or a dynamic one
+  // (which changes a situation)
+  isState?: boolean;
   hasNarrower?: boolean;
 };
 

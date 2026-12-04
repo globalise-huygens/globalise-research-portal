@@ -144,6 +144,9 @@ describe('query builder', () => {
       await treeValue(page, 'Trade & finance').click();
       await expect(treeValue(page, 'Trade & finance')).toHaveAttribute('aria-expanded', 'true');
       await expect(tree(page).nth(1).getByRole('button')).toHaveText(['All of “Trade & finance”', 'Payment', 'Purchase', 'Production', 'Obligation']);
+      // The dynamic events of the category, and after a line the static event that they lead to
+      await expect(tree(page).nth(1)).toHaveText(/dynamic\s*Payment\s*Purchase\s*Production\s*static\s*Obligation$/);
+      await expect(tree(page).nth(1).getByText('static', { exact: true })).toHaveAttribute('title', /situations that hold for some time/);
 
       await treeValue(page, 'Payment').click();
       expect(await textOf(page)).toBe('event:Payment ');

@@ -270,7 +270,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // Annotation categories: an event type or one of the event categories of #149
   {
     name: 'event', label: 'Event', kind: 'category', shownAs: 'event',
-    explanation: 'An event tagged in the text: a type of event, such as Payment or Attack, or a category of them.',
+    explanation: 'An event tagged in the text: a type or a category. A dynamic event changes a situation (a payment); a static event is a situation that holds (a possession).',
     example: 'event:Payment',
     search: { documents: { by: 'event' } },
     suggest: { heading: 'Events', from: 'events' },

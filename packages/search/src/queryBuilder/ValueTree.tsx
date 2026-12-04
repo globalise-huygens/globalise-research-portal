@@ -45,6 +45,18 @@ function TreeLevel({ field, parent, opened, onPick, onToggle }: {
   const { data, isPending, isError } = useQuery(suggestQueryOptions(
     parent ? { text: '', open: { field, id: parent.id } } : { text: '', field }));
   const values = parent ? data?.hierarchy?.narrower : data?.groups.flatMap(({ suggestions }) => suggestions);
+  // The types of a category of events are of two kinds: those that change a situation, and the
+  // situations that they lead to
+  const hasKinds = values?.some(({ isState }) => isState !== undefined) ?? false;
+  const states = values?.filter(({ isState }) => isState) ?? [];
+  const toButton = (value: FoundSuggestion) => (
+    <Button key={value.id} className={classes.item} excludeFromTabOrder
+      aria-expanded={value.hasNarrower ? value.id === opened?.id : undefined}
+      onPress={() => (value.hasNarrower ? onToggle(value) : onPick(value))}>
+      <span title={toCountText(value)}>{value.label}</span>
+      {value.hasNarrower && <span className={classes.opens} aria-hidden="true">›</span>}
+    </Button>
+  );
 
   return (
     <Group className={classes.row} aria-label={parent ? `Below ${parent.label}` : 'Values to pick'} data-test="query-builder-tree">
@@ -56,18 +68,20 @@ function TreeLevel({ field, parent, opened, onPick, onToggle }: {
         {parent && values && values.length > 0 && (
           <Button className={classes.item} excludeFromTabOrder onPress={() => onPick(parent)}>All of “{parent.label}”</Button>
         )}
-        {values?.map((value) => (
-          <Button key={value.id} className={classes.item} excludeFromTabOrder
-            aria-expanded={value.hasNarrower ? value.id === opened?.id : undefined}
-            onPress={() => (value.hasNarrower ? onToggle(value) : onPick(value))}>
-            <span title={toCountText(value)}>{value.label}</span>
-            {value.hasNarrower && <span className={classes.opens} aria-hidden="true">›</span>}
-          </Button>
-        ))}
+        {hasKinds && <span className={classes.kind} title={kinds.dynamic}>dynamic</span>}
+        {values?.filter(({ isState }) => !isState).map(toButton)}
+        {states.length > 0 && <span className={classes.kind} title={kinds.static} data-divided>static</span>}
+        {states.map(toButton)}
       </div>
     </Group>
   );
 }
+
+// The two kinds of events of the event ontology (the content page `event-ontology`)
+const kinds = {
+  dynamic: 'Dynamic events change a situation: an arrival, a purchase.',
+  static: 'Static events are situations that hold for some time, and that dynamic events lead to: a presence at a place, a possession.',
+};
 
 // How much a search for a value finds, as the suggestions of the search bar say it
 function toCountText({ documents, persons }: FoundSuggestion): string | undefined {
