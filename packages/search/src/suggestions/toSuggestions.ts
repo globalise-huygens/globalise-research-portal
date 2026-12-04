@@ -92,7 +92,7 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
     asTyped,
     ...(text ? [] : toFieldOptions(field, { isWritten: true })),
     ...(response?.groups ?? []).flatMap(({ suggestions }) => suggestions.map((suggestion) => ({ ...toOption(suggestion), section }))),
-    ...(hierarchy ? toRelatedOptions(hierarchy) : []),
+    ...(hierarchy ? toTreeOptions(hierarchy) : []),
   ];
   return options.some(({ pick }) => pick.do !== 'search') ? { options } : { options: [] };
 }
@@ -117,34 +117,41 @@ function forContainer(typing: Extract<Typing, { kind: 'container' }>): Suggestio
 }
 
 /**
- * The list for a concept or event that was opened: the concepts above it, itself, and the concepts
- * below it. ← goes to what is above it, or back to the list for what is typed.
+ * The list for a concept or event that was opened: a tree with what is above it, itself, and what
+ * is below it. ← goes to what is above it, or back to the list for what is typed.
  */
 export function toOpenedSuggestions(hierarchy?: Hierarchy): Suggestions {
   if (!hierarchy) {
     return { options: [] };
   }
-  const { of, broader, narrower } = hierarchy;
-  const parent = toParentKey(of) ?? '';
-  return {
-    options: [
-      ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Above “${of.label}”` })),
-      { ...toOption(of), label: narrower.length > 0 ? `All of “${of.label}”` : of.label, section: `“${of.label}”`, opens: undefined },
-      ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Below “${of.label}”` })),
-    ].map((option) => ({ ...option, parent })),
-  };
+  const parent = toParentKey(hierarchy.of) ?? '';
+  return { options: toTreeOptions(hierarchy, { isOpened: true }).map((option) => ({ ...option, parent })) };
 }
 
-// The concepts above and below the best match, to search a whole group or a part of it instead
-function toRelatedOptions({ of, broader, narrower }: Hierarchy): Suggestion[] {
+/**
+ * Where a concept or event sits, as a tree to pick from: the ones above it, each a level deeper
+ * than the one before, itself, and the ones below it. So a whole group or a part of it can be
+ * searched instead. `isOpened`: the list is that of the concept itself, so it can't be opened again.
+ */
+function toTreeOptions({ of, broader, narrower }: Hierarchy, { isOpened = false } = {}): Suggestion[] {
+  const depthOf = (suggestion: FoundSuggestion) => suggestion.paths?.[0]?.length ?? 0;
+  const depth = depthOf(of);
+  // A concept can sit under more than one: the path that it is shown under comes last, right above it
+  const ownPath = new Set((of.paths?.[0] ?? []).map(({ id }) => id));
+  const above = [...broader.filter(({ id }) => !ownPath.has(id)), ...broader.filter(({ id }) => ownPath.has(id))];
+  const section = `Where “${of.label}” sits`;
+
   return [
-    ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Broader than “${of.label}”` })),
-    ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Narrower than “${of.label}”` })),
-  ];
+    ...above.map((suggestion) => ({ ...toOption(suggestion, { inTree: true }), depth: depthOf(suggestion) })),
+    { ...toOption(of, { inTree: true }), depth, isCurrent: true, ...(isOpened && { opens: undefined }) },
+    ...narrower.map((suggestion) => ({ ...toOption(suggestion, { inTree: true }), depth: depth + 1 })),
+  ].map((option) => ({ ...option, section }));
 }
 
-function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Suggestion {
-  const { field, id, label, value, also, paths = [], hasNarrower, isState } = suggestion;
+// `inTree`: the suggestion is a line of a tree, which shows where it sits
+function toOption(suggestion: FoundSuggestion, { namesField = false, inTree = false } = {}): Suggestion {
+  const { field, id, label, value, also, hasNarrower, isState } = suggestion;
+  const paths = inTree ? [] : suggestion.paths ?? [];
   const shownPaths = paths.slice(0, maxPaths).map((path) => path.map((node) => node.label).join(' › '));
   const morePaths = paths.length > maxPaths ? `+${paths.length - maxPaths} more` : undefined;
   // Among other kinds of suggestions an event says that it is one: "Event: Payment"

@@ -18,6 +18,8 @@ export type TabDefinition = {
   alsoNamed?: string;
   // The fields with its first and its last dates, when it has dates: shown, and to sort by
   dates?: { begin: string; end: string };
+  // What the years of a result are, when that is not plain: said above them
+  datesLabel?: string;
   // What a result says under its name (glob-portal-infomodel#159): the fields with its types, as ids
   details?: readonly string[];
   // The field with the places that a place is part of, as ids
@@ -49,6 +51,9 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   persons: {
     label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',
     dates: recordDates,
+    // The dates of a person are those of what the sources say of them: mostly when they held an
+    // occupation or status, so when they appear in the archive. Not when they lived
+    datesLabel: 'active',
     globe: 'place',
     // Every occupation of a person is among the statuses too; a result says it once
     details: ['personOccupation', 'personStatus'],

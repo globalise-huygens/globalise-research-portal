@@ -1,5 +1,5 @@
 import { type RefObject, useState } from 'react';
-import { Button, Dialog, Popover } from 'react-aria-components';
+import { Dialog, Popover } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { EntityPreviewCard, Toggle, ToggleGroup } from '@globalise/design';
 import { entityResourceQueryOptions } from '@globalise/object-card';
@@ -26,8 +26,8 @@ type PillCardProps = {
 /**
  * The card of a pill that is clicked (glob-portal-infomodel#122, section 2.1): what the pill
  * refers to, as the small card of a record elsewhere in the portal, and buttons to search the
- * record itself or anything with its name, and to take it out of the query. The card writes in
- * the bar and stays open, so that the choice can be switched back.
+ * record itself or anything with its name. The card writes in the bar and stays open, so that
+ * the choice can be switched back. The ✕ of the pill takes it out of the query.
  */
 export default function PillCard({ token, isValue, barRef, offset, onWrite, onClose }: PillCardProps) {
   const { typeLabel, recordUri, specific, any } = toPillChoices(token, { isValue });
@@ -41,11 +41,6 @@ export default function PillCard({ token, isValue, barRef, offset, onWrite, onCl
       setWay(chosen);
       onWrite(text, chosen === 'any');
     }
-  }
-
-  function remove() {
-    onWrite('');
-    onClose();
   }
 
   return (
@@ -71,8 +66,6 @@ export default function PillCard({ token, isValue, barRef, offset, onWrite, onCl
             <p className={classes.explanation} data-test="pill-way">{ways[way]?.explanation}</p>
           </>
         )}
-
-        <Button className={classes.remove} onPress={remove}>Remove from the search</Button>
       </Dialog>
     </Popover>
   );

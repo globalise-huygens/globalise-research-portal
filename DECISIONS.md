@@ -3810,3 +3810,103 @@ there before and is fixed too.
   try (a snippet to the viewer, where the viewer doesn't always scroll to the hit: decision
   10).
 
+## After Lodewijk's review of task 11 (4 December 2026)
+
+Lodewijk tried pull request #24 and asked for five things and two answers. They are on the
+same branch, as the points of his review of task 9 were.
+
+### 207. The card has no "Remove from the search" (changes decisions 199 and 200)
+
+Lodewijk asked to take it out. The ✕ of a pill and Backspace remove it; the card said the same
+a second time. The card now shows what the pill refers to and switches between the two ways
+to search it. A pill that has no second way (the value of a field, a field that the search
+does not know) has a card that only says what it is. The criterion of the task named remove;
+this replaces that part of it.
+
+### 208. How a pill is edited: his question, and what is advised
+
+He asked how a pill is edited, whether that is the card, and whether it is the best way.
+
+- **What can be edited now**: the way a pill is searched (the record, or anything with its
+  name), in the card; and the pill can be removed. The card opens with a click, not when the
+  pointer is on the pill: the bar is where one types and moves the pointer about, and a card
+  that comes up by itself would lie over the query; a phone has no pointer to hold still.
+- **What can't**: change which record it is. That is: remove the pill and pick another one.
+- **Advice, not built**: keep the card for the switch, and add one line to it, "Pick another
+  …", which puts the name back in the bar as text with the list of suggestions open, so that
+  a namesake or a concept above or below it is one pick away. That is the one edit that is
+  missing, and it uses what is there. It waits for his word: task 12 is launch-critical and
+  comes first.
+
+### 209. A smaller list of suggestions
+
+The names in the list were 16 px, larger than the 14 px of the bar itself, and a list of
+concepts with their paths was long. A name is 14 px now, and what is said about it (the
+counts, the other name, the path) 12 px, with less room around a line. Lodewijk asked for a
+smaller font; the room is my addition, so that the list is shorter too.
+
+### 210. What is above and below a concept is a tree with indents (replaces the lists of decision 68)
+
+Lodewijk found it hard to see where a term sits: the list had three groups ("Above …", the
+concept, "Below …") with arrows before the names, all at the left edge. He asked to try
+indents.
+
+- **One tree under one heading**, "Where “carpenter” sits": each concept above it a step
+  further in than the one before, the concept itself marked (a bar in front, bold), and the
+  concepts below it a step further. No arrows, no "All of …": a line is the name.
+- **The path is not repeated** under each line; the tree shows it. The Dutch name stays.
+- **The same tree follows the matches** of a value that is typed (`profession:timmerman`),
+  where "Broader than …" and "Narrower than …" were. The best match is in the list twice
+  there: as a match, and as the marked line of the tree. Without it the tree has a hole.
+- **A concept under more than one**: its other paths come first, and the one it is shown
+  under right above it.
+- → on a line shows the tree around that line, ← the tree around the one above: as before.
+- To try out, as he asked. What it costs: a name that is in a match and in the tree, and the
+  first line of an opened tree is the selected one, not the marked one.
+
+### 211. "active" above the years of a person
+
+Lodewijk wants it clear that the years of a person are when the person appears in the
+archive, and asked whether "active" above them is the way. It is, and it is added.
+
+- **What the years are**, from the index definition (`person.yaml`): the earliest and latest
+  of a birth, a death, and the periods of the statuses and occupations that the sources give.
+  For Hendrick Swaardecroon the record has no birth or death; 1684–1725 are his first and last
+  status. So for nearly everyone the years are those of activity.
+- **Where it is not exact**: a person whose birth or death is on record gets a range that
+  starts or ends there. The index does not say which of its dates is which, so the page can't
+  tell; the manual says it. 682,955 of 728,921 persons have dates.
+- Only on the Persons tab. The word is in the definition of the tab (`datesLabel`).
+
+### 212. Why a ship has one year: the index has the dates, the record does not have the voyages
+
+Lodewijk asked why the Ships tab shows a single year, and whether the index lacks begin and
+end.
+
+- **The index has both fields**, `dateBegin` and `dateEnd`. The page shows the earliest and
+  the latest year of all of them (decision 85).
+- **But they are nearly empty**: 1,425 of 23,388 ships have a date at all. Of those, 1,109
+  have one year, 316 more than one.
+- **The one year is the year the ship was built.** The index definition (`ship.yaml`) reads
+  the dates of the building, of changes of owner and custody, of the end of the ship and of
+  its voyages, from the record of the ship. In the record of the *Midloo* only the building
+  has a date (1719). Its 20 voyages are there as links to the records of the voyages
+  (`voyage:11756`), and the dates are in those records (an arrival on 1 June 1721): the
+  path `moved_by[*].timespan` finds nothing in the record of the ship.
+- **What would give the years of sailing**: the pipeline reading the dates of the voyages into
+  the index of the ships (a point for reference-data-pipeline#5), or the page reading the
+  voyages of the ten ships of a page from their records. Not built: it is a question to
+  Lodewijk which of the two, and whether the year should say "built" until then.
+
+### 213. Tests of this round
+
+- **Unit tests**: `toSuggestions.spec.ts` (the tree under one heading, the indent per level,
+  a concept under more than one, no path in the note of a line), `pillChoices.spec.ts` (a pill
+  that is the value of a field keeps its record: it had lost it with point 2 of decision 205).
+- **End-to-end tests**: `suggestions.e2e.ts` (the tree with its indents and the marked line,
+  the tree after → and ←, the smaller letters), `pillCard.e2e.ts` (nothing in the card removes
+  a pill; the ✕ does), `resultList.e2e.ts` ("active" above the years of a person, and no word
+  above those of a ship, an organisation or a polity).
+- `pnpm build` passes with 1,261 unit tests; the complete end-to-end run with 384 tests, none
+  at a second try.
+

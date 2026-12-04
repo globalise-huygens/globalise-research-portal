@@ -96,7 +96,7 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
 
       {results.length > 0 && (
         <ul>
-          {results.map((result) => <ResultItem key={result.id} result={result}/>)}
+          {results.map((result) => <ResultItem key={result.id} result={result} datesLabel={tabDefinitions[activeIndex].datesLabel}/>)}
         </ul>
       )}
 
@@ -125,11 +125,11 @@ function NoSuchPage({ page, onFirstPage }: { page: number; onFirstPage: () => vo
   );
 }
 
-function ResultItem({ result }: { result: DocumentIndexModel }) {
+function ResultItem({ result, datesLabel }: { result: DocumentIndexModel; datesLabel?: string }) {
   return isDocument(result)
     ? <DocumentResult result={result}/>
     : (
-      <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+      <Result type={result.type} period={result.period} periodLabel={datesLabel} title={result.title} subline={result.subline}
         href={createObjectCardPath(result.id) ?? undefined}/>
     );
 }

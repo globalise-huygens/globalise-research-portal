@@ -98,7 +98,7 @@ after the pill (or right before it) and press Alt+↓.
     the name, not only this one. The pill becomes text, `person:"Hendrick Swaardecroon"`.
   The card stays open, so you can switch back and forth and read under the buttons what each
   finds. Nothing is searched until you press Enter in the bar.
-- **Remove from the search** takes the pill out of the query.
+- **To remove a pill**, use its ✕ or Backspace; the card has no button for it.
 - **Close** the card with Escape or a click next to it. When the card changed the query, the
   cursor is in the bar behind what it wrote: press Enter to search.
 
@@ -116,6 +116,8 @@ Good to know:
 - A value that you typed yourself, such as `person:adriaan`, has no card either. It already is
   "any person whose name contains *adriaan*".
 - When the record of a pill can't be read, the card says so; the buttons still work.
+- To search **another** person or concept in its place, remove the pill and pick the other one
+  from the suggestions.
 
 ### The query in a sentence
 
@@ -299,10 +301,25 @@ word with a wildcard or a `~`. After such a part of the query the suggestions go
   *merchant (voc)*, "koopman (voc) · occupations by activity group › commerce and finance ›
   commerce › merchant". A concept that sits in more places shows two of them, and how many more.
 - A concept also says how many persons have it, next to the documents.
-- Under the matches are the concepts above and below the best match, marked ↑ and ↓, each with its
-  counts. Pick a broader one to search the whole group: a concept finds everything below it.
-- A suggestion with a › at the end has concepts below it. Click the ›, or press →, to see them.
-  Press ← to go a level up. Every level can be picked.
+- Under the matches is a **tree** around the best match, "Where “carpenter” sits": the concepts
+  above it, each a step further in than the one before, the concept itself with a bar in front
+  of it, and a step further in the concepts below it. Each line has its counts. Pick a line
+  higher in the tree to search the whole group: a concept finds everything below it.
+
+  ```text
+  WHERE “CARPENTER” SITS
+  occupations by activity group
+     artisans and craftspeople
+        crafts by material
+         ▌ carpenter
+              ship carpenter
+              master carpenter
+              house carpenter
+  ```
+- A suggestion with a › at the end has concepts below it. Click the ›, or press →, to see the
+  tree around that one. Press ← for the tree around the one above it. Every line can be picked.
+- A concept that sits in more than one place has its other places first, and the one it is
+  shown under right above it.
 - After `profession:`, `status:`, `identity:`, `doctype:` or `concept:` without a value, the list
   starts at the top of the hierarchy. After `event:` it lists the event categories; open a
   category for its event types.
@@ -404,14 +421,18 @@ other.
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
 | Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
-| Persons | The years in which the person is known: 1684 to 1725 | The first name on record | Occupations, then statuses |
+| Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
-| Ships | Years | Its name | The type of ship |
+| Ships | The year that the ship was built, for the few ships that have one (see below) | Its name | The type of ship |
 | Organisations | Years | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
 | Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
 
+- **A ship mostly has one year, or none.** The index has the dates that are in the record of
+  the ship itself: for nearly all of them that is the year it was built (1,425 of 23,388 ships
+  have a date; 1,109 of those one year). The dates of its voyages are in the records of the
+  voyages, which the index of the ships does not read. The object card of the ship has them.
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
   dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card

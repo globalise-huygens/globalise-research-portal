@@ -134,4 +134,8 @@ export type Suggestion = {
   // it (←). An empty `parent` goes back to the list for what is typed
   opens?: string;
   parent?: string;
+  // A suggestion in a tree: how many levels it is indented, and whether it is the one that the
+  // tree is shown around
+  depth?: number;
+  isCurrent?: boolean;
 };

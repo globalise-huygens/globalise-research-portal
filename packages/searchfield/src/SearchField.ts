@@ -379,8 +379,13 @@ export default class SearchField {
             fontFamily: config?.fontFamilyAutocomplete ?? 'sans-serif',
           },
         },
+        '.cm-suggestion-indent': {
+          display: 'inline-block',
+          width: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
+        },
         '.cm-suggestion-note': {
           display: 'block',
+          paddingLeft: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
           fontSize: '0.9em',
           opacity: '0.7',
         },

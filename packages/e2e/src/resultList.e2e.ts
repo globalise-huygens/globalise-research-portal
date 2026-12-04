@@ -112,6 +112,11 @@ describe('result list', () => {
 
       await expect(resultTitles(page)).toHaveText('Hendrick Swaardecroon');
       await expect(person.getByTestId('result-date')).toHaveText('1684–1725');
+      // The years are those in which the sources say something of the person: said above them
+      await expect(person.getByTestId('result-date-label')).toHaveText('active');
+      const label = (await person.getByTestId('result-date-label').boundingBox())!;
+      const years = (await person.getByTestId('result-date').boundingBox())!;
+      expect(label.y + label.height).toBeLessThanOrEqual(years.y + 1);
       await expect(resultSubline(person)).toHaveCount(4);
       await expect(resultSubline(person).first()).toHaveText('director');
       await expect(resultSubline(person).last()).toHaveText(/^\+\d+$/);
@@ -143,6 +148,8 @@ describe('result list', () => {
         const row = results(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
 
         await expect(row.getByTestId('result-date'), tab).toHaveText(years);
+        // Only the years of a person have a word above them
+        await expect(row.getByTestId('result-date-label'), tab).toHaveCount(0);
         await expect(resultSubline(row).first(), tab).toHaveText(/^[^:/]+$/);
       }
     });

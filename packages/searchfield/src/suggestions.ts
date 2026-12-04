@@ -30,6 +30,8 @@ type SuggestionCompletion = Completion & { suggestion: Suggestion; from: number 
 type Opened = { key: string; from: number };
 
 const defaultDebounceMs = 150;
+// How deep a suggestion sits in a tree, for the styles of its indent and its note
+const depthProperty = '--cm-suggestion-depth';
 // How much of the text after the cursor is looked at: enough for the end of a word or a closing quote
 const maxLookAhead = 200;
 
@@ -166,6 +168,18 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     return icon ?? null;
   };
 
+  // The room before a suggestion in a tree, one step per level. It also marks the suggestion that
+  // the tree is around
+  const renderIndent = ({ suggestion }: SuggestionCompletion) => {
+    if (suggestion.depth === undefined) {
+      return null;
+    }
+    const indent = document.createElement('span');
+    indent.className = `cm-suggestion-indent${suggestion.isCurrent ? ' cm-suggestion-current' : ''}`;
+    indent.style.setProperty(depthProperty, String(suggestion.depth));
+    return indent;
+  };
+
   const renderNote = ({ suggestion }: SuggestionCompletion) => {
     if (!suggestion.note) {
       return null;
@@ -173,6 +187,8 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     const note = document.createElement('span');
     note.className = 'cm-suggestion-note';
     note.textContent = suggestion.note;
+    // Under its label, also in a tree
+    note.style.setProperty(depthProperty, String(suggestion.depth ?? 0));
     return note;
   };
 
@@ -205,6 +221,7 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
       icons: false,
       override: [source],
       addToOptions: [
+        { render: render(renderIndent), position: 10 },
         { render: render(renderIcon), position: 20 },
         { render: render(renderNote), position: 90 },
         { render: render(renderOpenButton), position: 95 },

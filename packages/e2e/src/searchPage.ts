@@ -60,6 +60,17 @@ export function suggestions(page: Page, label?: string | RegExp): Locator {
   return label === undefined ? all : all.filter({ has: page.locator('.cm-completionLabel').getByText(label, { exact: true }) });
 }
 
+// The lines of the tree around a concept or event in the list: what is above it, itself, and what
+// is below it. A concept can be in the list twice: as a match, and in the tree
+export function treeSuggestions(page: Page, label?: string | RegExp): Locator {
+  return suggestions(page, label).filter({ has: page.locator('.cm-suggestion-indent') });
+}
+
+// The line of the tree that the tree is around
+export function currentSuggestion(page: Page): Locator {
+  return suggestions(page).filter({ has: page.locator('.cm-suggestion-current') });
+}
+
 // The headings of the groups of suggestions
 export function suggestionHeadings(page: Page): Locator {
   return suggestionList(page).locator('completion-section');

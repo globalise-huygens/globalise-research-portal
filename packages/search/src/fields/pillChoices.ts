@@ -37,8 +37,8 @@ export function toPillChoices({ type, id, label }: EntityToken, { isValue = fals
   const name = toFieldName(type);
   const field = name ? findField(name) : undefined;
   const text = toPill(type, id, label);
-  if (!field || !takesName(field) || isValue) {
-    return { typeLabel: field?.label ?? type, specific: { label: 'This record', explanation: 'Only what was picked.', text } };
+  if (!field) {
+    return { typeLabel: type, specific: { label: 'This record', explanation: 'Only what was picked.', text } };
   }
 
   const noun = field.label.toLowerCase();
@@ -46,11 +46,13 @@ export function toPillChoices({ type, id, label }: EntityToken, { isValue = fals
     typeLabel: field.label,
     recordUri: toRecordUri(field, id),
     specific: { label: `This ${noun}`, explanation: explainSpecific(field), text },
-    any: {
-      label: toNameContainsLabel(field, label),
-      explanation: `Every ${noun} with these words in the name, not only this one.`,
-      text: toFieldText(field.name, label),
-    },
+    ...(takesName(field) && !isValue && {
+      any: {
+        label: toNameContainsLabel(field, label),
+        explanation: `Every ${noun} with these words in the name, not only this one.`,
+        text: toFieldText(field.name, label),
+      },
+    }),
   };
 }
 

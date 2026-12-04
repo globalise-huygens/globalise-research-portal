@@ -8,6 +8,8 @@ export type ResultProps = {
   type: EntityTagType;
   // When it is from: one date, or the first and the last. A result without dates has none
   period: Period;
+  // What the dates are, said above them: "active" for a person
+  periodLabel?: string;
   title: string;
   // Where the title leads: the object card of a record, the viewer for a document
   href?: string;
@@ -20,7 +22,7 @@ export type ResultProps = {
  * A row of a result list, as the design has it (glob-portal-infomodel#158): the badge of its type
  * with its dates under it, then the title and one more line. Every tab has the same.
  */
-export default function Result({ type, period, title, href, subline = [], children }: ResultProps): JSX.Element {
+export default function Result({ type, period, periodLabel, title, href, subline = [], children }: ResultProps): JSX.Element {
   const [begin, end] = period;
   return (
     <li className={classes.resultCard} data-test="result">
@@ -29,6 +31,8 @@ export default function Result({ type, period, title, href, subline = [], childr
           <EntityTag type={type}/>
           {type}
         </EntityBadge>
+
+        {begin && periodLabel && <span className={classes.periodLabel} data-test="result-date-label">{periodLabel}</span>}
 
         {/* Under each other on a wide screen, next to each other on a narrow one */}
         <div className={classes.period} data-test="result-date">

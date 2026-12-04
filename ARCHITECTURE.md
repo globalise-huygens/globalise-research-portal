@@ -196,7 +196,8 @@ packages/searchfield/src/
   where it would run into the word next to the pill (`toSeparateTerm`). The record is drawn by
   `EntityPreviewCard` from `toRecordCard`, as the cards of the facet values are, with plain links
   for what the record names: the popover takes every click while it is open, so a second card
-  could not be used. A choice of the card is written in the bar and the card stays open, with
+  could not be used. The card has no way to remove the pill: its ✕ does that. A choice of the
+  card is written in the bar and the card stays open, with
   the place of what it wrote; the card closes when the text of the bar changes by anything else
   (the back button). Closing gives the bar the focus when the card wrote something or was
   opened from the bar; a card that was only looked at leaves the focus where it was.
@@ -273,6 +274,11 @@ packages/search/src/suggestions/
   was opened, and gets `Suggestion`s back, each with a label, a detail, a note, a section, what
   picking it does (search, write a text, write a pill) and the keys to open what is below and
   above it.
+- **A tree** is a list of suggestions that each say how deep they sit (`depth`) and which of
+  them the tree is around (`isCurrent`); the editor draws an indent per level and marks that
+  one. `toTreeOptions` (`toSuggestions.ts`) makes it from the hierarchy of the server: what is
+  above a concept or event by its own depth, itself, and what is below it a level deeper. It is
+  the whole list of what was opened, and it follows the matches of a value that is typed.
 - **Enter still searches**: the first suggestion is always the query as it is typed, also after a
   field without a value yet, and picking it runs the search.
 - **Typing on** stops the wait for a lookup and cancels its request in the browser; the editor

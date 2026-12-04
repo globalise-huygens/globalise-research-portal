@@ -119,16 +119,18 @@ describe('card of a pill', () => {
     await expect(pills(page)).toHaveCount(1);
   });
 
-  it('removes the pill, and gives the bar the focus', async ({ page }) => {
+  // Lodewijk, 4 December: the ✕ of the pill removes it; the card does not offer that again
+  it('has nothing to remove the pill with: the ✕ of the pill does that', async ({ page }) => {
     await open(page, `peper ${swaardecroon} OR ${batavia}`);
     await pills(page).nth(1).click();
 
-    await pillCard(page).getByRole('button', { name: 'Remove from the search' }).click();
+    await expect(pillCard(page).getByRole('radio')).toHaveCount(2);
+    await expect(pillCard(page).getByRole('button')).toHaveCount(0);
+    await expect(pillCard(page)).not.toContainText(/remove/i);
 
-    await expect(pillCard(page)).toBeHidden();
+    await page.keyboard.press('Escape');
+    await pills(page).nth(1).locator('.cm-entity-cross').click();
     await expect(pills(page)).toHaveText(['Hendrick Swaardecroon✕']);
-    await expect.poll(() => isInBar(page)).toBe(true);
-    expect(await textOf(page)).toBe(`peper ${swaardecroon} OR `);
   });
 
   it('closes with Escape and with a click next to it, and leaves the query as it is', async ({ page }) => {
@@ -182,15 +184,14 @@ describe('card of a pill', () => {
     expect(await textOf(page)).toBe(query);
   });
 
-  it('only removes a pill that is the value of a field', async ({ page }) => {
+  it('only shows what a pill is that is the value of a field', async ({ page }) => {
     await open(page, `title:${batavia}`);
 
     await pills(page).first().click();
 
     await expect(page.getByTestId('pill-type')).toHaveText('Place');
+    await expect(pillCard(page).getByRole('link', { name: 'Jakarta', exact: true })).toBeVisible();
     await expect(pillCard(page).getByRole('radio')).toHaveCount(0);
-    await pillCard(page).getByRole('button', { name: 'Remove from the search' }).click();
-    expect(await textOf(page)).toBe('title:');
   });
 
   it('works by keyboard: Alt+↓ next to a pill opens its card, the arrows switch, Escape goes back to the bar', async ({ page }) => {
@@ -201,7 +202,7 @@ describe('card of a pill', () => {
 
     await expect(pillCard(page)).toBeVisible();
     await expect(pillCard(page)).toBeFocused();
-    // Once the record is read: its title, the link to the object card, the two ways as one stop, and remove
+    // Once the record is read: its title, the link to the object card, and the two ways as one stop
     await expect(pillCard(page).getByRole('link', { name: /in a full object card$/ })).toBeVisible();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
@@ -210,8 +211,6 @@ describe('card of a pill', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Space');
     await expect(pillWay(page, /^Any person/)).toBeChecked();
-    await page.keyboard.press('Tab');
-    await expect(pillCard(page).getByRole('button', { name: 'Remove from the search' })).toBeFocused();
 
     await page.keyboard.press('Escape');
 
@@ -297,25 +296,25 @@ describe('card of a pill', () => {
     expect(await textOf(page)).toBe('archive:"Deel II Kamer Zeeland"');
   });
 
-  it('says so when the record of a pill can’t be read, and still switches and removes', async ({ page }) => {
+  it('says so when the record of a pill can’t be read, and still switches', async ({ page }) => {
     await open(page, toPill('person', 'person:Person_0', 'Nobody'));
 
     await pills(page).first().click();
 
     await expect(pillCard(page)).toContainText('The details could not be loaded.');
-    await expect(pillWay(page, 'Any person whose name contains “Nobody”')).toBeVisible();
-    await pillCard(page).getByRole('button', { name: 'Remove from the search' }).click();
-    expect(await textOf(page)).toBe('');
+    await pillWay(page, 'Any person whose name contains “Nobody”').click();
+    await page.keyboard.press('Escape');
+    expect(await textOf(page)).toBe('person:Nobody');
   });
 
-  it('only removes a pill of a field that the search does not know', async ({ page }) => {
+  it('only names a pill of a field that the search does not know', async ({ page }) => {
     await open(page, toPill('region', 'x', 'Somewhere'));
 
     await pills(page).first().click();
 
     await expect(page.getByTestId('pill-type')).toHaveText('region');
+    await expect(pillCard(page)).toContainText('Somewhere');
     await expect(pillCard(page).getByRole('radio')).toHaveCount(0);
-    await expect(pillCard(page).getByRole('button', { name: 'Remove from the search' })).toBeVisible();
   });
 
   it('closes when the query of the page changes: the back button', async ({ page }) => {

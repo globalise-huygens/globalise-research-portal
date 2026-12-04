@@ -50,6 +50,14 @@
             line-height: 1.25rem;
             text-align: center;
         }
+
+        /* What the dates are, right above them: "active" */
+        .period-label {
+            margin-bottom: -0.5rem;
+            color: var(--color-neutral-400, #999);
+            font-size: var(--text-xs, 0.75rem);
+            line-height: 1rem;
+        }
     }
 
     /* As wide as the column of the results, which is as wide as the tabs (ResultTabs.module.css) */
@@ -230,6 +238,12 @@
         .aside .period {
             flex-direction: row;
             gap: 0.3em;
+        }
+
+        /* Before the dates, on their line */
+        .aside .period-label {
+            margin-bottom: 0;
+            font-size: var(--text-sm, 0.875rem);
         }
 
         /* Only the last level, which names the volume; a press shows the others */

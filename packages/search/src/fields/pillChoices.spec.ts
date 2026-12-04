@@ -92,10 +92,11 @@ describe(toPillChoices.name, () => {
     }
   });
 
-  it('only offers the pill itself when the pill is the value of a field', () => {
+  it('only offers the pill itself when the pill is the value of a field, and still knows its record', () => {
     const choices = toPillChoices(swaardecroon, { isValue: true });
 
     expect(choices.any).toBeUndefined();
+    expect(choices.recordUri).toBe(`${idBase}/person:Person_26454`);
     expect(choices.specific.text).toBe('@{person|person%3APerson_26454|Hendrick%20Swaardecroon}');
   });
 });

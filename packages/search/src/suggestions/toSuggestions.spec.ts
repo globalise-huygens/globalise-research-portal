@@ -143,12 +143,14 @@ describe(toSuggestions.name, () => {
       };
       const options = toSuggestions(value('profession', 'koopman'), { ...found, hierarchy }).options.slice(2);
 
+      // A tree around the best match, which is in it once more: there it can still be opened
       expect(options.map(({ label, section }) => [section, label])).toEqual([
-        ['Broader than “merchant (voc)”', '↑ commerce'],
-        ['Narrower than “merchant (voc)”', '↓ chief merchant'],
+        ['Where “merchant (voc)” sits', 'commerce'],
+        ['Where “merchant (voc)” sits', 'merchant (voc)'],
+        ['Where “merchant (voc)” sits', 'chief merchant'],
       ]);
-      expect(options[0].opens).toBe('profession|thesaurus:commerce');
-      expect(options[1].opens).toBeUndefined();
+      expect(options.map(({ opens }) => opens)).toEqual(['profession|thesaurus:commerce', 'profession|thesaurus:merchant', undefined]);
+      expect(options.map(({ isCurrent }) => isCurrent)).toEqual([undefined, true, undefined]);
     });
 
     it('says what "as typed" finds for a name, and keeps two words as they are typed', () => {
@@ -234,14 +236,40 @@ describe(toOpenedSuggestions.name, () => {
     narrower: [{ field: 'profession', id: 'thesaurus:chief', label: 'chief merchant', documents: 47189, hasNarrower: true }],
   };
 
-  it('lists what is above, the concept itself as a whole, and what is below', () => {
+  it('lists what is above, the concept itself and what is below as one tree, under one heading', () => {
     const { options } = toOpenedSuggestions(hierarchy);
 
-    expect(options.map(({ label, section }) => [section, label])).toEqual([
-      ['Above “merchant (voc)”', '↑ commerce'],
-      ['“merchant (voc)”', 'All of “merchant (voc)”'],
-      ['Below “merchant (voc)”', '↓ chief merchant'],
+    expect(options.map(({ label }) => label)).toEqual(['commerce', 'merchant (voc)', 'chief merchant']);
+    expect(new Set(options.map(({ section }) => section))).toEqual(new Set(['Where “merchant (voc)” sits']));
+    expect(options.map(({ isCurrent }) => isCurrent)).toEqual([undefined, true, undefined]);
+  });
+
+  it('indents each line by how deep it sits: a concept under the ones above it, and what is below it one step further', () => {
+    const trader: FoundSuggestion = {
+      field: 'profession', id: 'thesaurus:trader', label: 'merchant', paths: [[{ id: 'thesaurus:commerce', label: 'commerce' }]], hasNarrower: true,
+    };
+    const { options } = toOpenedSuggestions({ ...hierarchy, broader: [...hierarchy.broader, trader] });
+
+    expect(options.map(({ label, depth }) => [label, depth])).toEqual([
+      ['commerce', 0], ['merchant', 1], ['merchant (voc)', 2], ['chief merchant', 3],
     ]);
+  });
+
+  it('puts the path that a concept is shown under right above it, after its other paths', () => {
+    const rank: FoundSuggestion = { field: 'profession', id: 'thesaurus:rank', label: 'rank', paths: [[]], hasNarrower: true };
+    const captain: FoundSuggestion = {
+      ...merchant, id: 'thesaurus:captain', label: 'captain',
+      paths: [[{ id: 'thesaurus:commerce', label: 'commerce' }], [{ id: 'thesaurus:rank', label: 'rank' }]],
+    };
+    const { options } = toOpenedSuggestions({ of: captain, broader: [...hierarchy.broader, rank], narrower: [] });
+
+    expect(options.map(({ label, depth }) => [label, depth])).toEqual([['rank', 0], ['commerce', 0], ['captain', 1]]);
+  });
+
+  it('leaves the path out of the note of a line: the tree shows it', () => {
+    const { options } = toOpenedSuggestions(hierarchy);
+
+    expect(options[1].note).toBe('koopman (voc)');
   });
 
   it('goes up a level from every line, and down from what has something below it', () => {
