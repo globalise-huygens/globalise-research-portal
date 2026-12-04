@@ -4,7 +4,7 @@ import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/type
 import elastic from '../../elasticsearch/client.server';
 import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
 import { fieldRegistry } from '../../fields/fieldRegistry';
-import { getMenu } from '../../queryBuilder/menu';
+import { getItems, getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
 import fetchQueryExpansion, { toAllExpansions } from '../../queryExpansion/fetchQueryExpansion';
 import compileQuery from './compileQuery.server';
@@ -230,7 +230,7 @@ describeLive('spelling variants from kweepeer', () => {
 });
 
 describeLive('the examples of the + menu', () => {
-  const examples = getMenu().flatMap(({ items }) => items)
+  const examples = getItems(getMenu())
     .flatMap(({ example, unavailable }) => (example && !unavailable ? [example] : []));
 
   it.each(examples)('finds documents with %s', async (example) => {

@@ -167,6 +167,22 @@ describe('pills', () => {
     expect(compile(batavia)).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
   });
 
+  it('finds what is named after a picked place by the id of the place, inside an annotation of that kind only', () => {
+    // A place and a word that is named after it (Javaan) have the same id in the text
+    expect(compile('@{origin|place:GLOB2_1795|Java}')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'placeId:GLOB2_1795', analyzer: 'keyword' } }],
+        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+      },
+    }));
+    expect(compile('origin:javaan')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'javaan' } }],
+        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+      },
+    }));
+  });
+
   it('finds a picked record without an id in the text by the name it was picked with, when it is not in the index', () => {
     expect(compile('@{Ship|ship:DAS_1|Batavia}')).toEqual(inText({
       all_of: {

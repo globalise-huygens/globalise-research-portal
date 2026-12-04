@@ -1,11 +1,12 @@
-import { type CSSProperties, type KeyboardEvent, type Ref, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from 'react';
 import { Button, Group } from 'react-aria-components';
-import { IconInfo } from '@globalise/design';
+import { EntityIcon, IconInfo } from '@globalise/design';
 import { toContentHref } from '@globalise/router';
 import type { QueryEdit } from '@knaw-huc/searchfield';
-import { getPillColor } from '../fields/pillPresentation';
+import { getPillColor, toEntityType } from '../fields/pillPresentation';
 import { findInNextLine } from './lines';
 import { getMenu, type MenuItem } from './menu';
+import ValueTree from './ValueTree';
 import classes from './QueryBuilder.module.css';
 
 const menu = getMenu();
@@ -17,11 +18,26 @@ const guideHref = toContentHref('searching');
 // stays as it is while the pointer crosses other items on its way to the example
 const hoverDelay = 120;
 
+// The second level of the menu: the field whose ways of searching and values are listed, and the
+// thing that it belongs to, with its other fields
+type SecondLevel = {
+  thing?: MenuItem;
+  field: MenuItem;
+};
+
 /**
  * The + menu of the search bar (glob-portal-infomodel#122, section 2.2): everything one can
- * search with, as the prototype has it (`globalise-search-prototype/unified/proposal3`). An item
- * writes itself in the bar; the line under the items says what the item under the pointer or
- * with the focus does, with an example to search for.
+ * search with, in groups. An item writes itself in the bar; the line under the groups says what
+ * the item under the pointer or with the focus does, with an example to search for.
+ *
+ * The mentions are listed per thing: a person, a place, an event. A click on a thing writes its
+ * field and opens the second level, under the groups: the fields that belong to the thing, the
+ * ways to search with a field (a known person, any person, a word in person mentions), and for a
+ * field with a hierarchy its values as a tree to pick from.
+ *
+ * What it does started from the prototype (`globalise-search-prototype/unified/proposal3`); how it
+ * looks is that of the search page and of the query guide of upstream #281: a panel with a
+ * heading per group and the items as code.
  */
 export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun, onClose }: {
   id: string;
@@ -34,19 +50,27 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
   onClose: () => void;
 }) {
   const [shown, setShown] = useState<MenuItem>();
+  const [open, setOpen] = useState<SecondLevel>();
   // The items are one stop for Tab: the item that had the focus last, and at first the first
   const [tabStop, setTabStop] = useState(menu[0].items[0]);
   const itemsRef = useRef<HTMLDivElement>(null);
+  const secondLevelRef = useRef<HTMLDivElement>(null);
   const hoverTimer = useRef<number>(undefined);
+  const headingId = useId();
+  // The line under the groups is about a field as it is written: for a thing, about its own field
+  const about = shown?.fields?.[0] ?? shown ?? open?.field;
 
-  const getItems = () => [...itemsRef.current?.querySelectorAll('button') ?? []];
+  const getButtons = () => [...itemsRef.current?.querySelectorAll('button') ?? []];
 
   useEffect(() => {
     if (autoFocus) {
-      getItems()[0]?.focus();
+      getButtons()[0]?.focus();
     }
     return () => window.clearTimeout(hoverTimer.current);
   }, [autoFocus]);
+
+  // On a phone the menu scrolls, and the second level opens below what is in view
+  useEffect(() => secondLevelRef.current?.scrollIntoView({ block: 'nearest' }), [open]);
 
   // At once for the focus and a click, which also go before a pointer that is still on another item
   function show(item: MenuItem) {
@@ -59,11 +83,16 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
     hoverTimer.current = window.setTimeout(() => setShown(item), hoverDelay);
   }
 
-  function choose(item: MenuItem) {
+  // Writes an item in the bar, and opens the second level for what has one: a thing, or a field
+  // with ways to search or values to pick. `thing` is the thing whose second level the item is in
+  function choose(item: MenuItem, thing = item.fields && item) {
     show(item);
-    if (!item.unavailable) {
-      onEdit(item.edit);
+    if (item.unavailable) {
+      return;
     }
+    onEdit(item.edit);
+    const field = item.fields?.[0] ?? item;
+    setOpen(thing || field.ways || field.hasTree ? { thing, field } : undefined);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -71,70 +100,113 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
       onClose();
       return;
     }
-    const items = getItems();
-    const from = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = from < 0 ? undefined : findItem(items, from, event.key);
+    const buttons = getButtons();
+    const from = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = from < 0 ? undefined : findItem(buttons, from, event.key);
     if (next) {
       next.focus();
       event.preventDefault();
     }
   }
 
+  const toButton = (item: MenuItem, thing?: MenuItem) => (
+    <Button key={item.label} className={classes.item}
+      aria-disabled={item.unavailable ? true : undefined}
+      aria-expanded={item.fields ? item === open?.thing : undefined}
+      data-shown={item === shown || undefined}
+      data-open={item === open?.thing || (thing !== undefined && item === open?.field) || undefined}
+      excludeFromTabOrder={item !== tabStop}
+      onPress={() => choose(item, thing)}
+      onFocus={() => {
+        setTabStop(item);
+        show(item);
+      }}
+      onHoverStart={() => showAfterDelay(item)} onHoverEnd={() => window.clearTimeout(hoverTimer.current)}>
+      <FieldIcon field={item.field}/>
+      {item.label}
+    </Button>
+  );
+
   return (
-    <section id={id} ref={ref} className={classes.queryBuilder} aria-label="Query builder"
+    <section id={id} ref={ref} className={classes.queryBuilder} aria-labelledby={headingId}
       data-test="query-builder" onKeyDown={onKeyDown}>
-      <p className={classes.intro}>
-        <strong>Words</strong> search the text of the documents. A <strong>field</strong> such
-        as <code>place:</code> searches what is tagged in it. A <strong>suggestion</strong> that you pick is one record,
-        in all its spellings. Select a part of your query to put an operator around it.{' '}
+      <header>
+        <h2 id={headingId}>Build a search</h2>
         <a className={classes.guide} href={guideHref} target="_blank" rel="noreferrer">
           <IconInfo aria-hidden="true"/>
           Search guide
         </a>
-      </p>
+      </header>
 
       <div ref={itemsRef} role="toolbar" className={classes.rows} aria-label="What to search with">
-        {menu.map((row) => (
-          <Group key={row.label} className={classes.row} aria-label={row.label}>
-            <span className={classes.rowLabel} aria-hidden="true">{row.label}</span>
-            <span className={classes.items}>
-              {row.items.map((item) => (
-                <Button key={item.label} className={classes.item}
-                  style={{ '--item-color': item.field && getPillColor(item.field) } as CSSProperties}
-                  aria-disabled={item.unavailable ? true : undefined}
-                  data-shown={item === shown || undefined}
-                  excludeFromTabOrder={item !== tabStop}
-                  onPress={() => choose(item)}
-                  onFocus={() => {
-                    setTabStop(item);
-                    show(item);
-                  }}
-                  onHoverStart={() => showAfterDelay(item)} onHoverEnd={() => window.clearTimeout(hoverTimer.current)}>
-                  {item.label}
-                </Button>
-              ))}
-            </span>
+        {menu.map((row, at) => (
+          <Group key={row.label} className={classes.row} aria-labelledby={`${headingId}-${at}`}>
+            {/* The hint is the tooltip for a pointer, and read after the heading by a screen reader */}
+            <div title={row.hint}>
+              <h3 id={`${headingId}-${at}`}>{row.label}</h3>
+              <p className={classes.hint}>{row.hint}</p>
+            </div>
+            <div className={classes.items}>{row.items.map((item) => toButton(item))}</div>
           </Group>
         ))}
+
+        {open && (
+          <div ref={secondLevelRef} className={classes.secondLevel} data-test="query-builder-second-level">
+            {open.thing?.fields && open.thing.fields.length > 1 && (
+              <Group className={classes.row} aria-label={`The fields of ${open.thing.label.toLowerCase()}`}>
+                <div className={classes.label}>{open.thing.label}</div>
+                <div className={classes.items}>{open.thing.fields.map((field) => toButton(field, open.thing))}</div>
+              </Group>
+            )}
+            {open.field.ways && (
+              <Group className={classes.row} aria-label="Ways to search">
+                <div className={classes.label}>Search for</div>
+                <div className={classes.items}>
+                  {open.field.ways.map((way) => (
+                    <Button key={way.code} className={classes.item} excludeFromTabOrder onPress={() => onEdit(way.edit)}>
+                      <span className={classes.way}>{way.label}</span>
+                      {way.code}
+                    </Button>
+                  ))}
+                </div>
+              </Group>
+            )}
+            {open.field.hasTree && <ValueTree key={open.field.field} field={open.field.field!} onPick={onEdit}/>}
+          </div>
+        )}
       </div>
 
       <div className={classes.detail} data-test="query-builder-detail">
         <p aria-live="polite">
-          {shown ? (
+          {about ? (
             <>
-              <code>{shown.label}</code> {shown.explanation}
-              {shown.unavailable && <> <em>{shown.unavailable}</em></>}
+              <code>{about.label}</code> {about.explanation}
+              {about.unavailable && <> <em>{about.unavailable}</em></>}
             </>
-          ) : 'Point at an item to see what it does, and click it to add it to your query.'}
+          ) : (
+            <>
+              Point at an item to see what it does, and click it to add it to your search. A <strong>keyword</strong> is
+              searched in all of the text. A <strong>mention</strong> is what is tagged in it: one known person or place,
+              any of a kind, or a word inside them.
+            </>
+          )}
         </p>
-        {shown?.example && !shown.unavailable && (
-          <Button className={classes.example} onPress={() => onRun(shown.example!)}>
-            Try <code>{shown.example}</code>
+        {about?.example && !about.unavailable && (
+          <Button className={classes.example} onPress={() => onRun(about.example!)}>
+            Try <code>{about.example}</code>
           </Button>
         )}
       </div>
     </section>
   );
+}
+
+// The icon of the pills of a field, in their colour: what a suggestion that is picked for it looks like
+function FieldIcon({ field }: { field?: string }) {
+  const entityType = field && toEntityType(field);
+  return entityType
+    ? <span className={classes.icon} style={{ '--item-color': getPillColor(field) } as CSSProperties} aria-hidden="true"><EntityIcon type={entityType}/></span>
+    : null;
 }
 
 // The item that an arrow key goes to: ← and → the one before and after, ↑ and ↓ the one in the

@@ -99,6 +99,37 @@ describe(toQueryChange.name, () => {
     expect(edit(year, '(peper zadel)~5|')).toBe('(peper zadel)~5 year:|');
   });
 
+  it('writes a field with wildcards for a word anywhere in its value, and nothing to pick', () => {
+    const anywhere: QueryEdit = { do: 'field', name: 'place', wildcards: true };
+
+    expect(edit(anywhere, 'peper |')).toBe('peper place:*|*');
+    expect(edit(anywhere, 'peper place:| zadel')).toBe('peper place:*|* zadel');
+    expect(toQueryChange(anywhere, 'peper ', { from: 6, to: 6 }, fields).suggest).toBe(false);
+  });
+
+  it('opens no suggestions for a field whose value is picked where the edit comes from', () => {
+    const event: QueryEdit = { do: 'field', name: 'event', picksElsewhere: true };
+
+    expect(edit(event, 'peper |')).toBe('peper event:|');
+    expect(toQueryChange(event, 'peper ', { from: 6, to: 6 }, fields).suggest).toBe(false);
+  });
+
+  it('writes a whole term after the word at the cursor or after the selection, with the cursor after it', () => {
+    const anyPlace: QueryEdit = { do: 'term', text: 'place:*', field: 'place' };
+
+    expect(edit(anyPlace, '|')).toBe('place:* |');
+    expect(edit(anyPlace, 'pe|per zadel')).toBe('peper place:* |zadel');
+    expect(edit(anyPlace, '(peper |)~5')).toBe('(peper place:* |)~5');
+    expect(edit(anyPlace, '[peper] zadel')).toBe('peper place:* |zadel');
+    expect(toQueryChange(anyPlace, '', { from: 0, to: 0 }, fields).suggest).toBe(false);
+  });
+
+  it('writes a term in place of a field that waits for its value, and one about the whole document after ( … )~N', () => {
+    expect(edit({ do: 'term', text: 'event:Payment', field: 'event' }, 'peper event:|')).toBe('peper event:Payment |');
+    expect(edit({ do: 'term', text: 'place:*', field: 'place' }, '(peper person:|)~5')).toBe('(peper place:* |)~5');
+    expect(edit({ do: 'term', text: 'title:*', field: 'title' }, '(peper zadel|)~5 mast')).toBe('(peper zadel)~5 title:* |mast');
+  });
+
   it('writes a field with brackets for its value', () => {
     expect(edit({ do: 'field', name: 'translation', brackets: true }, 'peper |')).toBe('peper translation:(|)');
     expect(edit({ do: 'field', name: 'translation', brackets: true }, '[pepper cloves]')).toBe('translation:(pepper cloves|)');

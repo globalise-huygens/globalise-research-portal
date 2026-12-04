@@ -10,8 +10,13 @@ import type { QueryField } from './lucene/ast/types';
  */
 export type QueryEdit =
   // `name:` before the selection, which becomes its value, or at the cursor. With `brackets` the
-  // value is between brackets: `translation:( … )`
-  | { do: 'field'; name: string; brackets?: boolean }
+  // value is between brackets: `translation:( … )`. With `wildcards` it is between two `*`, for a
+  // word anywhere in the value: `person:*pietersz*`. With `picksElsewhere` the value is picked
+  // where the edit comes from, so the list of suggestions stays closed until something is typed
+  | { do: 'field'; name: string; brackets?: boolean; wildcards?: boolean; picksElsewhere?: boolean }
+  // A whole term as it is written, after the selection or at the cursor: `person:*`,
+  // `event:Payment`, the text of a pill. `field` is the field that the term is of
+  | { do: 'term'; text: string; field?: string }
   // A text before and after the selection, or both at the cursor with the cursor in between.
   // `selects` is the part of `after` that is selected once it is around a selection, to change it:
   // the 5 of `)~5`. With `asOne`, a selection of more than one term gets brackets, so that `before`
@@ -47,12 +52,14 @@ function toChange(edit: QueryEdit, text: string, selected: Range | null, positio
 
   switch (edit.do) {
     case 'field': {
-      const [open, close] = edit.brackets ? ['(', ')'] : selected ? toValueMarks(text, selected) : ['', ''];
-      const kind = new FieldList(fields).kindOf(edit.name);
-      // A field that says something about the whole document can't be inside `( … )~N`
-      const outside = kind && !isPositional(kind) ? findEndOfProximity(tree, cursor) : undefined;
-      const range = selected ?? at(outside ?? toEndOfWord(tree, cursor));
-      return { ...writeAround(text, range, `${edit.name}:${open}`, close), suggest: true };
+      const [open, close] = edit.brackets ? ['(', ')'] : edit.wildcards ? ['*', '*'] : selected ? toValueMarks(text, selected) : ['', ''];
+      const range = selected ?? at(findEndOfProximity(tree, cursor, edit.name, fields) ?? toEndOfWord(tree, cursor));
+      // A word with a wildcard has nothing to pick
+      return { ...writeAround(text, range, `${edit.name}:${open}`, close), suggest: !edit.wildcards && !edit.picksElsewhere };
+    }
+    case 'term': {
+      const end = selected ? cursor : findEndOfProximity(tree, cursor, edit.field, fields) ?? toEndOfWord(tree, cursor);
+      return { ...writeTerm(text, end, edit.text), suggest: false };
     }
     case 'wrap': {
       const asOne = edit.asOne && selected && !isOneClause(text, selected);
@@ -144,6 +151,16 @@ function writeAfter(text: string, position: number, written: string) {
   };
 }
 
+// A whole term at a place, with a space where it would run into the text next to it, and the cursor after it
+function writeTerm(text: string, position: number, term: string) {
+  const lead = needsSpaceBefore(text, position) ? ' ' : '';
+  const trail = /\s/.test(text.charAt(position)) ? '' : ' ';
+  return {
+    changes: [{ from: position, insert: `${lead}${term}${trail}` }],
+    selection: { anchor: position + lead.length + term.length + 1 },
+  };
+}
+
 // No space at the start of the text, after a space or an opening bracket, or after the `:` of a
 // field: only a value is written there
 function needsSpaceBefore(text: string, position: number): boolean {
@@ -201,8 +218,13 @@ function isBetweenBrackets(group: SyntaxNode | null, position: number): boolean 
   return Boolean(open) && open!.to <= position && (!close || position <= close.from);
 }
 
-// The end of the outermost `( … )~N` with a position between its brackets
-function findEndOfProximity(tree: Tree, position: number): number | undefined {
+// The end of the outermost `( … )~N` with a position between its brackets, for a field that says
+// something about the whole document: that can't be inside `( … )~N`
+function findEndOfProximity(tree: Tree, position: number, field?: string, fields?: readonly QueryField[]): number | undefined {
+  const kind = field && new FieldList(fields).kindOf(field);
+  if (!kind || isPositional(kind)) {
+    return undefined;
+  }
   let end: number | undefined;
   for (let node: SyntaxNode | null = tree.resolveInner(position, -1); node; node = node.parent) {
     if (node.name === 'Group' && node.getChild('Proximity') && isBetweenBrackets(node, position)) {

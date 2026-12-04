@@ -6,14 +6,18 @@ import {
 const describe = it.describe;
 
 const rows = {
-  Match: ['"exact phrase"', '* any letters', '? one letter', 'similar~1'],
+  Keywords: ['"exact phrase"', '"loose phrase"~1', '* any letters', '? one letter', 'similar~1'],
   Combine: ['AND', 'OR', 'NOT', '( )', 'within N words', 'not as a …'],
-  Documents: ['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:'],
-  Mentions: [
-    'person:', 'profession:', 'status:', 'identity:', 'role:',
-    'place:', 'ship:', 'organisation:', 'polity:', 'voyage:', 'event:', 'concept:',
-  ],
+  Mentions: ['Person', 'Place', 'Ship', 'Organisation', 'Event', 'Concept'],
+  'Document metadata': ['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:'],
   Translation: ['translation:( … )'],
+};
+
+// The second level of a thing: its own field, and the fields that belong to it
+const fieldsOf = {
+  Person: ['person:', 'profession:', 'status:', 'identity:', 'role:'],
+  Place: ['place:', 'origin:', 'polity:'],
+  Ship: ['ship:', 'voyage:'],
 };
 
 // The + menu of task 9: the query builder of the search bar (glob-portal-infomodel#122, section 2.2).
@@ -42,7 +46,7 @@ describe('query builder', () => {
   it('writes an item at the cursor, with the cursor where its value goes, and suggests for the value', async ({ page }) => {
     await openMenu(page);
 
-    await menuItem(page, 'place:').click();
+    await menuItem(page, 'Place').click();
 
     await expect(searchField(page)).toHaveText('place:');
     await expect(searchField(page)).toBeFocused();
@@ -70,7 +74,7 @@ describe('query builder', () => {
   it('writes another field in place of a field that still waits for its value', async ({ page }) => {
     await openMenu(page, 'paard');
 
-    await menuItem(page, 'place:').click();
+    await menuItem(page, 'Place').click();
     await expect(suggestions(page).first()).toContainText('Type a value for “place:”');
     await page.keyboard.press('Escape');
     await menuItem(page, 'settlement:').click();
@@ -79,20 +83,92 @@ describe('query builder', () => {
     expect(await textOf(page)).toBe('paard settlement:');
   });
 
-  it('opens the hierarchy of the events and of the concepts', async ({ page }) => {
-    await openMenu(page);
+  describe('the second level', () => {
+    it('opens for a thing that is clicked, with its own field and the fields that belong to it', async ({ page }) => {
+      await openMenu(page);
 
-    await menuItem(page, 'event:').click();
-    await openSuggestion(suggestions(page, 'Trade & finance'));
-    await suggestions(page, '↓ Payment').click();
+      await expect(secondLevel(page)).toBeHidden();
+      for (const [thing, fields] of Object.entries(fieldsOf)) {
+        await menuItem(page, thing).click();
 
-    expect(await textOf(page)).toBe('event:Payment ');
+        await expect(menuItem(page, thing)).toHaveAttribute('aria-expanded', 'true');
+        await expect(secondLevel(page).getByRole('group', { name: `The fields of ${thing.toLowerCase()}` }).getByRole('button')).toHaveText(fields);
+      }
+      // An item that is no thing closes it
+      await menuItem(page, 'AND').click();
+      await expect(secondLevel(page)).toBeHidden();
+    });
 
-    await page.keyboard.press('End');
-    await menuItem(page, 'profession:').click();
+    it('writes a field of a thing in place of the field of the thing itself', async ({ page }) => {
+      await openMenu(page, 'paard');
 
-    // The top of the hierarchy of the occupations: every line can be opened
-    await expect(suggestionList(page).locator('.cm-suggestion-open').first()).toBeVisible();
+      await menuItem(page, 'Place').click();
+      await expect(searchField(page)).toHaveText(/place:$/);
+      await menuItem(page, 'origin:').click();
+      await page.keyboard.type('javaan');
+
+      expect(await textOf(page)).toBe('paard origin:javaan');
+      await expect(detail(page)).toContainText('A word that is named after a place, such as Javaan');
+    });
+
+    it('says in which ways a mention can be searched, and writes each of them', async ({ page }) => {
+      await openMenu(page, 'paard');
+      const ways = secondLevel(page).getByRole('group', { name: 'Ways to search' }).getByRole('button');
+
+      await menuItem(page, 'Person').click();
+      await expect(ways).toHaveText([/^A known person\s*person:$/, /^Any person\s*person:\*$/, /^A word in person mentions\s*person:\*…\*$/]);
+
+      // Any person, in place of the field that waited for a name
+      await ways.nth(1).click();
+      expect(await textOf(page)).toBe('paard person:* ');
+      // Reading the text selects it
+      await page.keyboard.press('End');
+
+      // A word anywhere in the mentions of a person: the cursor is between the wildcards
+      await ways.nth(2).click();
+      await page.keyboard.type('pietersz');
+      expect(await textOf(page)).toBe('paard person:* person:*pietersz*');
+      await expect(queryProblems(page)).toBeHidden();
+    });
+
+    it('lists the events as a tree: a category opens its types, and a type is written in the bar', async ({ page }) => {
+      await openMenu(page);
+
+      await menuItem(page, 'Event').click();
+
+      // The values are picked in the menu, so the bar does not list them too
+      await expect(searchField(page)).toHaveText('event:');
+      await expect(tree(page).first().getByRole('button').first()).toHaveText(/Movement & transport/);
+      await expect(suggestionList(page)).toBeHidden();
+
+      await treeValue(page, 'Trade & finance').click();
+      await expect(treeValue(page, 'Trade & finance')).toHaveAttribute('aria-expanded', 'true');
+      await expect(tree(page).nth(1).getByRole('button')).toHaveText(['All of “Trade & finance”', 'Payment', 'Purchase', 'Production', 'Obligation']);
+
+      await treeValue(page, 'Payment').click();
+      expect(await textOf(page)).toBe('event:Payment ');
+      await page.keyboard.press('End');
+
+      // A whole category
+      await treeValue(page, 'All of “Trade & finance”').click();
+      expect(await textOf(page)).toBe('event:Payment event:"Trade & finance" ');
+      await expect(queryProblems(page)).toBeHidden();
+    });
+
+    it('lists the concepts of a field as a tree, level by level, and writes a concept as a pill', async ({ page }) => {
+      await openMenu(page);
+
+      await menuItem(page, 'Person').click();
+      await menuItem(page, 'profession:').click();
+      await treeValue(page, 'occupations by activity group').click();
+      await treeValue(page, 'commerce and finance').click();
+
+      await expect(tree(page)).toHaveCount(3);
+      await treeValue(page, 'All of “commerce and finance”').click();
+
+      await expect(pills(page)).toContainText(['commerce and finance']);
+      expect(await textOf(page)).toMatch(/^@\{profession\|[^}]+\} $/);
+    });
   });
 
   describe('with a part of the query selected', () => {
@@ -106,6 +182,17 @@ describe('query builder', () => {
       expect(await textOf(page)).toBe('(place:Batavia event:Payment)~9 year:1680');
     });
 
+    it('makes the selection a loose phrase, with the number selected to change it', async ({ page }) => {
+      await openMenu(page, 'wilde paarden zadel');
+      await select(page, 0, 'wilde paarden'.length);
+
+      await menuItem(page, '"loose phrase"~1').click();
+      await page.keyboard.type('2');
+
+      expect(await textOf(page)).toBe('"wilde paarden"~2 zadel');
+      await expect(queryProblems(page)).toBeHidden();
+    });
+
     it('adds NOT IN after the selection, and lists what the text can be tagged as', async ({ page }) => {
       await openMenu(page, 'batavia zadel');
       await select(page, 0, 'batavia'.length);
@@ -113,7 +200,7 @@ describe('query builder', () => {
       await menuItem(page, 'not as a …').click();
 
       await expect(suggestions(page)).toHaveText([
-        /Pick what the text is not tagged as/, /Person/, /Place/, /Ship/, /Organisation/, /Voyage/, /Event/,
+        /Pick what the text is not tagged as/, /Person/, /Place/, /Origin/, /Ship/, /Organisation/, /Voyage/, /Event/,
       ]);
 
       await suggestions(page, 'Place').click();
@@ -139,7 +226,7 @@ describe('query builder', () => {
       await openMenu(page, 'paard batavia');
       await select(page, 'paard '.length, 'batavia'.length);
 
-      await menuItem(page, 'place:').click();
+      await menuItem(page, 'Place').click();
 
       await expect(suggestions(page, 'Jakarta')).toBeVisible();
       expect(await textOf(page)).toBe('paard place:batavia');
@@ -149,7 +236,7 @@ describe('query builder', () => {
       await openMenu(page, 'paard goede hoop');
       await select(page, 'paard '.length, 'goede hoop'.length);
 
-      await menuItem(page, 'place:').click();
+      await menuItem(page, 'Place').click();
 
       await expect(suggestions(page, 'Cape of Good Hope')).toBeVisible();
       expect(await textOf(page)).toBe('paard place:"goede hoop"');
@@ -204,17 +291,17 @@ describe('query builder', () => {
     });
   });
 
-  it('builds (place:Batavia event:Payment)~5 year:1680-1690 with the menu and the suggestions, and runs it', async ({ page }) => {
+  it('builds (place:Batavia event:Payment)~5 year:1680-1690 with the menu, its tree and the suggestions, and runs it', async ({ page }) => {
     await openMenu(page);
 
     await menuItem(page, 'within N words').click();
-    await menuItem(page, 'place:').click();
+    await menuItem(page, 'Place').click();
     await page.keyboard.type('Batavia');
     // Batavia is a name of the place Jakarta
     await suggestions(page, 'Jakarta').click();
-    await menuItem(page, 'event:').click();
-    await openSuggestion(suggestions(page, 'Trade & finance'));
-    await suggestions(page, '↓ Payment').click();
+    await menuItem(page, 'Event').click();
+    await treeValue(page, 'Trade & finance').click();
+    await treeValue(page, 'Payment').click();
     // A year is about the whole document: it is written after the brackets that the cursor is in
     await menuItem(page, 'year:').click();
     await page.keyboard.type('1680-1690');
@@ -231,20 +318,34 @@ describe('query builder', () => {
     await expect(menu(page)).toBeHidden();
   });
 
+  it('has a heading per group, and shows a field with the icon of its pills', async ({ page }) => {
+    await openMenu(page);
+
+    await expect(menu(page).getByRole('heading', { level: 2 })).toHaveText('Build a search');
+    await expect(menu(page).getByRole('heading', { level: 3 })).toHaveText(Object.keys(rows));
+    await expect(menuRow(page, 'Mentions')).toContainText('What is tagged in the text');
+    await expect(menuItem(page, 'Place').locator('svg')).toBeVisible();
+    await expect(menuItem(page, 'title:').locator('svg')).toHaveCount(0);
+  });
+
   it('says in a line what every item does, with an example to try', async ({ page }) => {
     await openMenu(page);
     const items = Object.values(rows).flat();
 
+    // With nothing to tell about: the ways of searching
     await expect(detail(page)).toContainText('Point at an item to see what it does');
+    await expect(detail(page)).toContainText('A keyword is searched in all of the text. A mention is what is tagged in it');
     for (const item of items.filter((label) => !label.startsWith('translation'))) {
       await menuItem(page, item).focus();
 
-      await expect(detail(page).locator('p code')).toHaveText(item);
+      // A thing is told about as its field is written
+      await expect(detail(page).locator('p code')).toHaveText(rows.Mentions.includes(item) ? `${item.toLowerCase()}:` : item);
       await expect(detail(page).locator('p')).toHaveText(/ \S.{20,}\.$/);
       await expect(detail(page).getByRole('button', { name: /^Try / })).toBeVisible();
     }
 
-    // With the pointer too
+    // With the pointer too, for a field of the second level
+    await menuItem(page, 'Person').click();
     await menuItem(page, 'identity:').hover();
 
     await expect(detail(page)).toContainText('The ethno-religious appellation of a person: how the Company labelled');
@@ -326,24 +427,35 @@ describe('query builder', () => {
       await expect(menuItem(page, '"exact phrase"')).toBeFocused();
 
       await page.keyboard.press('ArrowRight');
-      await expect(menuItem(page, '* any letters')).toBeFocused();
+      await expect(menuItem(page, '"loose phrase"~1')).toBeFocused();
       await page.keyboard.press('ArrowLeft');
       await expect(menuItem(page, '"exact phrase"')).toBeFocused();
 
       await page.keyboard.press('ArrowDown');
       await expect(menuItem(page, 'AND')).toBeFocused();
-      await page.keyboard.press('ArrowDown');
-      await expect(menuItem(page, 'title:')).toBeFocused();
-      await page.keyboard.press('ArrowUp');
-      await expect(menuItem(page, 'AND')).toBeFocused();
       // The line under the menu follows the focus
       await expect(detail(page)).toContainText('Both terms.');
+      await page.keyboard.press('ArrowDown');
+      await expect(menuItem(page, 'Person')).toBeFocused();
+      await page.keyboard.press('ArrowUp');
+      await expect(menuItem(page, 'AND')).toBeFocused();
+
+      // The second level is reached with the same keys
+      await menuItem(page, 'Person').focus();
+      await page.keyboard.press('Enter');
+      await menuItem(page, 'Person').focus();
+      for (let line = 0; line < 3; line++) {
+        await page.keyboard.press('ArrowDown');
+      }
+      await expect(menuItem(page, 'person:')).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await expect(secondLevel(page).getByRole('button', { name: /A known person/ })).toBeFocused();
     });
 
     it('writes the item with Enter, and closes with Escape before the bar is cleared', async ({ page }) => {
       await openMenu(page);
 
-      await menuItem(page, 'place:').focus();
+      await menuItem(page, 'Place').focus();
       await page.keyboard.press('Enter');
 
       await expect(searchField(page)).toBeFocused();
@@ -407,6 +519,15 @@ describe('query builder', () => {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(390);
 
+      // The second level is scrolled into view: the menu is half the screen high
+      await menuItem(page, 'Ship').click();
+      await expect(menuItem(page, 'voyage:')).toBeInViewport();
+      // Escape closes the suggestions first, and the menu only after them
+      await expect(suggestionList(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await searchField(page).press('ControlOrMeta+a');
+      await page.keyboard.press('Backspace');
+
       await menuItem(page, 'settlement:').click();
 
       await expect(searchField(page)).toHaveText('settlement:');
@@ -433,6 +554,20 @@ function menuItem(page: Page, label: string): Locator {
   return menu(page).getByRole('button', { name: label, exact: true });
 }
 
+// What opens under the groups for a thing or a field that is clicked
+function secondLevel(page: Page): Locator {
+  return page.getByTestId('query-builder-second-level');
+}
+
+// The lines of the tree of values of a field, from the top
+function tree(page: Page): Locator {
+  return page.getByTestId('query-builder-tree');
+}
+
+function treeValue(page: Page, label: string): Locator {
+  return tree(page).getByRole('button', { name: label, exact: true });
+}
+
 // The line under the items, about the item under the pointer or with the focus
 function detail(page: Page): Locator {
   return page.getByTestId('query-builder-detail');
@@ -455,9 +590,4 @@ async function select(page: Page, from: number, length: number) {
   for (let step = 0; step < length; step++) {
     await page.keyboard.press('Shift+ArrowRight');
   }
-}
-
-// Opens what is below a suggestion, with the button at its end
-async function openSuggestion(suggestion: Locator) {
-  await suggestion.locator('.cm-suggestion-open').click();
 }

@@ -21,10 +21,15 @@
         font-weight: 400;
         line-height: 1;
 
-        &[data-hovered],
-        &[aria-expanded="true"] {
+        &[data-hovered] {
             background: rgb(255 255 255 / 10%);
             color: var(--color-brand-white, #fff);
+        }
+
+        /* Open: as a selected button of the portal */
+        &[aria-expanded="true"] {
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
         }
 
         /* A cross while the menu is open */

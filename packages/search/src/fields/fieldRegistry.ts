@@ -17,8 +17,9 @@ export type ConceptPaths = {
  */
 export type DocumentsSearch =
   // The value as words inside an annotation of this type. A picked record is found by its id in the
-  // text when the annotations hold one (`idToken`), and otherwise by every spelling of its record
-  | { by: 'annotation'; annotationType: string; idToken?: string; records?: RecordIndex }
+  // text when the annotations hold one (`idToken`), and otherwise by every spelling of its record.
+  // `idInType`: annotations of other types hold that id too, so it is looked for in this type only
+  | { by: 'annotation'; annotationType: string; idToken?: string; idInType?: true; records?: RecordIndex }
   // Every spelling of the records with this name, inside an annotation of this type. For records
   // that are not annotated themselves
   | { by: 'names'; annotationType: string; records: RecordIndex; notice: (name: string) => string }
@@ -97,6 +98,9 @@ export type FieldDefinition = QueryField & {
   example?: string;
   // A field of the earlier query language, kept so that old links work. It is not in the menu
   earlier?: true;
+  // The field of the thing that this field belongs to, for a field that is no thing by itself: a
+  // property of persons, the voyages of ships. The + menu lists it with that thing
+  partOf?: string;
   // The entity type whose icon and colour a pill of the field has; a field without one is not shown as a pill
   shownAs?: EntityType;
   suggest?: FieldSuggestions;
@@ -141,7 +145,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   // The properties of persons, after the persons: the + menu lists the fields in this order
   {
-    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept',
+    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept', partOf: 'person',
     explanation: 'An occupation of a person. Pick a suggestion for the occupation or a whole group of them: narrower occupations are included.',
     example: 'profession:koopman',
     search: {
@@ -155,7 +159,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Occupations', from: 'concepts', paths: [occupationsOfDocuments, occupationsOfPersons] },
   },
   {
-    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept',
+    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept', partOf: 'person',
     explanation: 'A status of a person, such as weduwe or gevangene. Narrower statuses are included.',
     example: 'status:weduwe',
     search: {
@@ -168,6 +172,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property', shownAs: 'concept',
+    partOf: 'person',
     explanation: 'The ethno-religious appellation of a person: how the Company labelled an ethnic or religious group, such as Chinees or Moor. These are the terms of the Company, not how people saw themselves.',
     example: 'identity:Chinees',
     search: {
@@ -178,7 +183,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Ethno-religious appellations', from: 'concepts', paths: [identitiesOfPersons] },
   },
   {
-    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person',
+    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person', partOf: 'person',
     explanation: 'The role of a person in the text: the words inside a tagged person, such as koopman.',
     example: 'role:koopman',
     search: { documents: { by: 'annotation', annotationType: 'Person' } },
@@ -199,6 +204,18 @@ export const fieldRegistry: readonly FieldDefinition[] = [
       conversions: recordPlace,
     },
     suggest: { heading: 'Places', from: 'records', index: 'place-objects' },
+  },
+  {
+    // A word that is derived from the name of a place: a people, a language, where goods come from.
+    // The index has these as an annotation type of their own, with the id of the place. What kind
+    // of thing the word is about (a person, cloth, a ship) is not in the index
+    name: 'origin', label: 'Origin', kind: 'object', shownAs: 'place', partOf: 'place',
+    explanation: 'A word that is named after a place, such as Javaan, Chinees or Bengaals: mostly people, also goods and ships. Pick a place for every such word of that place.',
+    example: 'origin:javaan',
+    search: {
+      documents: { by: 'annotation', annotationType: 'PersistentItem', idToken: 'placeId', idInType: true, records: 'place-objects' },
+    },
+    suggest: { heading: 'Named after a place', from: 'records', index: 'place-objects' },
   },
   {
     // The index has one annotation type for ships and other objects that people made
@@ -226,7 +243,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Organisations', from: 'records', index: 'organization-objects' },
   },
   {
-    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity',
+    // In the documents a polity is searched by the places that are named after it: it is listed with the places
+    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity', partOf: 'place',
     explanation: 'A polity, by its names and those of its dynasties and rulers. Polities aren’t tagged in the text: in the documents this finds place mentions with a name of the polity.',
     example: 'polity:Siam',
     search: {
@@ -243,7 +261,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Polities', from: 'records', index: 'polity-objects' },
   },
   {
-    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship',
+    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship', partOf: 'ship',
     explanation: 'A voyage mentioned in the text: the words inside a tagged voyage.',
     example: 'voyage:retour',
     search: { documents: { by: 'annotation', annotationType: 'Voyage' } },

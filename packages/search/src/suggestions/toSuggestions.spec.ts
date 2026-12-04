@@ -207,7 +207,7 @@ describe('after NOT IN', () => {
 
     expect(toSuggestRequest(container('pla'))).toBeUndefined();
     expect(options.map(({ label }) => label)).toEqual([
-      'Pick what the text is not tagged as', 'Person', 'Place', 'Ship', 'Organisation', 'Voyage', 'Event',
+      'Pick what the text is not tagged as', 'Person', 'Place', 'Origin', 'Ship', 'Organisation', 'Voyage', 'Event',
     ]);
     expect(options[0].pick).toEqual({ do: 'search' });
     expect(options[2]).toMatchObject({ detail: 'NOT IN place', type: 'place', pick: { do: 'write', text: 'place ' } });

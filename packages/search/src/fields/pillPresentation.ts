@@ -21,9 +21,11 @@ const icons: Partial<Record<EntityType, string>> = {
   event: svgEvents,
 };
 
-// The entity type that a pill is shown as, by the type it was picked with: a field name or an alias
-// of it, regardless of case (`Person`, `occupation`)
-function toEntityType(pillType: string): EntityType | undefined {
+/**
+ * The entity type that a pill is shown as, by the type it was picked with: a field name or an alias
+ * of it, regardless of case (`Person`, `occupation`)
+ */
+export function toEntityType(pillType: string): EntityType | undefined {
   const field = toFieldName(pillType);
   return field ? findField(field)?.shownAs : undefined;
 }

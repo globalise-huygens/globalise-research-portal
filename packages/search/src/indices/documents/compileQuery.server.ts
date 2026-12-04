@@ -270,9 +270,11 @@ class Compiler {
 
   // A record by its id in the text, or else by every spelling of its record inside an annotation of its type
   private recordInterval(field: string, search: Extract<DocumentsSearch, { by: 'annotation' }>, record: EntityQuery): Interval {
-    return search.idToken
-      ? token(`${search.idToken}:${toRecordId(record.id).localId}`)
-      : this.namesInterval(field, search.annotationType, record);
+    if (!search.idToken) {
+      return this.namesInterval(field, search.annotationType, record);
+    }
+    const byId = token(`${search.idToken}:${toRecordId(record.id).localId}`);
+    return search.idInType ? inside(byId, typeToken(search.annotationType)) : byId;
   }
 
   private namesInterval(field: string, annotationType: string, clause: TreeQuery): Interval {
