@@ -3134,3 +3134,201 @@ The complete end-to-end run before the review had one failure and one retry outs
 both passing on their own (twice each): the card of a facet value that is clicked while it
 loads, and the viewer that does not always scroll to its hit (decision 10). The complete run
 after the fixes passed: 334 tests, 26 of them of the menu.
+
+## After Lodewijk's review of task 9 (4 December 2026)
+
+Lodewijk tried the branch of task 9 and asked for: no spelling variants for a phrase in quotes,
+a look at the snippets without a scan, a menu that looks like the portal and is compact, the
+search guide as a pull request to the content repository, and, with the feedback of a colleague
+on the menu of the prototype, a menu per thing with a second level. All of it is on the branch
+of task 9 (pull request 22), in commits of their own: the pull request was still open, and the
+decisions of this round follow those of task 9 in this file.
+
+Upstream, checked on 4 December: main is the main of this fork. Open pull requests that touch
+the search are #340 (a config file for the addresses; it changes `selectTextRangeMappings.server.ts`
+and the files of the query expansion, which this round does not change but for a comment) and the
+dependency update #333. #281 and #282 are as in decision 161.
+
+### 172. A phrase in quotes is searched as written (replaces a part of decision 29)
+
+Decision 29 gave "plain words and phrases" their spelling variants. For a phrase the word
+embeddings of kweepeer have nothing to go by: `"wilde paarden"` came back with *spanpaarden*,
+*rypaarden* and *koets-paarden*, words that share letters with the phrase. And who puts quotes
+around words asks for those words.
+
+- A phrase in quotes is not sent to kweepeer, not in the line above the results, and not
+  compiled with variants, in the documents and on the tabs with records.
+- That holds for one word in quotes too: `"paard"` is *paard* without its variants, also when
+  `paard` is elsewhere in the query with them. It is the way to switch the variants off for one
+  word in the query itself.
+- A query of phrases only has no line about variants, as a query of pills only.
+- The viewer follows: it compiles the query in the same way.
+
+### 173. Snippets without a scan: two causes, both handled in the app (refines decisions 146, 147 and 157)
+
+Lodewijk saw a document with two snippets of the same text and no scan before either
+(NL-HaNA_1.04.02_2035_0275-0276). Two things in the data, neither of them rare:
+
+- **The offset database counts per scan** for inventory numbers 1584 to 2041 (decision 157).
+  Decision 146 left these documents as they were, because adding up the scans was right for some
+  and not for others. The others turned out to be the documents with repeats in their text
+  (below, and decision 147), not a different way of counting. `countThroughDocument`
+  (`scanOffsets.ts`) now places each scan after the one before, with one character in between,
+  as the database has it where it does count on. It also handles the documents where the database
+  counts on for a few scans and then stops (inventory 1650). In a sample of 152 such documents
+  the lines fit the text of 145 afterwards, against 4 before; 232 documents of other inventory
+  numbers were given back as they are.
+- **The index has the last part of a document twice.** In a sample of 600 documents, more than
+  3 in 10 end with a copy of their last part (a median of 290 characters), some with the last
+  words of the document after the copy. The offset database has no lines for the copy, so a hit
+  in it had no scan. `findCopyAtEnd` (`repeatedText.ts`) finds the copy in the text itself: the
+  longest text at the end, or up to 100 characters before it, that is also right before it, and
+  that the database has no lines for. It is taken off before the text of the inventory number is
+  read for other repeats, which failed on such an end. That text is now also read when the lines
+  fit but the text goes on after the last of them. In two samples of 300 documents, 597 now end
+  where their lines end, against 136 before.
+- **The same place is shown once.** A hit in a copy is the place of the text that it repeats.
+  A snippet whose first hit is the same place in the document as that of a snippet before it is
+  left out and not counted, and the viewer counts such a hit once. To count, the snippets of a
+  document are now all placed, not only the ones that are shown.
+
+What is left: about 1 in 20 documents of those inventory numbers (their text has repeats that
+are not found), the letter that a highlight can be off (decision 146), and the documents of an
+earlier run (decision 158). The end-to-end tests still take a document outside those inventory
+numbers for the viewer, and have one test with the document of the screenshot.
+
+**For the index** (adds to decision 159): the last part of a document is indexed twice in about
+a third of the documents. This is not the overlap of annotations of #89 and #157: the copy is a
+whole paragraph.
+
+### 174. The menu looks like the search page, and is compact (replaces the look of decision 162)
+
+Decision 162 took the look of the prototype: rows with labels in small capitals, items with a
+coloured edge. Lodewijk asked for the look of the rest of the search page and, selectively, of
+the query guide of upstream #281, and then for a lower menu: it is above the results.
+
+- **From the search page:** the serif headings of the filters, the grey of its panels and
+  snippets, the icon and colour of a thing as its tab and its pills have them, white for what
+  is open (a selected tab, the + while the menu is open), the focus ring of the other controls.
+- **From #281:** a panel with a heading and a link to the guide, a heading per group, and the
+  items as code in a grey box. Not taken: the groups that fold, a row per example, and its
+  texts; the menu is a builder, and shows everything at once.
+- **Compact:** a group is one line with its heading before it; what the group is for is the
+  tooltip of the heading; the line about an item is two lines high. The menu is about 310 px
+  high next to the filters on a laptop (the first version of today was 510).
+- What it does is unchanged from decisions 162 to 167 and 171, but for what follows.
+
+### 175. The mentions are listed per thing, with a second level (replaces the rows of decisions 162 and 163)
+
+A colleague of Lodewijk commented on the menu of the prototype, which the menu of task 9
+followed: the clustering per thing was gone, the ways of searching a mention were implicit, the
+values to choose from should be in the menu itself, annotation categories were missing, and
+Documents should say that it is metadata. Lodewijk: do what can be done now, per thing, in two
+levels. This is also how #122 draws the menu in section 2.2.
+
+- **Groups:** Keywords (was Match), Combine, Mentions, Document metadata (was Documents),
+  Translation. The task names the rows Match, Combine, Documents and Mentions; the names
+  changed with this feedback. "Keywords", and Combine in second place, are Lodewijk's.
+- **Mentions are things:** Person, Place, Ship, Organisation, Event, Concept. A click writes the
+  field of the thing, as before, and opens its second level under the groups.
+- **The second level** has the fields that belong to the thing (`partOf` in the registry):
+  `profession:`, `status:`, `identity:` and `role:` with Person, `origin:` and `polity:` with
+  Place, `voyage:` with Ship. A polity is listed with the places because in the documents it is
+  searched by the places that are named after it (decision 30); it is still a thing of its own
+  on its tab. A field of the second level takes the place of the field that the thing wrote.
+- **It opens on a click, not under the pointer**, and it is under the groups: the groups do not
+  move, and the results under the menu only move when something is clicked.
+- **A field that is added to the registry** is a thing, or with `partOf` a field of a thing
+  (the criterion of the task; `menu.spec.ts`).
+
+### 176. The ways of searching are named
+
+The four ways were there, and only the manual said so. Now the menu does:
+
+- The second level of a mention has a line "Search for", with each way in words and as it is
+  written: **A known person** `person:` (a suggestion that is picked: the record), **Any
+  person** `person:*` (the category), **A word in person mentions** `person:*…*` (a word in the
+  tags, with the cursor between the stars). The fourth way, a word in all of the text, is the
+  group Keywords, and the line under the groups says so when the menu opens.
+- For that, two edits were added to `queryEdits.ts`: a whole term (`person:*`), and a field with
+  wildcards for its value.
+- A field has the ways that it can be searched in: `polity:` has none (polities are not tagged),
+  an occupation has no "any" (that is any person), an event has "Any event" and its tree.
+
+### 177. The values of a field are a tree in the menu (to try out)
+
+The colleague asked for the values in the menu itself, as a tree that unfolds, above all for the
+events. Lodewijk: build it, to try; it may be taken out again.
+
+- **Which fields:** those whose suggestions are a hierarchy: `event:`, `profession:`,
+  `status:`, `identity:`, `concept:`, `doctype:`.
+- **How:** a line per level under the groups. A value with a › opens the values below it in
+  the next line, "All of …" picks the group. The lines are the suggestions of the field, fetched
+  per level (`ValueTree.tsx`): no second source for the hierarchy.
+- **The bar does not list suggestions for such a field when the menu writes it**
+  (`picksElsewhere`): the list would be on top of the tree, with the same values. Typing after
+  the field opens it as before. This changes "opens the autocomplete" of the task for these
+  fields: the tree is where the hierarchy is.
+- **Known:** the four event types without a category are not in the tree, as they are not at
+  the top of the suggestions. The top of the concepts is at most ten values, as in the
+  suggestions.
+- **To take it out:** remove `hasTree` and `picksElsewhere` from `toFieldItem` in `menu.ts`, and
+  `ValueTree.tsx`.
+
+### 178. `origin:` for what is named after a place; what else was asked for
+
+The colleague missed annotation categories: units, documents, dates, location derivatives,
+ship types and commodities. What the index has (4 December):
+
+- **Location derivatives are there:** the annotation type `PersistentItem`, in 263,570
+  documents, each with the id of a place: *Javaan*, *Chineesen*, *boeginees*, *bengaals* (cloth),
+  *Java's*. Added as the field `origin:` (Lodewijk: the name is fine for now, and may change):
+  a word in such a mention, any of them, or all of those of a place that is picked. A picked
+  place is looked for inside this type (`idInType`), because the mention of the place itself has
+  the same id. `place:` finds both, as before.
+- **Is it a person?** The index does not say what the word is about: a people, cloth, a ship.
+  So `origin:` is with Place, the thing that it is linked to, and not a property of persons.
+- **Left out by Lodewijk:** quantities (`Dimension`, in 293,683 documents, which also holds the
+  goods in lists) and the dates mentioned in the text (`TimeSpan`). The date of a document is
+  `year:`.
+- **For the new index:** documents, ship types and commodities as mentions. The index has one
+  type for everything that people made (decision 30), and a commodity is only a concept of the
+  conversions (decision 127).
+- **`year:` as a range** was asked for and is there: `year:1680-1690`, which is its example.
+
+### 179. `"loose phrase"~1` is in the menu
+
+Lodewijk found `"wilde paarden"~1` by trying: the words of a phrase with something between
+them. It is the slop of a phrase in Lucene, and was in the query language since task 2. It is
+now an item of Keywords, with the number selected around a selection, and in the guide.
+`"wilde paarden"` finds 31 documents, with `~1` 37, with `~2` (also the other order) 56.
+
+### 180. The search guide is a pull request to the content repository (answers decision 168)
+
+Lodewijk: yes, comprehensive and concise, and note that it needs an update when the new
+documents index and the translations are in. It is globalise-portal-content#68, a draft: the page
+describes the search of this branch, and should go live with it. The page has TODOs for both
+updates. The image shows the page once that pull request is merged and the content submodule
+points at it; a local server can build the content from the branch.
+
+### 181. A period without results has no bar in the date filter
+
+The lowest bar of the histogram is as high as the lowest count that is there, so a period with
+0 results had a bar like one with a few. Lodewijk: it should be clear that the count is 0. Such
+a period now has no bar; the pointer still finds it, for "0 results".
+
+### 182. Tests of this round
+
+`pnpm build` passes with 1,174 unit tests (the 16 lint warnings were there before). The complete
+end-to-end run of 4 December, after the menu per thing: 342 passed, 1 failed. The failure was
+"opens the scan of a snippet with its hit highlighted: "prins eugenius"": the viewer
+highlighted words 14 characters further on. The data server had not answered one request for
+the text of an inventory number within its five seconds, after which the correction for
+repeated text is off for a minute (decision 147), and the test and its two retries ran in that
+minute. On its own it passes. After that run only the name and the place of two groups of the
+menu changed (Keywords, and Combine second), and the scroll to the second level on a phone; the
+32 tests of the menu pass with them.
+
+More documents now ask the data server for the text of their inventory number: those whose
+text goes on after the last line of the offset database (decision 173). When that server is
+slow, more snippets and highlights fall back on the places as the index has them.

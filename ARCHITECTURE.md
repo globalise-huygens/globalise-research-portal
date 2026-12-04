@@ -25,7 +25,7 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    `@knaw-huc/searchfield` (`packages/searchfield`), with the fields of the field registry
    (`fields/fieldRegistry.ts`). See "The query language" below.
 4. **Spelling variants.** `queryExpansion/TermSelectionProvider.tsx` asks kweepeer for the variants
-   of the plain words and phrases of the query (`getExpandableTerms`, `fetchQueryExpansion`), and
+   of the plain words of the query (`getExpandableTerms`, `fetchQueryExpansion`), and
    keeps which of them are selected. The components get the query, the facets and the selected
    variants together from `utils/useGlobaliseSearchState.ts`, which is undefined until the variants
    are there, so that a search runs once. The facets keep the search before in the meantime
@@ -265,27 +265,46 @@ section 2.2): everything one can search with, to click a query together.
 
 ```text
 packages/search/src/
-  fields/fieldRegistry.ts   per field its `explanation` and `example`, and `earlier` for the
-                            fields of the earlier query language
+  fields/fieldRegistry.ts   per field its `explanation` and `example`, `earlier` for the fields of
+                            the earlier query language, and `partOf` for a field that belongs to
+                            a thing (`profession:` to `person:`)
   queryBuilder/
     menu.ts                 the rows of the menu: how words match and how terms combine (a list),
-                            and the fields of the registry by their kind
-    QueryBuilder.tsx        the menu: the rows, and a line about the item under the pointer or
-                            with the focus, with its example
+                            the mentions per thing with their fields, ways and trees, and the
+                            fields of the documents
+    QueryBuilder.tsx        the menu: the rows, the second level of the thing that is clicked,
+                            and a line about the item under the pointer or with the focus
+    ValueTree.tsx           the values of a field as a tree to pick from: the events, the concepts
     lines.ts                the item above or below another one, for ↑ and ↓
   SearchField.tsx           the + button
   Layout.tsx                whether the menu is open; gives it the editor of the bar
 packages/searchfield/src/
-  queryEdits.ts             an edit (a field, a text around the selection, a text after it, an
-                            operator between its terms) → a change of the text and the cursor
+  queryEdits.ts             an edit (a field, a whole term, a text around the selection, a text
+                            after it, an operator between its terms) → a change of the text and
+                            the cursor
   SearchField.ts            `edit()` applies one, as a step of undo, and asks for suggestions
                             where a value is to be picked; `searchFor()` searches an example
 ```
 
 - **The menu is data.** An item (`MenuItem`) is its label, its explanation, its example and
-  what it writes (`QueryEdit`). `getMenu` puts every field of the registry in the row of its
-  kind, in the order of the registry, so a field that is added there is in the menu. A field
-  that the index can't search yet (the translation) is shown, and can't be chosen.
+  what it writes (`QueryEdit`). `getMenu` makes the rows from the registry, in its order, so a
+  field that is added there is in the menu. A field that the index can't search yet (the
+  translation) is shown, and can't be chosen.
+- **The mentions are listed per thing**, as #122 draws the menu. A field of a kind that is
+  tagged in the text is a thing (Person), unless the registry says that it belongs to another
+  (`partOf`): then it is in the second level of that thing (`fields`). A thing writes its own
+  field. The registry also gives a field its ways of searching (`ways`: a known record, any of
+  the kind, a word in the mentions) and says whether its values are a hierarchy (`hasTree`).
+- **The second level** is state of `QueryBuilder.tsx`: the thing and the field that were
+  clicked. It is under the groups, so the groups do not move when it opens, and it opens on a
+  click, not under the pointer, so the results under the menu do not jump.
+- **The tree** (`ValueTree.tsx`) shows the suggestions of the field: the top is what the
+  suggestions give for a field without a value, a level below a value is what they give when
+  that value is opened (`suggestQueryOptions`, the same requests as the search bar makes). So
+  the tree has what the suggestions have, counted in the same way, and nothing is fetched
+  before it is opened. A value is written as the suggestions write it: an event as
+  `event:Payment`, a concept as a pill. A field with a tree does not open the list of
+  suggestions when it is clicked (`picksElsewhere`): the tree is where its value is picked.
 - **What an item writes is decided in the editor package**, by `toQueryChange`: a function of
   the edit, the text and the selection, which reads the syntax tree of the text for where a
   word ends, where brackets are, and which terms of a selection follow each other. So the
@@ -298,17 +317,21 @@ packages/searchfield/src/
   asks for the suggestions. An example is written in the bar and searched by the bar
   (`searchFor`), so it is checked and searched as a typed query is.
 - **An item never leaves a text that the parser reads in another way**: an item takes the place
-  of a field that still waits for its value, `NOT IN` without a term before it keeps the cursor
-  before it (`endsWithTerm` of `typing.ts`), and a selection of more than one term that becomes
-  a value gets quotes or brackets.
+  of a field that still waits for its value (so a field of the second level, a way or a value
+  of the tree replaces the field that the thing wrote), `NOT IN` without a term before it keeps
+  the cursor before it (`endsWithTerm` of `typing.ts`), and a selection of more than one term
+  that becomes a value gets quotes or brackets.
 - **Open or closed is state of `Layout.tsx`.** The bar is given its functions once, when the
   editor is made, so the ones about the menu don't change (`useCallback`), and Escape asks
   whether the menu is open by its element.
-- **Keys.** The items are a toolbar with one stop for Tab: the item that had the focus last.
-  `QueryBuilder.tsx` moves the focus for ← and →, and for ↑ and ↓ `lines.ts` finds the item
-  from where the items are on the page, because the rows wrap. The toolbar of
+- **Keys.** The items of both levels are a toolbar with one stop for Tab: the item that had the
+  focus last. `QueryBuilder.tsx` moves the focus for ← and →, and for ↑ and ↓ `lines.ts` finds
+  the item from where the items are on the page, because the rows wrap. The toolbar of
   `react-aria-components` is not used: on Tab it moves the focus to its last item first, which
   the line under the items would follow.
+- **How it looks** is that of the search page: a panel with the serif headings of the filters,
+  the items as code in grey, the icon of a thing as its tab and its pills have it, and white for
+  what is open, as a selected tab. The rows are one line high (DECISIONS.md, decision 174).
 - **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The documents query
@@ -354,8 +377,9 @@ packages/search/src/
 - **The Elasticsearch client is handed in.** `indices/documents/index.ts` is also loaded in the
   browser (the server functions validate with the list of indexes), so nothing it imports may
   import the client. The server function passes it: `index.compile(query, { elastic, expansions })`.
-- **Spelling variants** are part of the compiled query for plain words and phrases: a word becomes
-  the word or any of its selected variants, each variant as a phrase.
+- **Spelling variants** are part of the compiled query for plain words: a word becomes the word
+  or any of its selected variants, each variant as a phrase. A phrase in quotes is searched as
+  written, also a single word in quotes (DECISIONS.md, decision 172).
 - **Translations.** The index has no translation field yet. The registry holds the assumed name
   (`translation`) and `available: false`; until that is true, a `translation:` query gets the
   message "Translations are not searchable yet." `findTranslationField` gives the field to the
@@ -653,6 +677,8 @@ packages/search/src/
     calculateHtrOffsets.ts, selectTextRangeMappings.server.ts
                             a place in the text of a document → a scan and a place on it (the
                             offset database)
+    scanOffsets.ts          the lines of the offset database, counted through the document where
+                            the database counts per scan
     repeatedText.ts         the text that the index has too much, and the places without it
     textOffsets.server.ts   fetches the text of an inventory number for that, and checks the result
 packages/router/src/params/manifestUrlParams.ts
@@ -677,7 +703,9 @@ packages/app/src/share/useResolveManifestRoute.ts
 - **From a hit to a scan.** The offset database has, per document, the lines of its text: where
   each starts and ends in the text, and on which scan it is. `calculateHtrOffsets` gives a hit
   its scan and its place there. The scan of a snippet is found with the same function
-  (`locateSnippets`), so a snippet and the viewer agree.
+  (`locateSnippets`), so a snippet and the viewer agree. For some inventory numbers the database
+  counts every scan from 0; `countThroughDocument` places the scans after each other first
+  (DECISIONS.md, decision 173).
 - **The index repeats text.** Where annotations overlap, the text of a document in the index has
   the shared text twice, so a hit after it is further on in the index than in the document, where
   the offset database counts. `findTextRanges` corrects that: `fitLines` checks whether the
@@ -687,6 +715,13 @@ packages/app/src/share/useResolveManifestRoute.ts
   counts a part of the text without them. The correction is only used when it makes the lines
   fit. A data server that does not answer is not asked again for a minute. See DECISIONS.md,
   decisions 146 and 147, for what it can't correct.
+- **The index repeats the end of a document.** The last part of many documents is in the index
+  twice. `findCopyAtEnd` finds that copy in the text itself, before anything else: the longest
+  text at the end (or a few words before it) that is also right before it, and that the offset
+  database has no lines for. A hit in a copy is the place of the text that it repeats, so two
+  snippets or two hits of the viewer can be the same place in the document: `locateSnippets`
+  and `highlightDocument` keep the first. The snippets are all placed before they are counted,
+  so "3 of 58 snippets" counts passages of the document.
 - **Translations.** When the index has the translation field (`findTranslationField`),
   `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
   text has. Those snippets come first, and are found on the page of the record of the document
@@ -744,9 +779,10 @@ packages/app/src/share/useResolveManifestRoute.ts
   - `snippets`: the snippets of task 8: what is marked for each kind of query and how, from a
     snippet to the highlighted hit in the viewer for every kind of query, the translation view
     from a link, and the viewer with a search that it can't show.
-  - `queryBuilder`: the + menu of task 9: what it lists, what an item writes at the cursor and
-    around a selection, the suggestions that follow, a query built by clicking, the examples,
-    the search guide, the keyboard, a phone-width screen.
+  - `queryBuilder`: the + menu of task 9: what it lists, the second level of a thing with its
+    fields, ways and tree, what an item writes at the cursor and around a selection, the
+    suggestions that follow, a query built by clicking, the examples, the search guide, the
+    keyboard, a phone-width screen.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
