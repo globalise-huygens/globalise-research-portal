@@ -1,5 +1,4 @@
-import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry } from '../fields/fieldRegistry';
+import { parseSearchQuery } from '../fields/parseSearchQuery';
 
 /**
  * A query with one more part, which the results have to fit as well. Alternatives are put between
@@ -10,6 +9,6 @@ export function addToQuery(query: string | undefined, part: string): string {
   if (!written) {
     return part;
   }
-  const isAlternatives = getQuery(written, { fields: fieldRegistry }).query?.type === 'or';
+  const isAlternatives = parseSearchQuery(written).query?.type === 'or';
   return `${isAlternatives ? `(${written})` : written} ${part}`;
 }

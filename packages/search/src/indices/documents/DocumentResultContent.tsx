@@ -10,12 +10,9 @@ import classes from '../../Result.module.css';
 import { useGlobaliseSearchState } from '../../utils/useGlobaliseSearchState';
 import { useInView } from '../../utils/useInView';
 import { toNumberText } from '../../utils/pages';
-import type { GlobaliseSearchState } from '../../utils/getSearchState';
+import { noSearch } from '../../utils/getSearchState';
 import type { DocumentSearchResult } from './documentsTypes';
 import { maxSnippets, moreSnippets, shownSnippets } from './snippets';
-
-// Before the search of the list can run; the snippets are not asked for then
-const noSearch: GlobaliseSearchState = {};
 
 /** Below the two lines of a document: where it is in the archive, and the places in its text that match */
 export function DocumentResultContent({ result }: { result: DocumentSearchResult }) {

@@ -396,7 +396,6 @@ export default class SearchField {
           display: 'block',
           paddingLeft: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
           fontSize: '0.9em',
-          opacity: '0.7',
         },
         '.cm-suggestion-open': {
           float: 'right',

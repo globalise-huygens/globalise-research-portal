@@ -11,6 +11,7 @@ import {
   Virtualizer,
   ListLayout,
   type Key,
+  type Selection,
 } from 'react-aria-components';
 import type { FacetItem } from './elasticsearch/facetItems';
 import { toNumberText } from './utils/pages';
@@ -42,13 +43,10 @@ type FacetTreeProps = {
 
 type ToRecordUri = (item: FacetItem) => string | undefined;
 
-// The ticks of the values of the tree, and what a click on one does
-type Ticks = {
-  stateOf: (id: string) => TickState;
-  toggle: (id: string) => void;
-};
+// Whether a value of the tree is ticked, or only some of what is below it
+type StateOf = (id: string) => TickState;
 
-const TicksContext = createContext<Ticks>({ stateOf: () => 'empty', toggle: () => undefined });
+const TicksContext = createContext<StateOf>(() => 'empty');
 
 // "Add to search" of a value, when it has one
 type AddToSearch = (item: FacetItem) => (() => void) | undefined;
@@ -66,10 +64,16 @@ export default function FacetTree({
   const { selected, onSelect } = useFilterFacetSelection(stateKey);
   // The selection is kept by all values, also those that are not shown
   const selection = useMemo(() => createTreeSelection(items, selected, toKey), [items, selected, toKey]);
-  const ticks = useMemo(
-    (): Ticks => ({ stateOf: selection.stateOf, toggle: (id) => onSelect(selection.toggle(id)) }),
-    [selection, onSelect],
-  );
+  // The ticks are the selection of the tree, so that a row says whether it is ticked and Space on
+  // a row ticks it, as a click on its checkbox does. The tree hands back all that is selected:
+  // the one row that differs is the one that was pressed. Shift with an arrow onto a row that
+  // is not ticked is such a press. A change of more rows at once ("select all") is not a tick
+  const tick = (keys: Selection) => {
+    const pressed = keys === 'all' ? [] : [...keys, ...selection.ticked].filter((id) => !keys.has(id) || !selection.ticked.has(String(id)));
+    if (pressed.length === 1) {
+      onSelect(selection.toggle(String(pressed[0])));
+    }
+  };
   const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(() => new Set(openAtFirst));
   const hasLevels = shown.some((item) => item.children && item.children.length > 0);
 
@@ -80,16 +84,20 @@ export default function FacetTree({
   };
 
   return (
-    <TicksContext value={ticks}>
+    <TicksContext value={selection.stateOf}>
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: 24, gap: 8 }}>
         <Tree
           selectionMode="multiple"
+          selectedKeys={selection.ticked}
+          onSelectionChange={tick}
+          // Escape leaves the ticks as they are
+          escapeKeyBehavior="none"
           aria-label={`Values of ${label}`}
           className={classes.tree}
           items={shown}
           expandedKeys={expandedKeys}
           onExpandedChange={setExpandedKeys}
-          dependencies={[expandedKeys, hasLevels]}
+          dependencies={[expandedKeys, hasLevels, selection]}
         >
           {(item) => <FacetTreeItem item={item} expandedKeys={expandedKeys} hasLevels={hasLevels} onAdd={addItem}
             toRecordUri={toRecordUri}/>}
@@ -146,8 +154,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   onAdd: AddToSearch;
   recordUri?: string;
 }) {
-  const { stateOf, toggle } = useContext(TicksContext);
-  const state = stateOf(item.id);
+  const state = useContext(TicksContext)(item.id);
   const add = onAdd(item);
   const name = (
     <span className={classes.inner}>
@@ -162,10 +169,9 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   return (
     <div className={classes.item} data-levels={hasLevels || undefined} data-pill={add ? true : undefined}
       style={{ '--indent': level > 1 ? `${(level - 1) * 0.5}rem` : 0 } as CSSProperties}>
+      {/* Ticked or not by the selection of the tree (the slot); a level with some of what is below it ticked has a dash */}
       <Checkbox slot="selection" className={classes.checkbox} name={item.id}
-        indicatorClassName={classes.indicator}
-        isSelected={state === 'ticked'} isIndeterminate={state === 'partly'}
-        onChange={() => toggle(item.id)}>
+        indicatorClassName={classes.indicator} isIndeterminate={state === 'partly'}>
         {recordUri
           // The pointer on the name or the number of a value shows the card of its record
           ? <span className={classes.card} data-test="has-card"><RecordPreview uri={recordUri} label={item.label}>{name}</RecordPreview></span>

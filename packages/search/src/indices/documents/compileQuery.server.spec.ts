@@ -93,10 +93,39 @@ describe('words', () => {
     }));
   });
 
+  it('searches a word with a hyphen as its parts next to each other, not as either of them', () => {
+    expect(compile('gouverneur-generaal')).toEqual({ match_phrase: { annotatedText: { query: 'gouverneur-generaal' } } });
+    expect(compile('(gouverneur-generaal raden)~5')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'gouverneur-generaal', max_gaps: 0, ordered: true } }, { match: { query: 'raden', max_gaps: 0, ordered: true } }],
+        max_gaps: 5,
+        ordered: false,
+      },
+    }));
+  });
+
+  it('searches a regular expression in small letters, but for what follows a backslash', () => {
+    expect(compile('/Bata.ia/')).toEqual({ regexp: { annotatedText: { value: 'bata.ia' } } });
+    expect(compile('/\\S+Ia\\W/')).toEqual({ regexp: { annotatedText: { value: '\\S+ia\\W' } } });
+    expect(compile('(/Bata.ia/ peper)~5')).toEqual(inText({
+      all_of: { intervals: [{ regexp: { pattern: 'bata.ia' } }, { match: { query: 'peper', max_gaps: 0, ordered: true } }], max_gaps: 5, ordered: false },
+    }));
+  });
+
+  it('keeps the boost of terms in brackets', () => {
+    expect(compile('(peper nagelen)^2')).toEqual({
+      bool: {
+        must: [{ bool: { must: [{ match_phrase: { annotatedText: { query: 'peper' } } }, { match_phrase: { annotatedText: { query: 'nagelen' } } }] } }],
+        boost: 2,
+      },
+    });
+    expect(compile('(peper OR nagelen)^2')).toMatchObject({ bool: { boost: 2 } });
+  });
+
   it('leaves out a term of only punctuation, which is no word in the index', () => {
     expect(compile('peper - nagelen')).toEqual(compile('peper nagelen'));
     expect(compile('(peper - nagelen)~5')).toEqual(compile('(peper nagelen)~5'));
-    expect(compile('(peper -)~5')).toEqual(inText({ match: { query: 'peper' } }));
+    expect(compile('(peper -)~5')).toEqual(inText({ match: { query: 'peper', max_gaps: 0, ordered: true } }));
   });
 });
 
@@ -107,7 +136,7 @@ describe('spelling variants', () => {
     expect(compile('paard', { expansions })).toEqual({
       bool: {
         should: [
-          { match: { annotatedText: { query: 'paard' } } },
+          { match_phrase: { annotatedText: { query: 'paard' } } },
           { match_phrase: { annotatedText: { query: 'paerd' } } },
           { match_phrase: { annotatedText: { query: 'Na-paard' } } },
         ],
@@ -118,7 +147,7 @@ describe('spelling variants', () => {
 
   it('searches the variants of a word whatever capitals it has', () => {
     expect(compile('Paard', { expansions })).toMatchObject({
-      bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] },
+      bool: { should: [{ match_phrase: { annotatedText: { query: 'Paard' } } }, {}, {}] },
     });
   });
 
@@ -135,13 +164,13 @@ describe('spelling variants', () => {
           {
             any_of: {
               intervals: [
-                { match: { query: 'paard' } },
+                { match: { query: 'paard', max_gaps: 0, ordered: true } },
                 { match: { query: 'paerd', max_gaps: 0, ordered: true } },
                 { match: { query: 'Na-paard', max_gaps: 0, ordered: true } },
               ],
             },
           },
-          { match: { query: 'zadel' } },
+          { match: { query: 'zadel', max_gaps: 0, ordered: true } },
         ],
         max_gaps: 5,
         ordered: false,
@@ -177,7 +206,7 @@ describe('pills', () => {
     }));
     expect(compile('origin:javaan')).toEqual(inText({
       all_of: {
-        intervals: [{ match: { query: 'javaan' } }],
+        intervals: [{ match: { query: 'javaan', max_gaps: 0, ordered: true } }],
         filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
       },
     }));
@@ -228,7 +257,7 @@ describe('pills', () => {
               ],
             },
           },
-          { match: { query: 'Batavia' } },
+          { match: { query: 'Batavia', max_gaps: 0, ordered: true } },
         ],
         max_gaps: 5,
         ordered: false,
@@ -291,7 +320,7 @@ describe('pills', () => {
   it('finds nothing, without failing, for what the page says can’t be searched', () => {
     const nowhere = { match: { query: 'type:', analyzer: 'keyword' } };
     expect(compile('batavia NOT IN concept')).toEqual(inText({
-      all_of: { intervals: [{ match: { query: 'batavia' } }], filter: { not_overlapping: nowhere } },
+      all_of: { intervals: [{ match: { query: 'batavia', max_gaps: 0, ordered: true } }], filter: { not_overlapping: nowhere } },
     }));
     expect(compile('batavia NOT IN polity:*')).toEqual(compile('batavia NOT IN concept'));
   });
@@ -317,8 +346,8 @@ describe('the earlier query language', () => {
   });
 
   it('finds a term in a metadata field with containing( … )', () => {
-    expect(compile('containing(title, missive)')).toEqual({ match: { title: { query: 'missive' } } });
-    expect(compile('notcontaining(title, missive)')).toEqual({ bool: { must_not: [{ match: { title: { query: 'missive' } } }] } });
+    expect(compile('containing(title, missive)')).toEqual({ match_phrase: { title: { query: 'missive' } } });
+    expect(compile('notcontaining(title, missive)')).toEqual({ bool: { must_not: [{ match_phrase: { title: { query: 'missive' } } }] } });
     expect(compile('containing(inventoryNumber, 1053)')).toEqual(compile('inventory:1053'));
   });
 

@@ -29,9 +29,10 @@ export type DocumentHighlights = {
 
 const HighlightDocumentRequestSchema = GlobaliseSearchStateSchema
   .extend({
-    docDbId: z.string(),
+    // No longer than the name of a document and the text of a snippet ever are
+    docDbId: z.string().max(100),
     target: z.union([
-      z.object({ snippet: z.string() }),
+      z.object({ snippet: z.string().max(5000) }),
       z.object({ hitIndex: z.number().int().min(0) }),
     ]),
   }).superRefine((data, ctx) => validateFacets({ ...data, index: 'documents' }, ctx));

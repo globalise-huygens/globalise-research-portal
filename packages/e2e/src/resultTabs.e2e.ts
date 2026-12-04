@@ -283,44 +283,8 @@ describe('result tabs', () => {
     });
   });
 
-  describe('the worked examples', () => {
-    it('opens a person on the documents, and shows the record of that person on the Persons tab', async ({ page }) => {
-      await page.goto('/search');
-
-      await search(page, 'person:"Hendrick Swaardecroon"');
-
-      await expect(resultTab(page, 'Documents')).toHaveAttribute('aria-selected', 'true');
-      await expectTabsCounted(page);
-      expect(await tabCount(page, 'Persons')).toBe('1');
-      expect(toNumber(await tabCount(page, 'Documents'))).toBeGreaterThan(50);
-
-      await resultTab(page, 'Persons').click();
-
-      await expect(results(page)).toHaveCount(1);
-      await expect(resultTitles(page)).toHaveText('Hendrick Swaardecroon');
-      await expect(results(page).getByRole('link').first()).toHaveAttribute('href', /person:Person_26454$/);
-    });
-
-    it('shows a concept that is not in the texts on the Concepts tab, linked to its card with the definition, and 0 documents', async ({ page }) => {
-      await page.goto('/search?q=concept:binna&tab=concepts');
-      await expectTabsCounted(page);
-
-      expect(await tabCount(page, 'Documents')).toBe('0');
-      expect(await tabCount(page, 'Concepts')).toBe('1');
-      await expect(resultTitles(page)).toHaveText('binna');
-      await expect(results(page).getByRole('link')).toHaveAttribute('href', /\/hdl:20\.500\.14722\/thesaurus:77923398-/);
-    });
-
-    it('finds an occupation with its narrower occupations in the documents, the persons and the concepts', async ({ page }) => {
-      await page.goto('/search?q=profession:"Military occupations"&tab=concepts');
-      await expectTabsCounted(page);
-
-      expect(toNumber(await tabCount(page, 'Documents'))).toBeGreaterThan(100_000);
-      expect(toNumber(await tabCount(page, 'Persons'))).toBeGreaterThan(100_000);
-      expect(toNumber(await tabCount(page, 'Concepts'))).toBeGreaterThan(50);
-      expect(await tabCount(page, 'Ships')).toBe('–');
-    });
-
+  // The worked examples of #122 are in workedExamples.e2e.ts
+  describe('a polity', () => {
     it('finds a polity by the name of a ruler, and the places with the names of a polity', async ({ page }) => {
       await page.goto('/search?q=polity:"Arung Palakka"&tab=polities');
 

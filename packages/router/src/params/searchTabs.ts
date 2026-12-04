@@ -9,8 +9,8 @@ export const searchTabs = [
   'ships',
   'organisations',
   'polities',
-  'concepts',
   'conversions',
+  'concepts',
 ] as const;
 
 export type SearchTab = typeof searchTabs[number];

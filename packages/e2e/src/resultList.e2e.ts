@@ -148,8 +148,8 @@ describe('result list', () => {
         const row = results(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
 
         await expect(row.getByTestId('result-date'), tab).toHaveText(years);
-        // The years of a person and of a ship have a word above them
-        await expect(row.getByTestId('result-date-label'), tab).toHaveText(tab === 'ships' ? ['active'] : []);
+        // The years of a person, a ship and an organisation have a word above them
+        await expect(row.getByTestId('result-date-label'), tab).toHaveText(tab === 'polities' ? [] : ['active']);
         await expect(resultSubline(row).first(), tab).toHaveText(/^[^:/]+$/);
       }
     });
@@ -388,6 +388,18 @@ describe('result list', () => {
       await expect(resultRange(page)).toHaveText(/^1–10 of \d+ ships$/);
       await expect(resultPages(page).getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
       await expect(resultPages(page).getByRole('button', { name: /Previous/ })).toBeDisabled();
+    });
+
+    it('moves the focus to the top of the list on another page, where the view goes', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships');
+      await expect(results(page)).toHaveCount(10);
+
+      await resultPages(page).getByRole('button', { name: /Next/ }).press('Enter');
+
+      await expect(resultRange(page)).toHaveText(/^11–20 of \d+ ships$/);
+      await expect(resultRange(page)).toBeInViewport();
+      expect(await page.evaluate(() => document.activeElement?.contains(document.querySelector('[data-test="result-range"]')))).toBe(true);
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
     });
 
     it('does not load more results at the end of the list', async ({ page }) => {

@@ -1,10 +1,10 @@
-import type { AnyQuery, EntityQuery, FieldQuery, TreeQuery } from '@knaw-huc/searchfield';
+import { escapePattern, type AnyQuery, type EntityQuery, type FieldQuery, type TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elastic/elasticsearch/api/types';
 import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
 import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
-import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
-import { canSearchAny, escapePattern, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
+import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery } from '../queryParts';
+import { canSearchAny, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../resolvedQuery';
 
 export type CompileOptions = {
@@ -56,15 +56,19 @@ class Compiler {
     switch (query.type) {
       case 'and': {
         const clauses = query.clauses.filter(hasWords);
-        return clauses.length > 0 ? { bool: { must: clauses.map((clause) => this.query(clause, scope)) } } : noMatch;
+        return clauses.length > 0
+          ? boosted({ bool: { must: clauses.map((clause) => this.query(clause, scope)) } }, query.boost)
+          : noMatch;
       }
       case 'or':
-        return oneOf(query.clauses.map((clause) => this.query(clause, scope)));
+        return boosted(oneOf(query.clauses.map((clause) => this.query(clause, scope))), query.boost);
       case 'not':
         return { bool: { must_not: [this.query(query.clause, scope)] } };
+      // As a phrase: the index splits a word at a hyphen or another sign (`gouverneur-generaal`,
+      // `p=r`), and its parts are to be found next to each other, not either of them
       case 'term':
         return oneOf([
-          { match: { [field]: { query: query.value, boost: query.boost } } },
+          { match_phrase: { [field]: { query: query.value, boost: query.boost } } },
           ...this.variants(query.value, scope).map((variant) => ({ match_phrase: { [field]: { query: variant } } })),
         ]);
       // As written: a phrase in quotes has no variants, also when its words have them elsewhere in the query
@@ -109,10 +113,7 @@ class Compiler {
   interval(query: TreeQuery, scope: Scope): Interval {
     switch (query.type) {
       case 'term':
-        return anyOf([
-          { match: { query: query.value } },
-          ...this.variants(query.value, scope).map((variant) => phrase(variant)),
-        ]);
+        return anyOf([phrase(query.value), ...this.variants(query.value, scope).map((variant) => phrase(variant))]);
       case 'phrase':
         return phrase(query.value, query.proximity);
       case 'prefix-wildcard':
@@ -122,7 +123,7 @@ class Compiler {
       case 'fuzzy':
         return { fuzzy: { term: lower(query.value), fuzziness: query.distance ?? 'AUTO' } };
       case 'regex':
-        return { regexp: { pattern: query.value } };
+        return { regexp: { pattern: lowerPattern(query.value) } };
       case 'or':
         return anyOf(query.clauses.map((clause) => this.interval(clause, scope)));
       case 'and': {

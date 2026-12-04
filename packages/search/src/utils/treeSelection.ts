@@ -5,6 +5,8 @@ export type TickState = 'ticked' | 'partly' | 'empty';
 
 export type TreeSelection = {
   stateOf: (id: string) => TickState;
+  // The items that are ticked, at every level
+  ticked: ReadonlySet<string>;
   // The selected values after a click on an item: everything below it ticked, or unticked when
   // it all was
   toggle: (id: string) => Set<string>;
@@ -69,6 +71,7 @@ export function createTreeSelection(
 
   return {
     stateOf: (id) => states.get(id) ?? 'empty',
+    ticked: new Set([...states].flatMap(([id, state]) => (state === 'ticked' ? [id] : []))),
     toggle(id) {
       const item = byId.get(id);
       if (!item) {

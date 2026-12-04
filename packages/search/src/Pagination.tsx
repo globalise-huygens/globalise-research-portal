@@ -24,6 +24,7 @@ export default function Pagination({ page, lastPage, pageSize, onPage, onPageSiz
             ‹ Previous
           </ToolButton>
 
+          {/* The first and the last page, and those around the open one; a gap for the others */}
           {toShownPages(page, lastPage).map((shown, at) => (shown === null
             ? <span key={`gap-${at}`} className={classes.gap} aria-hidden="true">…</span>
             : (

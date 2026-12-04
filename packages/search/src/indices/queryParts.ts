@@ -28,13 +28,16 @@ export function hasWords(query: TreeQuery): boolean {
 /** The indexes hold their words in small letters, and a word with a wildcard or a `~` is not analysed */
 export const lower = (value: string) => value.toLowerCase();
 
+/** A regular expression in small letters, but for what follows a `\`: `\S` is not `\s` */
+export const lowerPattern = (pattern: string) => pattern.replace(/\\.|[^\\]+/gs, (part) => (part.startsWith('\\') ? part : lower(part)));
+
 type PatternQuery = Extract<TreeQuery, { type: 'regex' | 'prefix-wildcard' | 'wildcard' | 'fuzzy' }>;
 
 /** A word that is a pattern, in a field: a regular expression, a wildcard, or a word with a `~` */
 export function patternQuery(field: string, query: PatternQuery): Query {
   switch (query.type) {
     case 'regex':
-      return { regexp: { [field]: { value: query.value, boost: query.boost } } };
+      return { regexp: { [field]: { value: lowerPattern(query.value), boost: query.boost } } };
     case 'prefix-wildcard':
       return { prefix: { [field]: { value: lower(query.value), boost: query.boost } } };
     case 'wildcard':

@@ -125,12 +125,12 @@ describe('search page', () => {
   it('tells when nothing is found', async ({ page }) => {
     await page.goto('/search?q=qqqzzzxxy');
 
-    await expect(page.getByText('No documents found.')).toBeVisible();
+    await expect(page.getByTestId('no-results')).toHaveText('No documents found.');
   });
 
   it('shows the pages of the results, also after a search that found nothing', async ({ page }) => {
     await page.goto('/search?q=qqqzzzxxy');
-    await expect(page.getByText('No documents found.')).toBeVisible();
+    await expect(page.getByTestId('no-results')).toHaveText('No documents found.');
     await expect(resultPages(page)).toHaveCount(0);
 
     await search(page, 'paard');

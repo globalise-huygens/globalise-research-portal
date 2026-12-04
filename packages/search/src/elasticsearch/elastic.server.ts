@@ -8,18 +8,21 @@ import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
 import type { IndexKey } from '../indices';
 import { type SelectedFacets, type ToConceptValues, toFacetFilters, toYears } from './facetFilters';
 import { findHeldConcepts, toHeldValues } from './heldConcepts';
+import { maxExpandedTerms } from '../queryExpansion/getExpandableTerms';
 
-const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
-
-// More than a query and its variants ever are; a request with more is not a search
+// More than a query and its variants ever are; a request with more is not a search. A query tree
+// has its text at every level, so it is some times larger than the query of the search bar
+const maxQueryTreeLength = 200_000;
 const maxTermLength = 200;
 const maxVariants = 200;
-const maxExpandedTerms = 50;
 
 // More values than a selection ever has; a request with more is not a search. Unticking one
 // part of a level of the archive leaves all its other parts selected, and the largest level has 2,924
 export const maxFacetValues = 3000;
 export const maxFacetValueLength = 500;
+
+const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>)
+  .refine((query) => JSON.stringify(query).length <= maxQueryTreeLength, 'The query is too long');
 
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),

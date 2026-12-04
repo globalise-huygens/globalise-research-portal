@@ -12,6 +12,10 @@ const height = 150;
 const marginTop = 16;
 const marginBottom = 8;
 
+/**
+ * The number of results per period as bars, above the slider of the date filter. The bars of the
+ * periods inside the selected years (`curMinMax`) are lit.
+ */
 export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinMax: [number, number] }) {
   const dataYears = terms.map((item) => item.start);
   const dataAmounts = terms.map((item) => item.count);
@@ -36,11 +40,14 @@ function Term({ term, x, y, curMinMax }: {
   const start = x(term.start)!;
   const end = y(term.count);
   const isActive = term.start <= curMinMax[1] && term.end >= curMinMax[0];
+  const results = `${toNumberText(term.count)} ${term.count === 1 ? 'result' : 'results'}`;
 
   return (
     <TooltipTrigger delay={0} closeDelay={0}>
       <Focusable>
-        <g className={cn(classes.barchartBar, isActive && classes.active)} role="button">
+        {/* Named for a screen reader by what its tooltip says */}
+        <g className={cn(classes.barchartBar, isActive && classes.active)} role="button"
+          aria-label={`${term.start}–${term.end}: ${results}`}>
           <rect className={classes.background}
             x={Math.floor(start)} y={marginTop}
             width={Math.ceil(x.bandwidth())} height={height - marginTop - marginBottom}/>
@@ -54,16 +61,10 @@ function Term({ term, x, y, curMinMax }: {
         </g>
       </Focusable>
 
-      <TermTooltip term={term} offset={50 - end}/>
+      <Tooltip className={classes.tooltip} offset={50 - end}>
+        <div className={classes.years}>{term.start} - {term.end}</div>
+        {results}
+      </Tooltip>
     </TooltipTrigger>
-  );
-}
-
-function TermTooltip({ term, offset }: { term: Term, offset: number }) {
-  return (
-    <Tooltip className={classes.tooltip} offset={offset}>
-      <div className={classes.years}>{term.start} - {term.end}</div>
-      {toNumberText(term.count)} {term.count === 1 ? 'result' : 'results'}
-    </Tooltip>
   );
 }

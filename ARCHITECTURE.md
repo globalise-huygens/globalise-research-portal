@@ -25,12 +25,15 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    `@knaw-huc/searchfield` (`packages/searchfield`), with the fields of the field registry
    (`fields/fieldRegistry.ts`). See "The query language" below.
 4. **Spelling variants.** `queryExpansion/TermSelectionProvider.tsx` asks kweepeer for the variants
-   of the plain words of the query (`getExpandableTerms`, `fetchQueryExpansion`), and
+   of the plain words of the query (`getExpandableTerms`, `fetchQueryExpansion`; of the first
+   fifty of them, `maxExpandedTerms`, which is as many as the server takes), and
    keeps which of them are selected. The components get the query, the facets and the selected
    variants together from `utils/useGlobaliseSearchState.ts`, which is undefined until the variants
    are there, so that a search runs once. The facets keep the search before in the meantime
    (`useLatestGlobaliseSearchState`). When kweepeer does not answer, the words are searched as
    written and the page says so; that answer is not kept.
+   A query with an error has no search state at all (`useCanBeSearched` inside the hooks), so
+   nothing on the page searches it: not the results, the tabs or a facet.
 5. **Messages.** `indices/documents/queryMessages.ts` reads from the registry what can't be
    searched (an error, with its place in the query) and what is searched in another way than it
    reads (a notice above the results). The search bar shows these errors with those of the parser
@@ -42,8 +45,9 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    index compiles the query tree to an Elasticsearch query (see "The documents query" and "The
    tabs" below);
    `elasticsearch/elastic.server.ts` adds the filters of the selected facet values
-   (`elasticsearch/facetFilters.ts`), and the function queries `https://search.globalise.nl`. A search stops after ten seconds, with a message
-   (`elasticsearch/searchMessages.ts`).
+   (`elasticsearch/facetFilters.ts`), and the function queries `https://search.globalise.nl`.
+   Elasticsearch stops a search after eight seconds, and the page stops waiting for any request
+   after ten, each with a message: see "Requests: the time limit and failures" below.
 8. **Results.** The server function asks for one page of results, in the order of the url
    (`indices/sorts.ts`), with the number of results. The index maps a hit to a result
    (`indices/documents/toResult.ts`, `indices/records/toResult.ts`); what a record names by an id
@@ -62,8 +66,8 @@ packages/search/src/
   Layout.tsx                the page: search bar, selected filters, facets, results
   SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
                             gives the bar the registry, the colours and the pill icons
-  PillCard.tsx              the card of a pill that is clicked: its record, the two ways to search
-                            it, remove (see "The search bar")
+  PillCard.tsx              the card of a pill that is clicked: its record, and the two ways to
+                            search it (see "The search bar")
   queryBuilder/             the + menu of the bar (see "The + menu"): its items, made from the
                             field registry (menu.ts), and the menu itself (QueryBuilder.tsx)
   QueryReading.tsx          the query of the bar in a sentence, under the bar (see "The reading of
@@ -95,7 +99,8 @@ packages/search/src/
                             spelling variants of the plain words (kweepeer.globalise.nl), and which
                             are selected
   suggestions/              the suggestions of the search bar (see "Suggestions")
-  queries/                  TanStack Query options, one per request
+  queries/                  TanStack Query options, one per request; withinTimeLimit, which is
+                            around each of them (see "Requests: the time limit and failures")
   elasticsearch/            server functions and what they share, including the highlighting
                             for the viewer (highlightDocument.server.ts and its offset helpers)
   indices/                  per tab: Elasticsearch index, query compiler, facets, result
@@ -107,7 +112,8 @@ packages/search/src/
     pills.ts, resolvedQuery.ts, queryParts.ts
                             what the compilers share
   fields/                   the field registry: the fields of the query language, how each tab
-                            searches them, how their pills look (pillPresentation.ts) and what
+                            searches them (parseSearchQuery.ts reads a query with them), how
+                            their pills look (pillPresentation.ts) and what
                             the card of a pill offers (pillChoices.ts); the tabs (tabs.ts) and
                             their facets (facets.ts); the annotation types, event types and
                             categories
@@ -151,6 +157,10 @@ packages/searchfield/src/
   `notcontaining` of the earlier syntax. Each node has its `span` in the source.
 - **Diagnostics** have a position, a severity (`error`: can't be searched as written; `warning`:
   searched, but maybe not as meant) and a message. The query tree leaves out what can't be read.
+- **What the search server would refuse is an error in the bar**: a word that differs more than
+  two letters (`~3`), a distance or a boost above 1000. A `-` or `+` before a word, and a regular
+  expression between two words (`12/3/1700`), are searched with a notice. So is `or`, `and` or
+  `not` in small letters where the operator would stand: it is a word, and the notice says so.
 
 ## The search bar
 
@@ -439,7 +449,8 @@ packages/search/src/
                             checks on the live index (see Tests)
   elasticsearch/
     yearRange.ts            documents whose dates overlap years: `year:` and the date filter
-    searchMessages.ts       the messages for a search that was stopped after ten seconds
+    searchMessages.ts       how long Elasticsearch searches, and the messages for a search that
+                            it stopped or that got no answer
 ```
 
 - **The text and its annotations are one field.** `annotatedText` holds the words, and each
@@ -460,6 +471,9 @@ packages/search/src/
 - **The Elasticsearch client is handed in.** `indices/documents/index.ts` is also loaded in the
   browser (the server functions validate with the list of indexes), so nothing it imports may
   import the client. The server function passes it: `index.compile(query, { elastic, expansions })`.
+- **A word is searched as a phrase.** The index splits a word at a hyphen or another sign
+  (`gouverneur-generaal`), and its parts are to be found next to each other, not either of
+  them. A regular expression is put in small letters, as the words of the index are.
 - **Spelling variants** are part of the compiled query for plain words: a word becomes the word
   or any of its selected variants, each variant as a phrase. A phrase in quotes is searched as
   written, also a single word in quotes (DECISIONS.md, decision 172).
@@ -596,6 +610,12 @@ packages/search/src/
   filter of that row is the concept without what is below it. A level is ticked when every row
   below it is; with this row that says what is filtered. The tree of the Concepts tab has no such
   rows: its values are the results.
+- **The ticks are the selection of the tree.** `FacetTree` gives the tree of
+  `react-aria-components` the ticked rows as its selection (`selectedKeys`) and reads a press
+  from what it hands back (`onSelectionChange`): the one row that differs. So a click on a
+  checkbox, a click on a row and Space on a row are one thing, and a row says to a screen
+  reader whether it is ticked. The checkbox of a row is the `selection` slot of the tree; a
+  level with only some rows ticked gets its dash from the ticks.
 - **The ticks of a tree** (`utils/treeSelection.ts`, used by `FacetTree`) are kept as the menu of
   entity tags in the viewer keeps its own: by the rows at the ends of the tree, with the levels
   above them derived (ticked, or partly ticked with a dash). `toKey` says which rows are the same
@@ -714,6 +734,10 @@ packages/search/src/
 - **A url parameter with the form of a facet of a tab that is none** (`ships.colour`) passes
   through the url untouched and is kept out of the library's state (`url/searchUrlParams.ts`):
   the library breaks on a facet that it does not know.
+- **Forced colours** (the high contrast of Windows) take backgrounds away. What is selected or
+  ticked by its background alone has a rule for it: the open tab and the chosen order
+  (`Search.module.css`), the box of a filter (`FacetTree.module.css`), a pill
+  (`SearchField.module.css`) and the bars of the histogram.
 - **Fonts.** The search is in the sans (`Search.module.css`), the title of a result too; the
   heading of a facet and of a group of the + menu set the serif themselves.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
@@ -724,6 +748,11 @@ packages/search/src/
   date; `year:` reads the records the same way (`overlapsYears` with `orOneDate`).
 - **A failed search** is caught by `RequestErrorBoundary`, which starts again when anything in
   the url changes: the query, a filter, the tab, the page, its size or the order.
+- **What a screen reader is told** is one status in `Results.tsx` that is always on the page and
+  not on the screen (`useSay`): how many results the page has, that there are none, or why the
+  tab is not searched. It gets its text when the search is done; a status that comes onto the
+  page with its text in it is often not said. On another page of results the focus goes to the
+  top of the list.
 - **The number of results** comes with the page (`track_total_hits`), and gives the last page:
   no further than the 10,000th result, which is as far as Elasticsearch pages.
 - **The snippets of a document** come after the list. The search of the list only says how many
@@ -747,7 +776,56 @@ packages/search/src/
   room for the years, so the list does not move. The order and the Date filter still go by
   the index.
 - **What the years are** is said above them where the tab has a `datesLabel`: "active" for the
-  persons and the ships.
+  persons, the ships and the organisations.
+
+## Requests: the time limit and failures
+
+No request of the search page takes more than ten seconds without a message, and a request that
+failed says so with a way to send it again (task 12).
+
+```text
+packages/search/src/
+  queries/withinTimeLimit.ts
+                            asks, asks again after a failure, and stops after ten seconds
+  queries/*QueryOptions.ts  each wraps its server function in it, with `retry: false`
+  elasticsearch/
+    searchMessages.ts       `searchTimeout` (8 s), the messages, and which errors are messages
+    client.server.ts        the Elasticsearch client: ten seconds for an answer, one retry
+  RequestErrorBoundary.tsx, RequestError.tsx
+                            a failed request as a message with "Try again", in place
+```
+
+- **One limit in the browser, around everything.** The route `/search` is not rendered on the
+  server, so every request starts in the browser. `withinTimeLimit(ask)` gives a request ten
+  seconds, its retries included. Then it stops the request (the signal that `ask` gets) and
+  fails with `noAnswerMessage`. A request that did not reach the server (`fetch` fails with a
+  `TypeError`) is sent again, twice, a second apart; an error that the server answered with is
+  not: the same request would get it again. TanStack Query does not retry these queries: there
+  each retry would start its own time. And it sends them also when the browser says that it is
+  offline (`networkMode: 'always'`): it would wait for the network without a word, where a
+  request that fails says so. Both are `askedWithinTimeLimit`, which goes in the options of
+  every query that asks with `withinTimeLimit`. A query that can be cancelled (the suggestions, the
+  years of the ships) hands its own signal in, and is not asked again once that is stopped.
+- **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
+  values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,
+  eight seconds: the server function then fails with the message that says what to change
+  (`toTimeoutMessage`: a wildcard that is too broad, or a search that is too broad), which is
+  in the browser before the ten seconds are over. `isSearchMessage` knows such a message from
+  other errors, so that the page shows it as it is. The lookups before a search
+  (`resolveQuery`, `heldConcepts`), the counts of the suggestions and the hits for the viewer
+  have no such limit: they end at the ten seconds of the client and of the page.
+- **Where a failure shows.** The result list and each facet are inside a `RequestErrorBoundary`,
+  which shows the message of the error when it is one for the user, and else its own ("This
+  search could not be run. …"). The tabs, the snippets of a document and the tree of the + menu
+  show `RequestError` or a note themselves (`isError`). A chip says "label not loaded"; the
+  suggestions and the years of a ship are left out, and the page works without them. The viewer
+  shows the document without its hits.
+- **Other limits on the server**: the lookups of a Dutch label (2 s), the text of an inventory
+  number (5 s), the record of a document for its translations, and the records of a page of
+  ships (6 s for all). The spelling variants are asked by the browser (5 s).
+- **Not under the limit**: the card of a record (a value of a filter, a pill, a place on the
+  globe) reads its record with the query of `@globalise/object-card`, which has no limit; the
+  card shows the name and "Loading…" (DECISIONS.md, task 12).
 
 ## Snippets and the viewer
 
@@ -845,6 +923,9 @@ packages/app/src/share/useResolveManifestRoute.ts
 ## Tests
 
 - **Unit tests** (Vitest, `*.spec.ts` next to the code): run with `pnpm test` from the root.
+  `manual.spec.ts` reads `MANUAL.md`: its example queries are searched without an error, its
+  mistakes get the messages it gives, its sentences are those of `readQuery`, and its table of
+  fields is the field registry.
 - **Checks on the live index** (Vitest, `indices/documents/documentsQuery.live.spec.ts`): compile
   queries and run them on `https://search.globalise.nl`, to check what they find and which words
   they mark. They are skipped in `pnpm test`; run them with
@@ -890,6 +971,17 @@ packages/app/src/share/useResolveManifestRoute.ts
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone, and the
     straight corners of the tabs and buttons.
+  - `workedExamples`: the worked examples of glob-portal-infomodel#122 (section 4), one test
+    each, from the query in the bar to what it opens on.
+  - `requests`: task 12: a request without an answer is stopped after ten seconds with a message
+    and "Try again" (the results, the filters, the tabs, the snippets, the viewer), a request
+    that fails once is sent again by the page, and one that keeps failing says so in seconds.
+    These tests let the requests hang or fail in the browser; four of them wait the ten seconds.
+  - `accessibility`: the Lighthouse accessibility score of `/search?q=batavia` (90 or more, for
+    a desktop and for a phone), and the names of the bars of the date histogram. Lighthouse is
+    run with `pnpm dlx` at a fixed version: the first run downloads it.
+  - `phone`: the way through the search on a phone of 390 px, by touch: the bar, the tabs, the
+    filters in their panel, a document in the viewer.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.
@@ -903,14 +995,10 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for task 12
+## Status
 
-Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer), 9 (the + menu),
-10 (the reading of the query) and 11 (the card of a pill) are done: see "The query language",
-"The search bar", "Suggestions", "The + menu", "The reading of the query", "The documents
-query", "The tabs", "The facets", "The result list" and "Snippets and the viewer".
-
-| Task | What | Where |
-| --- | --- | --- |
-| 12 | Hardening and the user guide | One end-to-end test per worked example of #122, the times of requests, accessibility, the phone, `MANUAL.md` as a complete guide, a clean-up |
+Tasks 1 to 12 of [TASKS.md](TASKS.md) are done; each has its section above. What is known and
+left is in [DECISIONS.md](DECISIONS.md), under "Known, and left" of each task, and for users in
+[MANUAL.md](MANUAL.md), "What the search does not do yet". What waits for the search index: the
+translations (`available` in the field registry), the document types of all documents, the dates
+of the ships, and a hierarchy in the index instead of the file `data/conceptHierarchy.json`.

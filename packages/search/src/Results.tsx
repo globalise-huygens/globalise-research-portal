@@ -1,5 +1,5 @@
-import { useRef } from 'react';
-import { Button } from 'react-aria-components';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, toViewerHref } from '@globalise/router';
 import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
@@ -8,7 +8,7 @@ import activeYearsQueryOptions from './queries/activeYearsQueryOptions';
 import searchQueryOptions from './queries/searchQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
-import { getLastPage, isWithinReach, toNumberText } from './utils/pages';
+import { getLastPage, isWithinReach, toNumberText, toRangeText } from './utils/pages';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
@@ -28,7 +28,35 @@ const route = getRouteApi('/search');
 
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
+// Says something to a screen reader, in the status of the results
+const SayContext = createContext<(text: string) => void>(() => undefined);
+
+function useSay(text: string | undefined) {
+  const say = useContext(SayContext);
+  useEffect(() => {
+    if (text !== undefined) {
+      say(text);
+    }
+  }, [say, text]);
+}
+
+/**
+ * The results of the open tab. With a status for a screen reader that is always on the page and
+ * gets its text when a search is done: how many results, that there are none, or why the tab is
+ * not searched. A screen reader says a text that changes; what comes onto the page with its text
+ * already in it, as the list does, is often not said.
+ */
 export default function Results() {
+  const [said, setSaid] = useState('');
+  return (
+    <SayContext value={setSaid}>
+      <VisuallyHidden role="status" data-test="results-status">{said}</VisuallyHidden>
+      <ResultsOfTab/>
+    </SayContext>
+  );
+}
+
+function ResultsOfTab() {
   const activeIndex = useActiveIndex();
   const searchState = useGlobaliseSearchState();
   const canBeSearched = useCanBeSearched();
@@ -50,7 +78,7 @@ export default function Results() {
   // The tab says why it has no results for a query that is not about its records
   const reason = isRecordsTab(activeIndex) ? whyNotSearched(searchState.query, activeIndex) : undefined;
   if (reason) {
-    return <p className={classes.messages} data-test="not-searched">{reason}</p>;
+    return <NotSearched reason={reason}/>;
   }
 
   return (
@@ -58,6 +86,11 @@ export default function Results() {
       <ResultList searchState={searchState}/>
     </RequestErrorBoundary>
   );
+}
+
+function NotSearched({ reason }: { reason: string }) {
+  useSay(reason);
+  return <p className={classes.messages} data-test="not-searched">{reason}</p>;
 }
 
 /** A page of the results of the open tab, between what it shows and the other pages */
@@ -74,10 +107,12 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     throwOnError: true,
   });
 
-  // The list starts at its top on another page, as a new page does
+  // The list starts at its top on another page, as a new page does. The focus goes there too: it
+  // was on a button under the list, which is out of view now
   const openPage = (opened: number) => {
     setPage(opened);
     topRef.current?.scrollIntoView({ block: 'start' });
+    topRef.current?.focus({ preventScroll: true });
   };
 
   // The years of the ships of the page come after the page, from their records
@@ -86,6 +121,12 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     ...activeYearsQueryOptions(data?.results.map(({ id }) => id) ?? []),
     enabled: yearsFromRecords && data !== undefined && data.results.length > 0,
   });
+
+  // Once the page of results is there, not while the page before it is still shown
+  const { results: named } = tabDefinitions[activeIndex];
+  useSay(data && !isPlaceholderData
+    ? data.total === 0 ? `No ${named} found.` : `${toRangeText(data.offset, data.results.length, data.total)} ${named}`
+    : undefined);
 
   if (!canBeAsked) {
     return <NoSuchPage page={page} onFirstPage={() => openPage(1)}/>;
@@ -101,7 +142,7 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     // While another page loads, the page before it stays, dimmed
     <div className={cn(classes.results, isPlaceholderData && classes.loading)} aria-busy={isPlaceholderData}
       data-test="result-page">
-      <div ref={topRef}>
+      <div ref={topRef} tabIndex={-1} className={classes.top}>
         <ResultsBar offset={offset} shown={results.length} total={total}/>
       </div>
 
@@ -114,7 +155,7 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
       )}
 
       {total === 0 && (
-        <p className={classes.noResults} data-test="no-results">No {tabDefinitions[activeIndex].results} found.</p>
+        <p className={classes.noResults} data-test="no-results">No {named} found.</p>
       )}
 
       {/* A page from a url, beyond the last page */}

@@ -166,7 +166,7 @@ export async function expectUrlParams(page: Page, expected: Record<string, strin
   }).toEqual(expected);
 }
 
-export const tabLabels = ['Documents', 'Persons', 'Places', 'Ships', 'Organisations', 'Polities & rulers', 'Concepts', 'Conversions'];
+export const tabLabels = ['Documents', 'Persons', 'Places', 'Ships', 'Organisations', 'Polities & rulers', 'Conversions', 'Concepts'];
 
 // The row of tabs above the results
 export function resultTabs(page: Page): Locator {

@@ -123,8 +123,78 @@ describe('diagnostics', () => {
     ['(person:coen OR year:*) NOT IN place', 'year:', '“year:” is not marked in the text, so it can’t be before NOT IN.'],
     ['year:zeventien', 'zeventien', '“year:” takes a year or a range of years, as in year:1680 or year:1680-1690.'],
     ['year:1690-1680', '1690-1680', 'Put the earlier year first, as in year:1680-1690.'],
+    // What the search server would refuse
+    ['timmerman~5', '~5', 'A word can differ 2 letters at most: write ~1 or ~2.'],
+    ['"slaven Batavia"~99999999999', '~99999999999', 'Words can be 1000 words apart at most.'],
+    ['(peper nagelen)~1001', '~1001', 'Words can be 1000 words apart at most.'],
+    ['near(peper, nagelen, 1001)', '1001', 'Words can be 1000 words apart at most.'],
+    ['peper^99999999999999999999999999999999999999999', '^99999999999999999999999999999999999999999', 'A boost can be 1000 at most, as in peper^2.'],
+    // The rules of ( … )~N hold in the value of a field and in the functions of the earlier language
+    ['person:((jan NOT piet)~5)', 'NOT piet', 'NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c.'],
+    ['containing(type:place, NOT batavia)', 'containing(type:place, NOT batavia)', 'NOT can’t be used inside containing( … ). Put it outside the brackets.'],
   ])('%s', (source, text, message) => {
     expect(diagnostics(source)).toEqual([{ text, severity: 'error', message }]);
+  });
+
+  it('takes the largest distances and boost that the search server takes', () => {
+    for (const source of ['timmerman~2', 'timmerman~', '"slaven Batavia"~1000', '(peper nagelen)~1000', 'peper^1000', 'peper^0.5']) {
+      expect(diagnostics(source), source).toEqual([]);
+    }
+  });
+
+  it('says that a - or a + before a word is not read, and searches the word', () => {
+    expect(diagnostics('peper -nagelen')).toEqual([{
+      text: '-nagelen', severity: 'warning', message: 'The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen.',
+    }]);
+    expect(diagnostics('+peper')).toEqual([{
+      text: '+peper', severity: 'warning', message: 'The + before “peper” is ignored: every word of a query has to be found already.',
+    }]);
+    // The sign is taken off: a word with a wildcard or a ~ is searched as written, and no word starts with one
+    expect(structure('peper -nagelen')).toEqual({ type: 'and', clauses: [term('peper'), term('nagelen')] });
+    expect(structure('-slav*')).toEqual({ type: 'prefix-wildcard', value: 'slav' });
+    expect(structure('+*javaans*')).toEqual({ type: 'wildcard', value: '*javaans*' });
+    expect(structure('-timmerman~1')).toEqual({ type: 'fuzzy', value: 'timmerman', distance: 1 });
+    expect(diagnostics('-slav*')).toHaveLength(1);
+    // A sign inside a word, by itself, or before a number is no such sign
+    expect(diagnostics('gouverneur-generaal peper - nagelen 1680-1690 -5 +31')).toEqual([]);
+    expect(structure('-5')).toEqual(term('-5'));
+  });
+
+  it('says that an operator in small letters is searched as a word', () => {
+    expect(diagnostics('paard or ezel')).toEqual([{
+      text: 'or', severity: 'warning', message: '“or” is searched as a word. For either of two terms, write OR in capitals.',
+    }]);
+    expect(diagnostics('paard And zadel')).toEqual([{
+      text: 'And', severity: 'warning', message: '“And” is searched as a word. Terms next to each other are all searched already; the operator is AND in capitals.',
+    }]);
+    expect(diagnostics('paard not zadel')).toEqual([{
+      text: 'not', severity: 'warning', message: '“not” is searched as a word. To leave a term out, write NOT in capitals.',
+    }]);
+    expect(diagnostics('not zadel')).toHaveLength(1);
+    expect(diagnostics('(paard or ezel) zadel')).toHaveLength(1);
+    // The word is still searched
+    expect(structure('paard or ezel')).toEqual({ type: 'and', clauses: [term('paard'), term('or'), term('ezel')] });
+  });
+
+  it('has no such note where the word can only be a word', () => {
+    for (const source of ['or', 'paard or', 'or ezel', 'and zadel', 'paard not', '"paard or ezel"', 'title:or ezel', 'paard OR ezel', 'paard NOT zadel', 'order andere notaris']) {
+      expect(diagnostics(source), source).toEqual([]);
+    }
+  });
+
+  it('ignores two slashes with nothing between them, as in a pasted address', () => {
+    expect(diagnostics('http://example.com')).toEqual([
+      { text: 'http', severity: 'warning', message: '“http:” is not a field; searched as text.' },
+      { text: '//', severity: 'warning', message: 'This // is ignored; the words around it are searched.' },
+    ]);
+    expect(structure('peper // nagelen')).toEqual({ type: 'and', clauses: [term('peper'), term('nagelen')] });
+  });
+
+  it('says that a regular expression between two words is read as one', () => {
+    expect(diagnostics('12/3/1700')).toEqual([{
+      text: '/3/', severity: 'warning', message: '“/3/” is read as a regular expression. To search for a /, write \\/.',
+    }]);
+    expect(diagnostics('peper /pa+rd/')).toEqual([]);
   });
 
   it('searches an unknown field as text, with a notice', () => {

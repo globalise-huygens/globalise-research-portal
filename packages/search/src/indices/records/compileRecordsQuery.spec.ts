@@ -53,7 +53,12 @@ const uris = (id: string) => [
 
 describe('plain words', () => {
   it('searches a word in the names of the records', () => {
-    expect(compile('batavia', 'ships')).toEqual({ match: { title: { query: 'batavia' } } });
+    expect(compile('batavia', 'ships')).toEqual({ match_phrase: { title: { query: 'batavia' } } });
+  });
+
+  it('searches a word with a hyphen as its parts next to each other, and keeps the boost of terms in brackets', () => {
+    expect(compile('van-diemen', 'persons')).toEqual({ match_phrase: { title: { query: 'van-diemen' } } });
+    expect(compile('(jan piet)^2', 'persons')).toMatchObject({ bool: { boost: 2 } });
   });
 
   it('searches a phrase, a wildcard, a fuzzy word and a regular expression in the names', () => {
@@ -66,13 +71,13 @@ describe('plain words', () => {
 
   it('combines words as the query does', () => {
     expect(compile('jan pietersz', 'persons')).toEqual({
-      bool: { must: [{ match: { title: { query: 'jan' } } }, { match: { title: { query: 'pietersz' } } }] },
+      bool: { must: [{ match_phrase: { title: { query: 'jan' } } }, { match_phrase: { title: { query: 'pietersz' } } }] },
     });
     expect(compile('jan OR piet', 'persons')).toEqual({
-      bool: { should: [{ match: { title: { query: 'jan' } } }, { match: { title: { query: 'piet' } } }], minimum_should_match: 1 },
+      bool: { should: [{ match_phrase: { title: { query: 'jan' } } }, { match_phrase: { title: { query: 'piet' } } }], minimum_should_match: 1 },
     });
     expect(compile('jan NOT piet', 'persons')).toEqual({
-      bool: { must: [{ match: { title: { query: 'jan' } } }, { bool: { must_not: [{ match: { title: { query: 'piet' } } }] } }] },
+      bool: { must: [{ match_phrase: { title: { query: 'jan' } } }, { bool: { must_not: [{ match_phrase: { title: { query: 'piet' } } }] } }] },
     });
   });
 
@@ -80,7 +85,7 @@ describe('plain words', () => {
     expect(compile('eugeni', 'ships', { eugeni: ['eugenius', 'prins eugeen'] })).toEqual({
       bool: {
         should: [
-          { match: { title: { query: 'eugeni' } } },
+          { match_phrase: { title: { query: 'eugeni' } } },
           { match_phrase: { title: { query: 'eugenius' } } },
           { match_phrase: { title: { query: 'prins eugeen' } } },
         ],
@@ -110,9 +115,9 @@ describe('fields', () => {
   it('searches the value of the field of the tab in the names, without spelling variants', () => {
     expect(compile('person:"Hendrick Swaardecroon"', 'persons')).toEqual({ match_phrase: { title: { query: 'Hendrick Swaardecroon' } } });
     expect(compile('ship:(batavia OR zeeland*)', 'ships', { batavia: ['battavia'] })).toEqual({
-      bool: { should: [{ match: { title: { query: 'batavia' } } }, { prefix: { title: { value: 'zeeland' } } }], minimum_should_match: 1 },
+      bool: { should: [{ match_phrase: { title: { query: 'batavia' } } }, { prefix: { title: { value: 'zeeland' } } }], minimum_should_match: 1 },
     });
-    expect(compile('title:batavia', 'places')).toEqual({ match: { title: { query: 'batavia' } } });
+    expect(compile('title:batavia', 'places')).toEqual({ match_phrase: { title: { query: 'batavia' } } });
   });
 
   it('finds a picked record of the tab by its id', () => {
@@ -223,9 +228,9 @@ describe('fields', () => {
     expect(compile('ship:batavia year:1700 NOT jacht', 'ships')).toEqual({
       bool: {
         must: [
-          { match: { title: { query: 'batavia' } } },
+          { match_phrase: { title: { query: 'batavia' } } },
           inYears(1700, 1700),
-          { bool: { must_not: [{ match: { title: { query: 'jacht' } } }] } },
+          { bool: { must_not: [{ match_phrase: { title: { query: 'jacht' } } }] } },
         ],
       },
     });

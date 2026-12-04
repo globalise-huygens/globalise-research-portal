@@ -80,6 +80,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   organisations: {
     label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects',
     dates: recordDates,
+    datesLabel: 'active',
     globe: 'place',
     // Stored with the record, but not searchable yet
     details: ['organizationClassification'],

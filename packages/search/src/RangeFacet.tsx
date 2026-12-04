@@ -14,9 +14,6 @@ import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useAddToSearch } from './utils/useAddToSearch';
 
-// Before the first search can run: its spelling variants are loading
-const noSearch: GlobaliseSearchState = {};
-
 type RangeFacetProps = {
   facet: RangeFacetDefinition;
   // The key of the facet in the url
@@ -35,9 +32,15 @@ export default function RangeFacet(props: RangeFacetProps) {
   );
 }
 
-function RangeSlider({ facet, stateKey }: RangeFacetProps) {
+// Until the first search can run, and for a query with an error, the facet is empty: a histogram
+// of everything would be asked for and shown for a moment, or next to "not searched"
+function RangeSlider(props: RangeFacetProps) {
+  const searchState = useLatestGlobaliseSearchState();
+  return searchState ? <RangeOfSearch {...props} searchState={searchState}/> : null;
+}
+
+function RangeOfSearch({ facet, stateKey, searchState }: RangeFacetProps & { searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
-  const searchState = useLatestGlobaliseSearchState() ?? noSearch;
   const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
 
   const min = terms[0].start;
@@ -71,7 +74,9 @@ function RangeSlider({ facet, stateKey }: RangeFacetProps) {
 
   return (
     <>
-      <Slider aria-label="Range slider" value={curMinMax} minValue={min} maxValue={max} step={1}
+      <Slider aria-label="Years" value={curMinMax} minValue={min} maxValue={max} step={1}
+        // A year, not a number: 1605, not 1,605
+        formatOptions={{ useGrouping: false }}
         onChange={setCurMinMax} onChangeEnd={([from, to]) => select(from, to)}>
         <Histogram terms={terms} curMinMax={curMinMax}/>
         <RangeSliderTrack/>
@@ -98,8 +103,8 @@ function RangeSliderTrack() {
           '--size': ((state.getThumbPercent(1) - state.getThumbPercent(0)) * 100).toString() + '%',
         } as CSSProperties}/>
 
-        {['min', 'max'].map((key, idx) =>
-          <SliderThumb key={key} index={idx} className={classes.thumb}/>,
+        {['From year', 'To year'].map((label, idx) =>
+          <SliderThumb key={label} index={idx} aria-label={label} className={classes.thumb}/>,
         )}
       </>}
     </SliderTrack>

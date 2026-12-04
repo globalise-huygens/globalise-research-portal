@@ -1,10 +1,9 @@
 import { createContext, useCallback, useMemo, useState, useContext, type ReactNode } from 'react';
+import { parseSearchQuery } from '../fields/parseSearchQuery';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
-import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry } from '../fields/fieldRegistry';
 import type { QueryExpansions } from '../indices/indexTypes';
-import getExpandableTerms from './getExpandableTerms';
+import getExpandableTerms, { maxExpandedTerms } from './getExpandableTerms';
 import { noExpansion } from './fetchQueryExpansion';
 import getQueryExpansionQueryOptions, { QueryExpansion } from './getQueryExpansionQueryOptions';
 
@@ -50,7 +49,7 @@ const SelectionContext = createContext<TermSelection | null>(null);
 export function TermSelectionProvider({ children }: { children: ReactNode }) {
   const { query } = useSearchFacet();
   const expandableTerms = useMemo(
-    () => [...getExpandableTerms(getQuery(query ?? '', { fields: fieldRegistry }).query)],
+    () => [...getExpandableTerms(parseSearchQuery(query ?? '').query)].slice(0, maxExpandedTerms),
     [query],
   );
 

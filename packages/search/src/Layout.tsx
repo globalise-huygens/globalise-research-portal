@@ -10,6 +10,7 @@ import {
   Heading,
   Modal,
   ModalOverlay,
+  VisuallyHidden,
 } from 'react-aria-components';
 import { useCallback, useId, useRef, useState } from 'react';
 import type { QueryDiagnostic } from '@knaw-huc/searchfield';
@@ -84,6 +85,8 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
 
   return (
     <div className={classes.search}>
+      {/* The page has no heading on the screen: the bar is what it starts with */}
+      <VisuallyHidden elementType="h1">Search the archives</VisuallyHidden>
       <div className={classes.searchControls}>
         <div className={classes.searchHeader}>
           <SearchField editorRef={editorRef} autoFocus={autoFocus} isMobile={isMobile}
@@ -146,7 +149,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
       {!isMobile && <div className={classes.resultsIntro}><ResultsHeader/></div>}
 
       {!isMobile && (
-        <div className={classes.facets} ref={facetsRef}>
+        <div className={classes.facets} ref={facetsRef} role="region" aria-label="Filters">
           <div className={classes.facetSearch}>{facetSearchField}</div>
           <Facets filter={facetFilter}/>
         </div>

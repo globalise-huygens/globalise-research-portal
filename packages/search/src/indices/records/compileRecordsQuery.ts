@@ -71,15 +71,18 @@ class RecordsCompiler {
     switch (query.type) {
       case 'and': {
         const clauses = query.clauses.filter(hasWords);
-        return clauses.length > 0 ? { bool: { must: clauses.map((clause) => this.part(clause, expand)) } } : noMatch;
+        return clauses.length > 0
+          ? boosted({ bool: { must: clauses.map((clause) => this.part(clause, expand)) } }, query.boost)
+          : noMatch;
       }
       case 'or':
-        return oneOf(query.clauses.map((clause) => this.part(clause, expand)));
+        return boosted(oneOf(query.clauses.map((clause) => this.part(clause, expand))), query.boost);
       case 'not':
         return { bool: { must_not: [this.part(query.clause, expand)] } };
+      // As a phrase: the parts of a word with a hyphen next to each other (compileQuery.server.ts)
       case 'term':
         return oneOf([
-          { match: { [names]: { query: query.value, boost: query.boost } } },
+          { match_phrase: { [names]: { query: query.value, boost: query.boost } } },
           ...this.otherNames(query.value),
           ...this.variants(query.value, expand).map((variant) => ({ match_phrase: { [names]: { query: variant } } })),
         ]);

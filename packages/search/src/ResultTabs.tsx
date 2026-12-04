@@ -7,7 +7,7 @@ import type { TabCount } from './elasticsearch/countTabs';
 import { defaultTab, isRecordsTab, tabDefinitions, type Tab } from './fields/tabs';
 import whyNotSearched from './indices/records/whyNotSearched';
 import tabCountsQueryOptions from './queries/tabCountsQueryOptions';
-import type { GlobaliseSearchState } from './utils/getSearchState';
+import { noSearch } from './utils/getSearchState';
 import { toCountText, toShownTabs } from './utils/shownTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
@@ -16,9 +16,6 @@ import RequestError from './RequestError';
 import classes from './ResultTabs.module.css';
 
 const route = getRouteApi('/search');
-
-// Before the first search can run: its spelling variants are loading
-const noSearch: GlobaliseSearchState = {};
 
 /**
  * The tabs of the search results: the documents, and the records of each object type, each with

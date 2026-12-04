@@ -6,6 +6,7 @@ import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/p
 import { fieldRegistry } from '../../fields/fieldRegistry';
 import { getItems, getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
+import { searchTimeout } from '../../elasticsearch/searchMessages';
 import fetchQueryExpansion, { toAllExpansions } from '../../queryExpansion/fetchQueryExpansion';
 import compileQuery from './compileQuery.server';
 import documents from './index';
@@ -132,18 +133,25 @@ describeLive('words', () => {
     expect(await count(withBoth)).toBe(await count(both));
   }, timeout);
 
+  it('finds a word with a hyphen as a phrase, and a regular expression whatever its capitals', async () => {
+    const hyphenated = await count(await compile('gouverneur-generaal'));
+
+    expect(hyphenated).toBe(await count(await compile('"gouverneur generaal"')));
+    expect(hyphenated).toBeLessThan(await count(await compile('gouverneur generaal')));
+    expect(await count(await compile('/Bata.ia/'))).toBe(await count(await compile('/bata.ia/')));
+    expect(await count(await compile('/Bata.ia/'))).toBeGreaterThan(0);
+  }, timeout);
+
   it('leaves out a term of only punctuation, also inside ( … )~N', async () => {
     expect(await count(await compile('(peper - nagelen)~5'))).toBe(await count(await compile('(peper nagelen)~5')));
     expect(await count(await compile('(peper nagelen)~5'))).toBeGreaterThan(0);
   }, timeout);
 
-  it('finds a wildcard at both ends within ten seconds', async () => {
-    const start = Date.now();
-    const result = await elastic.search({ index, size: 10, _source: false, timeout: '10s', query: await compile('*javaans*') });
+  it('finds a wildcard at both ends within the time that a search gets', async () => {
+    const result = await elastic.search({ index, size: 10, _source: false, timeout: searchTimeout, query: await compile('*javaans*') });
 
     expect(result.timed_out).toBe(false);
     expect(result.hits.hits.length).toBe(10);
-    expect(Date.now() - start).toBeLessThan(10_000);
   }, timeout);
 
   it('finds more with the spelling variants of a word', async () => {

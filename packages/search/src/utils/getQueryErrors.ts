@@ -1,5 +1,5 @@
-import { getQuery, type QueryDiagnostic } from '@knaw-huc/searchfield';
-import { fieldRegistry } from '../fields/fieldRegistry';
+import { type QueryDiagnostic } from '@knaw-huc/searchfield';
+import { parseSearchQuery } from '../fields/parseSearchQuery';
 import { getQueryMessages } from '../indices/documents/queryMessages';
 
 /**
@@ -8,7 +8,7 @@ import { getQueryMessages } from '../indices/documents/queryMessages';
  * only in the query of the page when the address was typed, or made before the bar did this.
  */
 export default function getQueryErrors(source: string): QueryDiagnostic[] {
-  const { query, diagnostics } = getQuery(source, { fields: fieldRegistry });
+  const { query, diagnostics } = parseSearchQuery(source);
   return [
     ...diagnostics.filter(({ severity }) => severity === 'error'),
     ...getQueryMessages(query ?? undefined).errors,

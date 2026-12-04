@@ -38,6 +38,12 @@ export default function parseQuery(source: string, tree: Tree, options: ParseOpt
   return { query, diagnostics };
 }
 
+// What the search server takes: a word can differ two letters at most, and a distance or a boost
+// beyond these is a slip of the hand. Without the limits such a query fails at the server
+const maxFuzzyDistance = 2;
+const maxDistance = 1000;
+const maxBoost = 1000;
+
 // A query without its place in the source; distributive, so each type keeps its own properties
 type QueryValue = TreeQuery extends infer T ? T extends TreeQuery ? Omit<T, keyof ASTBase> : never : never;
 
@@ -55,8 +61,24 @@ class QueryBuilder {
     return this.join(this.expressions(nodes));
   }
 
+  // The expressions that can be read; one that can't is left out, with its diagnostic
   private expressions(nodes: SyntaxNode[]): TreeQuery[] {
-    return nodes.map((node) => this.expression(node)).filter(isQuery);
+    const queries = nodes.map((node) => this.expression(node));
+    queries.forEach((query, at) => this.checkOperatorWord(query, queries[at - 1], queries[at + 1]));
+    return queries.filter(isQuery);
+  }
+
+  // `or`, `and` and `not` are operators in capitals only; in small letters they are words, which
+  // are searched. Where such a word stands as the operator would, the bar says so: between two
+  // terms, and for `not` before one
+  private checkOperatorWord(query: TreeQuery | null, before: TreeQuery | null | undefined, after: TreeQuery | null | undefined) {
+    if (query?.type !== 'term' || query.boost !== undefined) {return;}
+
+    const word = query.value.toLowerCase();
+    const advice = operatorWords[word];
+    if (advice && after && (before || word === 'not')) {
+      this.diagnostics.push({ ...query.span, severity: 'warning', message: `“${query.value}” is searched as a word. ${advice}` });
+    }
   }
 
   private join(clauses: TreeQuery[]): TreeQuery | null {
@@ -65,6 +87,7 @@ class QueryBuilder {
     return clauses.length === 1 ? clauses[0] : this.combine(this.defaultOperator, clauses);
   }
 
+  // A clause, or two expressions around an operator: `a AND b`, `NOT a`, `a NOT IN b`
   private expression(node: SyntaxNode): TreeQuery | null {
     const children = namedChildren(node);
     const operator = children.find((child) => operators.includes(child.name));
@@ -89,6 +112,7 @@ class QueryBuilder {
     }
   }
 
+  // One term of the query, with its boost when it has one: `peper^2`
   private clause(node: SyntaxNode): TreeQuery | null {
     const primitive = childNamed(node, 'Primitive');
     const child = primitive && namedChildren(primitive)[0];
@@ -96,14 +120,20 @@ class QueryBuilder {
     const boost = childNamed(node, 'Boost');
     if (!query || !boost) {return query;}
 
+    const factor = Number(this.text(boost).slice(1));
+    if (factor > maxBoost) {
+      this.error(boost, `A boost can be ${maxBoost} at most, as in peper^2.`);
+      return query;
+    }
     return {
       ...query,
-      boost: Number(this.text(boost).slice(1)),
+      boost: factor,
       span: { from: query.span.from, to: node.to },
       raw: this.source.slice(query.span.from, node.to),
     };
   }
 
+  // A term by the kind of node that the grammar gives it
   private primitive(node: SyntaxNode): TreeQuery | null {
     switch (node.name) {
       case 'TermClause':
@@ -125,11 +155,12 @@ class QueryBuilder {
     }
   }
 
+  // A word: plain, with wildcards (`slav*`), or fuzzy (`timmerman~1`)
   private termClause(node: SyntaxNode): TreeQuery | null {
     const term = childNamed(node, 'Term');
     if (!term) {return null;}
 
-    const word = readWord(this.text(term));
+    const word = readWord(this.withoutSign(term));
     if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
       this.error(term, 'Add letters to the wildcard, as in slav*.');
       return null;
@@ -142,9 +173,30 @@ class QueryBuilder {
       return this.withBase(word, term);
     }
     const distance = this.distance(fuzzy);
+    if (distance !== undefined && distance > maxFuzzyDistance) {
+      this.error(fuzzy, `A word can differ ${maxFuzzyDistance} letters at most: write ~1 or ~2.`);
+      return this.withBase(word, term);
+    }
     return this.withBase({ type: 'fuzzy', value: word.value, ...(distance !== undefined ? { distance } : {}) }, node);
   }
 
+  // `-word` and `+word` leave a word out or ask for it in other search engines. Here the sign is
+  // not read, so the word is searched: the opposite of what `-word` means there. The text of a
+  // word without such a sign, with a notice. The sign is taken off, because a word with a
+  // wildcard or a `~` is searched as it is written, and no word of the index starts with a sign.
+  // A number keeps its sign: `-5` is a number
+  private withoutSign(term: SyntaxNode): string {
+    const text = this.text(term);
+    const [, sign, word] = /^([-+])(.*\p{L}.*)$/u.exec(text) ?? [];
+    if (sign === '-') {
+      this.warning(term, `The - before “${word}” is ignored: the word is searched. To leave it out, write NOT ${word}.`);
+    } else if (sign === '+') {
+      this.warning(term, `The + before “${word}” is ignored: every word of a query has to be found already.`);
+    }
+    return sign ? word : text;
+  }
+
+  // A phrase in quotes, with the number of words its words may be apart: `"slaven Batavia"~5`
   private phraseClause(node: SyntaxNode): TreeQuery | null {
     const phrase = childNamed(node, 'Phrase');
     if (!phrase) {return null;}
@@ -158,15 +210,28 @@ class QueryBuilder {
       this.error(proximity, 'Say how many words apart, as in "slaven Batavia"~5.');
       return this.withBase({ type: 'phrase', value }, phrase);
     }
+    if (this.isTooFar(proximity, distance)) {return this.withBase({ type: 'phrase', value }, phrase);}
+
     return this.withBase({ type: 'phrase', value, proximity: distance }, node);
   }
 
-  private regex(node: SyntaxNode): TreeQuery {
+  private regex(node: SyntaxNode): TreeQuery | null {
+    // Two slashes with nothing between them, as in a pasted address: a regular expression that
+    // finds nothing
+    if (this.text(node) === '//') {
+      this.warning(node, 'This // is ignored; the words around it are searched.');
+      return null;
+    }
+    // `12/3/1700` is not meant as a regular expression between two numbers
+    if (/[\p{L}\p{N}]/u.test(this.source[node.from - 1] ?? '')) {
+      this.warning(node, `“${this.text(node)}” is read as a regular expression. To search for a /, write \\/.`);
+    }
     // Keep the escapes of the regular expression itself (`\d`); only `\/` is the grammar's own
     const value = this.text(node).slice(1, -1).replace(/\\\//g, '/');
     return this.withBase({ type: 'regex', value }, node);
   }
 
+  // Brackets: `( … )` groups its terms, `( … )~N` asks for them near each other
   private group(node: SyntaxNode): TreeQuery | null {
     const expressions = childrenNamed(node, 'Expression');
     const clauses = this.expressions(expressions);
@@ -184,6 +249,7 @@ class QueryBuilder {
       this.error(proximity, 'Say how many words apart, as in ( … )~5.');
       return this.join(clauses);
     }
+    if (this.isTooFar(proximity, distance)) {return this.join(clauses);}
 
     // `(a b)~5` and `(a AND b)~5` are the same: each term is one of the things to be near
     const terms = clauses.flatMap((clause) => (clause.type === 'and' && clause.boost === undefined ? clause.clauses : [clause]));
@@ -194,6 +260,7 @@ class QueryBuilder {
     return this.withBase({ type: 'proximity', clauses: terms, distance }, node);
   }
 
+  // A picked suggestion, `@{field|id|label}`, with each part encoded as in a url
   private entity(node: SyntaxNode): TreeQuery | null {
     const match = entityTokenExactRegex.exec(this.text(node));
     if (!match) {return null;}
@@ -214,6 +281,7 @@ class QueryBuilder {
     }
   }
 
+  // `field:value`. The field list says whether the name is a field, and of which kind
   private fieldClause(node: SyntaxNode): TreeQuery | null {
     const name = childNamed(node, 'Term');
     const value = node.lastChild;
@@ -254,6 +322,7 @@ class QueryBuilder {
     }
   }
 
+  // The value of a field of years: `1680`, or `1680-1690`
   private year(node: SyntaxNode, field: string, value: SyntaxNode): TreeQuery | null {
     const match = /^(\d{1,4})(?:-(\d{1,4}))?$/.exec(this.text(value));
     if (!match) {
@@ -280,6 +349,7 @@ class QueryBuilder {
     return { type: 'any', field: field.name, span, raw, ...(boost !== undefined ? { boost } : {}) };
   }
 
+  // The functions of the earlier query language: near( … ), containing( … ), notcontaining( … )
   private functionCall(node: SyntaxNode): TreeQuery | null {
     // A missing ")" or argument is reported as a syntax error
     if (namedChildren(node).some((child) => child.type.isError)) {return null;}
@@ -297,6 +367,8 @@ class QueryBuilder {
         this.error(node, 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).');
         return null;
       }
+      if (this.isTooFar(node.lastChild?.prevSibling ?? node, distance)) {return null;}
+
       return this.withBase({ type: 'near', clauses: args.slice(0, -1), distance }, node);
     }
 
@@ -311,6 +383,8 @@ class QueryBuilder {
     return null;
   }
 
+  // Clauses under one operator. A clause with the same operator is taken up in it: `a AND (b AND c)`
+  // is three clauses, unless the inner one has a boost of its own
   private combine(type: 'and' | 'or', clauses: TreeQuery[]): BooleanQuery {
     const from = clauses[0].span.from;
     const to = clauses[clauses.length - 1].span.to;
@@ -323,12 +397,21 @@ class QueryBuilder {
     };
   }
 
+  // Whether a distance in words is more than the search takes; says so at the node of the distance
+  private isTooFar(node: SyntaxNode, distance: number): boolean {
+    if (distance <= maxDistance) {return false;}
+
+    this.error(node, `Words can be ${maxDistance} words apart at most.`);
+    return true;
+  }
+
   // The number after a `~`, if any
   private distance(node: SyntaxNode): number | undefined {
     const digits = this.text(node).slice(1);
     return digits ? Number(digits) : undefined;
   }
 
+  // A node of the query tree with its place in the source, which the diagnostics and the bar use
   private withBase(value: QueryValue, node: SyntaxNode): TreeQuery {
     return { ...value, ...this.base(node) };
   }
@@ -351,6 +434,13 @@ class QueryBuilder {
 }
 
 const operators = ['And', 'Or', 'Not', 'NotIn'];
+
+// What to write instead of an operator in small letters
+const operatorWords: Record<string, string | undefined> = {
+  or: 'For either of two terms, write OR in capitals.',
+  and: 'Terms next to each other are all searched already; the operator is AND in capitals.',
+  not: 'To leave a term out, write NOT in capitals.',
+};
 
 type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };
 
@@ -388,6 +478,7 @@ export const escapePattern = (value: string) => value.replace(/[*?\\]/g, '\\$&')
 
 const isQuery = (query: TreeQuery | null | undefined): query is TreeQuery => !!query;
 
+// The children of a node of the syntax tree that the grammar names: not brackets and other punctuation
 function namedChildren(node: SyntaxNode): SyntaxNode[] {
   const result: SyntaxNode[] = [];
   for (let child = node.firstChild; child; child = child.nextSibling) {

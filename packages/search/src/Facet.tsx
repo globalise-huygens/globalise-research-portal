@@ -13,6 +13,11 @@ export type FacetProps = {
   children: ReactNode;
 };
 
+/**
+ * The frame of a facet in the sidebar: its heading, which opens and closes it, and its values.
+ * Values that are loading leave the frame empty, with a spinner in the heading (`isPending`);
+ * values that can't be loaded are a message with "Try again", in this facet only.
+ */
 export default function Facet({ label, isPending = false, children }: FacetProps) {
   return (
     <Disclosure className={classes.facet} data-test="facet" data-facet={label} defaultExpanded>

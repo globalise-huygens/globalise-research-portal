@@ -10,3 +10,4 @@ export { default } from './SearchField';
 export { default as getQuery } from './getQuery';
 export { encodeEntityToken } from './entityToken';
 export { default as printQuery } from './lucene/ast/printQuery';
+export { escapePattern } from './lucene/ast/parseQuery';

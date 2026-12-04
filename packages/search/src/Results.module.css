@@ -41,3 +41,8 @@
     letter-spacing: -0.02em;
     line-height: 1.25rem;
 }
+
+/* Where the focus goes on another page of the results: the top of the list, which is no control */
+.top {
+    outline: none;
+}

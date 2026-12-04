@@ -19,10 +19,15 @@ export type SearchFieldProps = {
   ref: Ref<SearchFieldRef>;
 } & Partial<SearchFieldConfig>;
 
+/**
+ * The search bar as a React component: it makes the editor (SearchField.ts) once, in its own
+ * element, and hands its methods to the page through `ref`.
+ */
 export default function SearchField({ className, ref, ...config }: SearchFieldProps) {
   const elRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<SF>(null);
 
+  // The editor is made with the config of the first render: its functions have to stay the same
   const configRef = useRef(config);
   useEffect(() => {
     configRef.current = config;

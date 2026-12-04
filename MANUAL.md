@@ -1,16 +1,31 @@
 # User manual
 
-How to search with the search page of the portal, at `/search`.
+How to search with the search page of the portal, at `/search`: a guide to the query language,
+with examples, and to everything on the page that helps you write a query and read its results.
 
-Status: task 10 of [TASKS.md](TASKS.md). The page searches the documents and the records of
-persons, places, ships and other object types with one query, in the query language of
-glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
-more. The results are in a tab per type, each with its count, and each tab has its own filters
-next to the results. The search bar shows how it reads a query and what is wrong with it, says
-under it in a sentence what the query asks for, and suggests persons, places, concepts and more
-while you type. The **+** at the start of the bar
-opens a menu with everything you can search with, to build a query without knowing how it is
-written.
+Status: complete for tasks 1 to 12 of [TASKS.md](TASKS.md), 4 December 2026. The examples were run
+against the live index of 2 December 2026, which has not changed since. The numbers of results are
+of that index, without spelling variants unless it says otherwise. A test
+(`packages/search/src/manual.spec.ts`) checks that every example under "Query language" is still
+read as this manual says. The search guide of the portal (the content page "Searching",
+glob-portal-infomodel#124) is made from this file.
+
+## Contents
+
+| To learn | Read |
+| --- | --- |
+| How a search goes, in six steps | [Searching](#searching) |
+| What you can write, on one page | [The query language at a glance](#the-query-language-at-a-glance) |
+| Every part of the query language, with examples | [Query language](#query-language): [words](#words), [fields](#fields), [the earlier way of writing](#the-earlier-way-of-writing), [mistakes in a query](#mistakes-in-a-query) |
+| What the bar shows while you type | [The search bar](#the-search-bar), [the card of a pill](#the-card-of-a-pill), [the query in a sentence](#the-query-in-a-sentence) |
+| How to build a query without knowing how it is written | [The + menu](#the--menu), [Suggestions](#suggestions) |
+| Where the results are, and what they show | [Tabs](#tabs), [The result list](#the-result-list), [Snippets](#snippets) |
+| How to narrow the results down | [Filters](#filters), [add to search](#add-to-search) |
+| Which spelling variants are searched | [Query expansion](#query-expansion) |
+| How to share or bookmark a search | [The url](#the-url) |
+| How it works on a phone, with the keyboard and with a screen reader | [On a phone](#on-a-phone), [Keyboard and screen reader](#keyboard-and-screen-reader) |
+| What a message means | [When something goes wrong](#when-something-goes-wrong) |
+| What the search can't do | [What the search does not do yet](#what-the-search-does-not-do-yet) |
 
 ## Searching
 
@@ -28,10 +43,269 @@ written.
 6. The tabs above the results show where else the query finds something: persons, places, ships
    and more. See "Tabs" below.
 
-When nothing is found, the list says "No documents found." When a search cannot be run, the list
-says "This search could not be run. Check the query, or try again." Change the query, or use
-"Try again" to send the same search again. A facet that cannot be loaded, and another page of
-results that cannot be loaded, say so in the same way.
+When nothing is found, the list says "No documents found." When a search cannot be run, or gets
+no answer within ten seconds, the list says so, with "Try again" to send the same search again.
+A filter, the counts of the tabs and the snippets of a document say so in the same way. See
+"When something goes wrong".
+
+## The query language at a glance
+
+A query is words, and fields that say what a word is: `place:batavia` is *batavia* where the text
+tags it as a place. Everything below can be combined. "Query language" has the details.
+
+| To find | Write | Example |
+| --- | --- | --- |
+| A word, also in its spelling variants | The word | `paard` |
+| A word exactly as you write it | The word in quotes | `"paard"` |
+| Words next to each other | A phrase in quotes | `"wilde paarden"` |
+| All of several words | The words after each other, or `AND` between them | `paard zadel` |
+| One of several words | `OR` between them | `paard OR ezel` |
+| A word, but not another one | `NOT` before the other | `paard NOT zadel` |
+| Words with some letters unknown | `*` for any letters, `?` for one letter | `slav*` · `*javaans*` · `p?ard` |
+| Words that look like a word | `~1` or `~2` behind it: the letters that may differ | `paerd~1` |
+| Words near each other | Brackets around them, and `~` with the number of words | `(paard zadel)~5` |
+| A person, place, ship or organisation that the text mentions | `person:` `place:` `ship:` `organisation:` and a name, or pick a suggestion | `place:batavia` |
+| Anything that is tagged as a place, a person, a ship, an event | The field and `*` | `ship:*` |
+| Persons by their occupation, status or ethno-religious appellation | `profession:` `status:` `identity:` | `profession:koopman` |
+| An event | `event:` and an event type or category | `event:Payment` |
+| A concept of the thesaurus, with everything below it | `concept:` | `concept:koopman` |
+| A word where it is not a place (or a person, a ship) | `NOT IN` and the field | `batavia NOT IN place` |
+| Mentions near each other | Fields inside `( … )~N` | `(place:Batavia event:Payment)~5` |
+| Documents by their title, year, type, archive, inventory number or settlement | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | `title:missive year:1680-1690` |
+
+Three things to remember:
+
+- **Write `AND`, `OR`, `NOT` and `NOT IN` in capitals.** In small letters they are words:
+  `paard or ezel` searches for *paard*, *or* and *ezel*, and a note under the bar says so.
+- **A field takes one word**, or more words in quotes: `person:"jan pietersz"`.
+- **The line under the bar reads your query back** in a sentence. When it does not say what you
+  meant, the query is not written as you meant it.
+
+## Query language
+
+Each query below was run against the live index on 2 December 2026, with the number of documents
+it found, without spelling variants (with them a plain word finds more). How a query is read is
+tested in `packages/search/src/fields/queryLanguage.spec.ts`; how it is turned into an Elasticsearch
+query is in `packages/search/src/indices/documents/compileQuery.server.ts`, with the query for each
+example in its test and snapshots. That the examples of this section are read as it says is
+tested in `packages/search/src/manual.spec.ts`.
+
+### Words
+
+| Query | Finds documents with | Found |
+| --- | --- | --- |
+| `paard` | the word *paard* | 6,527 |
+| `1680` | the number *1680* | 6,690 |
+| `"wilde paarden"` | these words next to each other, as written: without spelling variants | 31 |
+| `"wilde paarden"~1` | these words with at most one other word between them | 37 |
+| `paard zadel` or `paard AND zadel` | both words | 374 |
+| `paard OR ezel` | one of the words, or both | 6,705 |
+| `paard NOT zadel` | *paard* but not *zadel* | 6,153 |
+| `(paard OR ezel) zadel` | *zadel*, and *paard* or *ezel* | 381 |
+| `paar*` | words that start with *paar* | 39,695 |
+| `*paard*` | words with *paard* in them, anywhere | 29,989 |
+| `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
+| `paerd~1` | words that differ one letter from *paerd*. `~2` is two letters, and the most | 13,565 |
+| `gouverneur-generaal` | the parts of a word with a hyphen next to each other, as `"gouverneur generaal"` | 67,082 |
+| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 56 |
+| `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
+| `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
+| `/paa?rd(en)?/` | words that match a regular expression | 20,391 |
+| `paard^2 zadel` | both words; *paard* counts twice as much for the order by relevance. The number behind `^` can be any number, also `^0.5` | 374 |
+
+- **How the operators bind**, from tight to loose: `NOT`, `NOT IN`, `AND`, `OR`, and then the space
+  between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`. Brackets say it
+  without doubt.
+- **The operators are written in capitals.** `paard or ezel` is three words that must all be
+  found; the line under the bar reads it back as "“paard”, “or” and “ezel”", and a note says
+  what to write. The same for `and` and `not`.
+- **A plain word is also searched in its spelling variants** (see "Query expansion"). A word in
+  quotes, a word with a wildcard or a `~`, and the value of a field are searched as written.
+- **Numbers are words**: `1680` finds the number in the text. For documents of a year, use
+  `year:1680`.
+- **A word with a hyphen or another sign in it** (`gouverneur-generaal`, `p=r`) is searched as
+  its parts next to each other: the index splits a word there.
+- **The number behind `( … )~` and `"…"~`** is 1000 at most.
+
+### Fields
+
+A field is written `field:value`, or `field:"value with spaces"`: without quotes only the first word
+belongs to the field, so `person:jan pietersz` is `person:jan` and the word *pietersz*. Field names
+don't care about capitals. A value in brackets is each of its parts: `settlement:(Ternate OR Ambon)`.
+
+| Query | Finds documents with | Found |
+| --- | --- | --- |
+| `place:batavia` | *batavia* tagged as a place | 184,373 |
+| `person:"Hendrick Swaardecroon"` | this name tagged as a person | 131 |
+| `ship:mijdrecht` | *mijdrecht* tagged as a ship or another object that people made | 62 |
+| `role:koopman` | *koopman* tagged as a person: the word itself, in any role | 25,984 |
+| `profession:koopman` | a person tagged with the occupation *koopman* or a narrower one (*opperkoopman*, …) | 141,707 |
+| `profession:"Military occupations"` | any military occupation | 208,875 |
+| `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
+| `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
+| `event:Payment` | a payment. The event types are listed below | 113,366 |
+| `event:"Possession, trade, finances"` | any event of this category | 290,404 |
+| `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
+| `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,656 · 50,398 · 263,570 |
+| `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
+| `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 592 |
+| `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 5,772 |
+| `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 45,712 |
+| `title:missive` | *missive* in the title of the document | 55,624 |
+| `year:1680` · `year:1680-1690` | a document whose dates overlap the year or years | 1,105 · 22,772 |
+| `settlement:Ternate slav*` | a document from Ternate with a word that starts with *slav* | 2,306 |
+| `doctype:letter` | a letter. Only 24 documents have a document type in the index | 18 |
+| `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 141,836 |
+| `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 225,438 · 24 |
+
+Every field of the query language:
+
+| Field | Also written | Finds documents with | Example |
+| --- | --- | --- | --- |
+| `person:` | | a person mentioned in the text | `person:adriaan` |
+| `profession:` | `occupation:` | a person with this occupation, or a narrower one | `profession:koopman` |
+| `status:` | | a person with this status, or a narrower one | `status:weduwe` |
+| `identity:` | `ethnicity:` | a person with this ethno-religious appellation: how the Company labelled an ethnic or religious group. These are the terms of the Company, not how people saw themselves | `identity:Chinees` |
+| `role:` | | these words inside a tagged person, whatever they are: a name, an occupation, a title | `role:koopman` |
+| `place:` | | a place mentioned in the text | `place:Batavia` |
+| `origin:` | | a word that is named after a place: *Javaan*, *Chinees*, *Bengaals* | `origin:javaan` |
+| `polity:` | | a place mention with a name of this polity, its dynasties or its rulers | `polity:Siam` |
+| `ship:` | | a ship mentioned in the text, or another object that people made | `ship:mijdrecht` |
+| `voyage:` | | these words inside a tagged voyage | `voyage:retour` |
+| `organisation:` | `organization:`, `group:` | an organisation mentioned in the text | `organisation:compagnie` |
+| `event:` | | an event of this type or category | `event:Payment` |
+| `concept:` | | this concept of the thesaurus, or a narrower one, wherever the data uses it | `concept:koopman` |
+| `title:` | | these words in the title of the document | `title:missive` |
+| `year:` | | dates that overlap this year, or these years | `year:1680-1690` |
+| `doctype:` | `documenttype:` | this type of document | `doctype:letter` |
+| `archive:` | | these words in the description of the part of the archive it is in | `archive:"kamer zeeland"` |
+| `inventory:` | `inventoryNumber:` | this inventory number | `inventory:1053` |
+| `settlement:` | | this settlement as the place it was sent from | `settlement:Ternate` |
+| `translation:` | | these words in its English translation: `translation:(pepper cloves)`, and `translation:*` for a document that has a translation. Not searchable yet; see "Snippets" for what it will show | |
+
+The first twelve are about what is tagged in the text, so they can be inside `( … )~N` and after
+`NOT IN`; so can `concept:`. The fields from `title:` on are about the document as a whole.
+On the other tabs a field is searched in the records: see "Tabs".
+
+How the fields are searched:
+
+- **Persons, places, ships, organisations.** A typed value is the words inside an annotation of
+  that kind. A place that was picked from the suggestions is found by its id, so in every spelling.
+  A picked person, ship or organisation has no id in the text: it is found by every spelling of its
+  record, inside an annotation of its kind.
+- **Origins.** `origin:` finds the words that are named after a place: a people (*Javaan*,
+  *Chineesen*), but also where goods or a ship are from (*Bengaalse*), and possessives
+  (*Java's*). The data tags them as one kind and links them to the place; what the word is
+  about (a person, cloth, a ship) is not in the data. Pick a place after `origin:` for every such
+  word of that place: *Java* finds *Javaan*, *Javanen*, *Javaans*. `place:` with the same place
+  finds these words too, and the mentions of the place itself.
+- **Occupations, statuses, identities, concepts, document types.** The value is looked up in the
+  thesaurus by its labels, in any language. A concept whose label is exactly the value goes first:
+  `profession:koopman` is the merchant, not every "koopman van …". Narrower concepts are included.
+  A value that the thesaurus doesn't have finds nothing.
+- **Polities** aren't tagged in the text. `polity:Siam` finds the place mentions with any name of
+  the polities called Siam, and a line above the results says so.
+- **Events.** An event type or a category, by its English name (the categories also in Dutch):
+
+  | Category | Dynamic events | Static events |
+  | --- | --- | --- |
+  | Movement & transport | Voyage, Movement | Presence at a place |
+  | Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production | Possession, Obligation |
+  | Communication & meetings | Correspondence, Speech act | |
+  | Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority | Relationship, Promise |
+  | Conflict & violence | Attack | |
+  | Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change | Internal state |
+  | (no category) | Symbolic act, Other event | |
+
+  The categories are the seven of the [event ontology](/content/event-ontology). The seventh,
+  *Coercion, control, punishment*, has no event types in the index yet, so it finds nothing. The
+  event types are those of an earlier version of the ontology: the index does not hold its
+  classes of today yet, so each type is in the category that fits it best.
+- **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
+  `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
+  a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
+- **`field:*`** is "any": any annotation of the kind, or for metadata any document with a value.
+  `profession:*`, `status:*` and `identity:*` are any person mention. `polity:*` and `concept:*`
+  can't be searched.
+
+### The earlier way of writing
+
+These still work, so old links keep working.
+
+| Query | The same as | Found |
+| --- | --- | --- |
+| `near(paard, zadel, 5)` | `(paard zadel)~5`. Takes more than two terms | 68 |
+| `containing(type:person, adriaan)` | `person:adriaan` | 32,876 |
+| `notcontaining(type:place, batavia)` | `batavia NOT IN place` | 45,712 |
+| `type:place` | `place:*`: any tagged place. Also `type:person`, `type:event`, … | 330,770 |
+| `placeId:GLOB2_894` | The place with this id: now a place that you pick from the suggestions | 194,051 |
+
+`personId:` with the id of a concept is read in the same way. A suggestion that you picked is
+written in the address of the page as `@{field|id|label}`; see "Copy and paste" under "The search
+bar".
+
+### Mistakes in a query
+
+The search bar reads every query, also one with a mistake, and says what each mistake is, under the
+bar (see "The search bar"). A query with an error is not searched. That also holds for a query with
+an error in the address of the page: the bar shows the message and the result list says "This query
+has an error, so it is not searched. Correct it in the search bar and press Enter." A search that
+the search server works on for more than eight seconds stops with "This wildcard is too broad to
+search quickly; add more letters." (or, without a wildcard, "This search takes too long. …"), in
+the result list. See "When something goes wrong" for the other messages of the page.
+
+The messages marked as a notice are notes: the query is searched.
+
+| You write | The message |
+| --- | --- |
+| `(paard zadel` | This bracket is not closed. |
+| `"wilde paarden` | This quote is not closed. |
+| `(paard NOT zadel)~5` | NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c. |
+| `(paard)~5` | Put at least two terms in ( … )~N to search for them near each other. |
+| `translation:(pepper place:Batavia)` | “place:” can’t be used inside translation:( … ), because the translation isn’t annotated. The same for `ship:*` and `NOT IN` |
+| `(title:missive zadel)~5` | “title:” is not marked in the text, so it can’t be inside ( … )~N. |
+| `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
+| `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
+| `*` | Add letters to the wildcard, as in slav*. |
+| `paard ()` | Put a term between the brackets. |
+| `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
+| `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
+| `1/2` or `/pa+rd` | This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \/. This is a notice: the query is searched as `1 2` or `pa+rd` |
+| `translation:(pepper)` | Translations are not searchable yet. |
+| `event:feest` | “feest” is not an event type or an event category. |
+| `polity:*` | “polity:*” can’t be searched. Give “polity:” a value, as in polity:Mataram. |
+| `type:constructor` | “constructor” is not an annotation type. |
+| `settlement:Ternate~1` | “settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”. The same for occupations, concepts, events and polities |
+| `polity:(siam NOT mataram)` | NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b. The same for persons, places, ships and organisations |
+| `doctype:letter NOT IN place` | “doctype:” is not marked in the text, so it can’t be before NOT IN. |
+| `timmerman~5` | A word can differ 2 letters at most: write ~1 or ~2. |
+| `(peper nagelen)~1001` | Words can be 1000 words apart at most. |
+| `peper^5000` | A boost can be 1000 at most, as in peper^2. |
+| `paard or ezel` | “or” is searched as a word. For either of two terms, write OR in capitals. This is a notice: the three words are searched |
+| `paard and zadel` | “and” is searched as a word. Terms next to each other are all searched already; the operator is AND in capitals. A notice |
+| `paard not zadel` | “not” is searched as a word. To leave a term out, write NOT in capitals. A notice |
+| `peper -nagelen` | The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen. This is a notice: other search engines read `-nagelen` as "not nagelen", this one does not. The same for a `+` before a word. A number keeps its sign: `-5` |
+| `peper // nagelen` | This // is ignored; the words around it are searched. This is a notice; a pasted address such as `http://…` gets it too |
+| `12/3/1700` | “/3/” is read as a regular expression. To search for a /, write \/. This is a notice: write `12\/3\/1700`, or the three numbers apart |
+| `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents). The same for `header:` and `margin:`: the headers and margins of a page can't be searched separately |
+
+Good to know:
+
+- Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`
+  and in a regular expression: `Slav*` finds what `slav*` finds, and `/Bata.ia/` what
+  `/bata.ia/` finds.
+- A regular expression that the search server can't read (`/[/`) is not caught by the bar: the
+  result list says "This search could not be run. Check the query, or try again."
+- A wildcard or a `~` on a word with a hyphen (`gouverneur-gen*`) finds nothing: the index has
+  the two parts as two words. Search for the part (`gen*`), or for the parts near each other:
+  `(gouverneur gen*)~1`.
+- A word of only punctuation (`peper - nagelen`) is left out, also inside `( … )~N`.
+- A pill can have a wildcard: `polity:Matar*`, `settlement:java*`, `profession:koop*`.
+- `ship:` is every object that people made, not only ships: the index has one kind of annotation
+  for both.
+- A word with a `*` at the start (`*javaans*`) is slower to search than other words: about half a
+  second.
+- To search for a character that the query language uses, put a `\` before it: `\(`, `\*`, `\:`.
 
 ## The search bar
 
@@ -77,9 +351,10 @@ The bar shows how it reads your query while you type.
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
-On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
-text box "Search the archives", described by the sentence under it, and the messages under it are
-read out when they appear.
+On a narrow screen the buttons are in one menu behind the bar, under the magnifying glass. For a
+screen reader the bar is the text box "Search the archives", described by the sentence under it,
+and the messages under it are read out when they appear. See "On a phone" and "Keyboard and screen
+reader".
 
 ### The card of a pill
 
@@ -362,8 +637,8 @@ with the number of results on each tab:
 | Ships | The ships | Their names; `ship:`, `place:` (the ships with that place, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
 | Organisations | The organisations | Their names; `organisation:`, `place:`, `concept:` (the organisations of that type), `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
-| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 | Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
+| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
   is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
@@ -424,10 +699,10 @@ other.
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
-| Organisations | Years | Its name | The type of organisation |
+| Organisations | "active", and the years in which the sources say what kind of organisation it was, or what it was for | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
-| Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
+| Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 
 - **The years of a ship** are the first and the last year of everything that its record dates
   (when it was built, bought, hired or captured, the periods of its names, its wreck) and of
@@ -532,8 +807,8 @@ search bar says what you are looking for on all tabs.
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
 | Organisations | Date, Place, Map, Organisation type |
 | Polities & rulers | Date, Place, Map, Polity type, Dynasty type, Dynasty, Ruler |
-| Concepts | Concept scheme, Collection |
 | Conversions | Date, Place, Map, Unit, Commodity |
+| Concepts | Concept scheme, Collection |
 
 - **Tick a value** to keep only the results with that value. The number behind a value is how
   many results it has, for the query and the other filters.
@@ -623,6 +898,8 @@ its own tab, a pill is searched on every tab.
 - "Part of", "Country", "Collection", a concept scheme, and a place outside the gazetteer have no
   +: the query language has no field for them.
 - The back button returns to the search before the +.
+- The + adds to the query as it was last searched. Text that you typed in the bar after that and
+  did not search is replaced; undo brings it back.
 
 Good to know:
 
@@ -652,6 +929,8 @@ with for each word the number of variants that are searched.
 - **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
   the words as typed are searched". What you had unticked is kept for when you switch it on again.
 - When a word has no variants, the line says "No variants found for these words."
+- A query with more than fifty plain words, such as a pasted sentence: the first fifty are
+  searched with their variants, the others as typed.
 
 - **A phrase in quotes is searched as written**, without variants: `"wilde paarden"` finds
   those two words and no others. Put one word in quotes, `"paard"`, to search that word without
@@ -679,8 +958,8 @@ changes the query, so it is a step.
 | `q` | The query | `/search?q=paard` |
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
 | `document_type` | Document type | |
-| `date` | Years, as `from:to`. For every tab that has dates | `/search?q=paard&date=1650:1700` |
-| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
+| `date` | Years, as `from:to`, the earlier year first. For every tab that has dates. Anything else is no filter | `/search?q=paard&date=1650:1700` |
+| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `conversions` or `concepts`. Without it: the documents | `/search?q=batavia&tab=ships` |
 | `<tab>.<filter>` | A filter of a tab other than the documents, one per selected value: `persons.occupation`, `ships.type`, `ships.owner`, `polities.dynasty_type`, `concepts.scheme`, … The value is what the index holds, mostly the address of a record | `/search?tab=concepts&concepts.scheme=https://id.globalise.nl/hdl:20.500.14722/thesaurus:225cef07-5b8e-4a8b-a141-2471a0cffce8` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
 | `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
@@ -688,175 +967,101 @@ changes the query, so it is a step.
 
 `/search#archive-search` opens the page with the cursor in the search bar.
 
-## Query language
+## On a phone
 
-Each query below was run against the live index on 2 December 2026, with the number of documents
-it found, without spelling variants (with them a plain word finds more). How a query is read is
-tested in `packages/search/src/fields/queryLanguage.spec.ts`; how it is turned into an Elasticsearch
-query is in `packages/search/src/indices/documents/compileQuery.server.ts`, with the query for each
-example in its test and snapshots.
+On a narrow screen (tested at 390 pixels wide) the page is one column, and nothing scrolls
+sideways.
 
-### Words
+- **The search bar** has the **+** of the menu in front and one button behind it, the magnifying
+  glass: it opens a menu with Search, Undo, Redo and Clear. The Go or Enter key of the keyboard
+  searches too. Suggestions and the + menu open under the bar, over the width of the screen.
+- **The filters are behind the button next to the bar** (a panel with an arrow). It opens the
+  filters as a panel over the page, from the right: the search field of the filters, and the
+  filters of the open tab. Tick a value and the results behind the panel follow. Close the panel
+  with its ✕, or tap next to it. The filters you ticked are chips under the bar; the × of a chip
+  takes a filter away without opening the panel.
+- **The tabs** are two next to each other, each with its name and its count.
+- **A result** shows of its place in the archive only the volume; tap that line for all of it.
+- **Tap a pill** for its card, and a snippet to open the document in the viewer.
+- The cards of the values of a filter need a pointer; on a phone, open the object card from a
+  result.
 
-| Query | Finds documents with | Found |
+## Keyboard and screen reader
+
+Everything on the page can be reached and used with the keyboard. Tab goes from part to part;
+inside a part the arrow keys move.
+
+| Part | Keys | For a screen reader |
 | --- | --- | --- |
-| `paard` | the word *paard* | 6,527 |
-| `1680` | the number *1680* | 6,690 |
-| `"wilde paarden"` | these words next to each other, as written: without spelling variants | 31 |
-| `"wilde paarden"~1` | these words with at most one other word between them | 37 |
-| `paard zadel` or `paard AND zadel` | both words | 374 |
-| `paard OR ezel` | one of the words, or both | 6,705 |
-| `paard NOT zadel` | *paard* but not *zadel* | 6,153 |
-| `(paard OR ezel) zadel` | *zadel*, and *paard* or *ezel* | 381 |
-| `paar*` | words that start with *paar* | 39,695 |
-| `*paard*` | words with *paard* in them, anywhere | 29,989 |
-| `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
-| `paerd~1` | words that differ one letter from *paerd* | 13,565 |
-| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 56 |
-| `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
-| `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
-| `/paa?rd(en)?/` | words that match a regular expression | 20,391 |
+| The page | | One main part with the heading "Search the archives"; the filters are a part named "Filters" |
+| The search bar | See the keys under "The search bar" | The text box "Search the archives", described by the sentence under it; the messages about the query are read out when they appear |
+| The + menu | See the keys under "The + menu" | A toolbar; the line under the items is the description of the item that has the focus |
+| Suggestions | ↓ ↑, Enter or Tab, → ←, Escape | A list of options in groups; a line of a tree says its level |
+| Tabs | ← →, Enter | A list of tabs, each named with its count; a tab that can't search the query is described by the reason |
+| Results | Tab, Enter | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear |
+| Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values, and Space ticks the one that has the focus. → opens a level, and → again goes to the checkbox of the value and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a row says whether it is ticked. A bar of the date histogram is named by its years and its number of results, the two ends of the slider are "From year" and "To year", and the × of a chip says which filter it removes |
+| Pages and order | Tab, ← →, Enter. On another page the focus is at the top of the list | "Pages of results", "Order of the results", "Results per page" |
 
-How the operators bind, from tight to loose: `NOT`, `NOT IN`, `AND`, `OR`, and then the space
-between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`.
+- A message that needs your attention (an error in the query, a request that failed) is read out
+  when it appears. Its "Try again" button is right behind it.
+- Lighthouse gives `/search?q=batavia` an accessibility score of 100, on a desktop and on a
+  phone; a test asks for 90 or more.
+- In the high contrast of the system (forced colours) the open tab, the chosen order, a ticked
+  filter and a pill keep a mark that shows.
+- With the page zoomed in to 200% nothing is cut off. At 400% the card of a pill scrolls, and the
+  orders above the results go on two lines.
+- The search bar has a ring around it while the cursor is in it, as every other control has.
+- Not there yet: a screen reader is not told that a pill can be opened (Alt+↓ next to it), the
+  cards of the values of a filter need a pointer, the nine bars of the date histogram are nine
+  stops for Tab, and after "Try again" the focus has to be brought back with Tab. Escape clears
+  the bar when no list of suggestions is open, also when the list is still on its way; undo
+  brings the query back.
 
-### Fields
+## When something goes wrong
 
-A field is written `field:value`, or `field:"value with spaces"`: without quotes only the first word
-belongs to the field, so `person:jan pietersz` is `person:jan` and the word *pietersz*. Field names
-don't care about capitals. A value in brackets is each of its parts: `settlement:(Ternate OR Ambon)`.
+The page always says what happened, and the rest of the page stays usable. No request takes
+longer than ten seconds without a message.
 
-| Query | Finds documents with | Found |
+| What you see | What it means | What to do |
 | --- | --- | --- |
-| `place:batavia` | *batavia* tagged as a place | 184,373 |
-| `person:"Hendrick Swaardecroon"` | this name tagged as a person | 131 |
-| `ship:mijdrecht` | *mijdrecht* tagged as a ship or another object that people made | 62 |
-| `role:koopman` | *koopman* tagged as a person: the word itself, in any role | 25,984 |
-| `profession:koopman` | a person tagged with the occupation *koopman* or a narrower one (*opperkoopman*, …) | 141,707 |
-| `profession:"Military occupations"` | any military occupation | 208,875 |
-| `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
-| `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
-| `event:Payment` | a payment. The event types are listed below | 113,366 |
-| `event:"Possession, trade, finances"` | any event of this category | 290,404 |
-| `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
-| `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,656 · 50,398 · 263,570 |
-| `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
-| `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 592 |
-| `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 5,772 |
-| `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 45,712 |
-| `title:missive` | *missive* in the title of the document | 55,624 |
-| `year:1680` · `year:1680-1690` | a document whose dates overlap the year or years | 1,105 · 22,772 |
-| `settlement:Ternate slav*` | a document from Ternate with a word that starts with *slav* | 2,306 |
-| `doctype:letter` | a letter. Only 24 documents have a document type in the index | 18 |
-| `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 141,836 |
-| `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 225,438 · 24 |
+| "No documents found." (or persons, ships, …) | The search ran and found nothing | Use fewer words, a wildcard, or look at the counts of the other tabs |
+| A dash as the count of a tab | That tab can't search this query: a part of it is not about its records | Hold the pointer on the tab, or open it, to read why |
+| A red line under a part of the query, and a message under the bar | An error in the query. It is not searched; the results of the search before stay | Correct it: see "Mistakes in a query" |
+| An orange line, and a message marked "Note" | The query is searched, in the way the note says | Nothing, unless you meant something else |
+| "This query has an error, so it is not searched. Correct it in the search bar and press Enter." | The address of the page has a query with an error | Correct it in the bar |
+| "This wildcard is too broad to search quickly; add more letters." or "This search takes too long. Make it more specific, for example with a year or an extra word." | The search server worked on the search for eight seconds and stopped | Change the search as the message says. "Try again" searches the same again |
+| "No answer within ten seconds." | The page asked, asked again, and after ten seconds stopped waiting: the network or the server is slow or down | "Try again", right behind the message |
+| "This search could not be run. Check the query, or try again." | The server answered with an error, or the request did not reach it three times in a row: also when your own connection is gone | "Try again", once the connection is back; when it keeps failing, try a simpler query |
+| "This filter could not be loaded.", "The number of results per tab could not be loaded.", "The snippets of this document could not be loaded." | That part of the page failed; the other parts are there | "Try again" in that part |
+| A question mark as the count of a tab | The count of that tab failed; the other tabs have theirs | Open the tab: its list is searched anew |
+| "label not loaded" in a chip of a filter | The name of the selected value could not be read; the filter itself works | Reload the page |
+| "The expansion service could not be reached; the words are searched as typed." | The service for spelling variants did not answer within five seconds | Nothing: the next search asks again |
+| "Translations are not searchable yet." | The search index has no translations yet | Search the original text |
+| "There is no page 40 of these results." | The address has a page beyond the last one | "Go to the first page" |
+| "The details could not be loaded." in a card | The record of a pill or of a filter value could not be read | The search works without it |
+| "Search result could not be located" in the viewer | The viewer could not find the hit of the snippet in the document; it shows the first hit, or the first page | Step through the hits with the bar at the bottom |
 
-The fields of the query language, with the other names they can be written with:
+A request that does not reach the server is first sent again by the page itself, twice, a second
+apart: a network that drops for a moment is not seen. An error that the server answers with is
+shown at once.
 
-| Group | Fields |
-| --- | --- |
-| Objects and their mentions | `person:` `place:` `origin:` `ship:` `organisation:` (`organization:`, `group:`) `polity:` `voyage:` |
-| Properties of persons | `profession:` (`occupation:`) `status:` `identity:` (`ethnicity:`) `role:` |
-| Events | `event:` |
-| Thesaurus | `concept:` |
-| Document metadata | `title:` `year:` (`year:1680` or `year:1680-1690`) `doctype:` (`documenttype:`) `archive:` `inventory:` `settlement:` |
-| English translation | `translation:( … )`, and `translation:*` for documents with a translation. Not searchable yet; see "Snippets" for what it will show |
+## What the search does not do yet
 
-How the fields are searched:
+Collected from the sections above, with what causes it.
 
-- **Persons, places, ships, organisations.** A typed value is the words inside an annotation of
-  that kind. A place that was picked from the suggestions is found by its id, so in every spelling.
-  A picked person, ship or organisation has no id in the text: it is found by every spelling of its
-  record, inside an annotation of its kind.
-- **Origins.** `origin:` finds the words that are named after a place: a people (*Javaan*,
-  *Chineesen*), but also where goods or a ship are from (*Bengaalse*), and possessives
-  (*Java's*). The data tags them as one kind and links them to the place; what the word is
-  about (a person, cloth, a ship) is not in the data. Pick a place after `origin:` for every such
-  word of that place: *Java* finds *Javaan*, *Javanen*, *Javaans*. `place:` with the same place
-  finds these words too, and the mentions of the place itself.
-- **Occupations, statuses, identities, concepts, document types.** The value is looked up in the
-  thesaurus by its labels, in any language. A concept whose label is exactly the value goes first:
-  `profession:koopman` is the merchant, not every "koopman van …". Narrower concepts are included.
-  A value that the thesaurus doesn't have finds nothing.
-- **Polities** aren't tagged in the text. `polity:Siam` finds the place mentions with any name of
-  the polities called Siam, and a line above the results says so.
-- **Events.** An event type or a category, by its English name (the categories also in Dutch):
-
-  | Category | Dynamic events | Static events |
-  | --- | --- | --- |
-  | Movement & transport | Voyage, Movement | Presence at a place |
-  | Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production | Possession, Obligation |
-  | Communication & meetings | Correspondence, Speech act | |
-  | Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority | Relationship, Promise |
-  | Conflict & violence | Attack | |
-  | Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change | Internal state |
-  | (no category) | Symbolic act, Other event | |
-
-  The categories are the seven of the [event ontology](/content/event-ontology). The seventh,
-  *Coercion, control, punishment*, has no event types in the index yet, so it finds nothing. The
-  event types are those of an earlier version of the ontology: the index does not hold its
-  classes of today yet, so each type is in the category that fits it best.
-- **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
-  `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
-  a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
-- **`field:*`** is "any": any annotation of the kind, or for metadata any document with a value.
-  `profession:*`, `status:*` and `identity:*` are any person mention. `polity:*` and `concept:*`
-  can't be searched.
-
-### The earlier way of writing
-
-These still work, so old links keep working.
-
-| Query | The same as | Found |
+| What | Why | See |
 | --- | --- | --- |
-| `near(paard, zadel, 5)` | `(paard zadel)~5`. Takes more than two terms | 68 |
-| `containing(type:person, adriaan)` | `person:adriaan` | 32,876 |
-| `notcontaining(type:place, batavia)` | `batavia NOT IN place` | 45,712 |
-
-### Mistakes in a query
-
-The search bar reads every query, also one with a mistake, and says what each mistake is, under the
-bar (see "The search bar"). A query with an error is not searched. That also holds for a query with
-an error in the address of the page: the bar shows the message and the result list says "This query
-has an error, so it is not searched. Correct it in the search bar and press Enter." A search that
-takes longer than ten
-seconds stops with "This wildcard is too broad to search quickly; add more letters." (or, without a
-wildcard, "This search takes too long. …"), in the result list.
-
-The messages marked as a notice are notes: the query is searched.
-
-| You write | The message |
-| --- | --- |
-| `(paard zadel` | This bracket is not closed. |
-| `"wilde paarden` | This quote is not closed. |
-| `(paard NOT zadel)~5` | NOT can’t be used inside ( … )~N. Put it outside the brackets: (a b)~5 NOT c. |
-| `(paard)~5` | Put at least two terms in ( … )~N to search for them near each other. |
-| `translation:(pepper place:Batavia)` | “place:” can’t be used inside translation:( … ), because the translation isn’t annotated. The same for `ship:*` and `NOT IN` |
-| `(title:missive zadel)~5` | “title:” is not marked in the text, so it can’t be inside ( … )~N. |
-| `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
-| `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
-| `*` | Add letters to the wildcard, as in slav*. |
-| `paard ()` | Put a term between the brackets. |
-| `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
-| `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
-| `1/2` or `/pa+rd` | This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \/. This is a notice: the query is searched as `1 2` or `pa+rd` |
-| `translation:(pepper)` | Translations are not searchable yet. |
-| `event:feest` | “feest” is not an event type or an event category. |
-| `polity:*` | “polity:*” can’t be searched. Give “polity:” a value, as in polity:Mataram. |
-| `type:constructor` | “constructor” is not an annotation type. |
-| `settlement:Ternate~1` | “settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”. The same for occupations, concepts, events and polities |
-| `polity:(siam NOT mataram)` | NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b. The same for persons, places, ships and organisations |
-| `doctype:letter NOT IN place` | “doctype:” is not marked in the text, so it can’t be before NOT IN. |
-| `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents) |
-
-Good to know:
-
-- Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`:
-  `Slav*` finds what `slav*` finds.
-- A word of only punctuation (`peper - nagelen`) is left out, also inside `( … )~N`.
-- A pill can have a wildcard: `polity:Matar*`, `settlement:java*`, `profession:koop*`.
-- `ship:` is every object that people made, not only ships: the index has one kind of annotation
-  for both.
-- A word with a `*` at the start (`*javaans*`) is slower to search than other words: about half a
-  second.
-- To search for a character that the query language uses, put a `\` before it: `\(`, `\*`, `\:`.
+| Search the English translations | The search index does not have them yet; `translation:( … )` is ready for when it does | Snippets |
+| Search the headers or the margins of a page separately | Not part of the search: `header:` and `margin:` are not fields, and are searched as text with a note | Mistakes in a query |
+| Find most documents by their type | 24 of 337,817 documents have a document type in the index | Fields |
+| Find a tagged person, ship or organisation by its record, as a place is | Only places have the id of their record in the text. A picked person, ship or organisation is found by every spelling of its record | Fields |
+| Find a polity as such in the text | Polities are not tagged; `polity:` finds place mentions with a name of the polity | Fields |
+| Tell ships from other objects | The text has one kind of annotation for everything that people made | Fields |
+| Find events of *Coercion, control, punishment* | The index has the 28 event types of an earlier version of the event ontology; this category has none of them | Fields |
+| Operators in small letters | `and`, `or` and `not` are words; the bar says so where one stands between two terms | The query language at a glance |
+| Suggest words of the text itself | The suggestions are the names of the reference data; `perzie` does not find *Perzië* | Suggestions |
+| Sort by name | The index does not hold the names in a way that can be sorted | The result list |
+| Page beyond the 10,000th result | As far as the search server pages; narrow the search down | The result list |
+| Order or filter the ships by all their dates | The index has a date for 1,425 of 23,388 ships; the years in the list are read from the records | The result list |
+| Open every snippet on the right scan | For some documents of inventory numbers 1584 to 2041 the data that places a text on its scans is wrong | Snippets |
+| Show the card of a filter value without a pointer | The card opens under the pointer | Filters |

@@ -52,15 +52,19 @@ export default activeYears;
 
 type Read = <T>(task: () => Promise<T>) => Promise<T>;
 
+// The error of a request that was stopped by its signal
+const isStopped = (error: unknown) => error instanceof DOMException && ['AbortError', 'TimeoutError'].includes(error.name);
+
 async function findActiveYears(ship: string, read: Read, signal: AbortSignal): Promise<Period | undefined> {
   if (Date.now() - (failedAt.get(ship) ?? -retryAfter) < retryAfter) {
     return undefined;
   }
   try {
     return await cached(ship, () => readActiveYears(ship, read, signal));
-  } catch {
-    // Out of time is no fault of the ship: the next page may have the time
-    if (!signal.aborted) {
+  } catch (error) {
+    // Out of time is no fault of the ship: the next page may have the time. The read of a ship
+    // is shared by the pages that ask for it at the same moment, so the time can be another page's
+    if (!signal.aborted && !isStopped(error)) {
       if (failedAt.size >= maxFailed) {
         failedAt.clear();
       }

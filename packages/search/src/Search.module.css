@@ -39,3 +39,15 @@
         outline-offset: 2px;
     }
 }
+
+/* Forced colours (the high contrast of Windows) take every background away. What is selected or
+   ticked by its background alone gets the colours of the system for it */
+@media (forced-colors: active) {
+    .search {
+        :global(.toggle)[data-selected] {
+            background: Highlight;
+            color: HighlightText;
+            forced-color-adjust: none;
+        }
+    }
+}
