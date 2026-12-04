@@ -10,7 +10,9 @@ export function toFieldText(field: string, value: string): string {
   return `${field}:${quote(value)}`;
 }
 
-// A single word is written as it is; anything else between quotes
+// A single word is written as it is; anything else between quotes, and so is a word that the
+// query language reads as an operator
 function quote(value: string): string {
-  return /^[\p{L}\p{N}_-]+$/u.test(value) ? value : `"${value.replace(/[\\"]/g, '\\$&')}"`;
+  const isWord = /^[\p{L}\p{N}_-]+$/u.test(value) && !/^(AND|OR|NOT)$/.test(value);
+  return isWord ? value : `"${value.replace(/[\\"]/g, '\\$&')}"`;
 }

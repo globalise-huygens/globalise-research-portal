@@ -1,0 +1,86 @@
+/* The card of a pill, under the search bar. It is drawn at the end of the page, outside the search */
+.popover {
+    z-index: 50;
+    width: min(20rem, calc(100vw - var(--s24, 24px)));
+    /* As the list of suggestions of the bar (SearchField.module.css) */
+    border: 1px solid rgb(255 255 255 / 0.2);
+    background: var(--color-neutral-800, #363636);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    color: var(--color-brand-white, #fff);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm, 0.875rem);
+}
+
+.card {
+    display: grid;
+    gap: var(--s8, 8px);
+    padding: var(--s12, 12px);
+    outline: none;
+
+    /* The kind of thing: as the heading of a group of suggestions */
+    .type {
+        margin: 0;
+        color: var(--color-neutral-400, #999);
+        font-size: var(--text-xs, 0.75rem);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    /* The label of a pill without a record */
+    .title {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* The small card of the record is part of this card: no frame of its own */
+    .record {
+        width: auto;
+        max-width: none;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+
+        /* What the record names: a link as the title of the card is */
+        dd a {
+            color: inherit;
+            text-decoration: underline;
+            text-underline-offset: 0.18em;
+        }
+    }
+
+    /* The two ways to search are under each other: the second has the label of the pill in it */
+    .ways {
+        display: flex;
+        height: auto;
+        flex-direction: column;
+        align-items: stretch;
+        overflow: visible;
+    }
+
+    button.way {
+        height: auto;
+        min-height: var(--s32, 32px);
+        justify-content: flex-start;
+        padding-block: var(--s4, 4px);
+        border-right: 1px solid rgb(255 255 255 / 0.7);
+        /* Straight corners, as the tabs and the order of the results */
+        border-radius: 0;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+
+        &:first-child {
+            border-bottom: 0;
+        }
+    }
+
+    .explanation {
+        margin: 0;
+        color: var(--color-neutral-300, #b3b3b3);
+        font-size: var(--text-xs, 0.75rem);
+        line-height: 1.4;
+    }
+}

@@ -3625,3 +3625,383 @@ cases.
 - **Known, and left (adds to decision 194):** the list of suggestions opens under the bar and
   lies over the line, as it lies over the problems, while it is open. The line is there again
   when a suggestion is picked or the list is closed.
+
+## Task 11: the card of a pill, and the look of a pill (4 December 2026)
+
+### 197. Live indexes and index definitions: unchanged
+
+`/_cat/indices` and `/_cat/aliases` are as in the snapshot of 2 December (decisions 143, 160
+and 187). `reference-data-pipeline/data/paths` on origin/main is unchanged (last commit to it
+`6d563a6`; origin/main is `ba22c17`). The task asks nothing of an index: the card reads the
+record of a pill from its address, as the cards of the facet values do (decision 136).
+
+### 198. Upstream pull requests: none edits a pill
+
+The main branch of upstream is in the main branch of this fork, and that is in `search-vibe`:
+nothing to merge first. No open or merged pull request of
+`globalise-huygens/globalise-research-portal` opens a pill or changes how one looks. Open pull
+requests that change the files of this task:
+
+- **#281 and #282** (the query help panel) change `SearchField.tsx`, `SearchField.module.css`
+  and, #282, the editor (`SearchField.ts`, `react.tsx`). #289 changes `Layout.tsx`, which this
+  task leaves alone.
+- **#335** (Jona, new since task 10: the previews of the tags in the viewer) changes
+  `EntityPreviewCard` of the design package and the exports of `@globalise/object-card`. The
+  card of a pill uses that card as it is, and adds one export next to the ones #335 adds
+  (`RelationValue`): a conflict of one line at most.
+
+So the changes in shared code are small: one option and one method in the editor, one export
+in the object card package.
+
+### 199. The card: the record as elsewhere in the portal, under the bar
+
+#122 (section 2.1, last point) asks for "a mini object card". The portal has one: the small
+card of a record (`EntityPreviewCard`), which the facet values (decision 136) and the tags of
+the viewer show. The card of a pill is that card, from the same record, with the buttons of
+the task under it. The prototype showed the id of the record and a list of two options.
+
+- **Label, type, a line of detail, the link**: the kind of thing is the label of the field of
+  the pill, in words, above the card (*Person*, *Occupation*): a concept can be picked as an
+  occupation, a status or a concept, and that is what the search goes by. The small card gives
+  the name, the details that the record has (other names, dates, a definition, the scheme and
+  the broader concepts) and the links to the object card.
+- **Which pills have a record**: those of a field whose suggestions are records or concepts.
+  The address is made from the id of the pill (`person:Person_26454`, `thesaurus:<id>`, or a
+  whole address). A part of the archive, picked with the "+" of the Archive filter, has none:
+  its card has its name only.
+- **Under the bar**, at the place of the pill, as the list of suggestions is. Not on the pill
+  itself: the card stays while the pill is replaced by text (decision 200), and a card that
+  hangs on an element that is gone has no place.
+- **It takes the page while it is open** (a modal popover of `react-aria-components`, as the
+  menu of the bar on a phone): a click next to it or Escape closes it, and the page does not
+  scroll. Therefore what a record names (its scheme, its broader concepts) is a plain link
+  here. With a card of their own, as in the facets, that second card opened behind the first
+  and could not be used.
+
+### 200. The switch stays open, so that it goes both ways
+
+The task asks for "buttons to switch between *this specific record* and *any … containing this
+text*". A typed `person:adriaan` is text in the bar, not a pill (decision 43), so once the pill
+is text there is nothing left to click.
+
+- **The card writes in the bar and stays open**, with the place of what it wrote. The other
+  button writes the pill back. So the two can be compared, with a line under them that says
+  what the chosen one finds. In the prototype the menu closed and the way back was undo.
+- **The text** is the label of the pill as the value of its field: `person:"Hendrick
+  Swaardecroon"`, `place:Batavia`. The buttons are named as the suggestions name the same
+  search: "Any person whose name contains “…”" (one function for both).
+- **Not for** a field that the search does not know, the fields of the earlier query language
+  (their value is an id) and `year:` and `translation:` (their value is no name). The card of
+  such a pill only removes it. Nothing in the page makes such pills; a pasted query can.
+- **Nothing is searched until Enter**, as with every other edit of the bar. Each write is one
+  step to undo. The card closes when the text of the bar changes by anything else, such as
+  the back button.
+- **After closing**, the bar has the focus with the cursor behind what the card wrote.
+
+### 201. A pill is opened by a click, or by Alt+↓ next to it
+
+The cursor can't be inside a pill (task 4), so the keyboard needs a key: Alt+↓, which opens a
+list of choices in other places too. It takes the pill right before the cursor, or else the
+one right after it. Both are in the editor package (`createEntitiesPlugin.ts`), which only
+reports the pill (`token.onOpen`); without that option a pill is as it was. A click on a pill
+does not move the cursor.
+
+**Fixed on the way:** the ✕ of a pill removed both pills when two touched (`@{…}@{…}`,
+without a space). It removes its own.
+
+### 202. The look of a pill
+
+Lodewijk added the second criterion on 4 December: the size of a pill fits its text, its text
+never runs over one line, and its letters are like those of the text around it.
+
+- **Letters**: a pill was 90% of the size of the text; it has the same size and weight now.
+  It still fits in the line, so the bar is as high with a pill as without (decision 54,
+  point 10).
+- **Width**: the room between the icon and the label was that of an icon in the list of
+  suggestions (8 px, the two share a class); it is 4 px, as the padding of the pill.
+- **One line**: a label does not wrap. A pill that is wider than the bar is cut off with "…"
+  before its ✕; the whole label is in its title and in its card. For this the text of the bar
+  can no longer be wider than the bar, and a pill with its margins is two pixels narrower than
+  the line: at the full width it moved to the next line and left the first one empty.
+- **Kept**: the colour of the annotation type as the background, the icon, the ✕.
+
+### 203. Straight corners for the tabs and the buttons of the results (Lodewijk, 4 December)
+
+Lodewijk saw rounded corners on the tabs, the order and the results per page on a wide
+screen, and straight ones on a narrower screen, and asked for the style of the viewer:
+"mostly straight edges". The tabs had rounded ends only where they are one row (from 70rem);
+the two groups of buttons had the 4 px corners of the design package on every width.
+
+- All of them are straight on every width now, and so are the page numbers next to the page
+  sizes and the two buttons in the card of a pill.
+- **In the styles of the search page only.** The viewer is mostly straight (its fields, panels
+  and tags), but its own buttons (Scan/Text, the tools) have the same 4 px corners of the
+  design package. Those are not changed: that is the dev team's design system. If the
+  straight corners should be everywhere, it is a change of two rules in `Controls.css` of
+  `@globalise/design`.
+
+### 204. Known, and left
+
+- **Text has no card.** `person:adriaan`, and what the card wrote once it is closed, is text
+  (decision 43). A card for it would need a list of records to pick from, which is what the
+  suggestions are.
+- **The name in the card can differ from the pill.** The pill has the name that was picked
+  (*Hendrick Swaardecroon*: persons have no preferred label in the index, decision 61), the
+  card the name that the object card gives the record (*Henricus Zwaardecroon*).
+- **"This origin", "This archive".** The buttons are named by the label of the field. For
+  `origin:` (a word named after a place) and `archive:` (a part of the archive) that reads
+  less well than for a person.
+- **The card lies over the line that reads the query**, as the list of suggestions does
+  (decision 196). The line under the two buttons says what each finds.
+- **A screen reader is not told that a pill can be opened.** A pill is a part of the text of
+  the bar; the manual names the key.
+- **A pill whose record can't be read** (an id that no longer exists) says so in its card;
+  the data server answers 403 for it.
+
+### 205. Code review of task 11
+
+`/code-review` on the branch found eight things. Six are fixed, one is answered, and one was
+there before and is fixed too.
+
+1. **The card of a concept from a filter had no record.** The "+" of a filter writes a concept
+   by its id alone (`@{doctype|<id>|…}`), the suggestions with `thesaurus:` before it; the card
+   only knew the second. It reads both now.
+2. **The text of a switch ran into the word next to the pill.** A pill is a term by itself,
+   also right behind a word; text there is part of the word: `peper@{…}` became
+   `peperplace:Batavia`. The text gets a space on a side where the pill touched something
+   (not before a closing bracket, `^` or `~`), and switching back gives the query as it was.
+   A pill that is the value of a field (`title:@{…}`, which nothing in the page writes) has
+   no switch: its card only removes it (adds to decision 200).
+3. **The ✕ of a pill no longer gave the bar the focus**, because a click on a pill does not
+   move the cursor any more (decision 201). The ✕ gives the bar the focus itself, so Enter
+   searches without the pill.
+4. **A label that is the word of an operator** (`OR`, `AND`, `NOT`) was written without
+   quotes, which the bar reads as an operator: `person:OR`. This was so for the values that
+   the suggestions and the filters write too. Such a word is written between quotes.
+5. **Remove can leave an operator behind**: `a OR <pill>` becomes `a OR `, which is an error
+   until the `OR` is gone. Answered, not changed: the ✕ and Backspace do the same, the bar
+   says what is wrong ("Put a term after OR."), and which operator belongs to a pill is not
+   always clear (`a OR <pill> b`).
+6. **Closing the card always put the cursor in the bar** (changes the last point of decision
+   200). On a phone that brings up the keyboard, also when the card was only looked at. The
+   bar gets the focus when the card wrote something or was opened from the bar; otherwise the
+   focus stays where it was.
+7. **A scheme or broader concept from another source** (Getty) was a name without a link in
+   the card of a pill. It is a link to that source, as in the other cards.
+8. **The manual** said that the cursor is behind the pill after closing; that is only so when
+   the card wrote something. Corrected.
+
+### 206. Tests of task 11
+
+- **Unit tests**: `fields/pillChoices.spec.ts` (17): the label, the address of the record for
+  every kind of id, the two texts, what is not offered, that every text the card writes is
+  read without a problem for every field of the registry, and the space next to a word.
+  `suggestions/pillText.spec.ts`: a value that is the word of an operator.
+- **End-to-end tests**: `pillCard.e2e.ts` (27). The card: what it shows for a person, where it
+  opens, the switch both ways with the line that reads the query, Enter, undo, remove, Escape
+  and a click next to it, the focus, the keyboard (Alt+↓, Tab, the arrows), a concept from the
+  suggestions and from a filter, a part of the archive, a record that can't be read, an
+  unknown field, the value of a field, a word that the pill touched, the back button, the ✕
+  of two pills that touch, a phone. The look: the letters of the text, the width, a long label
+  on one line on a desktop and a phone, no label over two lines, the pointer.
+  `searchLayout.e2e.ts`: the straight corners at 1920, 1100 and 390 px.
+- `pnpm build` passes with 1,258 unit tests. The complete end-to-end run passed twice, before
+  the code review and after its fixes: 382 tests the last time, one of them at the second
+  try (a snippet to the viewer, where the viewer doesn't always scroll to the hit: decision
+  10).
+
+## After Lodewijk's review of task 11 (4 December 2026)
+
+Lodewijk tried pull request #24 and asked for five things and two answers. They are on the
+same branch, as the points of his review of task 9 were.
+
+### 207. The card has no "Remove from the search" (changes decisions 199 and 200)
+
+Lodewijk asked to take it out. The ✕ of a pill and Backspace remove it; the card said the same
+a second time. The card now shows what the pill refers to and switches between the two ways
+to search it. A pill that has no second way (the value of a field, a field that the search
+does not know) has a card that only says what it is. The criterion of the task named remove;
+this replaces that part of it.
+
+### 208. How a pill is edited: his question, and what is advised
+
+He asked how a pill is edited, whether that is the card, and whether it is the best way.
+
+- **What can be edited now**: the way a pill is searched (the record, or anything with its
+  name), in the card; and the pill can be removed. The card opens with a click, not when the
+  pointer is on the pill: the bar is where one types and moves the pointer about, and a card
+  that comes up by itself would lie over the query; a phone has no pointer to hold still.
+- **What can't**: change which record it is. That is: remove the pill and pick another one.
+- **Advice, not built**: keep the card for the switch, and add one line to it, "Pick another
+  …", which puts the name back in the bar as text with the list of suggestions open, so that
+  a namesake or a concept above or below it is one pick away. That is the one edit that is
+  missing, and it uses what is there. It waits for his word: task 12 is launch-critical and
+  comes first.
+
+### 209. A smaller list of suggestions
+
+The names in the list were 16 px, larger than the 14 px of the bar itself, and a list of
+concepts with their paths was long. A name is 14 px now, and what is said about it (the
+counts, the other name, the path) 12 px, with less room around a line. Lodewijk asked for a
+smaller font; the room is my addition, so that the list is shorter too.
+
+### 210. What is above and below a concept is a tree with indents (replaces the lists of decision 68)
+
+Lodewijk found it hard to see where a term sits: the list had three groups ("Above …", the
+concept, "Below …") with arrows before the names, all at the left edge. He asked to try
+indents.
+
+- **One tree under one heading**, "Where “carpenter” sits": each concept above it a step
+  further in than the one before, the concept itself marked (a bar in front, bold), and the
+  concepts below it a step further. No arrows, no "All of …": a line is the name.
+- **The path is not repeated** under each line; the tree shows it. The Dutch name stays.
+- **The same tree follows the matches** of a value that is typed (`profession:timmerman`),
+  where "Broader than …" and "Narrower than …" were. The best match is in the list twice
+  there: as a match, and as the marked line of the tree. Without it the tree has a hole.
+- **A concept under more than one**: its other paths come first, and the one it is shown
+  under right above it.
+- → on a line shows the tree around that line, ← the tree around the one above: as before.
+- To try out, as he asked. What it costs: a name that is in a match and in the tree, and the
+  first line of an opened tree is the selected one, not the marked one.
+
+### 211. "active" above the years of a person
+
+Lodewijk wants it clear that the years of a person are when the person appears in the
+archive, and asked whether "active" above them is the way. It is, and it is added.
+
+- **What the years are**, from the index definition (`person.yaml`): the earliest and latest
+  of a birth, a death, and the periods of the statuses and occupations that the sources give.
+  For Hendrick Swaardecroon the record has no birth or death; 1684–1725 are his first and last
+  status. So for nearly everyone the years are those of activity.
+- **Where it is not exact**: a person whose birth or death is on record gets a range that
+  starts or ends there. The index does not say which of its dates is which, so the page can't
+  tell; the manual says it. 682,955 of 728,921 persons have dates.
+- Only on the Persons tab. The word is in the definition of the tab (`datesLabel`).
+
+### 212. Why a ship has one year: the index has the dates, the record does not have the voyages
+
+Lodewijk asked why the Ships tab shows a single year, and whether the index lacks begin and
+end.
+
+- **The index has both fields**, `dateBegin` and `dateEnd`. The page shows the earliest and
+  the latest year of all of them (decision 85).
+- **But they are nearly empty**: 1,425 of 23,388 ships have a date at all. Of those, 1,109
+  have one year, 316 more than one.
+- **The one year is the year the ship was built.** The index definition (`ship.yaml`) reads
+  the dates of the building, of changes of owner and custody, of the end of the ship and of
+  its voyages, from the record of the ship. In the record of the *Midloo* only the building
+  has a date (1719). Its 20 voyages are there as links to the records of the voyages
+  (`voyage:11756`), and the dates are in those records (an arrival on 1 June 1721): the
+  path `moved_by[*].timespan` finds nothing in the record of the ship.
+- **What would give the years of sailing**: the pipeline reading the dates of the voyages into
+  the index of the ships (a point for reference-data-pipeline#5), or the page reading the
+  voyages of the ten ships of a page from their records. Not built: it is a question to
+  Lodewijk which of the two, and whether the year should say "built" until then.
+
+### 213. Tests of this round
+
+- **Unit tests**: `toSuggestions.spec.ts` (the tree under one heading, the indent per level,
+  a concept under more than one, no path in the note of a line), `pillChoices.spec.ts` (a pill
+  that is the value of a field keeps its record: it had lost it with point 2 of decision 205).
+- **End-to-end tests**: `suggestions.e2e.ts` (the tree with its indents and the marked line,
+  the tree after → and ←, the smaller letters), `pillCard.e2e.ts` (nothing in the card removes
+  a pill; the ✕ does), `resultList.e2e.ts` ("active" above the years of a person, and no word
+  above those of a ship, an organisation or a polity).
+- `pnpm build` passes with 1,261 unit tests; the complete end-to-end run with 384 tests, none
+  at a second try.
+
+### 214. The year of a ship is not always the year it was built, and the wrecks are missing (corrects decision 212)
+
+Lodewijk pointed at the *Muiden* (`ship:DAS_ship1018`), whose year, 1675, is not when it was
+built. Decision 212 said "the one year is the year the ship was built", from one record. That
+was too broad. The records of 60 ships with a date, picked at random, read on 4 December:
+
+- **Which event has the date**: built for 52 of the 60, bought for 15, hired for 3, captured
+  for 2, the end of the ship for 3. The *Muiden* has no date for its building, and one for
+  its purchase: 1675, the only year the index has for it.
+- **So the year can't be called "built"** from the index: it does not say which event a date
+  is of. The page could read it from the records of the ten ships of a page.
+- **A wreck or a sinking never reaches the index.** The record has it under
+  `transformed_by`; the index definition (`ship.yaml`) reads `was_transformed_by`, for the
+  dates and for the places. 13 of the 60 ships have a wreck or sinking with a date, and for
+  11 of them the index lacks that year: the *Meerhuizen* is 1714 in the index, built 1714 and
+  wrecked 1730 in its record. A point for reference-data-pipeline#5: one name in two lists of
+  paths.
+- The voyages are as decision 212 says: records of their own, not read.
+
+## The years of a ship from its records (4 December 2026)
+
+### 215. A ship shows the first and the last year of its record and its voyages, under "active"
+
+Lodewijk, after decisions 212 and 214: don't post the finding to the pipeline; read the
+records of the ships; take the earliest and the last date related to the ship and to its
+voyages; label them "active".
+
+- **What is read**: the record of each ship of the page, and the record of every voyage that
+  it links to (`moved_by`). Every period in them counts (built, bought, hired, captured, the
+  periods of its names, wrecked or sunk, the end of the ship, each voyage), with all four of
+  its bounds. Not the periods of the sources of a record: a book has its own year.
+- **Where**: on the server (`activeYears`), in one request per page, after the list. A page
+  of ten ships is a few hundred records at most, read 16 at a time; 50 ships with their 400
+  voyages took two seconds the first time. An answer is kept for a day per ship. The browser
+  would have had to ask for each record itself.
+- **Until the years are there** a ship has none; when the records can't be read it shows the
+  years of the index, as before. A ship of which one voyage could not be read is not in the
+  answer: half its voyages would give the wrong years.
+- **Only records of the portal are read**: the address of a ship or voyage is made from its
+  name (`ship:…`, `voyage:…`) on the data host, whatever a request or a record says.
+- **The Muiden** (`ship:DAS_ship1018`) reads 1652–1675: voyages from 1652, bought in 1675
+  by its record. That is what the data says; whether those voyages and that purchase are of
+  one ship is a question for the data.
+
+### 216. The order and the Date filter of the ships still go by the index
+
+"Oldest first", "Newest first", the Date filter and `year:` are searches of Elasticsearch, and
+the index has a date for 1,425 of the 23,388 ships, without wrecks and voyages (decision 214).
+So on the Ships tab a list in the order of the years can show years that are out of order,
+ships with years can come after the dated ones, and a ship can be missing from a period in
+which it sailed. Not solved: the page can read the records of ten ships, not sort 23,388 of
+them. It needs the dates in the index. Until then the manual says it. A question for
+Lodewijk: leave the two orders on the Ships tab, or take them away there until the index has
+the dates.
+
+### 217. Code review of what came after the first review
+
+Lodewijk asked whether the review had run on this task. It had, on the first three commits
+(decision 205); not on what followed his review. `/code-review` then ran on those commits:
+decisions 207 to 216. Nine findings, all fixed.
+
+1. **The tree put a concept under the wrong one** when two paths of a concept start at the
+   same top (*sailor* under *occupations › maritime* and *occupations › military*): the other
+   paths came first, and what they share with the own path only after them. The paths are now
+   one tree: what they share is one line, each line is under the one it sits in, and the own
+   path comes last (refines decision 210).
+2. **A request could make the server read another path of the data host.** The address of a
+   ship from a request only had to start with `ship:`, so `ship:x/../../anything` was read,
+   and fifty such addresses for one ship were fifty reads past the cache. Only a strict name
+   (letters, digits, `_`, `.`, `-`) is read now, for a ship and for the voyages that a record
+   names, and the address is made by the functions of `@globalise/common`. Every one of the
+   23,388 ships of the index has such a name.
+3. **No years at all while the data host is slow.** A ship showed nothing until its records
+   were read, and a page could wait eight seconds per record. A row shows the years of the
+   index until the answer is there (changes decision 215), a page has six seconds for all its
+   records, and the request stops when the page no longer wants it.
+4. **The list jumped when the years came.** A row of a ship keeps the room of its years.
+5. **A ship that fails was read again on every page**, with all its voyages, and the browser
+   kept an answer without it for an hour. A ship that failed is not tried again for ten
+   minutes; an answer that lacks ships is asked for again after a minute.
+6. **A screen reader heard the tree as a flat list.** A line says its level, and which line
+   the tree is around, in words that are not on the screen.
+7. **More than sixteen records could be read at once**: a place that came free was taken
+   twice. It is handed to the one that waits.
+8. **An address was made by hand** where `parseObjectCardSplat` and `getJsonUrl` do it.
+9. **The manual still said that 6% of the ships have years.**
+
+Tests added with the fixes: the tree of a concept with two paths under one top and of a path
+with a concept that has no line (`toSuggestions.spec.ts`), the names that are read and those
+that are not (`activeYears.spec.ts`), the years of the index until the records are read with
+the rows where they were, and when they can't be read (`resultList.e2e.ts`).
+
+`pnpm build` passes with 1,272 unit tests. The complete end-to-end run passes: 388 tests, two
+of them at the second try (a snippet to the viewer: decision 10).
+

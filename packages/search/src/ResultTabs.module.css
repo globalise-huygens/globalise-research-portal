@@ -20,9 +20,10 @@
         flex: none;
     }
 
-    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs. They
-       fill the width of the column: two next to each other in a narrow column, four where the
-       longest name with its count fits in a quarter of it, and all in one row when that fits */
+    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs, with
+       straight corners on every width. They fill the width of the column: two next to each other
+       in a narrow column, four where the longest name with its count fits in a quarter of it, and
+       all in one row when that fits */
     .tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -68,13 +69,8 @@
             margin: 0;
             border-right-width: 0;
 
-            &:first-child {
-                border-radius: 4px 0 0 4px;
-            }
-
             &:last-child {
                 border-right-width: 1px;
-                border-radius: 0 4px 4px 0;
             }
         }
 

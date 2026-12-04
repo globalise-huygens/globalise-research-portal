@@ -25,7 +25,13 @@
         color: #99a1af;
     }
 
+    /* Straight corners, as the tabs above it */
     .sort {
+        border-radius: 0;
         letter-spacing: 0;
+
+        > button {
+            border-radius: 0;
+        }
     }
 }

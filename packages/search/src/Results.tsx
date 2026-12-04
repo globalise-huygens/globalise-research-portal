@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, toViewerHref } from '@globalise/router';
 import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
 import { cn } from '@globalise/design';
+import activeYearsQueryOptions from './queries/activeYearsQueryOptions';
 import searchQueryOptions from './queries/searchQueryOptions';
 import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useGlobaliseSearchState } from './utils/useGlobaliseSearchState';
@@ -12,6 +13,7 @@ import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
 import { isRecordsTab, tabDefinitions } from './fields/tabs';
+import type { Period } from './indices/dateText';
 import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
@@ -78,6 +80,13 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     topRef.current?.scrollIntoView({ block: 'start' });
   };
 
+  // The years of the ships of the page come after the page, from their records
+  const { datesLabel, yearsFromRecords = false } = tabDefinitions[activeIndex];
+  const recordYears = useQuery({
+    ...activeYearsQueryOptions(data?.results.map(({ id }) => id) ?? []),
+    enabled: yearsFromRecords && data !== undefined && data.results.length > 0,
+  });
+
   if (!canBeAsked) {
     return <NoSuchPage page={page} onFirstPage={() => openPage(1)}/>;
   }
@@ -85,6 +94,8 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     return <ResultsLoading/>;
   }
   const { results, total, offset } = data;
+  // Until they are read, and when they can't be read, a ship has the years of the index
+  const toPeriod = (result: DocumentIndexModel): Period => recordYears.data?.[result.id] ?? result.period;
 
   return (
     // While another page loads, the page before it stays, dimmed
@@ -96,7 +107,9 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
 
       {results.length > 0 && (
         <ul>
-          {results.map((result) => <ResultItem key={result.id} result={result}/>)}
+          {results.map((result) => (
+            <ResultItem key={result.id} result={result} datesLabel={datesLabel} period={toPeriod(result)} keepsRoomForYears={yearsFromRecords}/>
+          ))}
         </ul>
       )}
 
@@ -125,12 +138,20 @@ function NoSuchPage({ page, onFirstPage }: { page: number; onFirstPage: () => vo
   );
 }
 
-function ResultItem({ result }: { result: DocumentIndexModel }) {
+type ResultItemProps = {
+  result: DocumentIndexModel;
+  datesLabel?: string;
+  // The years of a record: those of the index, or those that were read from the record itself
+  period: Period;
+  keepsRoomForYears: boolean;
+};
+
+function ResultItem({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
   return isDocument(result)
     ? <DocumentResult result={result}/>
     : (
-      <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
-        href={createObjectCardPath(result.id) ?? undefined}/>
+      <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
+        title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}/>
     );
 }
 

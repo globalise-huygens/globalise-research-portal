@@ -1,10 +1,11 @@
 import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
 import { type FieldDefinition, fieldRegistry, findField, getAnnotationFields } from '../fields/fieldRegistry';
+import { toNameContainsLabel } from '../fields/pillChoices';
 import { recordsTabs } from '../fields/tabs';
 import { canSearchAny } from '../indices/pills';
 import { toFieldText } from './pillText';
 import { minimumLength } from './suggestionTypes';
-import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse } from './suggestionTypes';
+import type { FoundSuggestion, Hierarchy, HierarchyNode, SuggestRequest, SuggestResponse } from './suggestionTypes';
 
 // A concept can sit in many places; more than this does not fit under its name
 const maxPaths = 2;
@@ -81,9 +82,7 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
   // it is typed, also when the value is still to come, so that Enter never writes something else
   const asTyped: Suggestion = text
     ? {
-      label: !text.includes(' ') && field.suggest?.from === 'records'
-        ? `Any ${field.label.toLowerCase()} whose name contains “${text}”`
-        : 'Search as typed',
+      label: !text.includes(' ') && field.suggest?.from === 'records' ? toNameContainsLabel(field, text) : 'Search as typed',
       detail: `${field.name}:${text}`,
       pick: { do: 'search' },
     }
@@ -93,7 +92,7 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
     asTyped,
     ...(text ? [] : toFieldOptions(field, { isWritten: true })),
     ...(response?.groups ?? []).flatMap(({ suggestions }) => suggestions.map((suggestion) => ({ ...toOption(suggestion), section }))),
-    ...(hierarchy ? toRelatedOptions(hierarchy) : []),
+    ...(hierarchy ? toTreeOptions(hierarchy) : []),
   ];
   return options.some(({ pick }) => pick.do !== 'search') ? { options } : { options: [] };
 }
@@ -118,34 +117,62 @@ function forContainer(typing: Extract<Typing, { kind: 'container' }>): Suggestio
 }
 
 /**
- * The list for a concept or event that was opened: the concepts above it, itself, and the concepts
- * below it. ← goes to what is above it, or back to the list for what is typed.
+ * The list for a concept or event that was opened: a tree with what is above it, itself, and what
+ * is below it. ← goes to what is above it, or back to the list for what is typed.
  */
 export function toOpenedSuggestions(hierarchy?: Hierarchy): Suggestions {
   if (!hierarchy) {
     return { options: [] };
   }
-  const { of, broader, narrower } = hierarchy;
-  const parent = toParentKey(of) ?? '';
-  return {
-    options: [
-      ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Above “${of.label}”` })),
-      { ...toOption(of), label: narrower.length > 0 ? `All of “${of.label}”` : of.label, section: `“${of.label}”`, opens: undefined },
-      ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Below “${of.label}”` })),
-    ].map((option) => ({ ...option, parent })),
-  };
+  const parent = toParentKey(hierarchy.of) ?? '';
+  return { options: toTreeOptions(hierarchy, { isOpened: true }).map((option) => ({ ...option, parent })) };
 }
 
-// The concepts above and below the best match, to search a whole group or a part of it instead
-function toRelatedOptions({ of, broader, narrower }: Hierarchy): Suggestion[] {
+/**
+ * Where a concept or event sits, as a tree to pick from: the ones above it, each a level deeper
+ * than the one before, itself, and the ones below it. So a whole group or a part of it can be
+ * searched instead. `isOpened`: the list is that of the concept itself, so it can't be opened again.
+ */
+function toTreeOptions({ of, broader, narrower }: Hierarchy, { isOpened = false } = {}): Suggestion[] {
+  const above = toLinesAbove(of.paths ?? [], new Map(broader.map((suggestion) => [suggestion.id, suggestion])));
+  // Under the last line above it: the end of the path that it is shown under
+  const depth = above.length > 0 ? above[above.length - 1].depth + 1 : 0;
+  const section = `Where “${of.label}” sits`;
+
   return [
-    ...broader.map((suggestion) => ({ ...toOption(suggestion), label: `↑ ${suggestion.label}`, section: `Broader than “${of.label}”` })),
-    ...narrower.map((suggestion) => ({ ...toOption(suggestion), label: `↓ ${suggestion.label}`, section: `Narrower than “${of.label}”` })),
-  ];
+    ...above.map(({ suggestion, depth: level }) => ({ ...toOption(suggestion, { inTree: true }), depth: level })),
+    { ...toOption(of, { inTree: true }), depth, isCurrent: true, ...(isOpened && { opens: undefined }) },
+    ...narrower.map((suggestion) => ({ ...toOption(suggestion, { inTree: true }), depth: depth + 1 })),
+  ].map((option) => ({ ...option, section }));
 }
 
-function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Suggestion {
-  const { field, id, label, value, also, paths = [], hasNarrower, isState } = suggestion;
+type TreeLine = { suggestion: FoundSuggestion; depth: number };
+
+/**
+ * The concepts above a concept as the lines of a tree, each right under the one it sits in. A
+ * concept can sit under more than one: what its paths share is one line, and the path that it is
+ * shown under, its first, comes last, so that the concept itself follows the end of it. A concept
+ * on a path that is not among `known` has no line; what is below it moves up a level.
+ */
+function toLinesAbove(paths: readonly HierarchyNode[][], known: ReadonlyMap<string, FoundSuggestion>, depth = 0): TreeLine[] {
+  // The first concepts of the paths, each with what follows it on its paths
+  const branches = new Map<string, HierarchyNode[][]>();
+  for (const [first, ...rest] of paths.filter((path) => path.length > 0)) {
+    branches.set(first.id, [...(branches.get(first.id) ?? []), rest]);
+  }
+  const ownFirst = paths[0]?.[0]?.id;
+  const ordered = [...branches].sort(([a], [b]) => Number(a === ownFirst) - Number(b === ownFirst));
+
+  return ordered.flatMap(([id, rest]) => {
+    const suggestion = known.get(id);
+    return [...(suggestion ? [{ suggestion, depth }] : []), ...toLinesAbove(rest, known, suggestion ? depth + 1 : depth)];
+  });
+}
+
+// `inTree`: the suggestion is a line of a tree, which shows where it sits
+function toOption(suggestion: FoundSuggestion, { namesField = false, inTree = false } = {}): Suggestion {
+  const { field, id, label, value, also, hasNarrower, isState } = suggestion;
+  const paths = inTree ? [] : suggestion.paths ?? [];
   const shownPaths = paths.slice(0, maxPaths).map((path) => path.map((node) => node.label).join(' › '));
   const morePaths = paths.length > maxPaths ? `+${paths.length - maxPaths} more` : undefined;
   // Among other kinds of suggestions an event says that it is one: "Event: Payment"
@@ -166,7 +193,7 @@ function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Sug
 
 function toNameContainsOption(field: FieldDefinition, text: string, section: string): Suggestion {
   return {
-    label: `Any ${field.label.toLowerCase()} whose name contains “${text}”`,
+    label: toNameContainsLabel(field, text),
     detail: toFieldText(field.name, text),
     section,
     pick: { do: 'write', text: `${toFieldText(field.name, text)} ` },

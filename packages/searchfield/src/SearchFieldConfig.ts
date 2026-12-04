@@ -87,7 +87,18 @@ export type AutocompleteConfig = {
   token?: {
     color?: (entityToken: EntityToken) => string | undefined | null;
     icon?: (entityToken: EntityToken) => SVGElement | undefined | null;
+    // A click on a pill, or Alt+↓ with the cursor next to it. With it, a pill shows that it can be clicked
+    onOpen?: (pill: OpenedEntity) => void;
   };
+};
+
+// A pill that was opened: what it is, where it is in the text of the bar, and where its left side
+// is on the screen
+export type OpenedEntity = {
+  token: EntityToken;
+  from: number;
+  to: number;
+  left: number;
 };
 
 export type SuggestionRequest = {
@@ -123,4 +134,8 @@ export type Suggestion = {
   // it (←). An empty `parent` goes back to the list for what is typed
   opens?: string;
   parent?: string;
+  // A suggestion in a tree: how many levels it is indented, and whether it is the one that the
+  // tree is shown around
+  depth?: number;
+  isCurrent?: boolean;
 };

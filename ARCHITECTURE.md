@@ -62,6 +62,8 @@ packages/search/src/
   Layout.tsx                the page: search bar, selected filters, facets, results
   SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
                             gives the bar the registry, the colours and the pill icons
+  PillCard.tsx              the card of a pill that is clicked: its record, the two ways to search
+                            it, remove (see "The search bar")
   queryBuilder/             the + menu of the bar (see "The + menu"): its items, made from the
                             field registry (menu.ts), and the menu itself (QueryBuilder.tsx)
   QueryReading.tsx          the query of the bar in a sentence, under the bar (see "The reading of
@@ -105,9 +107,10 @@ packages/search/src/
     pills.ts, resolvedQuery.ts, queryParts.ts
                             what the compilers share
   fields/                   the field registry: the fields of the query language, how each tab
-                            searches them and how their pills look (pillPresentation.ts); the
-                            tabs (tabs.ts) and their facets (facets.ts); the annotation types,
-                            event types and categories
+                            searches them, how their pills look (pillPresentation.ts) and what
+                            the card of a pill offers (pillChoices.ts); the tabs (tabs.ts) and
+                            their facets (facets.ts); the annotation types, event types and
+                            categories
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
@@ -158,14 +161,15 @@ with the colours of `@globalise/design`, and the icon and colour of a pill.
 ```text
 packages/searchfield/src/
   SearchField.ts            the editor: extensions, keys, theme; search(), setQuery(), undo(),
-                            edit(), …
+                            edit(), replace(), …
   queryEdits.ts             what a query builder writes: an edit and the selection → a change
   SearchFieldConfig.ts      its options
   react.tsx                 the React component; follows the `query` it is given
   lucene/LuceneLanguageSupport.ts
                             the grammar as a CodeMirror language, with a highlight tag per node;
                             marks escapes and wildcards, which are inside a token
-  createEntitiesPlugin.ts   pills: a picked suggestion `@{type|id|label}` as one atomic widget
+  createEntitiesPlugin.ts   pills: a picked suggestion `@{type|id|label}` as one atomic widget,
+                            which reports a click or Alt+↓ next to it (`token.onOpen`)
   implicitOperators.ts      the faint "and" and "near": widgets where two terms follow each other
   diagnostics.ts            the problems of the query: underlines, and when a problem is shown
 ```
@@ -177,7 +181,26 @@ packages/searchfield/src/
 - **Pills** are the `@{…}` tokens in the text, each replaced by a widget and an atomic range, so
   the cursor and Backspace treat a pill as one character. The field registry says how a field is
   shown (`shownAs`, an entity type of `@globalise/design`); `fields/pillPresentation.ts` turns that
-  into an icon and a colour. A typed `person:adriaan` stays text.
+  into an icon and a colour. A typed `person:adriaan` stays text. A pill has the letters of
+  the text around it and is one line: `white-space: nowrap`, and its label is an element of its
+  own that is cut off with "…" when the pill would be wider than the line. For that the text of
+  the bar is never wider than the bar (`min-width: 0` on the content of the editor).
+- **The card of a pill** (task 11). The editor only reports that a pill is opened: by a click,
+  or by Alt+↓ with the cursor next to it (`token.onOpen`, with the pill, its place in the text
+  and where it is on the screen), and writes a text in place of a part of the query
+  (`replace`, one step to undo). `SearchField.tsx` keeps which pill is open and shows
+  `PillCard.tsx`: a popover of `react-aria-components` under the bar, at the place of the pill.
+  `fields/pillChoices.ts` reads from the field registry what the card says and offers: the label
+  of the field, the address of the record or concept (for a field whose suggestions are records
+  or concepts), and the two texts, the pill itself and `field:"label"`; a text gets a space
+  where it would run into the word next to the pill (`toSeparateTerm`). The record is drawn by
+  `EntityPreviewCard` from `toRecordCard`, as the cards of the facet values are, with plain links
+  for what the record names: the popover takes every click while it is open, so a second card
+  could not be used. The card has no way to remove the pill: its ✕ does that. A choice of the
+  card is written in the bar and the card stays open, with
+  the place of what it wrote; the card closes when the text of the bar changes by anything else
+  (the back button). Closing gives the bar the focus when the card wrote something or was
+  opened from the bar; a card that was only looked at leaves the focus where it was.
 - **The faint operators** are read from the syntax tree: wherever a `Query` or a `Group` has two
   expressions after each other, before the second of them. A group with a proximity gets "near", the rest the default
   operator. They are widgets, so they are not in the text.
@@ -251,6 +274,13 @@ packages/search/src/suggestions/
   was opened, and gets `Suggestion`s back, each with a label, a detail, a note, a section, what
   picking it does (search, write a text, write a pill) and the keys to open what is below and
   above it.
+- **A tree** is a list of suggestions that each say how deep they sit (`depth`) and which of
+  them the tree is around (`isCurrent`); the editor draws an indent per level and marks that
+  one, and says both in words for a screen reader. `toTreeOptions` (`toSuggestions.ts`) makes
+  it from the hierarchy of the server: the paths of a concept or event as one tree, each line
+  under the one it sits in and its own path last, then itself, and what is below it a level
+  deeper. It is
+  the whole list of what was opened, and it follows the matches of a value that is typed.
 - **Enter still searches**: the first suggestion is always the query as it is typed, also after a
   field without a value yet, and picking it runs the search.
 - **Typing on** stops the wait for a lookup and cancels its request in the browser; the editor
@@ -705,6 +735,19 @@ packages/search/src/
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
   `RequestErrorBoundary`, which shows "Try again".
+- **The years of a ship** come after the list, as the snippets of a document do. The index has
+  few of the dates of a ship, so a tab with `yearsFromRecords` (the ships) asks `activeYears`
+  (`elasticsearch/activeYears.server.ts`) for the ships of the page: it reads the record of each
+  ship and of each of its voyages from the data of the portal (16 at a time, six seconds for a
+  page, kept for a day; a ship that failed is not tried again for ten minutes), and
+  `indices/records/activeYears.ts` takes the first and the last year of every period in
+  them, but not of their sources. Only a strict name (`ship:…`, `voyage:…`) is made into an
+  address. A ship that could not be read whole is not in the answer. Until the answer is
+  there, and for a ship that is not in it, the row shows the years of the index; the rows keep
+  room for the years, so the list does not move. The order and the Date filter still go by
+  the index.
+- **What the years are** is said above them where the tab has a `datesLabel`: "active" for the
+  persons and the ships.
 
 ## Snippets and the viewer
 
@@ -791,10 +834,11 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref` with the url parameters of the viewer, `toContentHref` for the search guide, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`) and what the + menu writes in it (`QueryEdit`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
-| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page), `ToolButton` (the pages), `IconInfo` (the search guide) and more |
+| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page, the two ways of the card of a pill), `ToolButton` (the pages), `IconInfo` (the search guide), `EntityPreviewCard` and `WrappingPopoverCard` (the card of a record) and more. The tabs, the order, the pages and the page sizes have straight corners in the styles of the search page; the shared buttons are not changed |
+| `@globalise/object-card` | `entityResourceQueryOptions` (reads a record), `getResourcePreview` (what its card shows), `RelationLink` and `RelationValue` (what a record names: with a card of its own, or the name only) |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
 | `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |
-| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, menu, tabs, search field, group |
+| `react-aria-components` | Accessible parts: disclosure, tree, slider, popover, dialog, menu, tabs, search field, group |
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 
@@ -839,8 +883,13 @@ packages/app/src/share/useResolveManifestRoute.ts
   - `queryReading`: the line of task 10: the sentence under the bar, what it follows (the typing,
     the + menu, the back button), no line for an error or on another tab, the page that stays
     where it is, the description of the bar, a phone-width screen.
+  - `pillCard`: the card of a pill of task 11: what it shows for a record, a concept, a part of
+    the archive and an unknown field, the switch both ways, remove, undo, the keyboard, a
+    phone-width screen; and the look of a pill: the letters of the text, as wide as what is in
+    it, one line with a long label.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
-    under the end of the tabs, the search bar above the results, the filters on a phone.
+    under the end of the tabs, the search bar above the results, the filters on a phone, and the
+    straight corners of the tabs and buttons.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.
@@ -854,15 +903,14 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for task 11
+## Plan for task 12
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer), 9 (the + menu) and
-10 (the reading of the query) are done: see "The query language", "The search bar",
-"Suggestions", "The + menu", "The reading of the query", "The documents query", "The tabs",
-"The facets", "The result list" and "Snippets and the viewer".
+suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer), 9 (the + menu),
+10 (the reading of the query) and 11 (the card of a pill) are done: see "The query language",
+"The search bar", "Suggestions", "The + menu", "The reading of the query", "The documents
+query", "The tabs", "The facets", "The result list" and "Snippets and the viewer".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 11 | A card for a pill that is clicked: what it refers to, a switch between the record and the text, and remove | The pill widgets of `packages/searchfield` (`createEntitiesPlugin.ts`) report a click; the card is in `packages/search`, with `recordCard.tsx` and the registry |
 | 12 | Hardening and the user guide | One end-to-end test per worked example of #122, the times of requests, accessibility, the phone, `MANUAL.md` as a complete guide, a clean-up |

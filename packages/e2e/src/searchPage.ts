@@ -34,6 +34,16 @@ export function pills(page: Page): Locator {
   return searchField(page).locator('.cm-entity');
 }
 
+// The card of a pill that is clicked
+export function pillCard(page: Page): Locator {
+  return page.getByTestId('pill-card');
+}
+
+// A way to search what a pill stands for, in its card: "This person", "Any person whose name contains …"
+export function pillWay(page: Page, name: string | RegExp): Locator {
+  return pillCard(page).getByRole('radio', { name });
+}
+
 // The faint "and" and "near" between the terms in the search bar
 export function implicitOperators(page: Page): Locator {
   return searchField(page).locator('.cm-implicit-operator');
@@ -48,6 +58,17 @@ export function suggestionList(page: Page): Locator {
 export function suggestions(page: Page, label?: string | RegExp): Locator {
   const all = suggestionList(page).getByRole('option');
   return label === undefined ? all : all.filter({ has: page.locator('.cm-completionLabel').getByText(label, { exact: true }) });
+}
+
+// The lines of the tree around a concept or event in the list: what is above it, itself, and what
+// is below it. A concept can be in the list twice: as a match, and in the tree
+export function treeSuggestions(page: Page, label?: string | RegExp): Locator {
+  return suggestions(page, label).filter({ has: page.locator('.cm-suggestion-indent') });
+}
+
+// The line of the tree that the tree is around
+export function currentSuggestion(page: Page): Locator {
+  return suggestions(page).filter({ has: page.locator('.cm-suggestion-current') });
 }
 
 // The headings of the groups of suggestions

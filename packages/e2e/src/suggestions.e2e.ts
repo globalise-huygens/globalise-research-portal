@@ -1,7 +1,7 @@
-import { expect, test as it } from '@playwright/test';
+import { expect, test as it, type Locator } from '@playwright/test';
 import {
-  expectUrlParams, pills, queryProblems, results, searchField, suggestionHeadings, suggestionList, suggestions,
-  typeForSuggestions,
+  currentSuggestion, expectUrlParams, pills, queryProblems, results, searchField, suggestionHeadings, suggestionList, suggestions,
+  treeSuggestions, typeForSuggestions,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -135,13 +135,14 @@ describe('suggestions', () => {
       await searchField(page).fill('');
       await typeForSuggestions(page, 'event:bet');
       await expect(suggestionHeadings(page).first()).toHaveText('Events');
-      await expect(suggestions(page, 'Payment')).toBeVisible();
+      await expect(suggestions(page, 'Payment').first()).toBeVisible();
     });
 
     it('shows a concept with its English label, the Dutch one next to it, and its counts', async ({ page }) => {
       await typeForSuggestions(page, 'profession:koopman');
 
-      const merchant = suggestions(page, 'merchant (voc)');
+      // The match; the concept is also a line of the tree under the matches
+      const merchant = suggestions(page, 'merchant (voc)').first();
       await expect(merchant).toContainText('koopman (voc)');
       await expect(merchant).toContainText(/[\d,]+ documents · [\d,]+ persons/);
     });
@@ -176,28 +177,60 @@ describe('suggestions', () => {
     });
   });
 
+  // Lodewijk, 4 December: a smaller list
+  it('lists the suggestions in the letters of the bar, with what is said about them a size smaller', async ({ page }) => {
+    await typeForSuggestions(page, 'profession:koopman');
+    const sizeOf = (part: Locator) => part.evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+    const match = suggestions(page, 'merchant (voc)').first();
+
+    const label = await sizeOf(match.locator('.cm-completionLabel'));
+    expect(label).toBe(await sizeOf(searchField(page)));
+    expect(await sizeOf(match.locator('.cm-completionDetail'))).toBeLessThan(label);
+    expect(await sizeOf(match.locator('.cm-suggestion-note'))).toBeLessThan(label);
+  });
+
   describe('the hierarchy of concepts and events', () => {
     it('shows where a concept sits, and offers the concepts above and below the best match with their counts', async ({ page }) => {
       await typeForSuggestions(page, 'profession:koopman');
 
-      await expect(suggestions(page, 'merchant (voc)')).toContainText('occupations by activity group › commerce and finance › commerce › merchant');
-      await expect(suggestionHeadings(page).filter({ hasText: 'Broader than “merchant”' })).toBeVisible();
-      await expect(suggestions(page, '↑ commerce and finance')).toContainText(/[\d,]+ documents/);
-      await expect(suggestionHeadings(page).filter({ hasText: 'Narrower than “merchant”' })).toBeVisible();
-      await expect(suggestions(page, /^↓ /).first()).toContainText(/[\d,]+ documents/);
+      await expect(suggestions(page, 'merchant (voc)').first()).toContainText('occupations by activity group › commerce and finance › commerce › merchant');
+      await expect(suggestionHeadings(page).filter({ hasText: 'Where “merchant” sits' })).toBeVisible();
+      await expect(treeSuggestions(page, 'commerce and finance')).toContainText(/[\d,]+ documents/);
+      await expect(currentSuggestion(page)).toContainText('merchant');
+      await expect(treeSuggestions(page, 'merchant (voc)')).toContainText(/[\d,]+ documents/);
+    });
+
+    it('shows the tree with an indent per level: each concept under the one above it', async ({ page }) => {
+      await typeForSuggestions(page, 'profession:koopman');
+      const indentOf = (line: Locator) => line.locator('.cm-suggestion-indent').evaluate((indent) => indent.getBoundingClientRect().width);
+
+      const indents = await Promise.all(['occupations by activity group', 'commerce and finance', 'commerce', 'merchant', 'merchant (voc)']
+        .map((label) => indentOf(treeSuggestions(page, label))));
+
+      expect(indents[0]).toBe(0);
+      for (const [index, indent] of indents.entries()) {
+        expect(indent, String(index)).toBe(index * indents[1]);
+      }
+      // The label of a line of the tree starts further in than that of the line above it
+      const start = async (label: string) => (await treeSuggestions(page, label).locator('.cm-completionLabel').boundingBox())!.x;
+      expect(await start('merchant')).toBeGreaterThan(await start('commerce'));
+      expect(await start('merchant (voc)')).toBeGreaterThan(await start('merchant'));
+      // A line of the tree does not repeat the path that the tree shows
+      await expect(treeSuggestions(page, 'merchant (voc)')).not.toContainText('›  commerce');
+      await expect(treeSuggestions(page, 'merchant (voc)').locator('.cm-suggestion-note')).toHaveText('koopman (voc)');
     });
 
     it('shows each path of a concept with more than one', async ({ page }) => {
       await typeForSuggestions(page, 'profession:kapitein');
 
       // A captain is a rank, a maritime and a military occupation
-      await expect(suggestions(page, 'captain')).toContainText(/rank · .*maritime occupations · \+1 more/);
+      await expect(suggestions(page, 'captain').first()).toContainText(/rank · .*maritime occupations · \+1 more/);
     });
 
     it('makes a pill of a broader concept, which finds more than the concept itself', async ({ page }) => {
       await typeForSuggestions(page, 'profession:koopman');
 
-      await suggestions(page, '↑ commerce and finance').click();
+      await treeSuggestions(page, 'commerce and finance').click();
       await expect(pills(page)).toContainText('commerce and finance');
       await page.keyboard.press('Enter');
 
@@ -212,9 +245,9 @@ describe('suggestions', () => {
       await expect(suggestions(page).nth(1)).toHaveAttribute('aria-selected', 'true');
       await page.keyboard.press('ArrowRight');
 
-      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
-      await expect(suggestions(page, 'All of “merchant”')).toBeVisible();
-      await expect(suggestions(page, '↓ merchant (voc)')).toBeVisible();
+      await expect(suggestionHeadings(page)).toHaveText(['Where “merchant” sits']);
+      await expect(currentSuggestion(page)).toContainText('merchant');
+      await expect(treeSuggestions(page, 'merchant (voc)')).toBeVisible();
       // The bar still has what was typed
       await expect(searchField(page)).toHaveText('profession:koopman');
 
@@ -222,16 +255,16 @@ describe('suggestions', () => {
       await page.keyboard.press('ArrowLeft');
 
       // One level up: commerce, with merchant below it
-      await expect(suggestions(page, 'All of “commerce”')).toBeVisible();
-      await expect(suggestions(page, /^↓ merchant/).first()).toBeVisible();
+      await expect(suggestionHeadings(page)).toHaveText(['Where “commerce” sits']);
+      await expect(treeSuggestions(page, 'merchant')).toBeVisible();
     });
 
     it('opens what is below a concept with its button, and makes a pill of what is picked there', async ({ page }) => {
       await typeForSuggestions(page, 'profession:koopman');
 
-      await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
-      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
-      await suggestions(page, '↓ merchant (voc)').click();
+      await suggestions(page, 'merchant').first().locator('.cm-suggestion-open').click();
+      await expect(suggestionHeadings(page)).toHaveText(['Where “merchant” sits']);
+      await treeSuggestions(page, 'merchant (voc)').click();
 
       await expect(pills(page)).toContainText('merchant (voc)');
       await expect(searchField(page)).not.toContainText('koopman');
@@ -241,7 +274,7 @@ describe('suggestions', () => {
       await typeForSuggestions(page, 'peper koopman');
 
       await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
-      await suggestions(page, 'All of “merchant”').click();
+      await currentSuggestion(page).click();
 
       await expect(pills(page)).toHaveText(/merchant/);
       await expect(searchField(page)).toContainText('peper');
@@ -250,31 +283,33 @@ describe('suggestions', () => {
 
     it('goes back to the list for the text when what was opened is closed', async ({ page }) => {
       await typeForSuggestions(page, 'profession:koopma');
-      await suggestions(page, 'merchant').locator('.cm-suggestion-open').click();
-      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toBeVisible();
+      await suggestions(page, 'merchant').first().locator('.cm-suggestion-open').click();
+      // The opened list is the tree alone
+      await expect(suggestionHeadings(page)).toHaveText(['Where “merchant” sits']);
 
       await page.keyboard.press('Escape');
       await expect(suggestionList(page)).toHaveCount(0);
       await page.keyboard.type('n');
 
+      // The matches again, with the tree of the best one under them
       await expect(suggestionHeadings(page).first()).toHaveText('Occupations');
-      await expect(suggestionHeadings(page).filter({ hasText: 'Below “merchant”' })).toHaveCount(0);
     });
 
     it('offers an event with its category, and the event types of a category', async ({ page }) => {
       await typeForSuggestions(page, 'event:betaling');
-      await expect(suggestions(page, 'Payment')).toContainText('Possession, trade, finances');
-      await expect(suggestions(page, '↑ Possession, trade, finances')).toContainText(/[\d,]+ documents/);
+      await expect(suggestions(page, 'Payment').first()).toContainText('Possession, trade, finances');
+      await expect(treeSuggestions(page, 'Possession, trade, finances')).toContainText(/[\d,]+ documents/);
+      await expect(currentSuggestion(page)).toContainText('Payment');
 
       await searchField(page).fill('');
       await typeForSuggestions(page, 'event:');
       await expect(suggestions(page, 'Possession, trade, finances')).toContainText('Bezit, handel, financiën');
       await suggestions(page, 'Possession, trade, finances').locator('.cm-suggestion-open').click();
 
-      await expect(suggestions(page, '↓ Payment')).toContainText(/[\d,]+ documents/);
-      await expect(suggestions(page, '↓ Purchase')).toBeVisible();
+      await expect(treeSuggestions(page, 'Payment')).toContainText(/[\d,]+ documents/);
+      await expect(treeSuggestions(page, 'Purchase')).toBeVisible();
       // A static event says that it is one
-      await expect(suggestions(page, '↓ Possession')).toContainText('static event');
+      await expect(treeSuggestions(page, 'Possession')).toContainText('static event');
     });
 
     it('starts at the top of the occupations after profession:', async ({ page }) => {

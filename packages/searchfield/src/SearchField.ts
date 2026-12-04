@@ -135,6 +135,19 @@ export default class SearchField {
     }
   }
 
+  // Writes a text in place of a part of the query, as one step to undo, with the cursor after it:
+  // for what changes or removes a pill. A part that is not in the text is left alone
+  public replace({ from, to }: { from: number; to: number }, text: string) {
+    if (from < 0 || from > to || to > this.view.state.doc.length) {return;}
+
+    this.view.dispatch({
+      changes: { from, to, insert: text },
+      selection: { anchor: from + text.length },
+      annotations: isolateHistory.of('full'),
+      userEvent: 'input',
+    });
+  }
+
   // Puts a query in the bar in place of what is there, as one step to undo, and searches it
   public searchFor(query: string) {
     const changes = { from: 0, to: this.view.state.doc.length, insert: query };
@@ -300,6 +313,8 @@ export default class SearchField {
       {
         '.cm-content': {
           padding: '0',
+          // As wide as the bar and no wider, also with a pill that is longer than the bar
+          minWidth: '0',
           fontFamily: config?.fontFamily ?? 'sans-serif',
         },
         '.cm-line': {
@@ -311,6 +326,9 @@ export default class SearchField {
         '.cm-entity': {
           display: 'inline-flex',
           alignItems: 'center',
+          // One token on one line, never wider than the bar: a longer label is cut off
+          maxWidth: '100%',
+          whiteSpace: 'nowrap',
           padding: '0.2em',
           borderRadius: '0.2em',
           fontSize: '0.9em',
@@ -318,13 +336,22 @@ export default class SearchField {
           color: 'color-mix(in srgb, var(--cm-entity-color) 10%, black 90%);',
           ...config?.entity?.style,
         },
+        '.cm-entity-opens': {
+          cursor: 'pointer',
+        },
+        '.cm-entity-label': {
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        },
         '.cm-entity-icon': {
+          flex: 'none',
           marginRight: '0.2em',
           width: '1em',
           height: '1em',
           ...config?.icon?.style,
         },
         '.cm-entity-cross': {
+          flex: 'none',
           cursor: 'pointer',
           marginLeft: '0.2em',
           alignSelf: 'baseline',
@@ -352,8 +379,22 @@ export default class SearchField {
             fontFamily: config?.fontFamilyAutocomplete ?? 'sans-serif',
           },
         },
+        '.cm-suggestion-indent': {
+          display: 'inline-block',
+          width: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
+        },
+        // Not on the screen, and read out
+        '.cm-suggestion-level': {
+          position: 'absolute',
+          width: '1px',
+          height: '1px',
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+          whiteSpace: 'nowrap',
+        },
         '.cm-suggestion-note': {
           display: 'block',
+          paddingLeft: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
           fontSize: '0.9em',
           opacity: '0.7',
         },

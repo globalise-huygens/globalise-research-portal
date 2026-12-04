@@ -44,9 +44,11 @@ The bar shows how it reads your query while you type.
   `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
 - **Pills.** A suggestion that you picked is a pill: one token with the icon and the colour of its
-  type (person, place, ship, organisation, polity, concept, event). The cursor steps over a pill,
-  never into it. Backspace removes the whole pill, and so does its ✕. Point at a pill to see its
-  type.
+  type (person, place, ship, organisation, polity, concept, event), in the letters of the text
+  around it. The cursor steps over a pill, never into it. Backspace removes the whole pill, and
+  so does its ✕. A pill is always one line: a name that is longer than the bar is cut off with
+  "…". Point at a pill to see its type and its whole name. **Click a pill** to see what it
+  refers to and to change it: see "The card of a pill" below.
 - **A faint *and*.** Terms next to each other must all be found. The bar shows this with a faint
   *and* between them, and a faint *near* inside `( … )~N`. These words are not part of your query:
   you can't select or delete them, and they are not copied. They show how the bar split the query:
@@ -71,12 +73,51 @@ The bar shows how it reads your query while you type.
 | Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
 | Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions or the + menu are open, Escape closes those first: the suggestions, then the menu, then the bar is cleared |
 | The + button | Open and close the menu of everything you can search with. See "The + menu" |
+| A click on a pill, or Alt+↓ (⌥↓ on a Mac) with the cursor next to it | Open the card of the pill. See "The card of a pill" |
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
 text box "Search the archives", described by the sentence under it, and the messages under it are
 read out when they appear.
+
+### The card of a pill
+
+Click a pill, and a small card opens under the bar. With the keyboard: put the cursor right
+after the pill (or right before it) and press Alt+↓.
+
+- **What the pill refers to.** The kind of thing (Person, Place, Occupation, …), and the small
+  card of its record, as elsewhere in the portal: its name in the reference data, other names,
+  dates or a definition, and for a concept its scheme and the concepts above it. The name and
+  the arrow next to it open the full object card. The name can differ from the pill: the pill
+  has the name you picked, the card the preferred name of the record.
+- **Two ways to search it**, as two buttons; the white one is how the bar searches now.
+  - *This person* (or place, occupation, …): only this record, however it is written in a text.
+    For a concept: the concept and every concept below it. This is the pill.
+  - *Any person whose name contains “Hendrick Swaardecroon”*: every person with these words in
+    the name, not only this one. The pill becomes text, `person:"Hendrick Swaardecroon"`.
+  The card stays open, so you can switch back and forth and read under the buttons what each
+  finds. Nothing is searched until you press Enter in the bar.
+- **To remove a pill**, use its ✕ or Backspace; the card has no button for it.
+- **Close** the card with Escape or a click next to it. When the card changed the query, the
+  cursor is in the bar behind what it wrote: press Enter to search.
+
+| Pill | Card | The other way |
+| --- | --- | --- |
+| *Hendrick Swaardecroon* (person) | Person · Henricus Zwaardecroon · also called … | `person:"Hendrick Swaardecroon"` |
+| *Batavia* (place) | Place · Jakarta · alt label Batavia, … | `place:Batavia` |
+| *merchant (voc)* (occupation) | Occupation · its definition, scheme and broader concepts | `profession:"merchant (voc)"` |
+| *Deel II Kamer Zeeland* (from the Archive filter) | Archive · the name only: it has no record | `archive:"Deel II Kamer Zeeland"` |
+
+Good to know:
+
+- Once the card is closed, text is text: `person:"Hendrick Swaardecroon"` has no card. To get
+  the pill back, use undo: each switch is one step.
+- A value that you typed yourself, such as `person:adriaan`, has no card either. It already is
+  "any person whose name contains *adriaan*".
+- When the record of a pill can't be read, the card says so; the buttons still work.
+- To search **another** person or concept in its place, remove the pill and pick the other one
+  from the suggestions.
 
 ### The query in a sentence
 
@@ -260,10 +301,25 @@ word with a wildcard or a `~`. After such a part of the query the suggestions go
   *merchant (voc)*, "koopman (voc) · occupations by activity group › commerce and finance ›
   commerce › merchant". A concept that sits in more places shows two of them, and how many more.
 - A concept also says how many persons have it, next to the documents.
-- Under the matches are the concepts above and below the best match, marked ↑ and ↓, each with its
-  counts. Pick a broader one to search the whole group: a concept finds everything below it.
-- A suggestion with a › at the end has concepts below it. Click the ›, or press →, to see them.
-  Press ← to go a level up. Every level can be picked.
+- Under the matches is a **tree** around the best match, "Where “carpenter” sits": the concepts
+  above it, each a step further in than the one before, the concept itself with a bar in front
+  of it, and a step further in the concepts below it. Each line has its counts. Pick a line
+  higher in the tree to search the whole group: a concept finds everything below it.
+
+  ```text
+  WHERE “CARPENTER” SITS
+  occupations by activity group
+     artisans and craftspeople
+        crafts by material
+         ▌ carpenter
+              ship carpenter
+              master carpenter
+              house carpenter
+  ```
+- A suggestion with a › at the end has concepts below it. Click the ›, or press →, to see the
+  tree around that one. Press ← for the tree around the one above it. Every line can be picked.
+- A concept that sits in more than one place has its other places first, and the one it is
+  shown under right above it.
 - After `profession:`, `status:`, `identity:`, `doctype:` or `concept:` without a value, the list
   starts at the top of the hierarchy. After `event:` it lists the event categories; open a
   category for its event types.
@@ -365,16 +421,27 @@ other.
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
 | Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
-| Persons | The years in which the person is known: 1684 to 1725 | The first name on record | Occupations, then statuses |
+| Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
-| Ships | Years | Its name | The type of ship |
+| Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
 | Organisations | Years | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
 | Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
 
+- **The years of a ship** are the first and the last year of everything that its record dates
+  (when it was built, bought, hired or captured, the periods of its names, its wreck) and of
+  all its voyages: the *Meerhuizen* is "active 1714–1730", built in 1714 and wrecked in 1730.
+  They are read from the records of the ships on the page, so they appear a moment after the
+  list; until then, and when the records can't be read, a ship shows the years of the index.
+  A ship without any date has no years.
+- **The order and the Date filter of the Ships tab go by fewer dates.** "Oldest first", "Newest
+  first", the Date filter and `year:` use the dates of the index, which has only some of the
+  dates of a ship: no wreck, no voyages, and a date at all for 1,425 of the 23,388 ships. So a
+  list in the order of the years can show years that are out of order, and a ship that sailed
+  in 1725 can be missing from 1720–1730. The years in the list are right; the index is behind.
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
-  dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
+  dates at all. In the reference data 6% of the polities have a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card
   has them all.
 - **A document shows its first three snippets**, in the order of its text, each with the scan it
