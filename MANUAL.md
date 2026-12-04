@@ -423,16 +423,19 @@ other.
 | Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
-| Ships | The year that the ship was built, for the few ships that have one (see below) | Its name | The type of ship |
+| Ships | The years of what its record dates: when it was built, bought, hired or captured. Few ships have one (see below) | Its name | The type of ship |
 | Organisations | Years | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
 | Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
 
-- **A ship mostly has one year, or none.** The index has the dates that are in the record of
-  the ship itself: for nearly all of them that is the year it was built (1,425 of 23,388 ships
-  have a date; 1,109 of those one year). The dates of its voyages are in the records of the
-  voyages, which the index of the ships does not read. The object card of the ship has them.
+- **A ship mostly has one year, or none.** 1,425 of 23,388 ships have a date in the index, and
+  1,109 of those one year. It is the year of whatever the record of the ship itself dates:
+  mostly the year it was built, for others the year the Company bought, hired or captured it
+  (the *Muiden*: bought in 1675). Two things are missing. The year a ship was wrecked or sank
+  is in its record, but does not reach the index. And the dates of its voyages are in the
+  records of the voyages, which the index of the ships does not read. The object card of the
+  ship has all of them.
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
   dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card

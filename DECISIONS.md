@@ -3910,3 +3910,22 @@ end.
 - `pnpm build` passes with 1,261 unit tests; the complete end-to-end run with 384 tests, none
   at a second try.
 
+### 214. The year of a ship is not always the year it was built, and the wrecks are missing (corrects decision 212)
+
+Lodewijk pointed at the *Muiden* (`ship:DAS_ship1018`), whose year, 1675, is not when it was
+built. Decision 212 said "the one year is the year the ship was built", from one record. That
+was too broad. The records of 60 ships with a date, picked at random, read on 4 December:
+
+- **Which event has the date**: built for 52 of the 60, bought for 15, hired for 3, captured
+  for 2, the end of the ship for 3. The *Muiden* has no date for its building, and one for
+  its purchase: 1675, the only year the index has for it.
+- **So the year can't be called "built"** from the index: it does not say which event a date
+  is of. The page could read it from the records of the ten ships of a page.
+- **A wreck or a sinking never reaches the index.** The record has it under
+  `transformed_by`; the index definition (`ship.yaml`) reads `was_transformed_by`, for the
+  dates and for the places. 13 of the 60 ships have a wreck or sinking with a date, and for
+  11 of them the index lacks that year: the *Meerhuizen* is 1714 in the index, built 1714 and
+  wrecked 1730 in its record. A point for reference-data-pipeline#5: one name in two lists of
+  paths.
+- The voyages are as decision 212 says: records of their own, not read.
+
