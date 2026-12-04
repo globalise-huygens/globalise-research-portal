@@ -76,7 +76,7 @@ tags it as a place. Everything below can be combined. "Query language" has the d
 Three things to remember:
 
 - **Write `AND`, `OR`, `NOT` and `NOT IN` in capitals.** In small letters they are words:
-  `paard or ezel` searches for *paard*, *or* and *ezel*.
+  `paard or ezel` searches for *paard*, *or* and *ezel*, and a note under the bar says so.
 - **A field takes one word**, or more words in quotes: `person:"jan pietersz"`.
 - **The line under the bar reads your query back** in a sentence. When it does not say what you
   meant, the query is not written as you meant it.
@@ -117,7 +117,8 @@ tested in `packages/search/src/manual.spec.ts`.
   between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`. Brackets say it
   without doubt.
 - **The operators are written in capitals.** `paard or ezel` is three words that must all be
-  found; the line under the bar reads it back as "“paard”, “or” and “ezel”".
+  found; the line under the bar reads it back as "“paard”, “or” and “ezel”", and a note says
+  what to write. The same for `and` and `not`.
 - **A plain word is also searched in its spelling variants** (see "Query expansion"). A word in
   quotes, a word with a wildcard or a `~`, and the value of a field are searched as written.
 - **Numbers are words**: `1680` finds the number in the text. For documents of a year, use
@@ -280,6 +281,9 @@ The messages marked as a notice are notes: the query is searched.
 | `timmerman~5` | A word can differ 2 letters at most: write ~1 or ~2. |
 | `(peper nagelen)~1001` | Words can be 1000 words apart at most. |
 | `peper^5000` | A boost can be 1000 at most, as in peper^2. |
+| `paard or ezel` | “or” is searched as a word. For either of two terms, write OR in capitals. This is a notice: the three words are searched |
+| `paard and zadel` | “and” is searched as a word. Terms next to each other are all searched already; the operator is AND in capitals. A notice |
+| `paard not zadel` | “not” is searched as a word. To leave a term out, write NOT in capitals. A notice |
 | `peper -nagelen` | The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen. This is a notice: other search engines read `-nagelen` as "not nagelen", this one does not. The same for a `+` before a word. A number keeps its sign: `-5` |
 | `peper // nagelen` | This // is ignored; the words around it are searched. This is a notice; a pasted address such as `http://…` gets it too |
 | `12/3/1700` | “/3/” is read as a regular expression. To search for a /, write \/. This is a notice: write `12\/3\/1700`, or the three numbers apart |
@@ -633,8 +637,8 @@ with the number of results on each tab:
 | Ships | The ships | Their names; `ship:`, `place:` (the ships with that place, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
 | Organisations | The organisations | Their names; `organisation:`, `place:`, `concept:` (the organisations of that type), `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
-| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 | Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
+| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
 
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
   is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
@@ -695,10 +699,10 @@ other.
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
-| Organisations | Years | Its name | The type of organisation |
+| Organisations | "active", and the years in which the sources say what kind of organisation it was, or what it was for | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
-| Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 | Conversions | Years | Its name | – |
+| Concepts | – | Its label | Its other labels, in every language: eight of them, then "+7" |
 
 - **The years of a ship** are the first and the last year of everything that its record dates
   (when it was built, bought, hired or captured, the periods of its names, its wreck) and of
@@ -803,8 +807,8 @@ search bar says what you are looking for on all tabs.
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
 | Organisations | Date, Place, Map, Organisation type |
 | Polities & rulers | Date, Place, Map, Polity type, Dynasty type, Dynasty, Ruler |
-| Concepts | Concept scheme, Collection |
 | Conversions | Date, Place, Map, Unit, Commodity |
+| Concepts | Concept scheme, Collection |
 
 - **Tick a value** to keep only the results with that value. The number behind a value is how
   many results it has, for the query and the other filters.
@@ -955,7 +959,7 @@ changes the query, so it is a step.
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
 | `document_type` | Document type | |
 | `date` | Years, as `from:to`, the earlier year first. For every tab that has dates. Anything else is no filter | `/search?q=paard&date=1650:1700` |
-| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
+| `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `conversions` or `concepts`. Without it: the documents | `/search?q=batavia&tab=ships` |
 | `<tab>.<filter>` | A filter of a tab other than the documents, one per selected value: `persons.occupation`, `ships.type`, `ships.owner`, `polities.dynasty_type`, `concepts.scheme`, … The value is what the index holds, mostly the address of a record | `/search?tab=concepts&concepts.scheme=https://id.globalise.nl/hdl:20.500.14722/thesaurus:225cef07-5b8e-4a8b-a141-2471a0cffce8` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
 | `size` | The number of results on a page: `25` or `50`. Without it: 10 | `/search?q=batavia&size=25` |
@@ -1054,7 +1058,7 @@ Collected from the sections above, with what causes it.
 | Find a polity as such in the text | Polities are not tagged; `polity:` finds place mentions with a name of the polity | Fields |
 | Tell ships from other objects | The text has one kind of annotation for everything that people made | Fields |
 | Find events of *Coercion, control, punishment* | The index has the 28 event types of an earlier version of the event ontology; this category has none of them | Fields |
-| Operators in small letters | `and`, `or` and `not` are words | The query language at a glance |
+| Operators in small letters | `and`, `or` and `not` are words; the bar says so where one stands between two terms | The query language at a glance |
 | Suggest words of the text itself | The suggestions are the names of the reference data; `perzie` does not find *Perzië* | Suggestions |
 | Sort by name | The index does not hold the names in a way that can be sorted | The result list |
 | Page beyond the 10,000th result | As far as the search server pages; narrow the search down | The result list |

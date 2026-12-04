@@ -63,7 +63,22 @@ class QueryBuilder {
 
   // The expressions that can be read; one that can't is left out, with its diagnostic
   private expressions(nodes: SyntaxNode[]): TreeQuery[] {
-    return nodes.map((node) => this.expression(node)).filter(isQuery);
+    const queries = nodes.map((node) => this.expression(node));
+    queries.forEach((query, at) => this.checkOperatorWord(query, queries[at - 1], queries[at + 1]));
+    return queries.filter(isQuery);
+  }
+
+  // `or`, `and` and `not` are operators in capitals only; in small letters they are words, which
+  // are searched. Where such a word stands as the operator would, the bar says so: between two
+  // terms, and for `not` before one
+  private checkOperatorWord(query: TreeQuery | null, before: TreeQuery | null | undefined, after: TreeQuery | null | undefined) {
+    if (query?.type !== 'term' || query.boost !== undefined) {return;}
+
+    const word = query.value.toLowerCase();
+    const advice = operatorWords[word];
+    if (advice && after && (before || word === 'not')) {
+      this.diagnostics.push({ ...query.span, severity: 'warning', message: `“${query.value}” is searched as a word. ${advice}` });
+    }
   }
 
   private join(clauses: TreeQuery[]): TreeQuery | null {
@@ -419,6 +434,13 @@ class QueryBuilder {
 }
 
 const operators = ['And', 'Or', 'Not', 'NotIn'];
+
+// What to write instead of an operator in small letters
+const operatorWords: Record<string, string | undefined> = {
+  or: 'For either of two terms, write OR in capitals.',
+  and: 'Terms next to each other are all searched already; the operator is AND in capitals.',
+  not: 'To leave a term out, write NOT in capitals.',
+};
 
 type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };
 

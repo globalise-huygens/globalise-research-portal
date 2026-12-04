@@ -160,6 +160,28 @@ describe('diagnostics', () => {
     expect(structure('-5')).toEqual(term('-5'));
   });
 
+  it('says that an operator in small letters is searched as a word', () => {
+    expect(diagnostics('paard or ezel')).toEqual([{
+      text: 'or', severity: 'warning', message: '“or” is searched as a word. For either of two terms, write OR in capitals.',
+    }]);
+    expect(diagnostics('paard And zadel')).toEqual([{
+      text: 'And', severity: 'warning', message: '“And” is searched as a word. Terms next to each other are all searched already; the operator is AND in capitals.',
+    }]);
+    expect(diagnostics('paard not zadel')).toEqual([{
+      text: 'not', severity: 'warning', message: '“not” is searched as a word. To leave a term out, write NOT in capitals.',
+    }]);
+    expect(diagnostics('not zadel')).toHaveLength(1);
+    expect(diagnostics('(paard or ezel) zadel')).toHaveLength(1);
+    // The word is still searched
+    expect(structure('paard or ezel')).toEqual({ type: 'and', clauses: [term('paard'), term('or'), term('ezel')] });
+  });
+
+  it('has no such note where the word can only be a word', () => {
+    for (const source of ['or', 'paard or', 'or ezel', 'and zadel', 'paard not', '"paard or ezel"', 'title:or ezel', 'paard OR ezel', 'paard NOT zadel', 'order andere notaris']) {
+      expect(diagnostics(source), source).toEqual([]);
+    }
+  });
+
   it('ignores two slashes with nothing between them, as in a pasted address', () => {
     expect(diagnostics('http://example.com')).toEqual([
       { text: 'http', severity: 'warning', message: '“http:” is not a field; searched as text.' },

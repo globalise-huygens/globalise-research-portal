@@ -29,7 +29,7 @@ describe('search layout', () => {
           expect(tab.x + tab.width, label).toBeLessThanOrEqual(tabsRight + 1);
           await expect(resultTab(page, label), label).toBeInViewport();
         }
-        expect(await right(resultTab(page, width >= 1920 ? 'Conversions' : 'Ships'))).toBeCloseTo(tabsRight, -1);
+        expect(await right(resultTab(page, width >= 1920 ? 'Concepts' : 'Ships'))).toBeCloseTo(tabsRight, -1);
         expect(await right(page.getByRole('radiogroup', { name: 'Order of the results' }))).toBeCloseTo(tabsRight, -1);
         expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(tabsRight, -1);
         expect(await right(results(page).first())).toBeCloseTo(tabsRight, -1);

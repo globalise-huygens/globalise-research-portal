@@ -159,7 +159,8 @@ packages/searchfield/src/
   searched, but maybe not as meant) and a message. The query tree leaves out what can't be read.
 - **What the search server would refuse is an error in the bar**: a word that differs more than
   two letters (`~3`), a distance or a boost above 1000. A `-` or `+` before a word, and a regular
-  expression between two words (`12/3/1700`), are searched with a notice.
+  expression between two words (`12/3/1700`), are searched with a notice. So is `or`, `and` or
+  `not` in small letters where the operator would stand: it is a word, and the notice says so.
 
 ## The search bar
 
@@ -775,7 +776,7 @@ packages/search/src/
   room for the years, so the list does not move. The order and the Date filter still go by
   the index.
 - **What the years are** is said above them where the tab has a `datesLabel`: "active" for the
-  persons and the ships.
+  persons, the ships and the organisations.
 
 ## Requests: the time limit and failures
 

@@ -148,8 +148,8 @@ describe('result list', () => {
         const row = results(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
 
         await expect(row.getByTestId('result-date'), tab).toHaveText(years);
-        // The years of a person and of a ship have a word above them
-        await expect(row.getByTestId('result-date-label'), tab).toHaveText(tab === 'ships' ? ['active'] : []);
+        // The years of a person, a ship and an organisation have a word above them
+        await expect(row.getByTestId('result-date-label'), tab).toHaveText(tab === 'polities' ? [] : ['active']);
         await expect(resultSubline(row).first(), tab).toHaveText(/^[^:/]+$/);
       }
     });

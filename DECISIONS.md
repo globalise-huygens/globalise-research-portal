@@ -4373,3 +4373,42 @@ page says "This search could not be run. Check the query, or try again." What is
 search that waited went on by itself when the network came back; now that takes "Try again".
 A message is what the criterion asks, and a page that hangs looks broken. Test:
 `requests.e2e.ts`, offline and back.
+
+## After Lodewijk's review of task 12 (4 December 2026)
+
+Lodewijk read pull request #25 and asked for three things, without a complete end-to-end run
+for them, and for the content page to be brought up to date.
+
+### 231. A note for `or`, `and` and `not` in small letters (answers decision 226)
+
+Lodewijk: "Yes, note for small letter or and not." Read as all three operators; `and` is in,
+because it does the same harm as the other two: `paard and zadel` also asks for the word *and*.
+
+- **Where**: only where the word stands as the operator would: between two terms, and for `not`
+  before a term. `or` by itself, at the end of a query, in quotes or as the value of a field is
+  a word and gets no note. In any mix of capitals but all capitals (`Or`, `And`).
+- **What**: a note, not an error: "“or” is searched as a word. For either of two terms, write
+  OR in capitals." The word is still searched, as before: the texts have English too, and
+  `translation:( … )` will.
+
+### 232. "active" above the years of an organisation (adds to decision 211)
+
+Lodewijk asked for it. The years of an organisation are, by the index definition
+(`organization.yaml`), the periods in which the sources give it a type or a purpose: when it
+shows in the archive, as for a person. Polities and conversions keep their years without a word.
+
+### 233. The Conversions tab comes before the Concepts tab
+
+Lodewijk asked to swap the two in the row of tabs. The order of the tabs is one list
+(`searchTabs` of the router package); the tables of the manual follow it. The counts of the tabs
+are asked in that order too.
+
+### 234. The content page "Searching" is brought up to date (answers decision 225)
+
+Lodewijk: update the draft. globalise-portal-content#68 follows `MANUAL.md` as it is after this
+task.
+
+Tests of this round: `queryLanguage.spec.ts` (the three notes, and where there is none),
+`manual.spec.ts` (the three new rows of mistakes), `countTabs.spec.ts` (the order), and the
+end-to-end files of the tabs, the result list, the layout, the search bar, the reading of a
+query, the worked examples and the phone. No complete run, as he said.

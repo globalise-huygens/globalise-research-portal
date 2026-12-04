@@ -10,7 +10,7 @@ type Answer = { hits: { total: { value: number } } } | { error: object } | { tim
 
 const total = (value: number): Answer => ({ hits: { total: { value } } });
 const allIndexes = ['documents', 'person-objects', 'place-objects', 'ship-objects', 'organization-objects', 'polity-objects',
-  'thesaurus-objects', 'conversion-objects'];
+  'conversion-objects', 'thesaurus-objects'];
 
 // An Elasticsearch whose indexes have `records` (a number, or what it answers instead), and that
 // answers each count with `answer`
