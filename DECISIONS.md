@@ -3332,3 +3332,45 @@ menu changed (Keywords, and Combine second), and the scroll to the second level 
 More documents now ask the data server for the text of their inventory number: those whose
 text goes on after the last line of the offset database (decision 173). When that server is
 slow, more snippets and highlights fall back on the places as the index has them.
+
+### 183. Events in the menu are dynamic or static
+
+Lodewijk: the event ontology has dynamic events, which change a situation, and static events,
+the situations that they lead to (the content pages `event-ontology` and
+`data-model-and-ontologies`); show that when an event is picked, as "the dynamic ones x, y, z |
+the static event".
+
+- **What the index has.** Not the classes of that page (about 70, in seven categories), but the
+  28 event types of an earlier version (decision 31). Six of them are static, by their name and
+  what they stand for: *Presence at a place* (`PhysicalLocativeStatus`), *Possession*
+  (`OwnershipStatus`), *Obligation* (`ObligationStatus`), *Relationship*
+  (`SocialRelationStatus`), *Promise* (`PromissoryStatus`) and *Internal state*
+  (`InternalState`). `annotationTypes.ts` marks them (`isState`).
+- **In the tree of the menu** a category lists its dynamic events after the word "dynamic", and
+  after a line its static events after "static"; each word has what it means as its tooltip.
+  Four categories have no static event in the index: Communication & meetings, Office &
+  employment, Conflict & violence, Damage & repair.
+- **In the suggestions of the bar** a static event has "static event" in its note.
+- **Not done, and a question for Lodewijk:** the menu has the ten categories of the earlier
+  draft of #149 (decision 31), of which eight have event types; the content page now has seven.
+  Regrouping the 28 types into those seven changes the names that a query is written with
+  (`event:"Trade & finance"`), and the new index will bring the classes of the page with it.
+  Do it now, or with the new index?
+
+### 184. Small points of Lodewijk on the result list and the search bars (4 December)
+
+- **"Show fewer" has an arrow that points up**: the arrow of an open section pointed down, as if
+  there was more to open.
+- **The title of a result is in Noto Sans**, on every tab (was the serif; this replaces the
+  font of the title in decision 91).
+- **An empty search bar says "Search the archives. Press + to see search options"**, in the
+  size and the grey of the placeholder of the search field of the filters. On a phone, where
+  the bar is too narrow for it: "Search the archives".
+- **Both search fields look like the search bar of the home page**: a grey box with a thin grey
+  border (`Home.css`), lighter under the pointer and with the focus. The search bar had a line
+  under it only, the search field of the filters no border.
+
+### 185. Tests after decisions 183 and 184
+
+`pnpm build` passes with 1,176 unit tests. The complete end-to-end run of 4 December, after
+these changes: 343 passed, none failed, none retried.

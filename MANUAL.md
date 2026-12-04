@@ -36,6 +36,9 @@ results that cannot be loaded, say so in the same way.
 
 The bar shows how it reads your query while you type.
 
+- **An empty bar** says "Search the archives. Press + to see search options". The bar has the
+  look of the search bar of the home page: a grey box with a thin border, as the search field of
+  the filters has.
 - **Colours.** Each part of a query has its own look: words are white, `"phrases"` green,
   `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
@@ -109,6 +112,13 @@ the four ways to search, and Combine works on all of them.
   tree, or start typing and the suggestions come.
 - Hold the pointer on a value of the tree for the number of documents (and persons) that a
   search for it finds.
+- **Events are dynamic or static.** A category of events lists its dynamic events first, which
+  change a situation (*Payment*, *Purchase*), and after a line its static events, the situations
+  that hold for some time and that the dynamic ones lead to (*Obligation*, *Possession*,
+  *Presence at a place*). Point at "dynamic" or "static" for what it means. In the suggestions of
+  the bar a static event says so. The [event ontology](/content/event-ontology) explains the
+  two kinds; the index has the 28 event types of an earlier version of it, so the names and the
+  categories differ from that page until the index is renewed.
 - The tree lists the eight event categories; the four event types without a category
   (*Internal change*, *Internal state*, *Symbolic act*, *Other event*) are found by typing
   after `event:`.

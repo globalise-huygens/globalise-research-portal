@@ -305,6 +305,8 @@ packages/searchfield/src/
   before it is opened. A value is written as the suggestions write it: an event as
   `event:Payment`, a concept as a pill. A field with a tree does not open the list of
   suggestions when it is clicked (`picksElsewhere`): the tree is where its value is picked.
+  The types of a category of events come in two kinds, the dynamic events first and after a
+  line the static ones (`isState` in `fields/annotationTypes.ts`, which the suggestions pass on).
 - **What an item writes is decided in the editor package**, by `toQueryChange`: a function of
   the edit, the text and the selection, which reads the syntax tree of the text for where a
   word ends, where brackets are, and which terms of a selection follow each other. So the
@@ -631,8 +633,8 @@ packages/search/src/
 - **A url parameter with the form of a facet of a tab that is none** (`ships.colour`) passes
   through the url untouched and is kept out of the library's state (`url/searchUrlParams.ts`):
   the library breaks on a facet that it does not know.
-- **Fonts.** The search is in the sans (`Search.module.css`); the title of a result and of a facet
-  set the serif themselves.
+- **Fonts.** The search is in the sans (`Search.module.css`), the title of a result too; the
+  heading of a facet and of a group of the + menu set the serif themselves.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
   read from the text with a script, then the text, then the name of the document), or by date on
   the tabs with `dates`: a script sort on the
