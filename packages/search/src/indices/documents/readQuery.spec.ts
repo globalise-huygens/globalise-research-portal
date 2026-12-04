@@ -67,12 +67,19 @@ describe(readQuery.name, () => {
   describe('what is not wanted', () => {
     it('says “without” when nothing else is asked for', () => {
       expect(read('NOT nagelen')).toBe('Documents without “nagelen”');
-      expect(read('NOT (peper OR nagelen)')).toBe('Documents without “peper” or “nagelen”');
+      expect(read('NOT (peper OR nagelen)')).toBe('Documents without (“peper” or “nagelen”)');
     });
 
     it('lists what is not wanted after what is', () => {
       expect(read('peper NOT nagelen NOT foelie Banda')).toBe('Documents with “peper” and “Banda”, but not “nagelen” or “foelie”');
-      expect(read('peper NOT (nagelen foelie)')).toBe('Documents with “peper”, but not “nagelen” and “foelie”');
+      expect(read('peper NOT (nagelen foelie)')).toBe('Documents with “peper”, but not (“nagelen” and “foelie”)');
+      expect(read('peper NOT (nagelen NOT foelie)')).toBe('Documents with “peper”, but not (“nagelen”, but not “foelie”)');
+    });
+
+    it('reads brackets inside brackets of the same kind as one list', () => {
+      expect(read('(peper nagelen) Banda')).toBe('Documents with “peper”, “nagelen” and “Banda”');
+      expect(read('(peper NOT nagelen) Banda')).toBe('Documents with “peper” and “Banda”, but not “nagelen”');
+      expect(read('peper OR (nagelen OR foelie)')).toBe('Documents with “peper”, “nagelen” or “foelie”');
     });
 
     it('says “not” inside brackets and after “or”', () => {
@@ -151,7 +158,23 @@ describe(readQuery.name, () => {
 
     it('gives the field to each part of a value in brackets', () => {
       expect(read('event:(Payment OR Purchase) peper')).toBe('Documents with (a payment or a purchase) and “peper”');
+      expect(read('event:(Payment Purchase)')).toBe('Documents with a payment and a purchase');
       expect(read('settlement:(Ternate OR Ambon)')).toBe('Documents with the settlement “Ternate” or the settlement “Ambon”');
+      expect(read('profession:(koopman NOT soldaat)')).toBe('Documents with the occupation “koopman”, but not the occupation “soldaat”');
+    });
+
+    it('keeps the words in brackets together where they are searched inside one mention', () => {
+      expect(read('person:(jan pietersz)')).toBe('Documents with (“jan” and “pietersz”) (as a person)');
+      expect(read('place:(batavia OR jacatra)')).toBe('Documents with (“batavia” or “jacatra”) (as a place)');
+    });
+
+    it('reads any of the values where the search takes any of them, whatever is between them', () => {
+      expect(read('polity:(Siam Mataram)')).toBe('Documents with the polity “Siam” or the polity “Mataram”');
+      expect(read('type:(person place)')).toBe('Documents with the annotation type “person” or the annotation type “place”');
+      // In the text an event is one place, so two events are either of them
+      expect(read('(event:(Payment Purchase) peper)~5')).toBe('Documents with (a payment or a purchase) within 5 words of “peper”');
+      expect(read('batavia NOT IN event:(Payment Purchase)'))
+        .toBe('Documents with “batavia” (not as part of (a payment or a purchase))');
     });
 
     it('reads an event type by its label, in English or Dutch, and an event without a category', () => {
@@ -164,14 +187,27 @@ describe(readQuery.name, () => {
     it('reads the fields of the documents', () => {
       expect(read('doctype:letter')).toBe('Documents with the document type “letter”');
       expect(read('inventory:1053')).toBe('Documents with the inventory “1053”');
-      expect(read('archive:"kamer zeeland"')).toBe('Documents with the exact phrase “kamer zeeland” in the archive');
+      expect(read('archive:"kamer zeeland"')).toBe('Documents with “kamer zeeland” in the archive');
+      expect(read('archive:(kamer zeeland) peper')).toBe('Documents with “kamer” in the archive, “zeeland” in the archive, and “peper”');
+      // A wildcard is for the whole description, not for a word in it
+      expect(read('archive:kamer*')).toBe('Documents with an archive starting with “kamer”');
+      expect(read('inventory:105*')).toBe('Documents with an inventory starting with “105”');
+      expect(read('title:"generale missive"')).toBe('Documents with the exact phrase “generale missive” in the title');
       expect(read('title:(missive OR brief) peper')).toBe('Documents with (“missive” or “brief”) in the title, and “peper”');
       expect(read('peper title:missive')).toBe('Documents with “peper”, and “missive” in the title');
     });
 
     it('reads “any” of a field', () => {
-      expect(read('profession:*')).toBe('Documents with any occupation');
+      expect(read('doctype:*')).toBe('Documents with any document type');
+      expect(read('origin:*')).toBe('Documents with any origin');
       expect(read('translation:* place:Batavia')).toBe('Documents with an English translation and “Batavia” (as a place)');
+    });
+
+    it('reads “any” of a property of persons as any person, which is what is searched', () => {
+      expect(read('profession:*')).toBe('Documents with any person');
+      expect(read('identity:*')).toBe('Documents with any person');
+      expect(read('role:*')).toBe('Documents with any person');
+      expect(read('batavia NOT IN profession:*')).toBe('Documents with “batavia” (not as a person)');
     });
 
     it('reads a search in the translation', () => {
@@ -191,6 +227,32 @@ describe(readQuery.name, () => {
       expect(read('notcontaining(type:place, batavia)')).toBe('Documents with “batavia” (not as part of the annotation type “place”)');
       expect(read('containing(title, missive)')).toBe('Documents with “missive” in the title');
       expect(read('notcontaining(title, missive)')).toBe('Documents without “missive” in the title');
+      expect(read('containing(settlement, Ternate)')).toBe('Documents with the settlement “Ternate”');
+    });
+  });
+
+  describe('a query that is not read', () => {
+    it('has no sentence for quotes or brackets without a word between them', () => {
+      expect(read('peper ""')).toBe('');
+      expect(read('polity:""')).toBe('');
+      expect(read('(- -)~5')).toBe('');
+      expect(read('(Payment (. . .)~5)~5')).toBe('');
+      expect(read('(- -) OR peper')).toBe('');
+    });
+
+    it('reads what is left of ( … )~N without its punctuation', () => {
+      expect(read('(peper -)~5')).toBe('Documents with “peper”');
+    });
+
+    it('has no sentence for the earlier containing( … ) with a field that is no text of the document', () => {
+      expect(read('containing(person, adriaan)')).toBe('');
+      expect(read('notcontaining(event, Payment)')).toBe('');
+      expect(read('containing(foo, missive)')).toBe('');
+    });
+
+    it('has no sentence for a pill as the value of a title, which is searched in the text', () => {
+      expect(read('title:@{place|p1|Jakarta}')).toBe('');
+      expect(read('@{title|t1|Generale%20missive}')).toBe('Documents with “Generale missive”');
     });
   });
 
@@ -199,6 +261,9 @@ describe(readQuery.name, () => {
       const value = kind === 'year' ? '1700' : 'iets';
       expect(read(`${name}:${value}`), name).toMatch(/^Documents (with|from) /);
       expect(read(`${name}:*`), name).toMatch(/^Documents with (any|an) /);
+      if (kind !== 'year') {
+        expect(read(`${name}:(iets anders)`), name).toMatch(/^Documents with /);
+      }
     }
   });
 });
