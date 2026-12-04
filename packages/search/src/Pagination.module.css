@@ -25,6 +25,13 @@
         font-variant-numeric: tabular-nums;
     }
 
+    /* Straight corners, as the tabs and the order above the list */
+    .pages button,
+    .page-size > div,
+    .page-size button {
+        border-radius: 0;
+    }
+
     .gap {
         padding-inline: var(--s4, 4px);
         color: #99a1af;

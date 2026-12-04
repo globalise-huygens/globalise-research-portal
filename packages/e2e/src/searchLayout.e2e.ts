@@ -89,6 +89,28 @@ describe('search layout', () => {
     }
   });
 
+  // Lodewijk, 4 December: straight edges, as most of the viewer has, on every width
+  for (const width of [1920, 1100, 390]) {
+    it(`has straight corners on the tabs, the order, the pages and the page sizes at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/search?q=batavia');
+
+      const buttons = [
+        resultTabs(page).getByRole('tab'),
+        page.getByRole('radiogroup', { name: 'Order of the results' }),
+        page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio'),
+        page.getByRole('radiogroup', { name: 'Results per page' }),
+        page.getByRole('radiogroup', { name: 'Results per page' }).getByRole('radio'),
+        page.getByRole('navigation', { name: 'Pages of results' }).getByRole('button'),
+      ];
+      for (const kind of buttons) {
+        const corners = await kind.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).borderRadius));
+        expect(corners.length).toBeGreaterThan(0);
+        expect(new Set(corners)).toEqual(new Set(['0px']));
+      }
+    });
+  }
+
   it('shows no dark bar behind a bar of the date histogram under the pointer, and names its years in the sans', async ({ page }) => {
     await open(page, '/search?tab=ships');
     const bar = facet(page, 'Date').locator('svg g[role="button"]').nth(4);
