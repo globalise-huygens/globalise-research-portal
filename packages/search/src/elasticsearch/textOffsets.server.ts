@@ -1,7 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
-import { findRepeatsWithin, fitLines, sameRange, skipRepeats, withoutRepeats, type ToTextRange } from './repeatedText';
+import { endsWithLines, findCopyAtEnd, findRepeatsWithin, fitLines, skipRepeats, withoutRepeats, type ToTextRange } from './repeatedText';
 import { createTimedCache, oneHour } from './timedCache';
 
 // The text of an inventory number is a megabyte or two. A page of results has the documents of up
@@ -21,30 +21,39 @@ const leastFit = 0.9;
 
 /**
  * Where the parts of the text of a document in the index are in the document itself. The index
- * repeats text where annotations overlap (repeatedText.ts), and the offset database counts in the
- * text without the repeats. The repeats are found with the text of the inventory number on the
- * data server, and `mappings`, the lines of the offset database, say whether they are right: its
- * lines end between the words of the text that it counts in. A text that fits as it is needs no
- * correction. Without the text of the inventory number, or when it does not make the lines fit,
- * the places are taken as the index has them: right up to the first repeat.
+ * repeats text where annotations overlap, in tables and at the end of a document
+ * (repeatedText.ts), and the offset database counts in the text without the repeats. The copy at
+ * the end is found in the text itself. The other repeats are found with the text of the inventory
+ * number on the data server, and `mappings`, the lines of the offset database, say whether they
+ * are right: its lines end between the words of the text that it counts in, and where that text
+ * ends. A text that fits as it is needs no correction. Without the text of the inventory number,
+ * or when it does not make the lines fit, the places are taken as the index has them: right up
+ * to the first repeat.
  */
 export async function findTextRanges(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<ToTextRange> {
   const inventory = parseDocumentName(documentName)?.inventory;
-  const fit = fitLines(indexText, mappings);
-  if (!inventory || fit >= rightFit || Date.now() < unavailableUntil) {
-    return sameRange;
+  const linesEnd = mappings.at(-1)?.normalizedTo ?? indexText.length;
+  const copyAtEnd = findCopyAtEnd(indexText, linesEnd);
+  const atEnd = copyAtEnd ? [copyAtEnd] : [];
+  const text = indexText.slice(0, copyAtEnd?.start);
+  const fit = fitLines(text, mappings);
+  const isWhole = endsWithLines(text, linesEnd);
+  if (!inventory || (fit >= rightFit && isWhole) || Date.now() < unavailableUntil) {
+    return skipRepeats(indexText, atEnd);
   }
   try {
     const inventoryText = await cached(inventory, () => fetchInventoryText(inventory));
-    const repeats = findRepeatsWithin(indexText, inventoryText, (found) => {
-      const fitWithout = fitLines(withoutRepeats(indexText, found), mappings);
-      return fitWithout > fit && fitWithout >= leastFit;
+    const repeats = findRepeatsWithin(text, inventoryText, (found) => {
+      const without = withoutRepeats(text, found);
+      const fitWithout = fitLines(without, mappings);
+      // Better lines, or the same lines and no more text after the last of them
+      return fitWithout >= leastFit && (fitWithout > fit || (fitWithout === fit && !isWhole && endsWithLines(without, linesEnd)));
     });
-    return skipRepeats(indexText, repeats ?? []);
+    return skipRepeats(indexText, [...repeats ?? [], ...atEnd]);
   } catch (error) {
     unavailableUntil = Date.now() + retryAfter;
     console.warn(`The text of inventory ${inventory} is unavailable: hits are placed as the index has them, for a minute.`, error);
-    return sameRange;
+    return skipRepeats(indexText, atEnd);
   }
 }
 

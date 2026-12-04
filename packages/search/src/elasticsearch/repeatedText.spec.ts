@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCanvasId } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
-import { findRepeats, findRepeatsWithin, fitLines, skipRepeats, withoutRepeats } from './repeatedText';
+import { endsWithLines, findCopyAtEnd, findRepeats, findRepeatsWithin, fitLines, skipRepeats, withoutRepeats } from './repeatedText';
 
 // As the index and the inventory text have them (inventory 3025, scan 260 and 453)
 const text = 'de rheede wederom aan te doen, soo tot behoud van \'s Comp„s dierbaren bodem, ende daar op zijnde zielen';
@@ -184,7 +184,70 @@ describe(skipRepeats.name, () => {
     expect(to - from).toBe(0);
   });
 
+  it('gives a hit inside a copy the place of the text that it repeats', () => {
+    const ending = 'ende daar op zijnde zielen. ';
+    const index = `${text}. ${ending}`;
+    const copy = findCopyAtEnd(index, text.length + 1)!;
+    const start = index.lastIndexOf('zijnde');
+
+    const range = skipRepeats(index, [copy])({ start, end: start + 6 });
+
+    expect(range).toEqual({ start: text.indexOf('zijnde'), end: text.indexOf('zijnde') + 6 });
+  });
+
   it('keeps every part of a text without repeats', () => {
     expect(skipRepeats(text, [])({ start: 42, end: 48 })).toEqual({ start: 42, end: 48 });
+  });
+});
+
+describe(findCopyAtEnd.name, () => {
+  const document = 'In\'t Casteel de goede Hoop 17 Feb„y 1735. Caij e Jan Almees aan de Edele groot Agtb. ';
+  const lastPart = 'Heeren Bewindhebberen ter Praesidiale Camer Amsterdam. ';
+
+  it('finds the last part of a document that the index has twice', () => {
+    const index = `${document}${lastPart}${lastPart}`;
+
+    const copy = findCopyAtEnd(index, document.length + lastPart.length - 1)!;
+
+    expect(index.slice(copy.start, copy.end)).toBe(` ${lastPart.trimEnd()}`);
+    expect(index.slice(0, copy.start)).toBe(`${document}${lastPart.trimEnd()}`);
+  });
+
+  it('finds nothing in a text that ends once', () => {
+    expect(findCopyAtEnd(`${document}${lastPart}`, document.length + lastPart.length - 1)).toBeUndefined();
+    expect(findCopyAtEnd('', 0)).toBeUndefined();
+    expect(findCopyAtEnd('kort. kort.', 5)).toBeUndefined();
+  });
+
+  it('leaves a text that the offset database has lines for: the document has it twice itself', () => {
+    const index = `${document}${lastPart}${lastPart}`;
+
+    expect(findCopyAtEnd(index, index.length - 1)).toBeUndefined();
+  });
+
+  it('finds a copy that has the last words of the document after it', () => {
+    const index = `${document}${lastPart}${lastPart}welke kleenigheden eenelijk dienen tot teeken`;
+
+    const copy = findCopyAtEnd(index, index.length - lastPart.length)!;
+
+    expect(index.slice(copy.start, copy.end)).toBe(lastPart);
+    expect(index.slice(copy.start - lastPart.length, copy.start)).toBe(lastPart);
+  });
+
+  it('takes the longest copy that the offset database has no lines for', () => {
+    const index = `${document}${lastPart}${lastPart}${lastPart}${lastPart}`;
+
+    // The lines end after the second of the four: the document has the part twice
+    const copy = findCopyAtEnd(index, document.length + 2 * lastPart.length - 1)!;
+
+    expect(copy.end - copy.start).toBe(2 * lastPart.length);
+  });
+});
+
+describe(endsWithLines.name, () => {
+  it('says whether a text has more than a few characters after the last line', () => {
+    expect(endsWithLines('a'.repeat(100), 99)).toBe(true);
+    expect(endsWithLines(`${'a'.repeat(100)}   `, 90)).toBe(true);
+    expect(endsWithLines('a'.repeat(200), 99)).toBe(false);
   });
 });

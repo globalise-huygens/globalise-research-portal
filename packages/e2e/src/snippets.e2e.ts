@@ -165,6 +165,21 @@ describe('snippets', () => {
         expect(await highlightedText(page)).toBe(withoutSpaces(word));
       });
     }
+
+    it('shows a passage that the index has twice once, on its scan, where the offset database counts per scan', async ({ page }) => {
+      // NL-HaNA_1.04.02_2035_0275-0276: the index has its list of gifts twice, and the offset
+      // database counts each of its two scans from 0 (DECISIONS.md, decision 173)
+      await searchFor(page, 'Spanpaarden title:"Translaet Malijse missive"');
+      const first = results(page).first();
+
+      await expect(first.getByTestId('snippet')).toHaveCount(1);
+      await expect(first.getByTestId('snippet-scan')).toHaveText('Scan 276');
+      await first.getByTestId('snippet').click();
+
+      await expect(page).toHaveURL(/\/inventory:2035\/0276$/);
+      await expect(activeHit(page).first()).toBeInViewport();
+      expect(await highlightedText(page)).toBe('Spanpaarden');
+    });
   });
 
   describe('the translation', () => {
@@ -264,8 +279,9 @@ async function highlightedText(page: Page): Promise<string> {
   return withoutSpaces((await activeHit(page).allInnerTexts()).join(''));
 }
 
-// The documents of these inventory numbers have their scans and highlights in the wrong place:
-// the offset database counts their text per scan (DECISIONS.md, decisions 146 and 157)
+// The offset database counts the text of the documents of these inventory numbers per scan. The
+// app places their scans after each other, which is right for most and not for all of them
+// (DECISIONS.md, decisions 146, 157 and 173), so these tests take another document
 function hasRightOffsets(href: string): boolean {
   const inventory = Number(/inventory:(\d+)/.exec(href)?.[1]);
   return inventory < 1584 || inventory > 2041;

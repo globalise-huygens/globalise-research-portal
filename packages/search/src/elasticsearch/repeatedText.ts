@@ -130,6 +130,52 @@ export function withoutRepeats(indexText: string, repeats: readonly Offsets[]): 
   return [...kept, indexText.slice(from)].join('');
 }
 
+// A shorter text can be at the end of a document twice by itself ("ditto. ditto.")
+const minCopyLength = 20;
+// How much of the document can follow the copy: its last words
+const maxAfterCopy = 100;
+// How many places that end as a copy would are tried as its start
+const maxCopyStarts = 20;
+// The last line of the offset database can end a character or two before the text does
+const lineEndSlack = 2;
+
+/**
+ * The copy at the end of the text of a document in the index. The index has the last part of
+ * many documents twice (more than 3 in 10, with a median of 290 characters, in a sample of 600
+ * on 4 December 2026), sometimes with the last words of the document after it, and the offset
+ * database has no lines for the second one. It is the longest text at the end, or a few words
+ * before it, that the text also has right before it, and that the offset database has no lines
+ * for: without it the text is no shorter than `linesEnd`, where the last line ends.
+ */
+export function findCopyAtEnd(indexText: string, linesEnd: number): Offsets | undefined {
+  const textEnd = indexText.trimEnd().length;
+  const maxLength = textEnd - linesEnd + lineEndSlack;
+  let copy: Offsets | undefined;
+  for (let end = textEnd; end > textEnd - maxAfterCopy && end >= 2 * minCopyLength && maxLength >= minCopyLength; end--) {
+    const ending = indexText.slice(end - longAnchor.length, end);
+    // A copy starts where the text before it ends as the copy does
+    let before = indexText.lastIndexOf(ending, end - ending.length - minCopyLength);
+    for (let tried = 0; before !== -1 && tried < maxCopyStarts; tried++) {
+      const start = before + ending.length;
+      const length = end - start;
+      if (length > maxLength || start < length) {
+        break;
+      }
+      const isLonger = length > (copy ? copy.end - copy.start : 0);
+      if (isLonger && indexText.slice(start, end) === indexText.slice(start - length, start)) {
+        copy = { start, end };
+      }
+      before = before === 0 ? -1 : indexText.lastIndexOf(ending, before - 1);
+    }
+  }
+  return copy;
+}
+
+/** Whether a text ends where the lines of the offset database do: it has nothing that they don't */
+export function endsWithLines(text: string, linesEnd: number): boolean {
+  return text.trimEnd().length - linesEnd <= minCopyLength;
+}
+
 const letterOrDigit = /[\p{L}\p{N}]/u;
 
 /**
@@ -162,7 +208,8 @@ export const sameRange: ToTextRange = (range) => range;
  * Counts a part of the text of the index without the repeats before it. A part that starts in a
  * repeat is a hit on the second of two annotations that overlap: it starts in the text that the
  * repeat is a copy of, so that the whole of it is in the document ("Comp„s" of "'s CompComp„s").
- * A part of text that the document does not have at all is empty.
+ * A part that is inside such a copy is the part of the text that it repeats. A part of text
+ * that the document does not have at all is empty.
  */
 export function skipRepeats(indexText: string, repeats: readonly Offsets[]): ToTextRange {
   if (repeats.length === 0) {
@@ -188,7 +235,10 @@ export function skipRepeats(indexText: string, repeats: readonly Offsets[]): ToT
 
   return ({ start, end }) => {
     const repeat = repeats.findLast((found) => found.start <= start);
-    const startsInCopy = repeat !== undefined && start < repeat.end && isCopy(repeat);
-    return { start: toTextOffset(startsInCopy ? start - (repeat.end - repeat.start) : start), end: toTextOffset(end) };
+    if (repeat === undefined || start >= repeat.end || !isCopy(repeat)) {
+      return { start: toTextOffset(start), end: toTextOffset(end) };
+    }
+    const length = repeat.end - repeat.start;
+    return { start: toTextOffset(start - length), end: toTextOffset(end <= repeat.end ? end - length : end) };
   };
 }
