@@ -99,8 +99,8 @@ after the pill (or right before it) and press Alt+↓.
   The card stays open, so you can switch back and forth and read under the buttons what each
   finds. Nothing is searched until you press Enter in the bar.
 - **Remove from the search** takes the pill out of the query.
-- **Close** the card with Escape or a click next to it. The cursor is back in the bar, behind
-  the pill or the text: press Enter to search.
+- **Close** the card with Escape or a click next to it. When the card changed the query, the
+  cursor is in the bar behind what it wrote: press Enter to search.
 
 | Pill | Card | The other way |
 | --- | --- | --- |

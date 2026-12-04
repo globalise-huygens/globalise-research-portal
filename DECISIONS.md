@@ -3758,3 +3758,55 @@ the two groups of buttons had the 4 px corners of the design package on every wi
 - **A pill whose record can't be read** (an id that no longer exists) says so in its card;
   the data server answers 403 for it.
 
+### 205. Code review of task 11
+
+`/code-review` on the branch found eight things. Six are fixed, one is answered, and one was
+there before and is fixed too.
+
+1. **The card of a concept from a filter had no record.** The "+" of a filter writes a concept
+   by its id alone (`@{doctype|<id>|…}`), the suggestions with `thesaurus:` before it; the card
+   only knew the second. It reads both now.
+2. **The text of a switch ran into the word next to the pill.** A pill is a term by itself,
+   also right behind a word; text there is part of the word: `peper@{…}` became
+   `peperplace:Batavia`. The text gets a space on a side where the pill touched something
+   (not before a closing bracket, `^` or `~`), and switching back gives the query as it was.
+   A pill that is the value of a field (`title:@{…}`, which nothing in the page writes) has
+   no switch: its card only removes it (adds to decision 200).
+3. **The ✕ of a pill no longer gave the bar the focus**, because a click on a pill does not
+   move the cursor any more (decision 201). The ✕ gives the bar the focus itself, so Enter
+   searches without the pill.
+4. **A label that is the word of an operator** (`OR`, `AND`, `NOT`) was written without
+   quotes, which the bar reads as an operator: `person:OR`. This was so for the values that
+   the suggestions and the filters write too. Such a word is written between quotes.
+5. **Remove can leave an operator behind**: `a OR <pill>` becomes `a OR `, which is an error
+   until the `OR` is gone. Answered, not changed: the ✕ and Backspace do the same, the bar
+   says what is wrong ("Put a term after OR."), and which operator belongs to a pill is not
+   always clear (`a OR <pill> b`).
+6. **Closing the card always put the cursor in the bar** (changes the last point of decision
+   200). On a phone that brings up the keyboard, also when the card was only looked at. The
+   bar gets the focus when the card wrote something or was opened from the bar; otherwise the
+   focus stays where it was.
+7. **A scheme or broader concept from another source** (Getty) was a name without a link in
+   the card of a pill. It is a link to that source, as in the other cards.
+8. **The manual** said that the cursor is behind the pill after closing; that is only so when
+   the card wrote something. Corrected.
+
+### 206. Tests of task 11
+
+- **Unit tests**: `fields/pillChoices.spec.ts` (17): the label, the address of the record for
+  every kind of id, the two texts, what is not offered, that every text the card writes is
+  read without a problem for every field of the registry, and the space next to a word.
+  `suggestions/pillText.spec.ts`: a value that is the word of an operator.
+- **End-to-end tests**: `pillCard.e2e.ts` (27). The card: what it shows for a person, where it
+  opens, the switch both ways with the line that reads the query, Enter, undo, remove, Escape
+  and a click next to it, the focus, the keyboard (Alt+↓, Tab, the arrows), a concept from the
+  suggestions and from a filter, a part of the archive, a record that can't be read, an
+  unknown field, the value of a field, a word that the pill touched, the back button, the ✕
+  of two pills that touch, a phone. The look: the letters of the text, the width, a long label
+  on one line on a desktop and a phone, no label over two lines, the pointer.
+  `searchLayout.e2e.ts`: the straight corners at 1920, 1100 and 390 px.
+- `pnpm build` passes with 1,258 unit tests. The complete end-to-end run passed twice, before
+  the code review and after its fixes: 382 tests the last time, one of them at the second
+  try (a snippet to the viewer, where the viewer doesn't always scroll to the hit: decision
+  10).
+

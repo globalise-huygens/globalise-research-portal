@@ -78,6 +78,8 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
         if (range) {
           view.dispatch({ changes: { ...range, insert: '' } });
         }
+        // As a click in the bar does: Enter then searches without the pill
+        view.focus();
       });
 
       if (onOpen) {

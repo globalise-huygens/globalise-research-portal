@@ -192,12 +192,14 @@ packages/searchfield/src/
   `PillCard.tsx`: a popover of `react-aria-components` under the bar, at the place of the pill.
   `fields/pillChoices.ts` reads from the field registry what the card says and offers: the label
   of the field, the address of the record or concept (for a field whose suggestions are records
-  or concepts), and the two texts, the pill itself and `field:"label"`. The record is drawn by
+  or concepts), and the two texts, the pill itself and `field:"label"`; a text gets a space
+  where it would run into the word next to the pill (`toSeparateTerm`). The record is drawn by
   `EntityPreviewCard` from `toRecordCard`, as the cards of the facet values are, with plain links
   for what the record names: the popover takes every click while it is open, so a second card
   could not be used. A choice of the card is written in the bar and the card stays open, with
   the place of what it wrote; the card closes when the text of the bar changes by anything else
-  (the back button). Closing gives the bar the focus.
+  (the back button). Closing gives the bar the focus when the card wrote something or was
+  opened from the bar; a card that was only looked at leaves the focus where it was.
 - **The faint operators** are read from the syntax tree: wherever a `Query` or a `Group` has two
   expressions after each other, before the second of them. A group with a proximity gets "near", the rest the default
   operator. They are widgets, so they are not in the text.

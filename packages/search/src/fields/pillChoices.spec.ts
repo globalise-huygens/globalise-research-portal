@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { idBase, thesaurusBase } from '@globalise/common/uri';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from './fieldRegistry';
-import { toPillChoices } from './pillChoices';
+import { isValueOfField, toPillChoices, toSeparateTerm } from './pillChoices';
 
 const swaardecroon = { type: 'person', id: 'person:Person_26454', label: 'Hendrick Swaardecroon' };
 
@@ -27,6 +27,14 @@ describe(toPillChoices.name, () => {
     for (const type of ['concept', 'profession', 'status', 'identity', 'doctype']) {
       expect(toPillChoices({ type, id: 'thesaurus:abc', label: 'koopman' }).recordUri).toBe(`${thesaurusBase}abc`);
     }
+  });
+
+  it('gives the address of a concept that a filter wrote, by its id without `thesaurus:`', () => {
+    expect(toPillChoices({ type: 'doctype', id: 'abc', label: 'letter' }).recordUri).toBe(`${thesaurusBase}abc`);
+  });
+
+  it('has no record for a pill of records with an id that is no address', () => {
+    expect(toPillChoices({ ...swaardecroon, id: 'Person_26454' }).recordUri).toBeUndefined();
   });
 
   it('has no record for a part of the archive', () => {
@@ -82,5 +90,55 @@ describe(toPillChoices.name, () => {
         }
       }
     }
+  });
+
+  it('only offers the pill itself when the pill is the value of a field', () => {
+    const choices = toPillChoices(swaardecroon, { isValue: true });
+
+    expect(choices.any).toBeUndefined();
+    expect(choices.specific.text).toBe('@{person|person%3APerson_26454|Hendrick%20Swaardecroon}');
+  });
+});
+
+describe(toSeparateTerm.name, () => {
+  const pill = '@{place|place%3AGLOB2_894|Batavia}';
+  const read = (query: string) => getQuery(query, { fields: fieldRegistry });
+
+  it('leaves a text between spaces, at the ends and between brackets as it is', () => {
+    expect(toSeparateTerm('place:Batavia', 'peper ', ' nagelen')).toBe('place:Batavia');
+    expect(toSeparateTerm('place:Batavia', '', '')).toBe('place:Batavia');
+    expect(toSeparateTerm('place:Batavia', '(', ')~5')).toBe('place:Batavia');
+    expect(toSeparateTerm('place:Batavia', 'peper OR ', '^2')).toBe('place:Batavia');
+  });
+
+  it('puts a space between the text and a word, a phrase or another pill that the pill touched', () => {
+    expect(toSeparateTerm('place:Batavia', 'peper', '')).toBe(' place:Batavia');
+    expect(toSeparateTerm('place:Batavia', '', 'nagelen')).toBe('place:Batavia ');
+    expect(toSeparateTerm('place:Batavia', '"prins eugenius"', pill)).toBe(' place:Batavia ');
+    expect(toSeparateTerm('place:Batavia', '(a b)', '(c d)')).toBe(' place:Batavia ');
+  });
+
+  // What the card writes is read as the pill was: a term of its own, of the same field
+  it('gives a query that reads as the query with the pill did', () => {
+    // The query tree without what is below a field or a pill, and a pill as its field
+    const shape = (query: unknown) => JSON.stringify(query, (key, value: unknown) => {
+      if (['span', 'raw', 'id', 'label', 'entityType', 'clause'].includes(key)) {return undefined;}
+      return value === 'entity' ? 'field' : value;
+    });
+    for (const [before, after] of [['peper', ''], ['', 'nagelen'], ['peper', 'nagelen'], ['(peper ', ')~5'], ['peper NOT ', ''], ['', '^2']]) {
+      const withPill = read(`${before}${pill}${after}`);
+      const withText = read(`${before}${toSeparateTerm('place:Batavia', before, after)}${after}`);
+
+      expect(withText.diagnostics, `${before}|${after}`).toEqual([]);
+      expect(shape(withText.query), `${before}|${after}`).toBe(shape(withPill.query));
+    }
+  });
+});
+
+describe(isValueOfField.name, () => {
+  it('knows a pill right after the colon of a field', () => {
+    expect(isValueOfField('peper title:')).toBe(true);
+    expect(isValueOfField('peper ')).toBe(false);
+    expect(isValueOfField('')).toBe(false);
   });
 });

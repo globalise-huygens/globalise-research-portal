@@ -12,11 +12,14 @@ type Way = 'specific' | 'any';
 
 type PillCardProps = {
   token: EntityToken;
+  // The pill is the value of a field, as in `title:@{…}`: it can't be written as a field with a value
+  isValue: boolean;
   // The bar, which the card opens under, and how far from the left side of it: where the pill is
   barRef: RefObject<HTMLElement | null>;
   offset: number;
-  // Writes a text in the bar in place of the pill, or of what the card wrote there before
-  onWrite: (text: string) => void;
+  // Writes a text in the bar in place of the pill, or of what the card wrote there before.
+  // `asTerm`: a typed term, which is kept apart from the text next to it
+  onWrite: (text: string, asTerm?: boolean) => void;
   onClose: () => void;
 };
 
@@ -26,8 +29,8 @@ type PillCardProps = {
  * record itself or anything with its name, and to take it out of the query. The card writes in
  * the bar and stays open, so that the choice can be switched back.
  */
-export default function PillCard({ token, barRef, offset, onWrite, onClose }: PillCardProps) {
-  const { typeLabel, recordUri, specific, any } = toPillChoices(token);
+export default function PillCard({ token, isValue, barRef, offset, onWrite, onClose }: PillCardProps) {
+  const { typeLabel, recordUri, specific, any } = toPillChoices(token, { isValue });
   const ways = { specific, any };
   const [way, setWay] = useState<Way>('specific');
   const { data: resource, isPending } = useQuery({ ...entityResourceQueryOptions(recordUri ?? ''), enabled: recordUri !== undefined });
@@ -36,7 +39,7 @@ export default function PillCard({ token, barRef, offset, onWrite, onClose }: Pi
     const text = ways[chosen]?.text;
     if (text !== undefined && chosen !== way) {
       setWay(chosen);
-      onWrite(text);
+      onWrite(text, chosen === 'any');
     }
   }
 

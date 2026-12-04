@@ -13,6 +13,7 @@ import { UpdateState, ThemeConfig, AutocompleteConfig, QueryDiagnostic } from '@
 import type { OpenedEntity, SuggestionRequest, Suggestions } from '@knaw-huc/searchfield';
 import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
 import { fieldRegistry } from './fields/fieldRegistry';
+import { isValueOfField, toSeparateTerm } from './fields/pillChoices';
 import { getPillColor, getPillIcon } from './fields/pillPresentation';
 import { getQueryMessages } from './indices/documents/queryMessages';
 import PillCard from './PillCard';
@@ -22,8 +23,9 @@ import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
 
 // The pill whose card is open: what it is, where it is in the text of the bar, also once the card
-// has written something else there, and how far it is from the left side of the bar
-type OpenedPill = Pick<OpenedEntity, 'token' | 'from' | 'to'> & { offset: number };
+// has written something else there, how far it is from the left side of the bar, and whether it
+// is the value of a field
+type OpenedPill = Pick<OpenedEntity, 'token' | 'from' | 'to'> & { offset: number; isValue: boolean };
 
 export default function SearchField({
   editorRef,
@@ -63,6 +65,8 @@ export default function SearchField({
   const barRef = useRef<HTMLDivElement>(null);
   const barText = useRef(query ?? '');
   const cardWrites = useRef(false);
+  // Whether the bar gets the focus when the card closes
+  const cardFocusesBar = useRef(false);
   const [openedPill, setOpenedPill] = useState<OpenedPill | null>(null);
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
@@ -131,22 +135,35 @@ export default function SearchField({
   }
 
   function openPill({ token, from, to, left }: OpenedEntity) {
-    setOpenedPill({ token, from, to, offset: left - (barRef.current?.getBoundingClientRect().left ?? 0) });
+    const bar = barRef.current;
+    // Opened from the bar, with the keyboard or with the cursor in it
+    cardFocusesBar.current = bar?.contains(document.activeElement) ?? false;
+    setOpenedPill({
+      token, from, to,
+      offset: left - (bar?.getBoundingClientRect().left ?? 0),
+      isValue: isValueOfField(barText.current.slice(0, from)),
+    });
   }
 
-  // What the card writes takes the place of the pill, and after that of what the card wrote there
-  function writeInsteadOfPill(pill: OpenedPill, text: string) {
+  // What the card writes takes the place of the pill, and after that of what the card wrote there.
+  // Then Enter searches it: the bar gets the focus when the card closes
+  function writeInsteadOfPill(pill: OpenedPill, text: string, asTerm = false) {
+    const query = barText.current;
+    const written = asTerm ? toSeparateTerm(text, query.slice(0, pill.from), query.slice(pill.to)) : text;
     cardWrites.current = true;
-    editorRef.current?.replace(pill, text);
+    editorRef.current?.replace(pill, written);
     cardWrites.current = false;
-    setOpenedPill({ ...pill, to: pill.from + text.length });
+    cardFocusesBar.current = true;
+    setOpenedPill({ ...pill, to: pill.from + written.length });
   }
 
-  // The bar has the focus again, so that Enter searches what the card changed. Once the card is
-  // gone: while it is open, nothing else on the page can have the focus
+  // A card that was only looked at leaves the focus where it was: on a phone the bar would bring
+  // up the keyboard. The bar gets it once the card is gone: until then nothing else can have it
   function closePillCard() {
     setOpenedPill(null);
-    requestAnimationFrame(() => editorRef.current?.focus());
+    if (cardFocusesBar.current) {
+      requestAnimationFrame(() => editorRef.current?.focus());
+    }
   }
 
   // Asks the server; a request that is no longer wanted is cancelled
@@ -193,8 +210,8 @@ export default function SearchField({
       </div>
 
       {openedPill && (
-        <PillCard token={openedPill.token} barRef={barRef} offset={openedPill.offset}
-          onWrite={(text) => writeInsteadOfPill(openedPill, text)} onClose={closePillCard}/>
+        <PillCard token={openedPill.token} isValue={openedPill.isValue} barRef={barRef} offset={openedPill.offset}
+          onWrite={(text, asTerm) => writeInsteadOfPill(openedPill, text, asTerm)} onClose={closePillCard}/>
       )}
 
       {isMobile ? (

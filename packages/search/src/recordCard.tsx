@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { LinkedArtNode } from '@globalise/common';
+import { url, type LinkedArtNode } from '@globalise/common';
 import { createObjectCardPath } from '@globalise/common/uri';
-import type { EntityPreviewCardData } from '@globalise/design';
+import { ObjectCardExternalLink, type EntityPreviewCardData } from '@globalise/design';
 import { getResourcePreview, RelationLink, RelationValue } from '@globalise/object-card';
 
 /**
@@ -33,8 +33,13 @@ function renderRelations(nodes: LinkedArtNode[], isPlain: boolean): ReactNode {
   ));
 }
 
+// To the object card of a record of the portal, or to where a record of another source is
 function toPlainLink(node: LinkedArtNode): ReactNode {
-  const path = node.id ? createObjectCardPath(node.id) : null;
+  const href = url(node);
+  const path = href ? createObjectCardPath(href) : null;
   const name = <RelationValue node={node}/>;
-  return path ? <a href={path}>{name}</a> : name;
+  if (path) {
+    return <a href={path}>{name}</a>;
+  }
+  return href ? <ObjectCardExternalLink href={href}>{name}</ObjectCardExternalLink> : name;
 }

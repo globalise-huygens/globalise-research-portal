@@ -139,15 +139,58 @@ describe('card of a pill', () => {
     await expect(pillCard(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(pillCard(page)).toBeHidden();
-    await expect.poll(() => isInBar(page)).toBe(true);
 
     await pills(page).first().click();
     await expect(pillCard(page)).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(pillCard(page)).toBeHidden();
 
+    // A card that was only looked at does not put the cursor in the bar: no keyboard on a phone
+    await page.waitForTimeout(200);
+    expect(await isInBar(page)).toBe(false);
     expect(await textOf(page)).toBe(query);
     await expectUrlParams(page, { q: query });
+  });
+
+  it('gives the focus back to the bar when the card was opened from the bar', async ({ page }) => {
+    await open(page, `peper ${swaardecroon}`);
+    await searchField(page).click();
+
+    await pills(page).first().click();
+    await expect(pillCard(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await expect(pillCard(page)).toBeHidden();
+    await expect.poll(() => isInBar(page)).toBe(true);
+  });
+
+  it('keeps the text apart from a word that the pill touched, and gives the query back as it was', async ({ page }) => {
+    const query = `peper${batavia}nagelen`;
+    await open(page, query);
+    await pills(page).first().click();
+
+    await pillWay(page, /^Any place/).click();
+
+    await expect(queryReading(page)).toHaveText('Documents with “peper”, “Batavia” (as a place) and “nagelen”');
+    await pillWay(page, 'This place').click();
+    await expect(pills(page)).toHaveCount(1);
+    await pillWay(page, /^Any place/).click();
+    await page.keyboard.press('Escape');
+    expect(await textOf(page)).toBe('peper place:Batavia nagelen');
+
+    await page.keyboard.press('ControlOrMeta+z');
+    expect(await textOf(page)).toBe(query);
+  });
+
+  it('only removes a pill that is the value of a field', async ({ page }) => {
+    await open(page, `title:${batavia}`);
+
+    await pills(page).first().click();
+
+    await expect(page.getByTestId('pill-type')).toHaveText('Place');
+    await expect(pillCard(page).getByRole('radio')).toHaveCount(0);
+    await pillCard(page).getByRole('button', { name: 'Remove from the search' }).click();
+    expect(await textOf(page)).toBe('title:');
   });
 
   it('works by keyboard: Alt+↓ next to a pill opens its card, the arrows switch, Escape goes back to the bar', async ({ page }) => {
@@ -231,6 +274,16 @@ describe('card of a pill', () => {
     expect(await textOf(page)).toBe('profession:"merchant (voc)"');
   });
 
+  it('shows the record of a concept that a filter wrote in the bar, by its id alone', async ({ page }) => {
+    await open(page, toPill('profession', 'd4a516a0-5299-45d8-a267-b7260e22d586', 'merchant (voc)'));
+
+    await pills(page).first().click();
+
+    await expect(pillCard(page).getByRole('link', { name: 'merchant (voc)', exact: true }))
+      .toHaveAttribute('href', '/hdl:20.500.14722/thesaurus:d4a516a0-5299-45d8-a267-b7260e22d586');
+    await expect(pillCard(page).getByRole('term')).toHaveText(['Definition', 'Scheme', 'Broader']);
+  });
+
   it('shows a pill without a record by its label, with the same buttons', async ({ page }) => {
     await open(page, toPill('archive', 'a|b|c', 'Deel II Kamer Zeeland'));
 
@@ -287,7 +340,10 @@ describe('card of a pill', () => {
     await pills(page).nth(1).locator('.cm-entity-cross').click();
 
     await expect(pillCard(page)).toBeHidden();
-    expect(await textOf(page)).toBe(swaardecroon);
+    // The bar has the focus, as after a click in it: Enter searches without the pill
+    expect(await isInBar(page)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expectUrlParams(page, { q: swaardecroon });
   });
 
   it('fits on the screen of a phone', async ({ page }) => {

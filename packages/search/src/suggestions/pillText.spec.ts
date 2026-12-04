@@ -30,6 +30,16 @@ describe(toFieldText.name, () => {
     expect(toFieldText('settlement', 'Perzië')).toBe('settlement:Perzië');
   });
 
+  it('writes a value that is the word of an operator between quotes, so that it is read as a value', () => {
+    for (const word of ['AND', 'OR', 'NOT']) {
+      const text = toFieldText('person', word);
+
+      expect(text).toBe(`person:"${word}"`);
+      expect(parse(`peper ${text} nagelen`).diagnostics).toEqual([]);
+    }
+    expect(toFieldText('person', 'Or')).toBe('person:Or');
+  });
+
   it('writes a title that the parser reads back, also with a quote in it', () => {
     const text = toFieldText('title', 'Copie "secrete" missive (1722).');
 
