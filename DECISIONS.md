@@ -3965,3 +3965,43 @@ them. It needs the dates in the index. Until then the manual says it. A question
 Lodewijk: leave the two orders on the Ships tab, or take them away there until the index has
 the dates.
 
+### 217. Code review of what came after the first review
+
+Lodewijk asked whether the review had run on this task. It had, on the first three commits
+(decision 205); not on what followed his review. `/code-review` then ran on those commits:
+decisions 207 to 216. Nine findings, all fixed.
+
+1. **The tree put a concept under the wrong one** when two paths of a concept start at the
+   same top (*sailor* under *occupations › maritime* and *occupations › military*): the other
+   paths came first, and what they share with the own path only after them. The paths are now
+   one tree: what they share is one line, each line is under the one it sits in, and the own
+   path comes last (refines decision 210).
+2. **A request could make the server read another path of the data host.** The address of a
+   ship from a request only had to start with `ship:`, so `ship:x/../../anything` was read,
+   and fifty such addresses for one ship were fifty reads past the cache. Only a strict name
+   (letters, digits, `_`, `.`, `-`) is read now, for a ship and for the voyages that a record
+   names, and the address is made by the functions of `@globalise/common`. Every one of the
+   23,388 ships of the index has such a name.
+3. **No years at all while the data host is slow.** A ship showed nothing until its records
+   were read, and a page could wait eight seconds per record. A row shows the years of the
+   index until the answer is there (changes decision 215), a page has six seconds for all its
+   records, and the request stops when the page no longer wants it.
+4. **The list jumped when the years came.** A row of a ship keeps the room of its years.
+5. **A ship that fails was read again on every page**, with all its voyages, and the browser
+   kept an answer without it for an hour. A ship that failed is not tried again for ten
+   minutes; an answer that lacks ships is asked for again after a minute.
+6. **A screen reader heard the tree as a flat list.** A line says its level, and which line
+   the tree is around, in words that are not on the screen.
+7. **More than sixteen records could be read at once**: a place that came free was taken
+   twice. It is handed to the one that waits.
+8. **An address was made by hand** where `parseObjectCardSplat` and `getJsonUrl` do it.
+9. **The manual still said that 6% of the ships have years.**
+
+Tests added with the fixes: the tree of a concept with two paths under one top and of a path
+with a concept that has no line (`toSuggestions.spec.ts`), the names that are read and those
+that are not (`activeYears.spec.ts`), the years of the index until the records are read with
+the rows where they were, and when they can't be read (`resultList.e2e.ts`).
+
+`pnpm build` passes with 1,272 unit tests. The complete end-to-end run passes: 388 tests, two
+of them at the second try (a snippet to the viewer: decision 10).
+

@@ -51,6 +51,12 @@
             text-align: center;
         }
 
+        /* The badge, the word above the dates and three lines of dates, for dates that come
+           after the list: the rows stay where they are */
+        &.room-for-period {
+            min-height: 6.75rem;
+        }
+
         /* What the dates are, right above them: "active" */
         .period-label {
             margin-bottom: -0.5rem;
@@ -238,6 +244,11 @@
         .aside .period {
             flex-direction: row;
             gap: 0.3em;
+        }
+
+        /* One line next to the badge, with or without dates */
+        .aside.room-for-period {
+            min-height: 0;
         }
 
         /* Before the dates, on their line */

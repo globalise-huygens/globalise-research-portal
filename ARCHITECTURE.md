@@ -276,8 +276,10 @@ packages/search/src/suggestions/
   above it.
 - **A tree** is a list of suggestions that each say how deep they sit (`depth`) and which of
   them the tree is around (`isCurrent`); the editor draws an indent per level and marks that
-  one. `toTreeOptions` (`toSuggestions.ts`) makes it from the hierarchy of the server: what is
-  above a concept or event by its own depth, itself, and what is below it a level deeper. It is
+  one, and says both in words for a screen reader. `toTreeOptions` (`toSuggestions.ts`) makes
+  it from the hierarchy of the server: the paths of a concept or event as one tree, each line
+  under the one it sits in and its own path last, then itself, and what is below it a level
+  deeper. It is
   the whole list of what was opened, and it follows the matches of a value that is typed.
 - **Enter still searches**: the first suggestion is always the query as it is typed, also after a
   field without a value yet, and picking it runs the search.
@@ -736,10 +738,14 @@ packages/search/src/
 - **The years of a ship** come after the list, as the snippets of a document do. The index has
   few of the dates of a ship, so a tab with `yearsFromRecords` (the ships) asks `activeYears`
   (`elasticsearch/activeYears.server.ts`) for the ships of the page: it reads the record of each
-  ship and of each of its voyages from the data of the portal (16 at a time, kept for a day),
-  and `indices/records/activeYears.ts` takes the first and the last year of every period in
-  them, but not of their sources. A ship that could not be read whole is not in the answer and
-  shows the years of the index. The order and the Date filter still go by the index.
+  ship and of each of its voyages from the data of the portal (16 at a time, six seconds for a
+  page, kept for a day; a ship that failed is not tried again for ten minutes), and
+  `indices/records/activeYears.ts` takes the first and the last year of every period in
+  them, but not of their sources. Only a strict name (`ship:…`, `voyage:…`) is made into an
+  address. A ship that could not be read whole is not in the answer. Until the answer is
+  there, and for a ship that is not in it, the row shows the years of the index; the rows keep
+  room for the years, so the list does not move. The order and the Date filter still go by
+  the index.
 - **What the years are** is said above them where the tab has a `datesLabel`: "active" for the
   persons and the ships.
 

@@ -5,7 +5,7 @@ import { recordsTabs } from '../fields/tabs';
 import { canSearchAny } from '../indices/pills';
 import { toFieldText } from './pillText';
 import { minimumLength } from './suggestionTypes';
-import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse } from './suggestionTypes';
+import type { FoundSuggestion, Hierarchy, HierarchyNode, SuggestRequest, SuggestResponse } from './suggestionTypes';
 
 // A concept can sit in many places; more than this does not fit under its name
 const maxPaths = 2;
@@ -134,18 +134,39 @@ export function toOpenedSuggestions(hierarchy?: Hierarchy): Suggestions {
  * searched instead. `isOpened`: the list is that of the concept itself, so it can't be opened again.
  */
 function toTreeOptions({ of, broader, narrower }: Hierarchy, { isOpened = false } = {}): Suggestion[] {
-  const depthOf = (suggestion: FoundSuggestion) => suggestion.paths?.[0]?.length ?? 0;
-  const depth = depthOf(of);
-  // A concept can sit under more than one: the path that it is shown under comes last, right above it
-  const ownPath = new Set((of.paths?.[0] ?? []).map(({ id }) => id));
-  const above = [...broader.filter(({ id }) => !ownPath.has(id)), ...broader.filter(({ id }) => ownPath.has(id))];
+  const above = toLinesAbove(of.paths ?? [], new Map(broader.map((suggestion) => [suggestion.id, suggestion])));
+  // Under the last line above it: the end of the path that it is shown under
+  const depth = above.length > 0 ? above[above.length - 1].depth + 1 : 0;
   const section = `Where “${of.label}” sits`;
 
   return [
-    ...above.map((suggestion) => ({ ...toOption(suggestion, { inTree: true }), depth: depthOf(suggestion) })),
+    ...above.map(({ suggestion, depth: level }) => ({ ...toOption(suggestion, { inTree: true }), depth: level })),
     { ...toOption(of, { inTree: true }), depth, isCurrent: true, ...(isOpened && { opens: undefined }) },
     ...narrower.map((suggestion) => ({ ...toOption(suggestion, { inTree: true }), depth: depth + 1 })),
   ].map((option) => ({ ...option, section }));
+}
+
+type TreeLine = { suggestion: FoundSuggestion; depth: number };
+
+/**
+ * The concepts above a concept as the lines of a tree, each right under the one it sits in. A
+ * concept can sit under more than one: what its paths share is one line, and the path that it is
+ * shown under, its first, comes last, so that the concept itself follows the end of it. A concept
+ * on a path that is not among `known` has no line; what is below it moves up a level.
+ */
+function toLinesAbove(paths: readonly HierarchyNode[][], known: ReadonlyMap<string, FoundSuggestion>, depth = 0): TreeLine[] {
+  // The first concepts of the paths, each with what follows it on its paths
+  const branches = new Map<string, HierarchyNode[][]>();
+  for (const [first, ...rest] of paths.filter((path) => path.length > 0)) {
+    branches.set(first.id, [...(branches.get(first.id) ?? []), rest]);
+  }
+  const ownFirst = paths[0]?.[0]?.id;
+  const ordered = [...branches].sort(([a], [b]) => Number(a === ownFirst) - Number(b === ownFirst));
+
+  return ordered.flatMap(([id, rest]) => {
+    const suggestion = known.get(id);
+    return [...(suggestion ? [{ suggestion, depth }] : []), ...toLinesAbove(rest, known, suggestion ? depth + 1 : depth)];
+  });
 }
 
 // `inTree`: the suggestion is a line of a tree, which shows where it sits

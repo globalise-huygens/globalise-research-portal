@@ -188,6 +188,28 @@ describe('result list', () => {
         await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714');
         await expect(meerhuizen(page).getByTestId('result-date-label')).toHaveText('active');
       });
+
+      it('are those of the index until the records are read, and the rows stay where they are', async ({ page }) => {
+        let answer: (() => void) | undefined;
+        const held = new Promise<void>((resolve) => { answer = resolve; });
+        await page.route('**/_serverFn/**', async (route) => {
+          if (isServerFunction(route.request().url(), 'activeYears')) {
+            await held;
+          }
+          await route.continue();
+        });
+        await page.goto('/search?q=Meerhuizen&tab=ships');
+        await expectResultsLoaded(page);
+        const tops = () => results(page).evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().top)));
+
+        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714');
+        const before = await tops();
+        answer?.();
+
+        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714–1730');
+        expect(await tops()).toEqual(before);
+      });
+
     });
 
     it('names the other labels of a concept under its label', async ({ page }) => {

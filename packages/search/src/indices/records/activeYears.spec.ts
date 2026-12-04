@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkedArtNode } from '@globalise/common';
-import { findVoyages, toActiveYears } from './activeYears';
+import { findVoyages, isRecordName, toActiveYears } from './activeYears';
 
 const year = (from: number, to = from) => ({
   type: 'TimeSpan',
@@ -27,6 +27,23 @@ const meerhuizen: LinkedArtNode = {
   ],
 };
 
+describe(isRecordName.name, () => {
+  it('knows the name of a ship and of a voyage, in every form that the index has', () => {
+    for (const name of ['ship:DAS_ship0960', 'ship:bgb_ship12', 'ship:monsoon_traders_ship7', 'ship:gzm_ship10_2']) {
+      expect(isRecordName(name, 'ship'), name).toBe(true);
+    }
+    expect(isRecordName('voyage:11756', 'voyage')).toBe(true);
+    expect(isRecordName('voyage:11756', 'ship')).toBe(false);
+  });
+
+  // The server makes an address of a name and reads it
+  it('takes no name with a path, a query or anything else that leads elsewhere', () => {
+    for (const name of ['ship:x/../../anything', 'ship:a/../ship:DAS_ship0001', 'ship:x?q=1', 'ship:x#y', 'ship:..', 'ship:a..b', 'ship:', 'ship:a b', 'ship:a%2Fb']) {
+      expect(isRecordName(name, 'ship'), name).toBe(false);
+    }
+  });
+});
+
 describe(findVoyages.name, () => {
   it('names the voyages of a ship once each, from either address', () => {
     expect(findVoyages(meerhuizen)).toEqual(['voyage:11603', 'voyage:11674']);
@@ -36,7 +53,10 @@ describe(findVoyages.name, () => {
     expect(findVoyages({ type: 'HumanMadeObject' })).toEqual([]);
     expect(findVoyages({
       type: 'HumanMadeObject',
-      moved_by: [{ type: 'Voyage' }, { id: 'https://example.org/voyage:1', type: 'Voyage' }, { id: 'https://id.globalise.nl/hdl:20.500.14722/place:1', type: 'Place' }, 'text'],
+      moved_by: [
+        { type: 'Voyage' }, { id: 'https://example.org/voyage:1', type: 'Voyage' }, { id: 'https://id.globalise.nl/hdl:20.500.14722/place:1', type: 'Place' }, 'text',
+        { id: 'https://id.globalise.nl/hdl:20.500.14722/voyage:1/../../elsewhere', type: 'Voyage' },
+      ],
     })).toEqual([]);
   });
 });

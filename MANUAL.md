@@ -433,14 +433,15 @@ other.
   (when it was built, bought, hired or captured, the periods of its names, its wreck) and of
   all its voyages: the *Meerhuizen* is "active 1714–1730", built in 1714 and wrecked in 1730.
   They are read from the records of the ships on the page, so they appear a moment after the
-  list. A ship without any date has no years.
+  list; until then, and when the records can't be read, a ship shows the years of the index.
+  A ship without any date has no years.
 - **The order and the Date filter of the Ships tab go by fewer dates.** "Oldest first", "Newest
   first", the Date filter and `year:` use the dates of the index, which has only some of the
   dates of a ship: no wreck, no voyages, and a date at all for 1,425 of the 23,388 ships. So a
   list in the order of the years can show years that are out of order, and a ship that sailed
   in 1725 can be missing from 1720–1730. The years in the list are right; the index is behind.
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
-  dates at all. In the reference data only 6% of the ships have years, and 6% of the polities a type.
+  dates at all. In the reference data 6% of the polities have a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card
   has them all.
 - **A document shows its first three snippets**, in the order of its text, each with the scan it

@@ -11,13 +11,22 @@ const sources = new Set(['referred_to_by', 'subject_of']);
 const voyagesKey = 'moved_by';
 
 /**
+ * Whether a text is the name of a record of a type as the object card has it: `ship:DAS_ship0960`,
+ * `voyage:11756`. Letters, digits, `_`, `.` and `-` only: a name is made into an address that the
+ * server reads, so it can't hold a path or a query
+ */
+export function isRecordName(name: string, type: 'ship' | 'voyage'): boolean {
+  return name.startsWith(`${type}:`) && /^[\w.-]+$/.test(name.slice(type.length + 1)) && !name.includes('..');
+}
+
+/**
  * The records of the voyages of a ship, as they are named in the object card: `voyage:11756`.
  * The record of a ship only links to them; their dates are in their own records.
  */
 export function findVoyages(ship: LinkedArtNode): string[] {
   const voyages = Array.isArray(ship[voyagesKey]) ? ship[voyagesKey] : [];
   const names = voyages.flatMap((voyage) => (isLinkedArtNode(voyage) && voyage.id ? createObjectCardSplat(voyage.id) ?? [] : []));
-  return [...new Set(names)].filter((name) => name.startsWith('voyage:'));
+  return [...new Set(names)].filter((name) => isRecordName(name, 'voyage'));
 }
 
 /**

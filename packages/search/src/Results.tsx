@@ -94,13 +94,8 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     return <ResultsLoading/>;
   }
   const { results, total, offset } = data;
-  // Until they are read a ship has no years, and the years of the index when they can't be read
-  const toPeriod = (result: DocumentIndexModel): Period | undefined => {
-    if (!yearsFromRecords || isDocument(result)) {
-      return undefined;
-    }
-    return recordYears.isPending ? [] : recordYears.data?.[result.id] ?? result.period;
-  };
+  // Until they are read, and when they can't be read, a ship has the years of the index
+  const toPeriod = (result: DocumentIndexModel): Period => recordYears.data?.[result.id] ?? result.period;
 
   return (
     // While another page loads, the page before it stays, dimmed
@@ -112,7 +107,9 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
 
       {results.length > 0 && (
         <ul>
-          {results.map((result) => <ResultItem key={result.id} result={result} datesLabel={datesLabel} period={toPeriod(result)}/>)}
+          {results.map((result) => (
+            <ResultItem key={result.id} result={result} datesLabel={datesLabel} period={toPeriod(result)} keepsRoomForYears={yearsFromRecords}/>
+          ))}
         </ul>
       )}
 
@@ -141,13 +138,20 @@ function NoSuchPage({ page, onFirstPage }: { page: number; onFirstPage: () => vo
   );
 }
 
-// `period`: the years of the record, in place of those of the index
-function ResultItem({ result, datesLabel, period }: { result: DocumentIndexModel; datesLabel?: string; period?: Period }) {
+type ResultItemProps = {
+  result: DocumentIndexModel;
+  datesLabel?: string;
+  // The years of a record: those of the index, or those that were read from the record itself
+  period: Period;
+  keepsRoomForYears: boolean;
+};
+
+function ResultItem({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
   return isDocument(result)
     ? <DocumentResult result={result}/>
     : (
-      <Result type={result.type} period={period ?? result.period} periodLabel={datesLabel} title={result.title} subline={result.subline}
-        href={createObjectCardPath(result.id) ?? undefined}/>
+      <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
+        title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}/>
     );
 }
 

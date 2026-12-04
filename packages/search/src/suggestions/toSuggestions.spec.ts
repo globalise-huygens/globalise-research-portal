@@ -266,6 +266,31 @@ describe(toOpenedSuggestions.name, () => {
     expect(options.map(({ label, depth }) => [label, depth])).toEqual([['rank', 0], ['commerce', 0], ['captain', 1]]);
   });
 
+  it('keeps every line under the one it sits in, when two paths of a concept start at the same top', () => {
+    const node = (id: string) => ({ id: `thesaurus:${id}`, label: id });
+    const above = (id: string, ...path: string[]): FoundSuggestion =>
+      ({ field: 'profession', id: `thesaurus:${id}`, label: id, paths: [path.map(node)], hasNarrower: true });
+    const sailor: FoundSuggestion = {
+      ...merchant, id: 'thesaurus:sailor', label: 'sailor',
+      paths: [['occupations', 'maritime'].map(node), ['occupations', 'military'].map(node), ['rank'].map(node)],
+    };
+    const broader = [above('occupations'), above('maritime', 'occupations'), above('military', 'occupations'), above('rank')];
+
+    const { options } = toOpenedSuggestions({ of: sailor, broader, narrower: [above('boatswain', 'occupations', 'maritime', 'sailor')] });
+
+    expect(options.map(({ label, depth }) => [label, depth])).toEqual([
+      ['rank', 0], ['occupations', 0], ['military', 1], ['maritime', 1], ['sailor', 2], ['boatswain', 3],
+    ]);
+  });
+
+  it('moves a line up a level when the concept above it has no line of its own', () => {
+    const trader: FoundSuggestion = { field: 'profession', id: 'thesaurus:trader', label: 'merchant', hasNarrower: true };
+    // `commerce`, the top of the path, is not among the concepts to pick
+    const { options } = toOpenedSuggestions({ ...hierarchy, broader: [trader] });
+
+    expect(options.map(({ label, depth }) => [label, depth])).toEqual([['merchant', 0], ['merchant (voc)', 1], ['chief merchant', 2]]);
+  });
+
   it('leaves the path out of the note of a line: the tree shows it', () => {
     const { options } = toOpenedSuggestions(hierarchy);
 

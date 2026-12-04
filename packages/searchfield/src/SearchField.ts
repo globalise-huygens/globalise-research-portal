@@ -383,6 +383,15 @@ export default class SearchField {
           display: 'inline-block',
           width: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',
         },
+        // Not on the screen, and read out
+        '.cm-suggestion-level': {
+          position: 'absolute',
+          width: '1px',
+          height: '1px',
+          overflow: 'hidden',
+          clipPath: 'inset(50%)',
+          whiteSpace: 'nowrap',
+        },
         '.cm-suggestion-note': {
           display: 'block',
           paddingLeft: 'calc(var(--cm-suggestion-depth, 0) * 1.25em)',

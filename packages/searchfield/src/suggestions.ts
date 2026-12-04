@@ -177,6 +177,11 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     const indent = document.createElement('span');
     indent.className = `cm-suggestion-indent${suggestion.isCurrent ? ' cm-suggestion-current' : ''}`;
     indent.style.setProperty(depthProperty, String(suggestion.depth));
+    // What the indent and the mark show, for a screen reader: read before the name of the line
+    const level = document.createElement('span');
+    level.className = 'cm-suggestion-level';
+    level.textContent = `Level ${suggestion.depth + 1}${suggestion.isCurrent ? ', where you are' : ''}: `;
+    indent.append(level);
     return indent;
   };
 
