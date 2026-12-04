@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { fetchJson, type LinkedArtNode } from '@globalise/common';
-import { idBase } from '@globalise/common/uri';
+import { idBase, parseDocumentName } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { locateSnippets } from './locateSnippets';
@@ -19,8 +19,9 @@ import { type DocumentSnippets, maxSnippets, type Snippet, toSnippetHighlight } 
 
 const DocumentSnippetsRequestSchema = GlobaliseSearchStateSchema
   .extend({
-    // The name of the document, as the index has it
-    document: z.string().min(1).max(100),
+    // The name of the document, as the index has it. Its record is read by this name, so nothing
+    // else is let through
+    document: z.string().min(1).max(100).refine((name) => parseDocumentName(name) !== undefined, 'Not the name of a document'),
     // How many snippets to give, from the first
     limit: z.number().int().min(1).max(maxSnippets),
   }).superRefine((data, ctx) => validateFacets({ ...data, index: 'documents' }, ctx));

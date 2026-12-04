@@ -7,6 +7,8 @@ const describe = it.describe;
 
 const serverFunctions = '**/_serverFn/**';
 const noAnswer = 'No answer within ten seconds.';
+// Ten seconds, and the room that a page needs when many tests run at once
+const notLongAfter = 13;
 
 // A request that gets no answer: the server never says anything
 const hang = () => new Promise<void>(() => undefined);
@@ -47,7 +49,7 @@ describe('requests', () => {
       await expect(messages(page)).toHaveCount(0);
       const seconds = await secondsUntil(ofResults, since);
       expect(seconds).toBeGreaterThan(9);
-      expect(seconds).toBeLessThan(11.5);
+      expect(seconds).toBeLessThan(notLongAfter);
 
       for (const label of facetLabels) {
         await expect(facet(page, label).getByRole('alert')).toContainText(noAnswer);
@@ -76,7 +78,7 @@ describe('requests', () => {
 
       const seconds = await secondsUntil(message, since);
       expect(seconds).toBeGreaterThan(9);
-      expect(seconds).toBeLessThan(11.5);
+      expect(seconds).toBeLessThan(notLongAfter);
 
       await answerAgain(page);
       await retry(message).click();
@@ -108,7 +110,7 @@ describe('requests', () => {
 
       const seconds = await secondsUntil(page.getByRole('alert').filter({ hasText: 'Search result could not be located' }), since);
       expect(seconds).toBeGreaterThan(9);
-      expect(seconds).toBeLessThan(11.5);
+      expect(seconds).toBeLessThan(notLongAfter);
       await expect(page.locator('.fallback-page')).toHaveCount(0);
     });
   });

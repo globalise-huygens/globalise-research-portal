@@ -38,6 +38,12 @@ export default function parseQuery(source: string, tree: Tree, options: ParseOpt
   return { query, diagnostics };
 }
 
+// What the search server takes: a word can differ two letters at most, and a distance or a boost
+// beyond these is a slip of the hand. Without the limits such a query fails at the server
+const maxFuzzyDistance = 2;
+const maxDistance = 1000;
+const maxBoost = 1000;
+
 // A query without its place in the source; distributive, so each type keeps its own properties
 type QueryValue = TreeQuery extends infer T ? T extends TreeQuery ? Omit<T, keyof ASTBase> : never : never;
 
@@ -99,9 +105,14 @@ class QueryBuilder {
     const boost = childNamed(node, 'Boost');
     if (!query || !boost) {return query;}
 
+    const factor = Number(this.text(boost).slice(1));
+    if (factor > maxBoost) {
+      this.error(boost, `A boost can be ${maxBoost} at most, as in peper^2.`);
+      return query;
+    }
     return {
       ...query,
-      boost: Number(this.text(boost).slice(1)),
+      boost: factor,
       span: { from: query.span.from, to: node.to },
       raw: this.source.slice(query.span.from, node.to),
     };
@@ -135,6 +146,7 @@ class QueryBuilder {
     if (!term) {return null;}
 
     const word = readWord(this.text(term));
+    this.checkSign(term);
     if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
       this.error(term, 'Add letters to the wildcard, as in slav*.');
       return null;
@@ -147,7 +159,22 @@ class QueryBuilder {
       return this.withBase(word, term);
     }
     const distance = this.distance(fuzzy);
+    if (distance !== undefined && distance > maxFuzzyDistance) {
+      this.error(fuzzy, `A word can differ ${maxFuzzyDistance} letters at most: write ~1 or ~2.`);
+      return this.withBase(word, term);
+    }
     return this.withBase({ type: 'fuzzy', value: word.value, ...(distance !== undefined ? { distance } : {}) }, node);
+  }
+
+  // `-word` and `+word` leave a word out or ask for it in other search engines. Here the sign is
+  // not read, so the word is searched: the opposite of what `-word` means there
+  private checkSign(term: SyntaxNode) {
+    const [, sign, word] = /^([-+])(.*[\p{L}\p{N}].*)$/u.exec(this.text(term)) ?? [];
+    if (sign === '-') {
+      this.warning(term, `The - before “${word}” is ignored: the word is searched. To leave it out, write NOT ${word}.`);
+    } else if (sign === '+') {
+      this.warning(term, `The + before “${word}” is ignored: every word of a query has to be found already.`);
+    }
   }
 
   // A phrase in quotes, with the number of words its words may be apart: `"slaven Batavia"~5`
@@ -164,10 +191,16 @@ class QueryBuilder {
       this.error(proximity, 'Say how many words apart, as in "slaven Batavia"~5.');
       return this.withBase({ type: 'phrase', value }, phrase);
     }
+    if (this.isTooFar(proximity, distance)) {return this.withBase({ type: 'phrase', value }, phrase);}
+
     return this.withBase({ type: 'phrase', value, proximity: distance }, node);
   }
 
   private regex(node: SyntaxNode): TreeQuery {
+    // `12/3/1700` is not meant as a regular expression between two numbers
+    if (/[\p{L}\p{N}]/u.test(this.source[node.from - 1] ?? '')) {
+      this.warning(node, `“${this.text(node)}” is read as a regular expression. To search for a /, write \\/.`);
+    }
     // Keep the escapes of the regular expression itself (`\d`); only `\/` is the grammar's own
     const value = this.text(node).slice(1, -1).replace(/\\\//g, '/');
     return this.withBase({ type: 'regex', value }, node);
@@ -191,6 +224,7 @@ class QueryBuilder {
       this.error(proximity, 'Say how many words apart, as in ( … )~5.');
       return this.join(clauses);
     }
+    if (this.isTooFar(proximity, distance)) {return this.join(clauses);}
 
     // `(a b)~5` and `(a AND b)~5` are the same: each term is one of the things to be near
     const terms = clauses.flatMap((clause) => (clause.type === 'and' && clause.boost === undefined ? clause.clauses : [clause]));
@@ -308,6 +342,8 @@ class QueryBuilder {
         this.error(node, 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).');
         return null;
       }
+      if (this.isTooFar(node.lastChild?.prevSibling ?? node, distance)) {return null;}
+
       return this.withBase({ type: 'near', clauses: args.slice(0, -1), distance }, node);
     }
 
@@ -334,6 +370,14 @@ class QueryBuilder {
       span: { from, to },
       raw: this.source.slice(from, to),
     };
+  }
+
+  // Whether a distance in words is more than the search takes; says so at the node of the distance
+  private isTooFar(node: SyntaxNode, distance: number): boolean {
+    if (distance <= maxDistance) {return false;}
+
+    this.error(node, `Words can be ${maxDistance} words apart at most.`);
+    return true;
   }
 
   // The number after a `~`, if any

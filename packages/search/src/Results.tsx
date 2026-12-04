@@ -50,7 +50,7 @@ export default function Results() {
   // The tab says why it has no results for a query that is not about its records
   const reason = isRecordsTab(activeIndex) ? whyNotSearched(searchState.query, activeIndex) : undefined;
   if (reason) {
-    return <p className={classes.messages} data-test="not-searched">{reason}</p>;
+    return <p className={classes.messages} role="status" data-test="not-searched">{reason}</p>;
   }
 
   return (
@@ -74,10 +74,12 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     throwOnError: true,
   });
 
-  // The list starts at its top on another page, as a new page does
+  // The list starts at its top on another page, as a new page does. The focus goes there too: it
+  // was on a button under the list, which is out of view now
   const openPage = (opened: number) => {
     setPage(opened);
     topRef.current?.scrollIntoView({ block: 'start' });
+    topRef.current?.focus({ preventScroll: true });
   };
 
   // The years of the ships of the page come after the page, from their records
@@ -101,7 +103,7 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     // While another page loads, the page before it stays, dimmed
     <div className={cn(classes.results, isPlaceholderData && classes.loading)} aria-busy={isPlaceholderData}
       data-test="result-page">
-      <div ref={topRef}>
+      <div ref={topRef} tabIndex={-1} className={classes.top}>
         <ResultsBar offset={offset} shown={results.length} total={total}/>
       </div>
 
@@ -114,7 +116,7 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
       )}
 
       {total === 0 && (
-        <p className={classes.noResults} data-test="no-results">No {tabDefinitions[activeIndex].results} found.</p>
+        <p className={classes.noResults} role="status" data-test="no-results">No {tabDefinitions[activeIndex].results} found.</p>
       )}
 
       {/* A page from a url, beyond the last page */}

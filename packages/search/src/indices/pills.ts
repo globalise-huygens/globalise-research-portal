@@ -1,4 +1,4 @@
-import type { TreeQuery } from '@knaw-huc/searchfield';
+import { escapePattern, type TreeQuery } from '@knaw-huc/searchfield';
 import type { DocumentsSearch } from '../fields/fieldRegistry';
 
 /**
@@ -41,9 +41,6 @@ export function toRecordId(id: string): { documentId: string; localId: string } 
   const documentId = id.slice(id.lastIndexOf('/') + 1);
   return { documentId, localId: documentId.slice(documentId.indexOf(':') + 1) };
 }
-
-/** A literal text inside a wildcard pattern */
-export const escapePattern = (text: string) => text.replace(/[*?\\]/g, '\\$&');
 
 /**
  * Whether "any …" (`ship:*`) can be searched for a field. Not for records that are not annotated

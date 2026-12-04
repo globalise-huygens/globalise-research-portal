@@ -1,18 +1,17 @@
 import { useMemo } from 'react';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
-import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry } from './fields/fieldRegistry';
 import { defaultTab } from './fields/tabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { getQueryMessages } from './indices/documents/queryMessages';
 import QueryExpansion from './queryExpansion/QueryExpansion';
 import classes from './ResultsHeader.module.css';
+import { parseSearchQuery } from './fields/parseSearchQuery';
 
 export default function ResultsHeader() {
   const { query } = useSearchFacet();
   const activeIndex = useActiveIndex();
   const { notices } = useMemo(
-    () => getQueryMessages(getQuery(query ?? '', { fields: fieldRegistry }).query ?? undefined),
+    () => getQueryMessages(parseSearchQuery(query ?? '').query ?? undefined),
     [query],
   );
 

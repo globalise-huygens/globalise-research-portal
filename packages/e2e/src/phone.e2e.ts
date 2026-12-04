@@ -69,7 +69,7 @@ describe('on a phone', () => {
     await expect(selectedFilters(page)).toContainText('Place: Jakarta');
     await expect.poll(() => resultCount(page)).toBeLessThan(ships);
     await expectFitsScreen(page);
-    await selectedFilters(page).getByRole('button', { name: 'Click to remove from search filters' }).tap();
+    await selectedFilters(page).getByRole('button', { name: 'Remove the filter Place: Jakarta' }).tap();
     await expect(selectedFilters(page)).toHaveCount(0);
     await expect.poll(() => resultCount(page)).toBe(ships);
 

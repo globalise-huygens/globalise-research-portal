@@ -7,8 +7,9 @@ const neverAnswers = (signal: AbortSignal) => new Promise<never>((_resolve, reje
   signal.addEventListener('abort', () => reject(new DOMException('The request was stopped', 'AbortError')));
 });
 
+// A request that does not reach the server, as `fetch` reports it
 const failsAfter = (ms: number) => () => new Promise<never>((_resolve, reject) => {
-  setTimeout(() => reject(new Error('Failed to fetch')), ms);
+  setTimeout(() => reject(new TypeError('Failed to fetch')), ms);
 });
 
 describe(withinTimeLimit.name, () => {
@@ -35,9 +36,9 @@ describe(withinTimeLimit.name, () => {
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it('asks again by itself after a failure, a second later', async () => {
+  it('asks again by itself when the request did not arrive, a second later', async () => {
     const ask = vi.fn<() => Promise<string>>()
-      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce('answer');
     const answer = withinTimeLimit(ask);
 
@@ -50,7 +51,7 @@ describe(withinTimeLimit.name, () => {
   });
 
   it('fails with the error of the request when it has failed three times', async () => {
-    const ask = vi.fn(() => Promise.reject(new Error('Failed to fetch')));
+    const ask = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     const answer = withinTimeLimit(ask);
     answer.catch(vi.fn());
 
@@ -61,11 +62,13 @@ describe(withinTimeLimit.name, () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('does not ask again for a search that the server stopped: that is its answer', async () => {
-    const ask = vi.fn(() => Promise.reject(new Error(searchTooSlowMessage)));
+  it('does not ask again when the server answered with an error: the same request gets it again', async () => {
+    for (const message of [searchTooSlowMessage, 'parsing_exception: the query can not be read']) {
+      const ask = vi.fn(() => Promise.reject(new Error(message)));
 
-    await expect(withinTimeLimit(ask)).rejects.toThrow(searchTooSlowMessage);
-    expect(ask).toHaveBeenCalledTimes(1);
+      await expect(withinTimeLimit(ask)).rejects.toThrow(message);
+      expect(ask).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('has one time limit for a request and its retries: slow failures end at ten seconds too', async () => {

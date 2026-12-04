@@ -33,7 +33,7 @@ exports[`the queries of task 2 > compiles (peper OR nagelen) AND Banda 1`] = `
           "minimum_should_match": 1,
           "should": [
             {
-              "match": {
+              "match_phrase": {
                 "annotatedText": {
                   "boost": undefined,
                   "query": "peper",
@@ -41,7 +41,7 @@ exports[`the queries of task 2 > compiles (peper OR nagelen) AND Banda 1`] = `
               },
             },
             {
-              "match": {
+              "match_phrase": {
                 "annotatedText": {
                   "boost": undefined,
                   "query": "nagelen",
@@ -52,7 +52,7 @@ exports[`the queries of task 2 > compiles (peper OR nagelen) AND Banda 1`] = `
         },
       },
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "Banda",
@@ -83,6 +83,8 @@ exports[`the queries of task 2 > compiles (place:Batavia event:Payment)~5 1`] = 
               "intervals": [
                 {
                   "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
                     "query": "Batavia",
                   },
                 },
@@ -224,6 +226,8 @@ exports[`the queries of task 2 > compiles batavia NOT IN place 1`] = `
         "intervals": [
           {
             "match": {
+              "max_gaps": 0,
+              "ordered": true,
               "query": "batavia",
             },
           },
@@ -251,6 +255,8 @@ exports[`the queries of task 2 > compiles batavia NOT IN place:* 1`] = `
         "intervals": [
           {
             "match": {
+              "max_gaps": 0,
+              "ordered": true,
               "query": "batavia",
             },
           },
@@ -349,7 +355,7 @@ exports[`the queries of task 2 > compiles occupation:koopman 1`] = `
 
 exports[`the queries of task 2 > compiles peper 1`] = `
 {
-  "match": {
+  "match_phrase": {
     "annotatedText": {
       "boost": undefined,
       "query": "peper",
@@ -363,7 +369,7 @@ exports[`the queries of task 2 > compiles peper NOT nagelen 1`] = `
   "bool": {
     "must": [
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "peper",
@@ -374,7 +380,7 @@ exports[`the queries of task 2 > compiles peper NOT nagelen 1`] = `
         "bool": {
           "must_not": [
             {
-              "match": {
+              "match_phrase": {
                 "annotatedText": {
                   "boost": undefined,
                   "query": "nagelen",
@@ -395,7 +401,7 @@ exports[`the queries of task 2 > compiles peper OR nagelen 1`] = `
     "minimum_should_match": 1,
     "should": [
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "peper",
@@ -403,7 +409,7 @@ exports[`the queries of task 2 > compiles peper OR nagelen 1`] = `
         },
       },
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "nagelen",
@@ -420,7 +426,7 @@ exports[`the queries of task 2 > compiles peper nagelen 1`] = `
   "bool": {
     "must": [
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "peper",
@@ -428,7 +434,7 @@ exports[`the queries of task 2 > compiles peper nagelen 1`] = `
         },
       },
       {
-        "match": {
+        "match_phrase": {
           "annotatedText": {
             "boost": undefined,
             "query": "nagelen",
@@ -484,6 +490,8 @@ exports[`the queries of task 2 > compiles person:adriaan 1`] = `
         "intervals": [
           {
             "match": {
+              "max_gaps": 0,
+              "ordered": true,
               "query": "adriaan",
             },
           },
@@ -529,7 +537,7 @@ exports[`the queries of task 2 > compiles timmerman~1 1`] = `
 
 exports[`the queries of task 2 > compiles title:missive 1`] = `
 {
-  "match": {
+  "match_phrase": {
     "title": {
       "boost": undefined,
       "query": "missive",
@@ -549,11 +557,15 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
               "intervals": [
                 {
                   "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
                     "query": "pepper",
                   },
                 },
                 {
                   "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
                     "query": "cloves",
                   },
                 },
@@ -580,6 +592,8 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
               "intervals": [
                 {
                   "match": {
+                    "max_gaps": 0,
+                    "ordered": true,
                     "query": "Batavia",
                   },
                 },

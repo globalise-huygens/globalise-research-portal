@@ -83,7 +83,7 @@ function SelectedFacetValues({ facet, values, onRemove }: SelectedFacet & { onRe
         <span className={classes.name}>{facet.label}: </span>{toLabel(value)}
       </span>
 
-      <Button aria-label="Click to remove from search filters" onClick={() => onRemove(value)}>
+      <Button aria-label={`Remove the filter ${facet.label}: ${toLabel(value)}`} onClick={() => onRemove(value)}>
         <IconClose aria-hidden="true"/>
       </Button>
     </div>

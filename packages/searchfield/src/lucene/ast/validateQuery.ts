@@ -49,7 +49,8 @@ export default function validateQuery(query: TreeQuery, fields: FieldList): Quer
         break;
       case 'field': {
         const kind = checkPill(query, query.field, context);
-        if (kind === 'translation') {visit(query.clause, { proximity: false, translation: true });}
+        // The value of a field has the same rules: `person:((a NOT b)~5)`
+        visit(query.clause, kind === 'translation' ? { proximity: false, translation: true } : context);
         break;
       }
       case 'any':
@@ -61,6 +62,8 @@ export default function validateQuery(query: TreeQuery, fields: FieldList): Quer
       case 'notcontaining':
         if (context.translation) {
           error(query, `${query.type}( … ) can’t be used inside translation:( … ), because the translation isn’t annotated.`);
+        } else if (hasNot(query.container) || hasNot(query.clause)) {
+          error(query, `NOT can’t be used inside ${query.type}( … ). Put it outside the brackets.`);
         }
         break;
       case 'not-in':
@@ -97,6 +100,23 @@ export default function validateQuery(query: TreeQuery, fields: FieldList): Quer
 }
 
 const words = ['term', 'phrase', 'prefix-wildcard', 'wildcard', 'fuzzy', 'regex', 'field', 'any', 'entity'];
+
+// Whether a part of the query has a NOT in it, at any depth
+function hasNot(query: TreeQuery): boolean {
+  switch (query.type) {
+    case 'not':
+      return true;
+    case 'and':
+    case 'or':
+    case 'proximity':
+    case 'near':
+      return query.clauses.some(hasNot);
+    case 'field':
+      return hasNot(query.clause);
+    default:
+      return false;
+  }
+}
 
 function canBeContained(query: TreeQuery): boolean {
   return words.includes(query.type) || (query.type === 'or' && query.clauses.every(canBeContained));

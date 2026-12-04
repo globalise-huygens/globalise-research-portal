@@ -105,7 +105,8 @@ tested in `packages/search/src/manual.spec.ts`.
 | `paar*` | words that start with *paar* | 39,695 |
 | `*paard*` | words with *paard* in them, anywhere | 29,989 |
 | `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
-| `paerd~1` | words that differ one letter from *paerd* | 13,565 |
+| `paerd~1` | words that differ one letter from *paerd*. `~2` is two letters, and the most | 13,565 |
+| `gouverneur-generaal` | the parts of a word with a hyphen next to each other, as `"gouverneur generaal"` | 67,082 |
 | `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 56 |
 | `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
 | `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
@@ -121,6 +122,9 @@ tested in `packages/search/src/manual.spec.ts`.
   quotes, a word with a wildcard or a `~`, and the value of a field are searched as written.
 - **Numbers are words**: `1680` finds the number in the text. For documents of a year, use
   `year:1680`.
+- **A word with a hyphen or another sign in it** (`gouverneur-generaal`, `p=r`) is searched as
+  its parts next to each other: the index splits a word there.
+- **The number behind `( … )~` and `"…"~`** is 1000 at most.
 
 ### Fields
 
@@ -273,12 +277,20 @@ The messages marked as a notice are notes: the query is searched.
 | `settlement:Ternate~1` | “settlement:” takes a word, a phrase or a word with a wildcard, not “Ternate~1”. The same for occupations, concepts, events and polities |
 | `polity:(siam NOT mataram)` | NOT can’t be used inside “polity:( … )”. Put it outside the brackets, as in polity:a NOT polity:b. The same for persons, places, ships and organisations |
 | `doctype:letter NOT IN place` | “doctype:” is not marked in the text, so it can’t be before NOT IN. |
+| `timmerman~5` | A word can differ 2 letters at most: write ~1 or ~2. |
+| `(peper nagelen)~1001` | Words can be 1000 words apart at most. |
+| `peper^5000` | A boost can be 1000 at most, as in peper^2. |
+| `peper -nagelen` | The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen. This is a notice: other search engines read `-nagelen` as "not nagelen", this one does not. The same for a `+` before a word |
+| `12/3/1700` | “/3/” is read as a regular expression. To search for a /, write \/. This is a notice: write `12\/3\/1700`, or the three numbers apart |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents). The same for `header:` and `margin:`: the headers and margins of a page can't be searched separately |
 
 Good to know:
 
-- Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`:
-  `Slav*` finds what `slav*` finds.
+- Words are matched as whole words, without regard to capitals, also with a wildcard or a `~`
+  and in a regular expression: `Slav*` finds what `slav*` finds, and `/Bata.ia/` what
+  `/bata.ia/` finds.
+- A regular expression that the search server can't read (`/[/`) is not caught by the bar: the
+  result list says "This search could not be run. Check the query, or try again."
 - A word of only punctuation (`peper - nagelen`) is left out, also inside `( … )~N`.
 - A pill can have a wildcard: `polity:Matar*`, `settlement:java*`, `profession:koop*`.
 - `ship:` is every object that people made, not only ships: the index has one kind of annotation
@@ -969,20 +981,22 @@ inside a part the arrow keys move.
 
 | Part | Keys | For a screen reader |
 | --- | --- | --- |
+| The page | | One main part with the heading "Search the archives"; the filters are a part named "Filters" |
 | The search bar | See the keys under "The search bar" | The text box "Search the archives", described by the sentence under it; the messages about the query are read out when they appear |
 | The + menu | See the keys under "The + menu" | A toolbar; the line under the items is the description of the item that has the focus |
 | Suggestions | ↓ ↑, Enter or Tab, → ←, Escape | A list of options in groups; a line of a tree says its level |
 | Tabs | ← →, Enter | A list of tabs, each named with its count; a tab that can't search the query is described by the reason |
-| Results | Tab, Enter | A list; each title is a heading and a link |
-| Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values; → opens a level, and → again goes to the checkbox of the value, where Space ticks it, and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a bar of the date histogram is named by its years and its number of results |
-| Pages and order | Tab, ← →, Enter | "Pages of results", "Order of the results", "Results per page" |
+| Results | Tab, Enter | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear |
+| Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values, and Space ticks the one that has the focus. → opens a level, and → again goes to the checkbox of the value and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a row says whether it is ticked. A bar of the date histogram is named by its years and its number of results, the two ends of the slider are "From year" and "To year", and the × of a chip says which filter it removes |
+| Pages and order | Tab, ← →, Enter. On another page the focus is at the top of the list | "Pages of results", "Order of the results", "Results per page" |
 
 - A message that needs your attention (an error in the query, a request that failed) is read out
   when it appears. Its "Try again" button is right behind it.
 - Lighthouse gives `/search?q=batavia` an accessibility score of 100, on a desktop and on a
   phone; a test asks for 90 or more.
-- Not there yet: a screen reader is not told that a pill can be opened (Alt+↓ next to it), and
-  the cards of the values of a filter need a pointer.
+- Not there yet: a screen reader is not told that a pill can be opened (Alt+↓ next to it), the
+  cards of the values of a filter need a pointer, the nine bars of the date histogram are nine
+  stops for Tab, and after "Try again" the focus has to be brought back with Tab.
 
 ## When something goes wrong
 
@@ -998,7 +1012,7 @@ longer than ten seconds without a message.
 | "This query has an error, so it is not searched. Correct it in the search bar and press Enter." | The address of the page has a query with an error | Correct it in the bar |
 | "This wildcard is too broad to search quickly; add more letters." or "This search takes too long. Make it more specific, for example with a year or an extra word." | The search server worked on the search for eight seconds and stopped | Change the search as the message says. "Try again" searches the same again |
 | "No answer within ten seconds." | The page asked, asked again, and after ten seconds stopped waiting: the network or the server is slow or down | "Try again", right behind the message |
-| "This search could not be run. Check the query, or try again." | The request failed three times in a row | "Try again"; when it keeps failing, try a simpler query |
+| "This search could not be run. Check the query, or try again." | The server answered with an error, or the request did not reach it three times in a row | "Try again"; when it keeps failing, try a simpler query |
 | "This filter could not be loaded.", "The number of results per tab could not be loaded.", "The snippets of this document could not be loaded." | That part of the page failed; the other parts are there | "Try again" in that part |
 | A question mark as the count of a tab | The count of that tab failed; the other tabs have theirs | Open the tab: its list is searched anew |
 | "label not loaded" in a chip of a filter | The name of the selected value could not be read; the filter itself works | Reload the page |
@@ -1008,8 +1022,9 @@ longer than ten seconds without a message.
 | "The details could not be loaded." in a card | The record of a pill or of a filter value could not be read | The search works without it |
 | "Search result could not be located" in the viewer | The viewer could not find the hit of the snippet in the document; it shows the first hit, or the first page | Step through the hits with the bar at the bottom |
 
-A request that fails is first sent again by the page itself, twice, a second apart: a network that
-drops for a moment is not seen.
+A request that does not reach the server is first sent again by the page itself, twice, a second
+apart: a network that drops for a moment is not seen. An error that the server answers with is
+shown at once.
 
 ## What the search does not do yet
 

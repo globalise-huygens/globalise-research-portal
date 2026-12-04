@@ -1,7 +1,6 @@
-import { getQuery } from '@knaw-huc/searchfield';
+import { parseSearchQuery } from '../fields/parseSearchQuery';
 import type { Client } from '@elastic/elasticsearch';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
-import { fieldRegistry } from '../fields/fieldRegistry';
 import compileQuery from '../indices/documents/compileQuery.server';
 import resolveQuery from '../indices/resolveQuery.server';
 import type { ResolvedQuery } from '../indices/resolvedQuery';
@@ -34,7 +33,7 @@ export default function countDocuments(elastic: Client, sources: readonly string
 // `known`: what the pills refer to, when the caller has looked that up already
 async function countAll(elastic: Client, sources: string[], known?: ResolvedQuery): Promise<number[]> {
   const queries = await Promise.all(sources.map(async (source) => {
-    const { query } = getQuery(source, { fields: fieldRegistry });
+    const { query } = parseSearchQuery(source);
     return query ? compileQuery(query, { resolved: known ?? await resolveQuery(elastic, query) }) : null;
   }));
   const countable = queries.flatMap((query, index) => (query ? [{ query, index }] : []));

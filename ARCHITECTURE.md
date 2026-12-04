@@ -109,7 +109,8 @@ packages/search/src/
     pills.ts, resolvedQuery.ts, queryParts.ts
                             what the compilers share
   fields/                   the field registry: the fields of the query language, how each tab
-                            searches them, how their pills look (pillPresentation.ts) and what
+                            searches them (parseSearchQuery.ts reads a query with them), how
+                            their pills look (pillPresentation.ts) and what
                             the card of a pill offers (pillChoices.ts); the tabs (tabs.ts) and
                             their facets (facets.ts); the annotation types, event types and
                             categories
@@ -153,6 +154,9 @@ packages/searchfield/src/
   `notcontaining` of the earlier syntax. Each node has its `span` in the source.
 - **Diagnostics** have a position, a severity (`error`: can't be searched as written; `warning`:
   searched, but maybe not as meant) and a message. The query tree leaves out what can't be read.
+- **What the search server would refuse is an error in the bar**: a word that differs more than
+  two letters (`~3`), a distance or a boost above 1000. A `-` or `+` before a word, and a regular
+  expression between two words (`12/3/1700`), are searched with a notice.
 
 ## The search bar
 
@@ -463,6 +467,9 @@ packages/search/src/
 - **The Elasticsearch client is handed in.** `indices/documents/index.ts` is also loaded in the
   browser (the server functions validate with the list of indexes), so nothing it imports may
   import the client. The server function passes it: `index.compile(query, { elastic, expansions })`.
+- **A word is searched as a phrase.** The index splits a word at a hyphen or another sign
+  (`gouverneur-generaal`), and its parts are to be found next to each other, not either of
+  them. A regular expression is put in small letters, as the words of the index are.
 - **Spelling variants** are part of the compiled query for plain words: a word becomes the word
   or any of its selected variants, each variant as a phrase. A phrase in quotes is searched as
   written, also a single word in quotes (DECISIONS.md, decision 172).
@@ -599,6 +606,12 @@ packages/search/src/
   filter of that row is the concept without what is below it. A level is ticked when every row
   below it is; with this row that says what is filtered. The tree of the Concepts tab has no such
   rows: its values are the results.
+- **The ticks are the selection of the tree.** `FacetTree` gives the tree of
+  `react-aria-components` the ticked rows as its selection (`selectedKeys`) and reads a press
+  from what it hands back (`onSelectionChange`): the one row that differs. So a click on a
+  checkbox, a click on a row and Space on a row are one thing, and a row says to a screen
+  reader whether it is ticked. The checkbox of a row is the `selection` slot of the tree; a
+  level with only some rows ticked gets its dash from the ticks.
 - **The ticks of a tree** (`utils/treeSelection.ts`, used by `FacetTree`) are kept as the menu of
   entity tags in the viewer keeps its own: by the rows at the ends of the tree, with the levels
   above them derived (ticked, or partly ticked with a dash). `toKey` says which rows are the same
@@ -771,16 +784,20 @@ packages/search/src/
 
 - **One limit in the browser, around everything.** The route `/search` is not rendered on the
   server, so every request starts in the browser. `withinTimeLimit(ask)` gives a request ten
-  seconds, its retries included: two of them, a second after a failure. Then it stops the
-  request (the signal that `ask` gets) and fails with `noAnswerMessage`. TanStack Query does not
-  retry these queries: there each retry would start its own time. A query that can be cancelled
-  (the suggestions, the years of the ships) hands its own signal in, and is not asked again
-  once that is stopped.
-- **Elasticsearch stops earlier.** Every search has `timeout: searchTimeout`, eight seconds: the
-  server function then fails with the message that says what to change (`toTimeoutMessage`: a
-  wildcard that is too broad, or a search that is too broad), which is in the browser before
-  the ten seconds are over. Such a message is the answer: it is not asked again
-  (`isSearchMessage`).
+  seconds, its retries included. Then it stops the request (the signal that `ask` gets) and
+  fails with `noAnswerMessage`. A request that did not reach the server (`fetch` fails with a
+  `TypeError`) is sent again, twice, a second apart; an error that the server answered with is
+  not: the same request would get it again. TanStack Query does not retry these queries: there
+  each retry would start its own time. A query that can be cancelled (the suggestions, the
+  years of the ships) hands its own signal in, and is not asked again once that is stopped.
+- **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
+  values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,
+  eight seconds: the server function then fails with the message that says what to change
+  (`toTimeoutMessage`: a wildcard that is too broad, or a search that is too broad), which is
+  in the browser before the ten seconds are over. `isSearchMessage` knows such a message from
+  other errors, so that the page shows it as it is. The lookups before a search
+  (`resolveQuery`, `heldConcepts`), the counts of the suggestions and the hits for the viewer
+  have no such limit: they end at the ten seconds of the client and of the page.
 - **Where a failure shows.** The result list and each facet are inside a `RequestErrorBoundary`,
   which shows the message of the error when it is one for the user, and else its own ("This
   search could not be run. …"). The tabs, the snippets of a document and the tree of the + menu

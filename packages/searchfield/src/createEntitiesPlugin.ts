@@ -58,6 +58,7 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
         if (iconFromConfig) {
           const icon = iconFromConfig.cloneNode(true) as SVGElement;
           icon.classList = `cm-entity-icon ${classNames.entityIcon ?? ''}`.trim();
+          icon.setAttribute('aria-hidden', 'true');
           el.append(icon);
         }
       }
@@ -69,6 +70,8 @@ export default function createEntitiesPlugin(config: AutocompleteConfig, classNa
 
       const cross = document.createElement('span');
       cross.textContent = '✕';
+      // For the pointer; a screen reader has the keyboard: Backspace
+      cross.setAttribute('aria-hidden', 'true');
       cross.classList = `cm-entity-cross ${classNames.entityCross ?? ''}`.trim();
       cross.addEventListener('click', (e) => {
         e.preventDefault();

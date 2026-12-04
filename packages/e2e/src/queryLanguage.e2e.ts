@@ -1,5 +1,5 @@
 import { expect, test as it, type Page } from '@playwright/test';
-import { queryProblems, resultTitles, results } from './searchPage.ts';
+import { facet, queryProblems, resultTitles, results } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -33,6 +33,8 @@ describe('query language', () => {
 
     await expect(queryProblems(page)).toContainText('This bracket is not closed.');
     await expect(page.getByText('This query has an error, so it is not searched.')).toBeVisible();
+    // Not by the filters either: they would count the part of the query that can be read
+    await expect(facet(page, 'Archive').getByRole('row')).toHaveCount(0);
     await expect(results(page)).toHaveCount(0);
   });
 });

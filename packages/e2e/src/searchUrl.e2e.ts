@@ -30,7 +30,7 @@ describe('search url', () => {
     await expectUrlParams(page, { q: 'paard', ead: kamerZeeland });
     await expect(selectedFilters(page)).toContainText('Archive: Deel II Kamer Zeeland');
 
-    await selectedFilters(page).getByRole('button', { name: /remove/ }).click();
+    await selectedFilters(page).getByRole('button', { name: /^Remove the filter / }).click();
 
     await expectUrlParams(page, { q: 'paard', ead: null });
     await expect(selectedFilters(page)).toHaveCount(0);

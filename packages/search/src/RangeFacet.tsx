@@ -6,16 +6,13 @@ import { cn, IconExpandSection } from '@globalise/design';
 import { toYears } from './elasticsearch/facetFilters';
 import type { RangeFacet as RangeFacetDefinition } from './fields/facets';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
-import type { GlobaliseSearchState } from './utils/getSearchState';
+import { noSearch } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useAddToSearch } from './utils/useAddToSearch';
-
-// Before the first search can run: its spelling variants are loading
-const noSearch: GlobaliseSearchState = {};
 
 type RangeFacetProps = {
   facet: RangeFacetDefinition;
@@ -71,7 +68,9 @@ function RangeSlider({ facet, stateKey }: RangeFacetProps) {
 
   return (
     <>
-      <Slider aria-label="Range slider" value={curMinMax} minValue={min} maxValue={max} step={1}
+      <Slider aria-label="Years" value={curMinMax} minValue={min} maxValue={max} step={1}
+        // A year, not a number: 1605, not 1,605
+        formatOptions={{ useGrouping: false }}
         onChange={setCurMinMax} onChangeEnd={([from, to]) => select(from, to)}>
         <Histogram terms={terms} curMinMax={curMinMax}/>
         <RangeSliderTrack/>
@@ -98,8 +97,8 @@ function RangeSliderTrack() {
           '--size': ((state.getThumbPercent(1) - state.getThumbPercent(0)) * 100).toString() + '%',
         } as CSSProperties}/>
 
-        {['min', 'max'].map((key, idx) =>
-          <SliderThumb key={key} index={idx} className={classes.thumb}/>,
+        {['From year', 'To year'].map((label, idx) =>
+          <SliderThumb key={label} index={idx} aria-label={label} className={classes.thumb}/>,
         )}
       </>}
     </SliderTrack>

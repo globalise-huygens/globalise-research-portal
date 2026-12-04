@@ -527,7 +527,7 @@ describe('facets', () => {
       await expect.poll(() => resultTotal(page)).toBe(1);
       expect(new URL(page.url()).searchParams.get('places.place')).toContain('place:');
 
-      await selectedFilters(page).getByRole('button', { name: /remove/ }).click();
+      await selectedFilters(page).getByRole('button', { name: /^Remove the filter / }).click();
       await expect.poll(() => resultTotal(page)).toBe(all);
     });
 
@@ -604,6 +604,43 @@ describe('facets', () => {
       expect(await facetCount(facet(page, 'Ship type').getByRole('row', { name: type, exact: true }))).toBeGreaterThan(forQuery);
     });
 
+    it('ticks a value with the keyboard: Space on its row, which then says that it is selected', async ({ page }) => {
+      await open(page, '/search?tab=ships&q=batavia');
+      const jakarta = facetValue(page, 'Place', 'Jakarta');
+      await expect(jakarta).toHaveAttribute('aria-selected', 'false');
+
+      await jakarta.focus();
+      await page.keyboard.press('Space');
+
+      await expect(jakarta.getByRole('checkbox')).toBeChecked();
+      await expect(jakarta).toHaveAttribute('aria-selected', 'true');
+      await expect(selectedFilters(page)).toContainText('Place: Jakarta');
+
+      // Escape leaves the ticks; Space unticks
+      await jakarta.focus();
+      await page.keyboard.press('Escape');
+      await expect(jakarta.getByRole('checkbox')).toBeChecked();
+      await page.keyboard.press('Space');
+      await expect(jakarta.getByRole('checkbox')).not.toBeChecked();
+      await expect(selectedFilters(page)).toHaveCount(0);
+    });
+
+    it('opens a level of a tree with the arrow keys, and ticks a value below it with Space', async ({ page }) => {
+      await open(page, '/search?q=batavia');
+      const zeeland = facetValue(page, 'Archive', 'Deel II Kamer Zeeland');
+
+      await zeeland.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(zeeland).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+
+      // The level has a dash: some of what is below it is ticked
+      await expect(selectedFilters(page)).toContainText('Archive:');
+      await expect(zeeland.getByRole('checkbox')).toHaveJSProperty('indeterminate', true);
+      await expect(zeeland).toHaveAttribute('aria-selected', 'false');
+    });
+
     it('remembers the selection of each tab, and shows the chips of the open tab only', async ({ page }) => {
       await open(page, '/search?tab=ships');
       await tick(facetValue(page, 'Place', 'Makassar'));
@@ -631,7 +668,7 @@ describe('facets', () => {
       await tick(facetValue(page, 'Place', 'Makassar'));
       await expect(selectedFilters(page)).toContainText('Place: Makassar');
 
-      await selectedFilters(page).getByRole('button', { name: /remove/ }).click();
+      await selectedFilters(page).getByRole('button', { name: /^Remove the filter / }).click();
 
       await expect(selectedFilters(page)).toHaveCount(0);
       await expect(facetValue(page, 'Place', 'Makassar').getByRole('checkbox')).not.toBeChecked();
@@ -709,7 +746,7 @@ describe('facets', () => {
       const to = facet(page, 'Date').getByRole('textbox', { name: 'To' });
       await expect(from).toHaveValue('1700');
 
-      await selectedFilters(page).getByRole('button', { name: /remove/ }).click();
+      await selectedFilters(page).getByRole('button', { name: /^Remove the filter / }).click();
       await expect(from).toHaveValue('1600');
       await expect(to).toHaveValue('1824');
       await expectUrlParams(page, { date: null });

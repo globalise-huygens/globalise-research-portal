@@ -390,6 +390,18 @@ describe('result list', () => {
       await expect(resultPages(page).getByRole('button', { name: /Previous/ })).toBeDisabled();
     });
 
+    it('moves the focus to the top of the list on another page, where the view goes', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships');
+      await expect(results(page)).toHaveCount(10);
+
+      await resultPages(page).getByRole('button', { name: /Next/ }).press('Enter');
+
+      await expect(resultRange(page)).toHaveText(/^11–20 of \d+ ships$/);
+      await expect(resultRange(page)).toBeInViewport();
+      expect(await page.evaluate(() => document.activeElement?.contains(document.querySelector('[data-test="result-range"]')))).toBe(true);
+      expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
+    });
+
     it('does not load more results at the end of the list', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);

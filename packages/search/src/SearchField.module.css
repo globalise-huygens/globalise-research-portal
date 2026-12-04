@@ -220,13 +220,20 @@
                 > li[aria-selected] {
                     background: rgb(255 255 255 / 0.12);
                     color: var(--color-brand-white, #fff);
+
+                    /* On the lighter ground of the selected line the grey of its notes is too faint */
+                    :global(.cm-completionDetail),
+                    :global(.cm-suggestion-note) {
+                        color: var(--color-neutral-200, #ccc);
+                    }
                 }
 
                 /* The heading of a group */
                 > :global(completion-section) {
                     padding: var(--s8, 8px) var(--s12, 12px) var(--s4, 4px);
                     border-bottom: 0;
-                    color: var(--color-neutral-400, #999);
+                    /* Light enough to read on the dark ground of the list (4.5 to 1) */
+                    color: var(--color-neutral-300, #b3b3b3);
                     font-size: var(--text-xs, 0.75rem);
                     font-weight: 700;
                     letter-spacing: 0.06em;
@@ -251,7 +258,8 @@
         :global(.cm-completionDetail) {
             display: inline;
             margin-left: var(--s8, 8px);
-            color: var(--color-neutral-300, #b3b3b3);
+            /* Light enough to read on every ground of the list (4.5 to 1) */
+            color: var(--color-neutral-200, #ccc);
             font-size: var(--text-xs, 0.75rem);
             font-style: normal;
         }
@@ -263,7 +271,7 @@
             margin-top: 2px;
             /* Under the label: after the indent of a tree and the icon */
             padding-left: calc(var(--cm-suggestion-depth, 0) * var(--s20, 20px));
-            color: var(--color-neutral-400, #999);
+            color: var(--color-neutral-300, #b3b3b3);
             font-size: var(--text-xs, 0.75rem);
         }
 

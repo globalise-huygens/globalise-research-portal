@@ -1,13 +1,12 @@
 import { type Ref, useImperativeHandle, useMemo, useState } from 'react';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
-import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry } from './fields/fieldRegistry';
 import { defaultTab } from './fields/tabs';
 import readQuery from './indices/documents/readQuery';
 import getQueryErrors from './utils/getQueryErrors';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useDebounced } from './utils/useDebounced';
 import classes from './QueryReading.module.css';
+import { parseSearchQuery } from './fields/parseSearchQuery';
 
 export type QueryReadingRef = {
   // Reads this text of the search bar
@@ -45,5 +44,5 @@ function toReading(source: string): string {
   if (getQueryErrors(source).length > 0) {
     return '';
   }
-  return readQuery(getQuery(source, { fields: fieldRegistry }).query ?? undefined);
+  return readQuery(parseSearchQuery(source).query ?? undefined);
 }

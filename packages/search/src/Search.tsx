@@ -18,7 +18,7 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = route.useNavigate();
 
   return (
-    <div className={classes.search}>
+    <main className={classes.search}>
       <FacetedSearch
         facets={facetsObj}
         state={toSearchState(urlParams)}
@@ -33,6 +33,6 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
           <Layout autoFocus={autoFocus} />
         </TermSelectionProvider>
       </FacetedSearch>
-    </div>
+    </main>
   );
 }

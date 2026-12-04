@@ -4005,3 +4005,285 @@ the rows where they were, and when they can't be read (`resultList.e2e.ts`).
 `pnpm build` passes with 1,272 unit tests. The complete end-to-end run passes: 388 tests, two
 of them at the second try (a snippet to the viewer: decision 10).
 
+
+## Task 12: hardening and the user guide (4 December 2026)
+
+### 218. Live indexes: unchanged. The index definitions: the country of a place is back, and the dates of the voyages of a ship
+
+`/_cat/indices`, `/_cat/aliases` and the mappings are as in the snapshot of 2 December. No
+translation field, and no broader or path fields (the standing check of decision 88).
+
+`reference-data-pipeline/data/paths` changed on 4 December (origin/main `de78647`):
+
+- `place.yaml` has `place_country` again. The live `place-objects` index does not have the field
+  in its mapping yet; the Country facet reads it from the records as before (decision 134).
+- `ship.yaml` reads the dates of a ship also from the records of its voyages
+  (`$.moved_by[*].id|$.timespan…`). The live index is not rebuilt yet: 1,425 of 23,388 ships
+  have a date, as before. When it is, the order and the Date filter of the Ships tab go by the
+  same dates as the years in the list (decision 216), and the question there is answered by the
+  index. The wrecks (`transformed_by`, decision 214) are still not read.
+
+Nothing of task 12 needs an index.
+
+### 219. Upstream pull requests: one touches the Elasticsearch client
+
+The main branch of upstream is in the main branch of this fork, and that is in `search-vibe`:
+nothing to merge first. Open pull requests of `globalise-huygens/globalise-research-portal` that
+change files of this task:
+
+- **#340** (Bas, new: the addresses of Elasticsearch and kweepeer from a config file) changes
+  `client.server.ts`, where this task adds two lines (the time limit of the client), and the
+  files of the query expansion, which this task leaves alone. A conflict of a few lines when it
+  is merged.
+- **#328** (Bas: fewer redraws of the viewer) changes `searchToViewer.e2e.ts`; not touched here.
+- **#281, #282, #289** as before (decisions 161 and 198); #343 adds a route, no search code.
+
+No pull request limits the time of a request, tests accessibility or writes a search guide
+other than #281 (decision 161).
+
+### 220. One time limit for every request, in the browser (answers the open point of decision 5)
+
+The criterion: no request takes more than ten seconds without a message, and a failed request
+shows a retry message. What was there: Elasticsearch stopped a search after ten seconds
+(`timeout`), and TanStack Query retried a failed request three times. Measured on 4 December:
+
+- **On the live index nothing is slow.** The heaviest queries (`*a*`, `/.*a.*/`, `*en* *an*`,
+  `(place:* person:*)~2`, the persons by date) answer within two seconds.
+- **A request that got no answer waited for ever**: the page said "Loading…" and nothing else.
+  The limit of Elasticsearch does not cover the network, the server of the app, the lookups
+  before a search and the labels after it, or an aggregation that does not stop.
+- **A request that failed said so after about eight seconds**, the retries of decision 5.
+
+What is built:
+
+- **`withinTimeLimit`** (`queries/withinTimeLimit.ts`) is around every request of the search
+  page, and around the hits of a search in the viewer. A request gets ten seconds, its retries
+  included; then it is stopped and fails with "No answer within ten seconds.", which the page
+  shows next to "Try again". In the browser, because the route `/search` is not rendered on
+  the server: every request starts there, so one limit covers everything.
+- **The retries are in that function**: two, a second apart, and none once the time is over.
+  TanStack Query retried each time with a time of its own (`retry: false` now). Only a request
+  that did not reach the server is sent again (`fetch` fails with a `TypeError`); an error that
+  the server answered with is shown at once, because the same request gets it again (review
+  round 1, decision 228). A request that fails once is not seen; one that keeps failing says
+  so after about two seconds. This replaces `retryUnlessStopped`.
+- **Elasticsearch stops a search after eight seconds, not ten** (`searchTimeout`). Its message
+  says what to change ("This wildcard is too broad…", "This search takes too long…"), and it
+  has to be in the browser before the ten seconds of the page are over. Two seconds are for the
+  lookups, the labels and the network. A search of eight to ten seconds, which found something
+  before, now gets the message; no query takes that long today.
+- **The Elasticsearch client** waits ten seconds for an answer and asks once more; it waited
+  thirty seconds and asked three more times, so a server function could work for two minutes
+  for a page that had stopped waiting.
+- **One message for whatever the cause**, short, because "Try again" is right behind it. The
+  page can't tell a slow network from a server that is down.
+
+Not chosen: a limit per attempt with the retries of TanStack Query (a request that fails slowly
+three times takes far longer than ten seconds); no retries at all (a network that drops for a
+moment would show an error each time, and the end-to-end tests, which make thousands of
+requests to the live index, would fail on it).
+
+### 221. What the time limit does not cover
+
+- **The card of a record** (a value of a filter, a pill, a place on the globe) reads its record
+  with the query of `@globalise/object-card`, which has no limit. The card shows the name and
+  "Loading…" until the record is there. Putting it under `withinTimeLimit` would retry a
+  record that does not exist (the data server answers 403) for two seconds before the card
+  says so. A limit belongs in `fetchEntityResource` of that package, which the viewer and the
+  object cards use too: one line for the dev team, not changed here.
+- **The spelling variants** are asked before the search, with their own five seconds.
+  So a first search can take five seconds for the variants and ten for the
+  results, with a message at each step ("Looking up variants…", then the results or a message).
+- **The labels of the archive** (`labels.server.ts`, the dev team's) are fetched once when the
+  server starts, without a limit. A request that waits for it is stopped by the page.
+
+### 222. One test per worked example, in one file
+
+The examples of #122 (section 4) were tested in two places: what the documents find
+(`documentsQuery.e2e.ts`) and what the tabs show (`resultTabs.e2e.ts`), mostly from a url.
+`workedExamples.e2e.ts` has one test per example, from the query typed in the bar to what the
+proposal says it opens on, and the older tests are taken out.
+
+- **The two examples with a region** (`margin:(slav*)`, `header:(ship:*)`) are out of scope
+  (TASKS.md). The first is tested without its region, as task 3 has it.
+- **`doctype:letter settlement:Ternate slav*` finds nothing**: 24 documents have a document
+  type, none of them from Ternate. The test checks that the query is read and searched and says
+  so, and that each part finds documents by itself.
+- **"Opens on"** is read as: the search opens on Documents (task 6), and the tab that the
+  proposal names has the result. For `concept:binna` that is 0 documents and the concept on
+  the Concepts tab, with its definition in its object card.
+
+### 223. Lighthouse: 100 on a desktop and on a phone, run without a dependency
+
+`/search?q=batavia` scored 97 on a desktop and 100 with the phone emulation of Lighthouse
+(4 December, Lighthouse 12.8.2). The criterion is 90.
+
+- **Fixed**: the bars of the date histogram were buttons without a name (`aria-command-name`,
+  the three points). A bar is named by what its tooltip says: "1675–1699: 29,285 results".
+- **Left**: `label-content-name-mismatch`, which has no weight in the score, for the line that
+  says where a document is in the archive. Its name is "Place in the archive: " and every level
+  with " › " between them; on the screen the levels are next to each other.
+- **The test** (`accessibility.e2e.ts`) runs Lighthouse for both, and asks for 90 or more. It
+  runs the command line tool with `pnpm dlx lighthouse@12.8.2`, in the browser of Playwright.
+  Not a dependency of the repo: Lighthouse brings some 150 packages into the lock file, which
+  upstream changes weekly (dependabot). The cost: the first run downloads it, and the test
+  needs the npm registry.
+- Lighthouse sees the page as it loads. What it does not see (the suggestions, the + menu, the
+  card of a pill, the panel of the filters) has the keyboard and screen reader tests of tasks
+  4, 5, 9 and 11, and was looked at in the review rounds of this task (decision 228).
+
+### 224. The phone: what was there holds; one test for the way through it
+
+Every part had a test at 390 px (the tabs, the filters, the menu, the card, the line under the
+bar, the result list). Looked at on 4 December at 390 × 844: nothing scrolls sideways, the tabs
+are two next to each other, the filters are a panel from the right behind the button next to
+the bar. `phone.e2e.ts` is the way through all of it by touch: the bar and its suggestions, a
+tab, a filter ticked in the panel and removed by its chip, a snippet to the viewer.
+
+- **The button of the filters is an icon** (a panel with an arrow, named "Open filters" for a
+  screen reader), as the dev team built it. The criterion says "a Filters button". Not changed:
+  the word next to the bar would take a fifth of the width of the query. **A question for
+  Lodewijk**: the word "Filters" under or in place of the icon?
+- **Small things to tap**, known and left: "Show variants", "Show 10 more" and the line of the
+  archive are 17 to 20 px high (text with room around it), and the two arrows of a year field
+  in the Date filter are 22 × 12 px (the field can be typed in, and the slider does the same).
+  Lighthouse's check of tap targets passes.
+
+### 225. MANUAL.md: the query language first, and a test that reads the manual
+
+The manual had grown with the tasks: feature by feature, the query language last. For #124 it
+is turned round: contents, the six steps, "The query language at a glance" (new: every way to
+search with an example), "Query language", and then the page part by part. New at the end: "On
+a phone", "Keyboard and screen reader", "When something goes wrong" (every message of the page)
+and "What the search does not do yet" (the limits that were spread over the sections).
+
+- **Added to the query language**: the boost (`paard^2`), which the search had and the manual
+  did not; that operators are written in capitals; a table of every field with its other names
+  and an example; `type:`, `placeId:` and `personId:` of the earlier query language.
+- **`manual.spec.ts`** reads `MANUAL.md`: its 63 example queries are searched without an error,
+  each mistake gets the message that the manual gives, each sentence of "The query in a
+  sentence" is what `readQuery` says, and the table of fields is the field registry. A field
+  that is added to the registry fails the test until the manual has it.
+- **The numbers of results** are those of 2 December; the index has not changed. The test does
+  not check them: that needs the live index.
+- **The content page** (globalise-portal-content#68, decision 180) was made from the manual of
+  task 9. It does not have the new sections yet. To do after Lodewijk's review of this task:
+  bring that draft up to date from this manual.
+
+### 226. `paard or ezel` searches for the word "or"
+
+Found while writing the manual: the operators are read in capitals only (`AND`, `OR`, `NOT`), as
+in Lucene. In small letters they are words, searched with their spelling variants. The line
+under the bar shows it ("“paard”, “or” and “ezel”"), and the manual says it in three places.
+Not changed: a note under the bar ("“or” is searched as a word; write OR for either") would be
+a new rule in the parser for three words that are also Dutch and English words of the texts
+(*of*, *en* and *niet* are not operators either). **A question for Lodewijk**: is the line
+under the bar enough?
+
+### 227. The clean-up
+
+- **Dead code**: every export, file and CSS class of `packages/search` and
+  `packages/searchfield` was checked against its uses. Nothing unused; two names lost their
+  `export`. The commented-out code in `labels.server.ts` (an earlier version, the dev team's)
+  is removed.
+- **TODOs** in the code, each the dev team's and each left:
+  `packages/search/src/elasticsearch/labels.server.ts` (the labels of the archive from SQLite
+  instead of a file of the object store), `packages/router/src/routes/…/inventory:{$}.ts`
+  (render the viewer on the server) and `pnpm-workspace.yaml` (three packages that are let
+  through the rule of a week). None is of the search tasks.
+- **Comments**: the files with the fewest were read again, and the parser, the React component
+  of the bar, the tree of the archive facet, the frame of a facet, the histogram and the pages
+  got the lines that a reviewer needs.
+- **ARCHITECTURE.md** has the time limit, the new tests and the status in place of the plan.
+
+### 228. Review round 1: an independent agent, with accessibility
+
+The task asks for two rounds of adversarial review by an independent agent, on unnecessary
+complexity, duplicated functionality, architectural inconsistencies, unhandled edge cases,
+insufficient test coverage and changes outside the scope. Lodewijk added, while the task ran:
+the rounds also look at the accessibility of the portal. Round 1 read the commits of task 12
+and most of the search code, ran 40,000 generated queries through the parser, the compilers,
+the reading and the printer, walked the page with the keyboard at 1280, 390 and 320 px, and
+ran Lighthouse on five pages. 22 findings. No finding on scope: the changes to the shared
+packages are small and each needed by a task.
+
+**Fixed**
+
+1. **A word with a hyphen was searched as either of its parts.** `gouverneur-generaal` found
+   178,492 documents, the phrase 67,082: a word was a `match`, which finds any of the tokens
+   that the index makes of it. From the search before this work; the records copied it. A
+   word is a phrase now, in the text, near other words and in the names of records.
+2. **Queries that the bar took and the search server refused**: `timmerman~5` (two letters at
+   most), a distance or a boost that is no number any more. Each is an error in the bar now.
+3. **Space on a row of a filter marked it selected and filtered nothing.** The tree had a
+   selection of its own next to the ticks. The ticks are the selection of the tree now: Space
+   ticks, and a row says whether it is ticked.
+4. **Nothing told a screen reader that a search was done.** The line "1–10 of 92 ships", "No …
+   found." and the reason that a tab is not searched are statuses.
+5. **Text in the list of suggestions was too faint** (2.5 to 1 for the note under a concept;
+   4.5 is asked): an opacity on top of a grey. Every text of the list is 4.5 or more, with a
+   test that measures it, because Lighthouse does not see the list.
+6. **The date slider**: its two ends are "From year" and "To year" (both were "Range slider"),
+   and a year is read as 1605, not 1,605.
+7. **On another page of results the focus stayed on a button that was out of view.** It goes to
+   the top of the list, with the view.
+8. **A regular expression with a capital found nothing** (`/Bata.ia/`): it is put in small
+   letters, as the words of the index are, but for what follows a backslash.
+9. **A query with an error in the address was searched by the filters**, for the part that
+   could be read. The search state itself is empty for such a query now, so nothing searches it.
+10. **An error of the server was asked for three times.** See decision 220.
+11. **Two constructs passed the bar and failed in the compiler**: `person:((a NOT b)~5)` and
+    `containing(type:place, NOT batavia)`. The rules of the bar look inside both now.
+12. **What a request can hold**: the name of a document must be one (its record is read by it),
+    the id and the snippet of the viewer have a maximum length, and a query tree a maximum size.
+13. **The page had no main part and no heading.** The search is the `main` of its page, with a
+    heading for screen readers, and the filters are a part named "Filters".
+14. **Names**: the × of a chip says which filter it removes; the icon and the ✕ of a pill are
+    hidden from a screen reader (Backspace removes a pill).
+15. **The archive filter had no time limit of Elasticsearch**; it has. ARCHITECTURE.md says
+    which requests have one.
+16. **A boost on brackets was dropped** (`(peper nagelen)^2`).
+17. **`peper -nagelen` searched for nagelen**, the opposite of what it means elsewhere, without
+    a word. The bar says so now, and for `+word` and for `12/3/1700`, which has a regular
+    expression in its middle.
+18. **A ship could be marked as unreadable** by the time limit of another page that read it at
+    the same moment.
+19. **Duplicates**: one `escapePattern` (the parser's), one `noSearch`, and one function that
+    reads a query with the fields of the registry (`parseSearchQuery`), where six places did.
+
+**Answered, not changed**
+
+- **The bars of the date histogram are nine stops for Tab, and buttons that do nothing.** They
+  are the dev team's, with a tooltip on focus; they have a name since decision 223. A press
+  that selects the period of a bar would be a new feature. A point for the dev team.
+- **Every arrow key on the slider is a search.** As a drag is at its end. Left: the keys are
+  seldom used next to the two year fields.
+- **After "Try again" the focus is on the page**, not on what was loaded. The message is gone
+  with its button; a place for the focus needs an element around every part that can fail.
+- **A regular expression that the search server can't read** (`/[/`) is not caught by the bar:
+  its syntax is that of Lucene, which the browser can't check. The list says "This search could
+  not be run. Check the query, or try again.", at once since point 10.
+- **The heading of a filter is named by what a press does** ("Close Date"), the count of a value
+  is a label on a `span`, and every page is titled "Globalise": the dev team's, used by many
+  tests, and the last one outside the search.
+- **`toTotal` twice**: the two differ on purpose. A count of a tab that failed is a question
+  mark; a count of a suggestion that failed is a failure of the request.
+- **The batching in `countDocuments`** stays; it is one request for a list of suggestions.
+- **Tab in the bar picks the first suggestion**, which is the search as typed (decision 66 and
+  the manual): Escape first, to leave the bar with Tab.
+- **The message of Elasticsearch about a search that it stopped** is tested in parts (the
+  message, that it is shown as it is), not from the search server to the page: no query takes
+  eight seconds on the live index.
+- At 320 px the order buttons are cut off; the criterion is 390.
+
+**Outside the search, reported and not changed** (Lighthouse, accessibility, desktop / phone):
+
+| Page | Score | What fails |
+| --- | --- | --- |
+| The home page | 95 / 95 | Contrast of the label "Research guide" (3.95 to 1) |
+| A document in the viewer | 93 / 96 | Contrast of the metadata and of "Scan 936" on a phone (2.0 to 3.1 to 1); tags in the text that are 4 px wide to tap; the name of the "Text" switch |
+| An object card | 96 / 96 | Tags that are 20 px high to tap |
+| The content page "Searching" | 100 / 100 | – |
+
+The search page: 100 / 100 on the Documents and Persons tabs and on a tab that can't search
+the query.

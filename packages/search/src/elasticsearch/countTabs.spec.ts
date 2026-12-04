@@ -55,7 +55,7 @@ describe('countTabs', () => {
     const searches = msearch.mock.calls[1][0].searches;
     expect(searches.filter((_part, at) => at % 2 === 0).map(({ index }) => index)).toEqual(allIndexes);
     expect(searches[1]).toMatchObject({ size: 0, track_total_hits: true, timeout: searchTimeout });
-    expect(searches[7]).toMatchObject({ query: { bool: { must: { match: { title: { query: 'batavia' } } } } } });
+    expect(searches[7]).toMatchObject({ query: { bool: { must: { match_phrase: { title: { query: 'batavia' } } } } } });
 
     await countTabs(elastic, { query: parse('zeelandia') });
     expect(msearch).toHaveBeenCalledTimes(3);
