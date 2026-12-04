@@ -55,6 +55,7 @@ class QueryBuilder {
     return this.join(this.expressions(nodes));
   }
 
+  // The expressions that can be read; one that can't is left out, with its diagnostic
   private expressions(nodes: SyntaxNode[]): TreeQuery[] {
     return nodes.map((node) => this.expression(node)).filter(isQuery);
   }
@@ -65,6 +66,7 @@ class QueryBuilder {
     return clauses.length === 1 ? clauses[0] : this.combine(this.defaultOperator, clauses);
   }
 
+  // A clause, or two expressions around an operator: `a AND b`, `NOT a`, `a NOT IN b`
   private expression(node: SyntaxNode): TreeQuery | null {
     const children = namedChildren(node);
     const operator = children.find((child) => operators.includes(child.name));
@@ -89,6 +91,7 @@ class QueryBuilder {
     }
   }
 
+  // One term of the query, with its boost when it has one: `peper^2`
   private clause(node: SyntaxNode): TreeQuery | null {
     const primitive = childNamed(node, 'Primitive');
     const child = primitive && namedChildren(primitive)[0];
@@ -104,6 +107,7 @@ class QueryBuilder {
     };
   }
 
+  // A term by the kind of node that the grammar gives it
   private primitive(node: SyntaxNode): TreeQuery | null {
     switch (node.name) {
       case 'TermClause':
@@ -125,6 +129,7 @@ class QueryBuilder {
     }
   }
 
+  // A word: plain, with wildcards (`slav*`), or fuzzy (`timmerman~1`)
   private termClause(node: SyntaxNode): TreeQuery | null {
     const term = childNamed(node, 'Term');
     if (!term) {return null;}
@@ -145,6 +150,7 @@ class QueryBuilder {
     return this.withBase({ type: 'fuzzy', value: word.value, ...(distance !== undefined ? { distance } : {}) }, node);
   }
 
+  // A phrase in quotes, with the number of words its words may be apart: `"slaven Batavia"~5`
   private phraseClause(node: SyntaxNode): TreeQuery | null {
     const phrase = childNamed(node, 'Phrase');
     if (!phrase) {return null;}
@@ -167,6 +173,7 @@ class QueryBuilder {
     return this.withBase({ type: 'regex', value }, node);
   }
 
+  // Brackets: `( … )` groups its terms, `( … )~N` asks for them near each other
   private group(node: SyntaxNode): TreeQuery | null {
     const expressions = childrenNamed(node, 'Expression');
     const clauses = this.expressions(expressions);
@@ -194,6 +201,7 @@ class QueryBuilder {
     return this.withBase({ type: 'proximity', clauses: terms, distance }, node);
   }
 
+  // A picked suggestion, `@{field|id|label}`, with each part encoded as in a url
   private entity(node: SyntaxNode): TreeQuery | null {
     const match = entityTokenExactRegex.exec(this.text(node));
     if (!match) {return null;}
@@ -214,6 +222,7 @@ class QueryBuilder {
     }
   }
 
+  // `field:value`. The field list says whether the name is a field, and of which kind
   private fieldClause(node: SyntaxNode): TreeQuery | null {
     const name = childNamed(node, 'Term');
     const value = node.lastChild;
@@ -254,6 +263,7 @@ class QueryBuilder {
     }
   }
 
+  // The value of a field of years: `1680`, or `1680-1690`
   private year(node: SyntaxNode, field: string, value: SyntaxNode): TreeQuery | null {
     const match = /^(\d{1,4})(?:-(\d{1,4}))?$/.exec(this.text(value));
     if (!match) {
@@ -280,6 +290,7 @@ class QueryBuilder {
     return { type: 'any', field: field.name, span, raw, ...(boost !== undefined ? { boost } : {}) };
   }
 
+  // The functions of the earlier query language: near( … ), containing( … ), notcontaining( … )
   private functionCall(node: SyntaxNode): TreeQuery | null {
     // A missing ")" or argument is reported as a syntax error
     if (namedChildren(node).some((child) => child.type.isError)) {return null;}
@@ -311,6 +322,8 @@ class QueryBuilder {
     return null;
   }
 
+  // Clauses under one operator. A clause with the same operator is taken up in it: `a AND (b AND c)`
+  // is three clauses, unless the inner one has a boost of its own
   private combine(type: 'and' | 'or', clauses: TreeQuery[]): BooleanQuery {
     const from = clauses[0].span.from;
     const to = clauses[clauses.length - 1].span.to;
@@ -329,6 +342,7 @@ class QueryBuilder {
     return digits ? Number(digits) : undefined;
   }
 
+  // A node of the query tree with its place in the source, which the diagnostics and the bar use
   private withBase(value: QueryValue, node: SyntaxNode): TreeQuery {
     return { ...value, ...this.base(node) };
   }
@@ -388,6 +402,7 @@ export const escapePattern = (value: string) => value.replace(/[*?\\]/g, '\\$&')
 
 const isQuery = (query: TreeQuery | null | undefined): query is TreeQuery => !!query;
 
+// The children of a node of the syntax tree that the grammar names: not brackets and other punctuation
 function namedChildren(node: SyntaxNode): SyntaxNode[] {
   const result: SyntaxNode[] = [];
   for (let child = node.firstChild; child; child = child.nextSibling) {

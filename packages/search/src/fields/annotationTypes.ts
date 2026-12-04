@@ -70,7 +70,7 @@ export const eventTypes: readonly EventType[] = [
 ];
 
 // The annotation types that are no events: persons, places, things and measures
-export const entityAnnotationTypes = [
+const entityAnnotationTypes = [
   'Person', 'Place', 'Group', 'HumanMadeObject', 'PersistentItem', 'Dimension', 'TimeSpan',
 ] as const;
 

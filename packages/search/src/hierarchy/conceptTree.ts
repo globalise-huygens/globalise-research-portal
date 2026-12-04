@@ -112,7 +112,7 @@ export function toLastLevel(path: string): string {
 }
 
 /** The id of the row of a level itself, without what is below it: its way with nothing after it, `a|b|` */
-export const toOwnId = (path: string) => `${path}${pathSeparator}`;
+const toOwnId = (path: string) => `${path}${pathSeparator}`;
 
 /** The label of the row of a level itself: "steward itself", next to the kinds of steward */
 export const toOwnLabel = (label: string) => `${label} itself`;

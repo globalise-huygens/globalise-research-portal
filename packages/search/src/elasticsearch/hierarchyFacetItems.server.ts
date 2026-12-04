@@ -35,6 +35,7 @@ const hierarchyFacetItems = createServerFn({ method: 'POST' })
     return toJsonResponse(stringifyTyped(await getHierarchyFacetItems(data)));
   });
 
+// A level that no document has as its own value has the number of the levels below it
 function countMissing(items: FacetItem[]) {
   for (const item of items) {
     if (item.children && item.children.length > 0) {
@@ -66,6 +67,7 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
     query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
   });
 
+  // A value is a path, `a|b|c`: each of its steps becomes a level of the tree, under the step before it
   const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)
     ?.buckets as AggregationsStringTermsBucket[])
     ?.reduce<FacetItem[]>((tree, bucket) => {

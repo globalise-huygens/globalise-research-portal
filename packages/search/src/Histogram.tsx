@@ -12,6 +12,10 @@ const height = 150;
 const marginTop = 16;
 const marginBottom = 8;
 
+/**
+ * The number of results per period as bars, above the slider of the date filter. The bars of the
+ * periods inside the selected years (`curMinMax`) are lit.
+ */
 export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinMax: [number, number] }) {
   const dataYears = terms.map((item) => item.start);
   const dataAmounts = terms.map((item) => item.count);
