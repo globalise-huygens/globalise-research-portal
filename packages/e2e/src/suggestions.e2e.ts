@@ -78,7 +78,7 @@ describe('suggestions', () => {
       await searchField(page).fill('');
       await typeForSuggestions(page, 'betaling');
       await expect(suggestions(page, 'Event: Payment')).toContainText(/\d+ documents/);
-      await expect(suggestions(page, 'Event: Trade & finance')).toBeVisible();
+      await expect(suggestions(page, 'Event: Possession, trade, finances')).toBeVisible();
     });
 
     it('shows the preferred label, with the name that matched next to it', async ({ page }) => {
@@ -263,16 +263,18 @@ describe('suggestions', () => {
 
     it('offers an event with its category, and the event types of a category', async ({ page }) => {
       await typeForSuggestions(page, 'event:betaling');
-      await expect(suggestions(page, 'Payment')).toContainText('Trade & finance');
-      await expect(suggestions(page, '↑ Trade & finance')).toContainText(/[\d,]+ documents/);
+      await expect(suggestions(page, 'Payment')).toContainText('Possession, trade, finances');
+      await expect(suggestions(page, '↑ Possession, trade, finances')).toContainText(/[\d,]+ documents/);
 
       await searchField(page).fill('');
       await typeForSuggestions(page, 'event:');
-      await expect(suggestions(page, 'Trade & finance')).toContainText('Handel en financiën');
-      await suggestions(page, 'Trade & finance').locator('.cm-suggestion-open').click();
+      await expect(suggestions(page, 'Possession, trade, finances')).toContainText('Bezit, handel, financiën');
+      await suggestions(page, 'Possession, trade, finances').locator('.cm-suggestion-open').click();
 
       await expect(suggestions(page, '↓ Payment')).toContainText(/[\d,]+ documents/);
       await expect(suggestions(page, '↓ Purchase')).toBeVisible();
+      // A static event says that it is one
+      await expect(suggestions(page, '↓ Possession')).toContainText('static event');
     });
 
     it('starts at the top of the occupations after profession:', async ({ page }) => {

@@ -51,7 +51,7 @@ describe(findSuggestions.name, () => {
 
       expect(groups).toEqual([{ field: 'event', suggestions: [
         expect.objectContaining({ label: 'Payment', documents: 5 }),
-        expect.objectContaining({ label: 'Trade & finance', documents: 5 }),
+        expect.objectContaining({ label: 'Possession, trade, finances', documents: 5 }),
       ] }]);
     });
 
@@ -115,7 +115,7 @@ describe(findSuggestions.name, () => {
       concepts.findConcepts.mockResolvedValue([suggestion('profession', 'occupations')]);
 
       expect((await findSuggestions(elastic, { text: '', field: 'profession' })).groups).toHaveLength(1);
-      expect((await findSuggestions(elastic, { text: '', field: 'event' })).groups[0].suggestions).toHaveLength(10);
+      expect((await findSuggestions(elastic, { text: '', field: 'event' })).groups[0].suggestions).toHaveLength(7);
       expect((await findSuggestions(elastic, { text: '', field: 'person' })).groups).toEqual([]);
       expect(records).not.toHaveBeenCalled();
     });
@@ -128,11 +128,12 @@ describe(findSuggestions.name, () => {
 
   describe('opened', () => {
     it('gives the event types of a category, each with its documents', async () => {
-      const { hierarchy, groups } = await findSuggestions(elastic, { text: '', open: { field: 'event', id: 'category:trade' } });
+      const { hierarchy, groups } = await findSuggestions(elastic, { text: '', open: { field: 'event', id: 'category:possession' } });
 
       expect(groups).toEqual([]);
-      expect(hierarchy?.of).toMatchObject({ label: 'Trade & finance', documents: 5 });
-      expect(hierarchy?.narrower.map(({ label }) => label)).toEqual(['Payment', 'Purchase', 'Production', 'Obligation']);
+      expect(hierarchy?.of).toMatchObject({ label: 'Possession, trade, finances', documents: 5 });
+      expect(hierarchy?.narrower.map(({ label }) => label))
+        .toEqual(['Acquisition', 'Declared acquisition', 'Payment', 'Purchase', 'Production', 'Possession', 'Obligation']);
     });
 
     it('asks the hierarchy of a concept by the paths of its field, and has none for a field without one', async () => {

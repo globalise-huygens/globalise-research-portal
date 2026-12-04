@@ -61,7 +61,7 @@ describeLive('suggestions on the live indexes', () => {
     it('finds a name with an accented letter, a concept and an event', async () => {
       expect((await suggest({ text: 'perzië' })).group('place')[0]).toMatchObject({ label: 'Persia', also: 'Perzië' });
       expect((await suggest({ text: 'koopman' })).group('concept').map(({ label }) => label)).toContain('merchant (voc)');
-      expect((await suggest({ text: 'betaling' })).group('event').map(({ label }) => label)).toEqual(['Payment', 'Trade & finance']);
+      expect((await suggest({ text: 'betaling' })).group('event').map(({ label }) => label)).toEqual(['Payment', 'Possession, trade, finances']);
     }, timeout);
 
     it('has nothing for a word that is no name, and for one letter', async () => {
@@ -129,11 +129,11 @@ describeLive('suggestions on the live indexes', () => {
 
   describe('opened', () => {
     it('gives the event types of a category, and the category of an event type', async () => {
-      const category = (await suggest({ text: '', open: { field: 'event', id: 'category:trade' } })).hierarchy!;
+      const category = (await suggest({ text: '', open: { field: 'event', id: 'category:possession' } })).hierarchy!;
       const eventType = (await suggest({ text: '', open: { field: 'event', id: 'Payment' } })).hierarchy!;
 
       expect(category.narrower.map(({ label }) => label)).toEqual(expect.arrayContaining(['Payment', 'Purchase']));
-      expect(eventType.broader.map(({ label }) => label)).toEqual(['Trade & finance']);
+      expect(eventType.broader.map(({ label }) => label)).toEqual(['Possession, trade, finances']);
     }, timeout);
 
     it('gives what is above and below a concept, and nothing for a concept that is not known', async () => {

@@ -139,13 +139,17 @@ describe('query builder', () => {
       // The values are picked in the menu, so the bar does not list them too
       await expect(searchField(page)).toHaveText('event:');
       await expect(tree(page).first().getByRole('button').first()).toHaveText(/Movement & transport/);
+      // The six categories of the event ontology that the index has event types for
+      await expect(tree(page).first().getByRole('button')).toHaveCount(6);
       await expect(suggestionList(page)).toBeHidden();
 
-      await treeValue(page, 'Trade & finance').click();
-      await expect(treeValue(page, 'Trade & finance')).toHaveAttribute('aria-expanded', 'true');
-      await expect(tree(page).nth(1).getByRole('button')).toHaveText(['All of “Trade & finance”', 'Payment', 'Purchase', 'Production', 'Obligation']);
-      // The dynamic events of the category, and after a line the static event that they lead to
-      await expect(tree(page).nth(1)).toHaveText(/dynamic\s*Payment\s*Purchase\s*Production\s*static\s*Obligation$/);
+      await treeValue(page, 'Possession, trade, finances').click();
+      await expect(treeValue(page, 'Possession, trade, finances')).toHaveAttribute('aria-expanded', 'true');
+      await expect(tree(page).nth(1).getByRole('button')).toHaveText([
+        'All of “Possession, trade, finances”', 'Acquisition', 'Declared acquisition', 'Payment', 'Purchase', 'Production', 'Possession', 'Obligation',
+      ]);
+      // The dynamic events of the category, and after a line the static events that they lead to
+      await expect(tree(page).nth(1)).toHaveText(/dynamic\s*Acquisition.*Purchase\s*Production\s*static\s*Possession\s*Obligation$/);
       await expect(tree(page).nth(1).getByText('static', { exact: true })).toHaveAttribute('title', /situations that hold for some time/);
 
       await treeValue(page, 'Payment').click();
@@ -153,8 +157,8 @@ describe('query builder', () => {
       await page.keyboard.press('End');
 
       // A whole category
-      await treeValue(page, 'All of “Trade & finance”').click();
-      expect(await textOf(page)).toBe('event:Payment event:"Trade & finance" ');
+      await treeValue(page, 'All of “Possession, trade, finances”').click();
+      expect(await textOf(page)).toBe('event:Payment event:"Possession, trade, finances" ');
       await expect(queryProblems(page)).toBeHidden();
     });
 
@@ -303,7 +307,7 @@ describe('query builder', () => {
     // Batavia is a name of the place Jakarta
     await suggestions(page, 'Jakarta').click();
     await menuItem(page, 'Event').click();
-    await treeValue(page, 'Trade & finance').click();
+    await treeValue(page, 'Possession, trade, finances').click();
     await treeValue(page, 'Payment').click();
     // A year is about the whole document: it is written after the brackets that the cursor is in
     await menuItem(page, 'year:').click();

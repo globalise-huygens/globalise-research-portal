@@ -11,10 +11,13 @@ describe(findEventTypes.name, () => {
   it('finds the event types of a category by its English or Dutch label', () => {
     expect(findEventTypes('Movement & transport')).toEqual(['Voyage', 'Move', 'PhysicalLocativeStatus']);
     expect(findEventTypes('verplaatsing en vervoer')).toEqual(findEventTypes('Movement & transport'));
+    expect(findEventTypes('Possession, trade, finances')).toEqual([
+      'Acquisition', 'DeclarativeAcquisition', 'Payment', 'Purchase', 'Production', 'OwnershipStatus', 'ObligationStatus',
+    ]);
   });
 
   it('finds no event types for a category that the index has no types for yet', () => {
-    expect(findEventTypes('Illness & death')).toEqual([]);
+    expect(findEventTypes('Coercion, control, punishment')).toEqual([]);
   });
 
   it('does not know other values', () => {
