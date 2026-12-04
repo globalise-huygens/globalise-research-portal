@@ -280,7 +280,8 @@ The messages marked as a notice are notes: the query is searched.
 | `timmerman~5` | A word can differ 2 letters at most: write ~1 or ~2. |
 | `(peper nagelen)~1001` | Words can be 1000 words apart at most. |
 | `peper^5000` | A boost can be 1000 at most, as in peper^2. |
-| `peper -nagelen` | The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen. This is a notice: other search engines read `-nagelen` as "not nagelen", this one does not. The same for a `+` before a word |
+| `peper -nagelen` | The - before “nagelen” is ignored: the word is searched. To leave it out, write NOT nagelen. This is a notice: other search engines read `-nagelen` as "not nagelen", this one does not. The same for a `+` before a word. A number keeps its sign: `-5` |
+| `peper // nagelen` | This // is ignored; the words around it are searched. This is a notice; a pasted address such as `http://…` gets it too |
 | `12/3/1700` | “/3/” is read as a regular expression. To search for a /, write \/. This is a notice: write `12\/3\/1700`, or the three numbers apart |
 | `Comp:s` | “Comp:” is not a field; searched as text. This is a notice: the query is searched, for the word *Comp:s* as it is written in the texts (74,920 documents). The same for `header:` and `margin:`: the headers and margins of a page can't be searched separately |
 
@@ -291,6 +292,9 @@ Good to know:
   `/bata.ia/` finds.
 - A regular expression that the search server can't read (`/[/`) is not caught by the bar: the
   result list says "This search could not be run. Check the query, or try again."
+- A wildcard or a `~` on a word with a hyphen (`gouverneur-gen*`) finds nothing: the index has
+  the two parts as two words. Search for the part (`gen*`), or for the parts near each other:
+  `(gouverneur gen*)~1`.
 - A word of only punctuation (`peper - nagelen`) is left out, also inside `( … )~N`.
 - A pill can have a wildcard: `polity:Matar*`, `settlement:java*`, `profession:koop*`.
 - `ship:` is every object that people made, not only ships: the index has one kind of annotation
@@ -890,6 +894,8 @@ its own tab, a pill is searched on every tab.
 - "Part of", "Country", "Collection", a concept scheme, and a place outside the gazetteer have no
   +: the query language has no field for them.
 - The back button returns to the search before the +.
+- The + adds to the query as it was last searched. Text that you typed in the bar after that and
+  did not search is replaced; undo brings it back.
 
 Good to know:
 
@@ -919,6 +925,8 @@ with for each word the number of variants that are searched.
 - **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
   the words as typed are searched". What you had unticked is kept for when you switch it on again.
 - When a word has no variants, the line says "No variants found for these words."
+- A query with more than fifty plain words, such as a pasted sentence: the first fifty are
+  searched with their variants, the others as typed.
 
 - **A phrase in quotes is searched as written**, without variants: `"wilde paarden"` finds
   those two words and no others. Put one word in quotes, `"paard"`, to search that word without
@@ -946,7 +954,7 @@ changes the query, so it is a step.
 | `q` | The query | `/search?q=paard` |
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
 | `document_type` | Document type | |
-| `date` | Years, as `from:to`. For every tab that has dates | `/search?q=paard&date=1650:1700` |
+| `date` | Years, as `from:to`, the earlier year first. For every tab that has dates. Anything else is no filter | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `concepts` or `conversions`. Without it: the documents | `/search?q=batavia&tab=ships` |
 | `<tab>.<filter>` | A filter of a tab other than the documents, one per selected value: `persons.occupation`, `ships.type`, `ships.owner`, `polities.dynasty_type`, `concepts.scheme`, … The value is what the index holds, mostly the address of a record | `/search?tab=concepts&concepts.scheme=https://id.globalise.nl/hdl:20.500.14722/thesaurus:225cef07-5b8e-4a8b-a141-2471a0cffce8` |
 | `page` | The page of the results, from the second on | `/search?q=batavia&page=3` |
@@ -994,9 +1002,16 @@ inside a part the arrow keys move.
   when it appears. Its "Try again" button is right behind it.
 - Lighthouse gives `/search?q=batavia` an accessibility score of 100, on a desktop and on a
   phone; a test asks for 90 or more.
+- In the high contrast of the system (forced colours) the open tab, the chosen order, a ticked
+  filter and a pill keep a mark that shows.
+- With the page zoomed in to 200% nothing is cut off. At 400% the card of a pill scrolls, and the
+  orders above the results go on two lines.
+- The search bar has a ring around it while the cursor is in it, as every other control has.
 - Not there yet: a screen reader is not told that a pill can be opened (Alt+↓ next to it), the
   cards of the values of a filter need a pointer, the nine bars of the date histogram are nine
-  stops for Tab, and after "Try again" the focus has to be brought back with Tab.
+  stops for Tab, and after "Try again" the focus has to be brought back with Tab. Escape clears
+  the bar when no list of suggestions is open, also when the list is still on its way; undo
+  brings the query back.
 
 ## When something goes wrong
 

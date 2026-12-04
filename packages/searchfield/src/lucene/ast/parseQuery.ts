@@ -145,8 +145,7 @@ class QueryBuilder {
     const term = childNamed(node, 'Term');
     if (!term) {return null;}
 
-    const word = readWord(this.text(term));
-    this.checkSign(term);
+    const word = readWord(this.withoutSign(term));
     if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
       this.error(term, 'Add letters to the wildcard, as in slav*.');
       return null;
@@ -167,14 +166,19 @@ class QueryBuilder {
   }
 
   // `-word` and `+word` leave a word out or ask for it in other search engines. Here the sign is
-  // not read, so the word is searched: the opposite of what `-word` means there
-  private checkSign(term: SyntaxNode) {
-    const [, sign, word] = /^([-+])(.*[\p{L}\p{N}].*)$/u.exec(this.text(term)) ?? [];
+  // not read, so the word is searched: the opposite of what `-word` means there. The text of a
+  // word without such a sign, with a notice. The sign is taken off, because a word with a
+  // wildcard or a `~` is searched as it is written, and no word of the index starts with a sign.
+  // A number keeps its sign: `-5` is a number
+  private withoutSign(term: SyntaxNode): string {
+    const text = this.text(term);
+    const [, sign, word] = /^([-+])(.*\p{L}.*)$/u.exec(text) ?? [];
     if (sign === '-') {
       this.warning(term, `The - before “${word}” is ignored: the word is searched. To leave it out, write NOT ${word}.`);
     } else if (sign === '+') {
       this.warning(term, `The + before “${word}” is ignored: every word of a query has to be found already.`);
     }
+    return sign ? word : text;
   }
 
   // A phrase in quotes, with the number of words its words may be apart: `"slaven Batavia"~5`
@@ -196,7 +200,13 @@ class QueryBuilder {
     return this.withBase({ type: 'phrase', value, proximity: distance }, node);
   }
 
-  private regex(node: SyntaxNode): TreeQuery {
+  private regex(node: SyntaxNode): TreeQuery | null {
+    // Two slashes with nothing between them, as in a pasted address: a regular expression that
+    // finds nothing
+    if (this.text(node) === '//') {
+      this.warning(node, 'This // is ignored; the words around it are searched.');
+      return null;
+    }
     // `12/3/1700` is not meant as a regular expression between two numbers
     if (/[\p{L}\p{N}]/u.test(this.source[node.from - 1] ?? '')) {
       this.warning(node, `“${this.text(node)}” is read as a regular expression. To search for a /, write \\/.`);

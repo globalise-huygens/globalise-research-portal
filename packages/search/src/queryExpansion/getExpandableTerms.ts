@@ -1,6 +1,12 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
 
 /**
+ * The most words of a query that are searched with their spelling variants: more than a query
+ * that is typed ever has. The words after these, as in a pasted sentence, are searched as written.
+ */
+export const maxExpandedTerms = 50;
+
+/**
  * The plain words of a query, which get their spelling variants. Not a phrase in quotes, which is
  * searched as written, the values of pills, words with a wildcard or a `~`, numbers, or either
  * side of NOT IN.

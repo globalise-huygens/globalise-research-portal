@@ -40,3 +40,10 @@
         font-weight: 700;
     }
 }
+
+/* Forced colours: the bars in the colour of text, which is one that shows on the ground */
+@media (forced-colors: active) {
+    .histogram {
+        fill: CanvasText;
+    }
+}

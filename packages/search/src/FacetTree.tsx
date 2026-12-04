@@ -66,8 +66,8 @@ export default function FacetTree({
   const selection = useMemo(() => createTreeSelection(items, selected, toKey), [items, selected, toKey]);
   // The ticks are the selection of the tree, so that a row says whether it is ticked and Space on
   // a row ticks it, as a click on its checkbox does. The tree hands back all that is selected:
-  // the one row that differs is the one that was pressed. More than one (Shift with an arrow,
-  // "select all") is not a tick
+  // the one row that differs is the one that was pressed. Shift with an arrow onto a row that
+  // is not ticked is such a press. A change of more rows at once ("select all") is not a tick
   const tick = (keys: Selection) => {
     const pressed = keys === 'all' ? [] : [...keys, ...selection.ticked].filter((id) => !keys.has(id) || !selection.ticked.has(String(id)));
     if (pressed.length === 1) {

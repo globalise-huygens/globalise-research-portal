@@ -1,5 +1,6 @@
 import type { FacetValues, SearchState } from '@knaw-huc/faceted-search-react';
 import { isTabFacetKey, type SearchUrlParams, validateSearchUrlParams } from '@globalise/router';
+import { toYears } from '../elasticsearch/facetFilters';
 import { facetsByStateKey } from '../fields/facets';
 
 const isFacet = (key: string) => facetsByStateKey.has(key);
@@ -22,10 +23,21 @@ export function toSearchUrlParams({ query, facetValues, page }: SearchState, sho
  * `<tab>.<name>` through, and the library breaks on a facet that it does not know.
  */
 export function toSearchState({ q, sort, page = 1, tab: _tab, size: _size, ...facetValues }: SearchUrlParams): SearchState {
-  return { query: q, sort, facetValues: pickFacets(facetValues, isFacet), page };
+  return { query: q, sort, facetValues: pickFacets(facetValues, (key, values) => isFacet(key) && isSelection(key, values)), page };
 }
 
-function pickFacets(values: object, isPicked: (key: string) => boolean): FacetValues {
-  const picked = Object.entries(values).filter((entry): entry is [string, string[]] => isPicked(entry[0]) && Array.isArray(entry[1]));
+// A period is one value, `from:to`, with the earlier year first. Anything else in an address
+// (`date=1700`) is no filter: the server would refuse the whole search for it
+function isSelection(key: string, values: string[]): boolean {
+  if (facetsByStateKey.get(key)?.type !== 'range') {
+    return true;
+  }
+  const years = values.length === 1 ? toYears(values[0]) : undefined;
+  return years !== undefined && years[0] <= years[1];
+}
+
+function pickFacets(values: object, isPicked: (key: string, values: string[]) => boolean): FacetValues {
+  const picked = Object.entries(values)
+    .filter((entry): entry is [string, string[]] => Array.isArray(entry[1]) && isPicked(entry[0], entry[1] as string[]));
   return Object.fromEntries(picked);
 }

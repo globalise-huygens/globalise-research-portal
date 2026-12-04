@@ -14,6 +14,12 @@
         border-color: var(--color-neutral-400, #a3a3a3);
     }
 
+    /* The cursor in the bar: a ring, as every other control of the page has when it has the focus */
+    &:has(:global(.cm-focused)) {
+        outline: 2px solid var(--color-ring);
+        outline-offset: 1px;
+    }
+
     /* Opens the + menu. The selector is as strong as the one that takes the look of buttons away
        (Search.module.css) */
     button.menu-toggle {
@@ -380,5 +386,13 @@
     svg {
         width: var(--s16);
         height: var(--s16);
+    }
+}
+
+/* Forced colours take the background of a pill away: a line around it says that it is one thing */
+@media (forced-colors: active) {
+    .search-field .pill {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
     }
 }

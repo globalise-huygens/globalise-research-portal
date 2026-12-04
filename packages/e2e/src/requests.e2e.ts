@@ -127,6 +127,24 @@ describe('requests', () => {
       await expect(messages(page)).toHaveCount(0);
     });
 
+    it('are not sent again when the server answered with an error: the message is there at once', async ({ page }) => {
+      const sent: string[] = [];
+      await routeServerFunction(page, 'search', async (route) => {
+        sent.push(route.request().url());
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+      });
+      const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'search'));
+      await page.goto('/search?q=paard');
+      await asked;
+      const since = Date.now();
+      const message = page.getByRole('tabpanel').getByRole('alert').filter({ hasText: 'This search could not be run.' });
+
+      expect(await secondsUntil(message, since)).toBeLessThan(2);
+      // Long enough for a retry, which comes a second after a failure
+      await page.waitForTimeout(1500);
+      expect(sent).toHaveLength(1);
+    });
+
     it('say so within a few seconds when they keep failing, with "Try again"', async ({ page }) => {
       await page.route(serverFunctions, (route) => route.abort());
       const asked = page.waitForRequest((request) => isServerFunction(request.url(), 'search'));

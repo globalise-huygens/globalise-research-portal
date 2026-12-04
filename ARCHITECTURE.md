@@ -25,12 +25,15 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
    `@knaw-huc/searchfield` (`packages/searchfield`), with the fields of the field registry
    (`fields/fieldRegistry.ts`). See "The query language" below.
 4. **Spelling variants.** `queryExpansion/TermSelectionProvider.tsx` asks kweepeer for the variants
-   of the plain words of the query (`getExpandableTerms`, `fetchQueryExpansion`), and
+   of the plain words of the query (`getExpandableTerms`, `fetchQueryExpansion`; of the first
+   fifty of them, `maxExpandedTerms`, which is as many as the server takes), and
    keeps which of them are selected. The components get the query, the facets and the selected
    variants together from `utils/useGlobaliseSearchState.ts`, which is undefined until the variants
    are there, so that a search runs once. The facets keep the search before in the meantime
    (`useLatestGlobaliseSearchState`). When kweepeer does not answer, the words are searched as
    written and the page says so; that answer is not kept.
+   A query with an error has no search state at all (`useCanBeSearched` inside the hooks), so
+   nothing on the page searches it: not the results, the tabs or a facet.
 5. **Messages.** `indices/documents/queryMessages.ts` reads from the registry what can't be
    searched (an error, with its place in the query) and what is searched in another way than it
    reads (a notice above the results). The search bar shows these errors with those of the parser
@@ -730,6 +733,10 @@ packages/search/src/
 - **A url parameter with the form of a facet of a tab that is none** (`ships.colour`) passes
   through the url untouched and is kept out of the library's state (`url/searchUrlParams.ts`):
   the library breaks on a facet that it does not know.
+- **Forced colours** (the high contrast of Windows) take backgrounds away. What is selected or
+  ticked by its background alone has a rule for it: the open tab and the chosen order
+  (`Search.module.css`), the box of a filter (`FacetTree.module.css`), a pill
+  (`SearchField.module.css`) and the bars of the histogram.
 - **Fonts.** The search is in the sans (`Search.module.css`), the title of a result too; the
   heading of a facet and of a group of the + menu set the serif themselves.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
@@ -740,6 +747,11 @@ packages/search/src/
   date; `year:` reads the records the same way (`overlapsYears` with `orOneDate`).
 - **A failed search** is caught by `RequestErrorBoundary`, which starts again when anything in
   the url changes: the query, a filter, the tab, the page, its size or the order.
+- **What a screen reader is told** is one status in `Results.tsx` that is always on the page and
+  not on the screen (`useSay`): how many results the page has, that there are none, or why the
+  tab is not searched. It gets its text when the search is done; a status that comes onto the
+  page with its text in it is often not said. On another page of results the focus goes to the
+  top of the list.
 - **The number of results** comes with the page (`track_total_hits`), and gives the last page:
   no further than the 10,000th result, which is as far as Elasticsearch pages.
 - **The snippets of a document** come after the list. The search of the list only says how many

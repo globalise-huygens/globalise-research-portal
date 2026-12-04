@@ -53,6 +53,13 @@ describe(toSearchState.name, () => {
     expect(state.facetValues).toEqual({ 'ead': ['1.04.02'], 'ships.type': ['fluit'], 'date': ['1700:1710'] });
   });
 
+  it('leaves out a period that is none: the server would refuse the whole search for it', () => {
+    for (const date of [['1700'], ['abc'], ['1700:1600'], ['-5:99999'], ['1700:1710', '1720:1730']]) {
+      expect(toSearchState({ q: 'Batavia', date }).facetValues, date.join()).toEqual({});
+    }
+    expect(toSearchState({ q: 'Batavia', date: ['1700:1700'] }).facetValues).toEqual({ date: ['1700:1700'] });
+  });
+
   it('leaves out a parameter that is no facet: the library breaks on a facet that it does not know', () => {
     const state = toSearchState({ 'q': 'Batavia', 'tab': 'ships', 'ships.colour': ['red'], 'concepts.type': ['a'] });
     expect(state.facetValues).toEqual({});

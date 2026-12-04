@@ -4287,3 +4287,77 @@ packages are small and each needed by a task.
 
 The search page: 100 / 100 on the Documents and Persons tabs and on a tab that can't search
 the query.
+
+### 229. Review round 2: the fixes of round 1, and what round 1 did not read
+
+A second independent agent reviewed the fixes of round 1, the code that round 1 did not get to
+(the reading of a query, the suggestions, the edits of the + menu, the facet values, the url
+parameters, the races between the bar and the page), `MANUAL.md` against the page, and for
+accessibility what round 1 left: zoom to 400%, forced colours, text spacing, the focus ring of
+every control, the contrast of the menu, the card and the panel, and what a screen reader gets
+of a result. It ran 30,000 generated texts and edits through the suggestions and the edits, and
+40 odd addresses. 18 findings, none of them severe. It found two fixes of round 1 half done.
+
+**Fixed**
+
+1. **The note for `-slav*` said that the word is searched, and it found nothing** (from round
+   1): a word with a wildcard or a `~` is searched as written, with its sign. The sign is taken
+   off the word now, for every kind of word; a number keeps it (`-5`).
+2. **A query with more than fifty plain words could not be searched**: the server refuses more
+   than fifty words with variants, and the page asked variants for all of them. A pasted
+   sentence gave "This search could not be run" with a "Try again" that could not work. The
+   first fifty words get their variants; the manual says so.
+3. **The number of results was probably not said after a new search** (from round 1): the line
+   came onto the page with its text, which many screen readers don't say. There is one status
+   now that is always on the page, and gets its text when a search is done. The filters no
+   longer each say "No values for these results."
+4. **Forced colours**: the open tab, the chosen order and size of a page, the box of a filter
+   and a pill had no mark left; the histogram was nearly gone. Each has a rule for forced
+   colours now. Looked at in a screenshot; no test.
+5. **`date=1700` in an address broke the page**: the results and two filters failed, with a
+   "Try again" that could not work. A period that is not `from:to` with the earlier year first
+   is no filter now.
+6. **A query with an error was still searched by the Date filter** (from round 1), and the
+   filters kept the counts of the search before. The Date filter is empty without a search,
+   which also takes away a request that every page made: the histogram of everything, before
+   that of the search.
+7. **The test for "a query with an error is not searched" could not fail.** It counts the
+   requests now, and expects none.
+8. **No test that an error of the server is shown at once.** There is one: one request, the
+   message within two seconds.
+9. **At 400% zoom the card of a pill was cut off**; it scrolls. **At 320 px the orders were
+   cut off**; they go on two lines (changes the last point of decision 228).
+10. **A pasted address found nothing**: its `//` was a regular expression of nothing. Two
+    slashes with nothing between them are ignored, with a notice.
+11. **The focus of the search bar** was a border of one pixel, as on hover; it has the ring of
+    the other controls. **The type in the card of a pill** was 4.2 to 1; it is 5.7 to 1.
+12. A comment said that Shift with an arrow does not tick a row; onto a row that is not ticked
+    it does, as extending a selection does. The comment follows.
+
+**Answered, not changed**
+
+- **Escape before the list of suggestions is there clears the bar**, and Tab with the list open
+  searches. Both are as built and tested in tasks 4 and 5 (Escape clears; the first line of the
+  list is the search as typed). Which of the two Escape does depends on whether the list is
+  open, which a keyboard user sees and a screen reader user may not. Undo brings the text back;
+  the manual says it. **A question for Lodewijk**: should Escape only close, and the ✕ clear?
+- **A wildcard on a word with a hyphen** (`gouverneur-gen*`) finds nothing: the index has two
+  words there. In the manual, with what to write instead.
+- **The + of a filter value drops text that was typed and not searched**: it adds to the query
+  of the address. In the manual; undo brings it back.
+- **Tests with a time in them** (19 fixed waits; ten seconds measured with room up to 13 under
+  the load of a complete run; an answer of the live server within two seconds): they test what
+  a user waits for, on the live server. Left, and watched in the complete runs.
+- `findLabels` asks for labels with a time limit and takes what it has when the time is over:
+  a value whose label is missing is shown without it, not as an error.
+- Outside the search: on arrival in the viewer from a snippet, and back, the focus is on the
+  page and not on a part of it. For the dev team.
+
+**Verdict of round 2 on the fixes of round 1**: the phrase for a word holds (the same counts for
+words that the index keeps whole: `d'Engelse`, `1.000`, `E.E.`); the limits and rules of the bar
+have no false alarms; the ticks as the selection of the tree hold for every way to press, also
+with a concept in two places and thousands of rows; only a `TypeError` is retried, and a server
+error never is one in the browser; the checks of a request refuse nothing that the page sends
+(all 337,817 names of documents fit). Not read by either round: the code that places a hit on a
+scan (`repeatedText.ts`, `calculateHtrOffsets.ts`, `scanOffsets.ts`), `conceptTree.ts`,
+`conceptHierarchy.ts`, `describeValues.ts`, and most end-to-end files line by line.

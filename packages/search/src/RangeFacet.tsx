@@ -6,7 +6,7 @@ import { cn, IconExpandSection } from '@globalise/design';
 import { toYears } from './elasticsearch/facetFilters';
 import type { RangeFacet as RangeFacetDefinition } from './fields/facets';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
-import { noSearch } from './utils/getSearchState';
+import type { GlobaliseSearchState } from './utils/getSearchState';
 import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import Histogram from './Histogram';
@@ -32,9 +32,15 @@ export default function RangeFacet(props: RangeFacetProps) {
   );
 }
 
-function RangeSlider({ facet, stateKey }: RangeFacetProps) {
+// Until the first search can run, and for a query with an error, the facet is empty: a histogram
+// of everything would be asked for and shown for a moment, or next to "not searched"
+function RangeSlider(props: RangeFacetProps) {
+  const searchState = useLatestGlobaliseSearchState();
+  return searchState ? <RangeOfSearch {...props} searchState={searchState}/> : null;
+}
+
+function RangeOfSearch({ facet, stateKey, searchState }: RangeFacetProps & { searchState: GlobaliseSearchState }) {
   const activeIndex = useActiveIndex();
-  const searchState = useLatestGlobaliseSearchState() ?? noSearch;
   const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facet.key, useDeferredValue(searchState)));
 
   const min = terms[0].start;

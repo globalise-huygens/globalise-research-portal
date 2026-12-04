@@ -22,8 +22,7 @@ export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
 
   return (
     <div className={classes.resultsBar}>
-      {/* A status: a screen reader says it when a search is done, and on another page */}
-      <p className={classes.range} role="status" data-test="result-range">
+      <p className={classes.range} data-test="result-range">
         {shown > 0 ? toRangeText(offset, shown, total) : toNumberText(total)} {results}
         {hasMoreThanShown(total) && (
           <span className={classes.note} data-test="result-window">

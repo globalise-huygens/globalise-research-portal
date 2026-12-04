@@ -36,13 +36,14 @@ export function useAllTabsSearchState(): GlobaliseSearchState | undefined {
 /**
  * The search as the server gets it, and while the variants of a new query are loading the search
  * before it. For what should stay as it is until the new search can run, such as an opened facet.
- * Undefined until the first search can run.
+ * Undefined until the first search can run, and for a query with an error: that is not waiting.
  */
 export function useLatestGlobaliseSearchState(): GlobaliseSearchState | undefined {
   const searchState = useGlobaliseSearchState();
+  const canBeSearched = useCanBeSearched();
   const [latest, setLatest] = useState(searchState);
   if (searchState && searchState !== latest) {
     setLatest(searchState);
   }
-  return searchState ?? latest;
+  return canBeSearched ? searchState ?? latest : undefined;
 }

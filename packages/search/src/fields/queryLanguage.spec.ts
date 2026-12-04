@@ -149,9 +149,23 @@ describe('diagnostics', () => {
     expect(diagnostics('+peper')).toEqual([{
       text: '+peper', severity: 'warning', message: 'The + before “peper” is ignored: every word of a query has to be found already.',
     }]);
-    expect(structure('peper -nagelen')).toEqual({ type: 'and', clauses: [term('peper'), term('-nagelen')] });
-    // A sign inside a word, or by itself, is no such sign
-    expect(diagnostics('gouverneur-generaal peper - nagelen 1680-1690')).toEqual([]);
+    // The sign is taken off: a word with a wildcard or a ~ is searched as written, and no word starts with one
+    expect(structure('peper -nagelen')).toEqual({ type: 'and', clauses: [term('peper'), term('nagelen')] });
+    expect(structure('-slav*')).toEqual({ type: 'prefix-wildcard', value: 'slav' });
+    expect(structure('+*javaans*')).toEqual({ type: 'wildcard', value: '*javaans*' });
+    expect(structure('-timmerman~1')).toEqual({ type: 'fuzzy', value: 'timmerman', distance: 1 });
+    expect(diagnostics('-slav*')).toHaveLength(1);
+    // A sign inside a word, by itself, or before a number is no such sign
+    expect(diagnostics('gouverneur-generaal peper - nagelen 1680-1690 -5 +31')).toEqual([]);
+    expect(structure('-5')).toEqual(term('-5'));
+  });
+
+  it('ignores two slashes with nothing between them, as in a pasted address', () => {
+    expect(diagnostics('http://example.com')).toEqual([
+      { text: 'http', severity: 'warning', message: '“http:” is not a field; searched as text.' },
+      { text: '//', severity: 'warning', message: 'This // is ignored; the words around it are searched.' },
+    ]);
+    expect(structure('peper // nagelen')).toEqual({ type: 'and', clauses: [term('peper'), term('nagelen')] });
   });
 
   it('says that a regular expression between two words is read as one', () => {

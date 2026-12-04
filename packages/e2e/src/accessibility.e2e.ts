@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { chromium, expect, test as it } from '@playwright/test';
-import { facet, resultRange, resultTab, selectedFilters, suggestionList, typeForSuggestions } from './searchPage.ts';
+import { facet, resultRange, resultTab, search, selectedFilters, suggestionList, typeForSuggestions } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -45,17 +45,31 @@ describe('accessibility', () => {
   });
 
   it('says to a screen reader how many results a search has, that it has none, and why a tab is not searched', async ({ page }) => {
-    await page.goto('/search?q=batavia');
-    await expect(resultRange(page)).toHaveRole('status');
-    await expect(resultRange(page)).toHaveText(/^1–10 of [\d,]+ documents/);
+    // One status that is on the page before the search is done and gets its text then: a screen
+    // reader says a text that changes, not what comes onto the page with its text
+    const status = page.getByTestId('results-status');
+    await page.goto('/search');
+    await expect(status).toHaveRole('status');
+
+    // What the line above the list says, once the search is done
+    await search(page, 'batavia');
+    await expect(resultRange(page)).toContainText('the first 10,000');
+    await expect.poll(async () => (await resultRange(page).innerText()).startsWith(await status.innerText())).toBe(true);
+    await expect(status).toHaveText(/^1–10 of [\d,]+ documents$/);
 
     // In quotes: without spelling variants, which find something for every word
-    await page.goto('/search?q="xyzzyplugh"');
-    await expect(page.getByRole('status').filter({ hasText: 'No documents found.' })).toBeVisible();
+    await search(page, '"xyzzyplugh"');
+    await expect(status).toHaveText('No documents found.');
 
-    await page.goto('/search?q=year:1700&tab=concepts');
-    await expect(resultTab(page, 'Concepts')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByTestId('not-searched')).toHaveRole('status');
+    await search(page, 'year:1700');
+    await resultTab(page, 'Concepts').click();
+    await expect(status).toHaveText(await page.getByTestId('not-searched').innerText());
+
+    // Another page of the same search
+    await resultTab(page, 'Documents').click();
+    await search(page, 'batavia');
+    await page.getByRole('navigation', { name: 'Pages of results' }).getByRole('button', { name: /Next/ }).click();
+    await expect(status).toHaveText(/^11–20 of [\d,]+ documents$/);
   });
 
   it('names the two ends of the date slider and the button of a chip by what they are', async ({ page }) => {

@@ -27,6 +27,9 @@
 
     /* Straight corners, as the tabs above it */
     .sort {
+        /* On the narrowest screens, or a page that is zoomed in far, the orders go on two lines */
+        max-width: 100%;
+        flex-wrap: wrap;
         border-radius: 0;
         letter-spacing: 0;
 
