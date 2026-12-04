@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAnnotationType, findEventTypes } from './annotationTypes';
+import { findAnnotationType, findEventCategory, findEventType, findEventTypes } from './annotationTypes';
 
 describe(findEventTypes.name, () => {
   it('finds an event type by its name or label, regardless of case', () => {
@@ -23,6 +23,21 @@ describe(findEventTypes.name, () => {
   it('does not know other values', () => {
     expect(findEventTypes('feest')).toBeUndefined();
     expect(findEventTypes('Place')).toBeUndefined();
+  });
+});
+
+describe(findEventType.name, () => {
+  it('finds an event type with its labels, and not a category', () => {
+    expect(findEventType('betaling')).toMatchObject({ type: 'Payment', label: 'Payment', category: 'possession' });
+    expect(findEventType('Movement & transport')).toBeUndefined();
+  });
+});
+
+describe(findEventCategory.name, () => {
+  it('finds an event category by its English or Dutch label, and not an event type', () => {
+    expect(findEventCategory('movement & transport')).toBe('movement');
+    expect(findEventCategory('Conflict en geweld')).toBe('conflict');
+    expect(findEventCategory('Payment')).toBeUndefined();
   });
 });
 

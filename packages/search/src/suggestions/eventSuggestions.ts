@@ -1,4 +1,4 @@
-import { eventCategories, eventTypes, type EventCategoryKey, type EventType } from '../fields/annotationTypes';
+import { eventCategories, eventCategoryKeys, eventTypes, type EventCategoryKey, type EventType } from '../fields/annotationTypes';
 import { matchScore } from './matchScore';
 import type { FoundSuggestion, Hierarchy } from './suggestionTypes';
 
@@ -12,7 +12,7 @@ const categoryPrefix = 'category:';
  */
 export function findEvents(text: string): FoundSuggestion[] {
   if (!text.trim()) {
-    return categoryKeys.map(toCategorySuggestion);
+    return eventCategoryKeys.map(toCategorySuggestion);
   }
   const score = (names: string[]) => matchScore(names, text);
   const types = eventTypes
@@ -21,7 +21,7 @@ export function findEvents(text: string): FoundSuggestion[] {
     .sort((a, b) => b.score - a.score)
     .map(({ eventType }) => eventType);
   // The categories with a label that fits, and the categories of the types that fit: a level up
-  const categories = categoryKeys.filter((key) =>
+  const categories = eventCategoryKeys.filter((key) =>
     score([eventCategories[key].label, eventCategories[key].dutchLabel]) > 0 || types.some(({ category }) => category === key));
 
   return [...types.map(toTypeSuggestion), ...categories.map(toCategorySuggestion)];
@@ -30,7 +30,7 @@ export function findEvents(text: string): FoundSuggestion[] {
 /** What is above and below an event type or category: a type has its category, a category its types */
 export function getEventHierarchy(id: string): Hierarchy | undefined {
   if (id.startsWith(categoryPrefix)) {
-    const key = categoryKeys.find((category) => category === id.slice(categoryPrefix.length));
+    const key = eventCategoryKeys.find((category) => category === id.slice(categoryPrefix.length));
     return key && {
       of: toCategorySuggestion(key),
       broader: [],
@@ -45,8 +45,6 @@ export function getEventHierarchy(id: string): Hierarchy | undefined {
     narrower: [],
   };
 }
-
-const categoryKeys = Object.keys(eventCategories) as EventCategoryKey[];
 
 const byKind = (a: EventType, b: EventType) => Number(Boolean(a.isState)) - Number(Boolean(b.isState));
 
