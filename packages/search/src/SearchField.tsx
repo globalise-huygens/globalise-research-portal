@@ -15,26 +15,34 @@ import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
 import { fieldRegistry } from './fields/fieldRegistry';
 import { getPillColor, getPillIcon } from './fields/pillPresentation';
 import { getQueryMessages } from './indices/documents/queryMessages';
+import { useDebounced } from './utils/useDebounced';
 import suggestQueryOptions from './queries/suggestQueryOptions';
 import { fromOpenKey, toOpenedSuggestions, toSuggestRequest, toSuggestions } from './suggestions/toSuggestions';
 import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
 
+// How long after the last key the page is told what is in the bar
+const textDelay = 200;
+
 export default function SearchField({
   editorRef,
   autoFocus = false,
   isMobile = false,
-  problemsId,
+  describedBy,
   onProblems,
+  onText,
   menu,
 }: {
   // The editor of the bar, for what writes in it from outside: the + menu
   editorRef: RefObject<SearchFieldRef | null>;
   autoFocus?: boolean;
   isMobile?: boolean;
-  // The element that shows the problems of the query, and what it has to show
-  problemsId?: string;
+  // The ids of the elements that say something about the query: its reading, its problems
+  describedBy?: string;
   onProblems?: (problems: QueryDiagnostic[]) => void;
+  // What is in the bar, once the typing pauses. The bar tells it whenever this function changes,
+  // so it has to stay the same
+  onText?: (text: string) => void;
   // The + menu, which the button at the start of the bar opens and closes. The bar keeps the
   // functions that it is first given, so `onClose` and `onEscape` have to stay the same
   menu: {
@@ -51,6 +59,11 @@ export default function SearchField({
   const queryClient = useQueryClient();
   const { query, onSearch } = useSearchFacet();
   const [history, updateHistory] = useState({ canUndo: false, canRedo: false });
+  // The page is not drawn again with every key: it gets the text a moment after the last one,
+  // and an emptied bar at once
+  const [text, setText] = useState(query ?? '');
+  const settledText = useDebounced(text, textDelay, '');
+  useEffect(() => onText?.(settledText), [onText, settledText]);
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
     {
@@ -105,7 +118,8 @@ export default function SearchField({
     menu.onClose();
   }
 
-  function onUpdate({ canUndo, canRedo, diagnostics }: UpdateState) {
+  function onUpdate({ source, canUndo, canRedo, diagnostics }: UpdateState) {
+    setText(source);
     updateHistory({ canUndo, canRedo });
     onProblems?.(diagnostics);
   }
@@ -147,7 +161,7 @@ export default function SearchField({
         <SF className={classes.inputContainer} ref={editorRef}
           query={query ?? ''} onSearch={(query) => search(query.source)} onUpdate={onUpdate} onEscape={menu.onEscape}
           fields={fieldRegistry} validate={({ query }) => getQueryMessages(query ?? undefined).errors}
-          contentAttributes={{ 'aria-label': 'Search the archives', ...(problemsId && { 'aria-describedby': problemsId }) }}
+          contentAttributes={{ 'aria-label': 'Search the archives', ...(describedBy && { 'aria-describedby': describedBy }) }}
           theme={{ dark: darkTheme }} autocomplete={autocomplete}
           enableHistory enableLuceneQuerySyntax/>
       </div>

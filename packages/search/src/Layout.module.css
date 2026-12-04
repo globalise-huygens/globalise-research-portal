@@ -154,7 +154,13 @@
             )
             minmax(0, 74rem);
         justify-content: center;
-        grid-template-rows: auto auto var(--s80, 80px) auto minmax(0, 1fr);
+        /* The row under the bar has room for one line, so that the page stays where it is when
+           the reading of the query comes and goes, or another tab is opened. The row of the
+           selected filters is that much lower */
+        --line-under-bar: var(--s28, 28px);
+        --selection-row: calc(var(--s88, 88px) - var(--line-under-bar));
+
+        grid-template-rows: auto auto var(--selection-row) auto minmax(0, 1fr);
         padding:
             var(--s64, 64px)
             var(--shell-margin, 16px)
@@ -172,7 +178,17 @@
         .under-bar {
             grid-column: 2;
             grid-row: 2;
+            min-height: var(--line-under-bar);
             padding-left: var(--s32, 32px);
+        }
+
+        .selection-spacer,
+        .selection-slot {
+            min-height: var(--selection-row);
+        }
+
+        .selection-slot {
+            padding-block: var(--s12, 12px);
         }
 
         .selection-spacer {

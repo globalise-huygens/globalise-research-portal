@@ -12,11 +12,13 @@ import {
   ModalOverlay,
 } from 'react-aria-components';
 import { useCallback, useId, useRef, useState } from 'react';
+import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import type { QueryDiagnostic } from '@knaw-huc/searchfield';
 import type { SearchFieldRef } from '@knaw-huc/searchfield/react';
 import Facets from './Facets';
 import FacetSearch from './FacetSearch';
 import QueryProblems from './QueryProblems';
+import QueryReading from './QueryReading';
 import QueryBuilder from './queryBuilder/QueryBuilder';
 import Selection from './Selection';
 import SearchField from './SearchField';
@@ -37,6 +39,10 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
   const problemsId = useId();
   const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
+  // What is in the bar, which is read back under it: the query of the page until the bar says otherwise
+  const { query } = useSearchFacet();
+  const readingId = useId();
+  const [barText, setBarText] = useState(query ?? '');
   // The + menu of the bar writes in the editor of the bar. Opened with the keyboard, it takes the focus
   const editorRef = useRef<SearchFieldRef>(null);
   const menuId = useId();
@@ -81,7 +87,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
       <div className={classes.searchControls}>
         <div className={classes.searchHeader}>
           <SearchField editorRef={editorRef} autoFocus={autoFocus} isMobile={isMobile}
-            problemsId={problemsId} onProblems={showProblems}
+            describedBy={`${readingId} ${problemsId}`} onProblems={showProblems} onText={setBarText}
             menu={{
               id: menuId,
               isOpen: menu.isOpen,
@@ -124,6 +130,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
             <QueryBuilder id={menuId} ref={menuRef} autoFocus={menu.takesFocus}
               onEdit={(edit) => editorRef.current?.edit(edit)} onRun={runExample} onClose={leaveMenu} />
           )}
+          <QueryReading id={readingId} source={barText} />
           <QueryProblems id={problemsId} problems={problems} />
         </div>
 
