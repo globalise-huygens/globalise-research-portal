@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -21,20 +21,35 @@ import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
 
 export default function SearchField({
+  editorRef,
   autoFocus = false,
   isMobile = false,
   problemsId,
   onProblems,
+  menu,
 }: {
+  // The editor of the bar, for what writes in it from outside: the + menu
+  editorRef: RefObject<SearchFieldRef | null>;
   autoFocus?: boolean;
   isMobile?: boolean;
   // The element that shows the problems of the query, and what it has to show
   problemsId?: string;
   onProblems?: (problems: QueryDiagnostic[]) => void;
+  // The + menu, which the button at the start of the bar opens and closes. The bar keeps the
+  // functions that it is first given, so `onClose` and `onEscape` have to stay the same
+  menu: {
+    id: string;
+    isOpen: boolean;
+    // `withKeyboard`: opened without a pointer, so the menu takes the focus
+    onToggle: (withKeyboard: boolean) => void;
+    // A search closes the menu
+    onClose: () => void;
+    // Escape in the bar: true when it closed the menu
+    onEscape: () => boolean;
+  };
 }) {
   const queryClient = useQueryClient();
   const { query, onSearch } = useSearchFacet();
-  const searchFieldRef = useRef<SearchFieldRef>(null);
   const [history, updateHistory] = useState({ canUndo: false, canRedo: false });
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
@@ -50,17 +65,17 @@ export default function SearchField({
   ] as const;
 
   function runAction(action: (typeof actions)[number]['id']) {
-    searchFieldRef.current?.[action]();
+    editorRef.current?.[action]();
   }
 
   useEffect(() => {
     if (autoFocus) {
       // The editor mounts in its own effect. Focus after mounting and route
       // scroll restoration, without adding a second search implementation.
-      const frame = requestAnimationFrame(() => searchFieldRef.current?.focus());
+      const frame = requestAnimationFrame(() => editorRef.current?.focus());
       return () => cancelAnimationFrame(frame);
     }
-  }, [autoFocus]);
+  }, [autoFocus, editorRef]);
 
   const darkTheme: ThemeConfig = {
     fontFamily: 'var(--font-sans)',
@@ -84,6 +99,11 @@ export default function SearchField({
       escape: classes.escape,
     },
   };
+
+  function search(source: string) {
+    onSearch(source);
+    menu.onClose();
+  }
 
   function onUpdate({ canUndo, canRedo, diagnostics }: UpdateState) {
     updateHistory({ canUndo, canRedo });
@@ -117,9 +137,15 @@ export default function SearchField({
 
   return (
     <div id="archive-search" data-test="search-field" className={classes.searchField}>
+      <Button className={classes.menuToggle} aria-label="Query builder" data-test="query-builder-toggle"
+        aria-expanded={menu.isOpen} aria-controls={menu.id}
+        onPress={({ pointerType }) => menu.onToggle(pointerType === 'keyboard' || pointerType === 'virtual')}>
+        <span aria-hidden="true">+</span>
+      </Button>
+
       <div className={classes.input}>
-        <SF className={classes.inputContainer} ref={searchFieldRef}
-          query={query ?? ''} onSearch={(query) => onSearch(query.source)} onUpdate={onUpdate}
+        <SF className={classes.inputContainer} ref={editorRef}
+          query={query ?? ''} onSearch={(query) => search(query.source)} onUpdate={onUpdate} onEscape={menu.onEscape}
           fields={fieldRegistry} validate={({ query }) => getQueryMessages(query ?? undefined).errors}
           contentAttributes={{ 'aria-label': 'Search the archives', ...(problemsId && { 'aria-describedby': problemsId }) }}
           theme={{ dark: darkTheme }} autocomplete={autocomplete}

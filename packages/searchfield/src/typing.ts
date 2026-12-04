@@ -2,19 +2,22 @@ import { FieldList } from './lucene/ast/fields';
 import type { QueryField } from './lucene/ast/types';
 
 /**
- * What is being typed where the cursor is, for the suggestions: words without a field, or the
- * value after `field:`. `from` and `to` are the part of the text that a picked suggestion
- * replaces; for a value that starts at the name of the field, and for a value in quotes it ends
- * after the closing quote when there is one.
+ * What is being typed where the cursor is, for the suggestions: words without a field, the value
+ * after `field:`, or the field after `NOT IN`. `from` and `to` are the part of the text that a
+ * picked suggestion replaces; for a value that starts at the name of the field, and for a value in
+ * quotes it ends after the closing quote when there is one.
  */
 export type Typing =
   | { kind: 'words'; text: string; from: number; to: number }
-  | { kind: 'value'; field: string; text: string; from: number; to: number; quoted: boolean };
+  | { kind: 'value'; field: string; text: string; from: number; to: number; quoted: boolean }
+  | { kind: 'container'; text: string; from: number; to: number };
 
 // A name can have this many words: more are not looked up together
 const maxWords = 5;
 
 const fieldPrefix = /(^|[\s(])([\p{L}_]+):/gu;
+// The start of a field name after `NOT IN`, at the end of the text
+const afterNotIn = /\sNOT\s+IN\s+([\p{L}_]*)$/u;
 const word = /^[\p{L}\p{N}'.-]+$/u;
 const operators = ['AND', 'OR', 'NOT', 'IN'];
 // What ends a run of words, besides a token that is no word: brackets, quotes, the end of a pill, a comma
@@ -30,7 +33,28 @@ export function getTyping(before: string, fields?: readonly QueryField[], after 
   if (word.test(after.charAt(0))) {
     return null;
   }
-  return getValueTyping(before, after, new FieldList(fields)) ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
+  return getContainerTyping(before)
+    ?? getValueTyping(before, after, new FieldList(fields))
+    ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
+}
+
+// `NOT IN` is that operator after a term, as the parser reads it; elsewhere it is NOT and the word IN
+function getContainerTyping(before: string): Typing | null {
+  const match = isInPhrase(before) ? null : afterNotIn.exec(before);
+  if (!match || !endsWithTerm(before.slice(0, match.index))) {
+    return null;
+  }
+  const name = match[1];
+  return { kind: 'container', text: name, from: before.length - name.length, to: before.length };
+}
+
+/**
+ * Whether a text ends with a term: a word, a phrase, a pill or a closing bracket. Not after an
+ * operator, an opening bracket, a comma or the name of a field, and not at the start
+ */
+export function endsWithTerm(text: string): boolean {
+  const last = text.trimEnd().split(/\s+/).pop() ?? '';
+  return last !== '' && !/[(:,]$/.test(last) && !operators.includes(last);
 }
 
 function getValueTyping(before: string, after: string, fields: FieldList): Typing | null {

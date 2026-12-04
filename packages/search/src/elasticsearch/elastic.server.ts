@@ -24,7 +24,7 @@ export const maxFacetValueLength = 500;
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
   facets: z.record(z.string(), z.array(z.string().max(maxFacetValueLength)).max(maxFacetValues)).optional(),
-  // The selected spelling variants per word or phrase of the query
+  // The selected spelling variants per word of the query
   queryExpansions: z.record(z.string().max(maxTermLength), z.array(z.string().max(maxTermLength)).max(maxVariants))
     .refine((expansions) => Object.keys(expansions).length <= maxExpandedTerms, 'Too many terms with variants')
     .optional(),

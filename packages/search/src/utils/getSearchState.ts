@@ -8,7 +8,7 @@ import { toTabFacets } from './tabFacets';
 export type GlobaliseSearchState = {
   query?: TreeQuery;
   facets?: FacetValues;
-  // The selected spelling variants per word or phrase of the query
+  // The selected spelling variants per word of the query
   queryExpansions?: QueryExpansions;
 };
 

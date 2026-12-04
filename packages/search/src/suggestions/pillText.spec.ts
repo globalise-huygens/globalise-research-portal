@@ -26,7 +26,7 @@ describe(toPill.name, () => {
 describe(toFieldText.name, () => {
   it('writes a word as it is, and anything else between quotes', () => {
     expect(toFieldText('event', 'Payment')).toBe('event:Payment');
-    expect(toFieldText('event', 'Trade & finance')).toBe('event:"Trade & finance"');
+    expect(toFieldText('event', 'Possession, trade, finances')).toBe('event:"Possession, trade, finances"');
     expect(toFieldText('settlement', 'Perzië')).toBe('settlement:Perzië');
   });
 

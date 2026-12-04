@@ -32,7 +32,7 @@ describe(getQueryMessages.name, () => {
   it('says which event is no event type or category', () => {
     expect(messages('event:(Payment OR feest)').errors).toEqual(['“feest” is not an event type or an event category.']);
     expect(messages('event:kermis').errors).toHaveLength(1);
-    expect(messages('event:"Handel en financiën" event:Correspondence event:betaling').errors).toEqual([]);
+    expect(messages('event:"Bezit, handel, financiën" event:Correspondence event:betaling').errors).toEqual([]);
   });
 
   it('says which "any" can’t be searched', () => {

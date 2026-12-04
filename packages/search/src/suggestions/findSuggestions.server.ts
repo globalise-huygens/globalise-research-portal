@@ -15,9 +15,17 @@ const sizeForField = 10;
 
 // The fields that are suggested for words without a field: the records, the thesaurus as a whole,
 // the events and the titles. The other concept fields (occupation, status, …) show the same
-// concepts as the thesaurus does
-const fieldsForWords = fieldRegistry.filter(({ kind, suggest }) =>
-  suggest && (suggest.from !== 'concepts' || kind === 'concept') && suggest.from !== 'values');
+// concepts as the thesaurus does, and `origin:` the same places as `place:`
+const fieldsForWords = fieldRegistry.filter((field) => {
+  const { kind, suggest } = field;
+  return suggest && (suggest.from !== 'concepts' || kind === 'concept') && suggest.from !== 'values' && !hasRecordsOfItsThing(field);
+});
+
+// Whether a field takes its suggestions from the same records as the field that it belongs to
+function hasRecordsOfItsThing({ partOf, suggest }: FieldDefinition): boolean {
+  const ofThing = partOf ? findField(partOf)?.suggest : undefined;
+  return suggest?.from === 'records' && ofThing?.from === 'records' && ofThing.index === suggest.index;
+}
 
 /**
  * The suggestions for what is typed in the search bar. After `field:` only those of that field;

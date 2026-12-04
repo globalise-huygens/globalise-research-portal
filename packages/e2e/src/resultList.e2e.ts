@@ -87,13 +87,12 @@ describe('result list', () => {
       }
     });
 
-    it('sets the titles in the serif and everything else in the sans', async ({ page }) => {
+    it('sets a result in the sans, its title too', async ({ page }) => {
       await page.goto('/search?q=batavia');
       const first = results(page).first();
       const fontOf = (name: string) => first.getByTestId(name).first().evaluate((element) => getComputedStyle(element).fontFamily);
 
-      expect(await fontOf('result-title')).toContain('Noto Serif');
-      for (const part of ['result-date', 'result-subline', 'result-archive', 'snippet']) {
+      for (const part of ['result-title', 'result-date', 'result-subline', 'result-archive', 'snippet']) {
         expect(await fontOf(part), part).toContain('Noto Sans');
       }
       expect(await page.getByTestId('result-range').evaluate((element) => getComputedStyle(element).fontFamily)).toContain('Noto Sans');

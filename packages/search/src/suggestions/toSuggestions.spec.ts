@@ -14,7 +14,7 @@ const merchant: FoundSuggestion = {
 };
 const payment: FoundSuggestion = {
   field: 'event', id: 'Payment', label: 'Payment', also: 'Betaling', value: 'Payment', documents: 113366,
-  paths: [[{ id: 'category:trade', label: 'Trade & finance' }]], hasNarrower: false,
+  paths: [[{ id: 'category:possession', label: 'Possession, trade, finances' }]], hasNarrower: false,
 };
 
 const labels = (typing: Typing, response?: SuggestResponse) => toSuggestions(typing, response).options.map(({ label }) => label);
@@ -97,9 +97,16 @@ describe(toSuggestions.name, () => {
       const [, event] = toSuggestions(words('betaling'), { text: 'betaling', groups: [{ field: 'event', suggestions: [payment] }] }).options;
 
       expect(event).toMatchObject({
-        label: 'Event: Payment', section: 'Events', detail: '113,366 documents', note: 'Betaling · Trade & finance',
+        label: 'Event: Payment', section: 'Events', detail: '113,366 documents', note: 'Betaling · Possession, trade, finances',
         pick: { do: 'write', text: 'event:Payment ' },
       });
+    });
+
+    it('says of a static event that it is one', () => {
+      const possession: FoundSuggestion = { ...payment, id: 'OwnershipStatus', label: 'Possession', also: 'Bezit', value: 'OwnershipStatus', isState: true };
+      const [, event] = toSuggestions(words('bezit'), { text: 'bezit', groups: [{ field: 'event', suggestions: [possession] }] }).options;
+
+      expect(event.note).toBe('Bezit · Possession, trade, finances · static event');
     });
   });
 
@@ -199,6 +206,27 @@ describe(toSuggestions.name, () => {
   });
 });
 
+describe('after NOT IN', () => {
+  const container = (text: string): Typing => ({ kind: 'container', text, from: 15, to: 15 + text.length });
+
+  it('lists the kinds of annotation of the text, once each, without asking the server', () => {
+    const { options } = toSuggestions(container(''));
+
+    expect(toSuggestRequest(container('pla'))).toBeUndefined();
+    expect(options.map(({ label }) => label)).toEqual([
+      'Pick what the text is not tagged as', 'Person', 'Place', 'Origin', 'Ship', 'Organisation', 'Voyage', 'Event',
+    ]);
+    expect(options[0].pick).toEqual({ do: 'search' });
+    expect(options[2]).toMatchObject({ detail: 'NOT IN place', type: 'place', pick: { do: 'write', text: 'place ' } });
+  });
+
+  it('keeps the kinds whose name starts with what is typed, and has no list when none does', () => {
+    expect(labels(container('p'))).toEqual(['Search as typed', 'Person', 'Place']);
+    expect(labels(container('org'))).toEqual(['Search as typed', 'Organisation']);
+    expect(labels(container('year'))).toEqual([]);
+  });
+});
+
 describe(toOpenedSuggestions.name, () => {
   const hierarchy: Hierarchy = {
     of: merchant,
@@ -237,7 +265,7 @@ describe(toOpenedSuggestions.name, () => {
 
 describe(toOpenKey.name, () => {
   it('is read back, also for an id with a bar or a colon', () => {
-    expect(fromOpenKey(toOpenKey('event', 'category:trade'))).toEqual({ field: 'event', id: 'category:trade' });
+    expect(fromOpenKey(toOpenKey('event', 'category:possession'))).toEqual({ field: 'event', id: 'category:possession' });
     expect(fromOpenKey(toOpenKey('title', 'a|b'))).toEqual({ field: 'title', id: 'a|b' });
   });
 });

@@ -1,6 +1,7 @@
 import React, { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { default as SF } from './SearchField';
 import type SearchFieldConfig from './SearchFieldConfig';
+import type { QueryEdit } from './queryEdits';
 
 export type SearchFieldRef = {
   search: () => void;
@@ -8,6 +9,8 @@ export type SearchFieldRef = {
   redo: () => void;
   clear: () => void;
   focus: () => void;
+  edit: (edit: QueryEdit) => void;
+  searchFor: (query: string) => void;
 };
 
 export type SearchFieldProps = {
@@ -50,6 +53,8 @@ export default function SearchField({ className, ref, ...config }: SearchFieldPr
     redo: () => instanceRef.current?.redo(),
     clear: () => instanceRef.current?.clear(),
     focus: () => instanceRef.current?.focus(),
+    edit: (edit) => instanceRef.current?.edit(edit),
+    searchFor: (query) => instanceRef.current?.searchFor(query),
   }), []);
 
   return (

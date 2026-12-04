@@ -4,6 +4,7 @@ import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/type
 import elastic from '../../elasticsearch/client.server';
 import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
 import { fieldRegistry } from '../../fields/fieldRegistry';
+import { getItems, getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
 import fetchQueryExpansion, { toAllExpansions } from '../../queryExpansion/fetchQueryExpansion';
 import compileQuery from './compileQuery.server';
@@ -220,10 +221,19 @@ describeLive('pills', () => {
 });
 
 describeLive('spelling variants from kweepeer', () => {
-  it('answers a phrase under its text without quotes, and leaves out the variants of a made-up word', async () => {
-    const { terms } = await fetchQueryExpansion(['wilde paarden', 'paard', 'qqqzzzxxy']);
+  it('answers per word, and leaves out the variants of a made-up word', async () => {
+    const { terms } = await fetchQueryExpansion(['zadel', 'paard', 'qqqzzzxxy']);
 
-    expect(Object.keys(terms).sort()).toEqual(['paard', 'wilde paarden']);
+    expect(Object.keys(terms).sort()).toEqual(['paard', 'zadel']);
     expect(toAllExpansions({ terms, query: '', original_query: '', query_expansion_template: '' }).paard).toContain('paerd');
+  }, timeout);
+});
+
+describeLive('the examples of the + menu', () => {
+  const examples = getItems(getMenu())
+    .flatMap(({ example, unavailable }) => (example && !unavailable ? [example] : []));
+
+  it.each(examples)('finds documents with %s', async (example) => {
+    expect(await count(await compile(example))).toBeGreaterThan(0);
   }, timeout);
 });

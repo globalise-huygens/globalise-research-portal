@@ -7,6 +7,18 @@ export function searchField(page: Page): Locator {
   return page.getByTestId('search-field').getByRole('textbox');
 }
 
+// The query in the search bar as it is written, with a pill as its text: copied, as a user would.
+// The text on the page also has the faint "and" and "near", which are not part of the query.
+// This selects all of the bar
+export async function textOf(page: Page): Promise<string> {
+  await searchField(page).press('ControlOrMeta+a');
+  return searchField(page).evaluate((bar) => {
+    const clipboardData = new DataTransfer();
+    bar.dispatchEvent(new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true }));
+    return clipboardData.getData('text/plain');
+  });
+}
+
 // The messages under the search bar about what is wrong with the query
 export function queryProblems(page: Page): Locator {
   return page.getByTestId('query-problems');

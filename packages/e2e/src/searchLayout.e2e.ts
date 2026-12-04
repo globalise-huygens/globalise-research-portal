@@ -99,6 +99,19 @@ describe('search layout', () => {
     await expect(page.getByRole('tooltip')).toHaveCSS('font-family', /Noto Sans/);
   });
 
+  it('shows no bar in the date histogram for a period without results', async ({ page }) => {
+    // One document, of 1726
+    await open(page, `/search?q=${encodeURIComponent('Spanpaarden title:"Translaet Malijse missive"')}`);
+    const bars = facet(page, 'Date').locator('svg g[role="button"]');
+
+    await expect(bars).not.toHaveCount(0);
+    // Every period has its place under the pointer, with or without a bar
+    await expect.poll(async () => (await bars.evaluateAll((periods) => periods.map((period) => period.querySelectorAll('rect').length)))
+      .sort().join()).toMatch(/^(1,)+2$/);
+    await bars.first().focus();
+    await expect(page.getByRole('tooltip')).toContainText('0 results');
+  });
+
   // The facets and the results scroll with the page; the shorter of the two stays (DECISIONS.md 138)
   describe('scrolling', () => {
     const scrollToEnd = (page: Page) => page.evaluate(() => {

@@ -4,6 +4,7 @@ export type { default as SearchFieldConfig } from './SearchFieldConfig';
 export type { GetQueryOptions } from './getQuery';
 export type { EntityToken } from './entityToken';
 export type { Typing } from './typing';
+export type { QueryEdit } from './queryEdits';
 
 export { default } from './SearchField';
 export { default as getQuery } from './getQuery';

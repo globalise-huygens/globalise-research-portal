@@ -6,9 +6,10 @@ import {
   redoDepth,
   standardKeymap,
   historyKeymap,
+  isolateHistory,
 } from '@codemirror/commands';
-import { EditorState, Compartment, Prec } from '@codemirror/state';
-import { closeCompletion } from '@codemirror/autocomplete';
+import { EditorState, Compartment, Prec, Text } from '@codemirror/state';
+import { closeCompletion, startCompletion } from '@codemirror/autocomplete';
 import { EditorView, ViewUpdate, keymap } from '@codemirror/view';
 import {
   defaultHighlightStyle,
@@ -24,6 +25,7 @@ import createEntitiesPlugin from './createEntitiesPlugin';
 import createSuggestions from './suggestions';
 import createImplicitOperatorsPlugin from './implicitOperators';
 import createDiagnostics, { hasErrors } from './diagnostics';
+import { toQueryChange, type QueryEdit } from './queryEdits';
 import LuceneLanguageSupport, { wildcardTag } from './lucene/LuceneLanguageSupport';
 
 import { type Extension } from '@codemirror/state';
@@ -62,8 +64,11 @@ export default class SearchField {
       });
     }
 
+    // The cursor starts at the end of the query, where what is typed or added next goes
+    const doc = Text.of(this.config.query.split(/\r\n?|\n/));
     const state = EditorState.create({
-      doc: this.config.query,
+      doc,
+      selection: { anchor: doc.length },
       extensions: this.createExtensions(),
     });
 
@@ -115,6 +120,26 @@ export default class SearchField {
       changes: { from: 0, to: this.view.state.doc.length, insert: '' },
     });
     this.view.focus();
+  }
+
+  // Writes what a query builder asks for around the selection or at the cursor, as one step to
+  // undo. Where that leaves something to pick, the value of a field, the suggestions are shown
+  public edit(edit: QueryEdit) {
+    const { doc, selection } = this.view.state;
+    const { suggest, ...change } = toQueryChange(edit, doc.toString(), selection.main, this.config.fields);
+    this.view.dispatch({ ...change, scrollIntoView: true, annotations: isolateHistory.of('full'), userEvent: 'input' });
+    this.view.focus();
+    if (suggest) {
+      // After the text is in the bar
+      setTimeout(() => startCompletion(this.view));
+    }
+  }
+
+  // Puts a query in the bar in place of what is there, as one step to undo, and searches it
+  public searchFor(query: string) {
+    const changes = { from: 0, to: this.view.state.doc.length, insert: query };
+    this.view.dispatch({ changes, annotations: isolateHistory.of('full'), userEvent: 'input' });
+    this.search();
   }
 
   public focus() {
@@ -394,9 +419,10 @@ export default class SearchField {
     ]);
   }
 
-  // Escape clears the bar. Suggestions that are shown are closed by the same key first; suggestions
-  // that are being looked up for the first time are dropped, so that the key does not seem to do
-  // nothing. This goes before the keys of the autocompletion, which would take the key in that case.
+  // Escape clears the bar. Suggestions that are shown are closed by the same key first, and then
+  // what the page has open for the bar (`onEscape`); suggestions that are being looked up for the
+  // first time are dropped, so that the key does not seem to do nothing. This goes before the keys
+  // of the autocompletion, which would take the key in that case.
   private createClearKey(): Extension {
     return Prec.highest(keymap.of([{
       key: 'Escape',
@@ -404,7 +430,12 @@ export default class SearchField {
         // A list that is shown is closed first, also while it is being refreshed for the last key.
         // The editor does not say that it shows a list in that state, so the page is asked
         const showsList = view.dom.querySelector('.cm-tooltip-autocomplete') !== null;
-        if (showsList || view.state.doc.length === 0) {return false;}
+        if (showsList) {return false;}
+        if (this.config.onEscape?.()) {
+          closeCompletion(view);
+          return true;
+        }
+        if (view.state.doc.length === 0) {return false;}
         closeCompletion(view);
         this.clear();
         return true;

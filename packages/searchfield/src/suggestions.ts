@@ -134,8 +134,11 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     }
   };
 
+  // A text that ends in a space takes the place of a space that follows, so that a pick in the
+  // middle of a query leaves one space
   const write = (view: EditorView, text: string, from: number, to: number) => {
-    view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.complete' });
+    const end = text.endsWith(' ') && view.state.sliceDoc(to, to + 1) === ' ' ? to + 1 : to;
+    view.dispatch({ changes: { from, to: end, insert: text }, selection: { anchor: from + text.length }, userEvent: 'input.complete' });
   };
 
   // → and ← on a suggestion that can be opened; on other suggestions they move the cursor, as always

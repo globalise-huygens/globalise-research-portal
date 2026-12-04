@@ -14,7 +14,7 @@ export type CompileRecordsOptions = {
   tab: RecordsTab;
   // What the pills refer to in the reference data (resolveQuery.server.ts)
   resolved?: ResolvedQuery;
-  // The selected spelling variants per plain word or phrase of the query
+  // The selected spelling variants per plain word of the query
   expansions?: Record<string, string[]>;
 };
 
@@ -83,11 +83,11 @@ class RecordsCompiler {
           ...this.otherNames(query.value),
           ...this.variants(query.value, expand).map((variant) => ({ match_phrase: { [names]: { query: variant } } })),
         ]);
+      // As written, without spelling variants
       case 'phrase':
         return oneOf([
           { match_phrase: { [names]: { query: query.value, slop: query.proximity, boost: query.boost } } },
           ...this.otherNames(query.value),
-          ...this.variants(query.value, expand).map((variant) => ({ match_phrase: { [names]: { query: variant } } })),
         ]);
       case 'regex':
       case 'prefix-wildcard':

@@ -12,7 +12,7 @@
         var(--s80, 80px);
 
     .search-header,
-    .query-problems,
+    .under-bar,
     .selection-spacer,
     .results-intro,
     .facets,
@@ -57,8 +57,7 @@
         background: var(--color-brand-black, #0c0a09);
     }
 
-    .facets > :first-child,
-    .facets > :first-child > :first-child {
+    .facets > :first-child {
         border-top: 0;
     }
 
@@ -170,7 +169,7 @@
             padding-left: var(--s32, 32px);
         }
 
-        .query-problems {
+        .under-bar {
             grid-column: 2;
             grid-row: 2;
             padding-left: var(--s32, 32px);

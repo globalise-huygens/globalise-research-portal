@@ -18,6 +18,9 @@ type SearchFieldConfig = {
   contentAttributes?: Record<string, string>;
   onSearch?: (query: Query) => void;
   onUpdate?: (state: UpdateState) => void;
+  // Escape in the bar, when no suggestions are shown. True when the page used the key, for
+  // example to close a menu of the bar: then the bar is not cleared
+  onEscape?: () => boolean;
   theme?: {
     light?: ThemeConfig;
     dark?: ThemeConfig;

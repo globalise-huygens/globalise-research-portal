@@ -1,5 +1,5 @@
 import type { Suggestion, Suggestions, Typing } from '@knaw-huc/searchfield';
-import { type FieldDefinition, fieldRegistry, findField } from '../fields/fieldRegistry';
+import { type FieldDefinition, fieldRegistry, findField, getAnnotationFields } from '../fields/fieldRegistry';
 import { recordsTabs } from '../fields/tabs';
 import { canSearchAny } from '../indices/pills';
 import { toFieldText } from './pillText';
@@ -14,10 +14,15 @@ const fieldsSection = 'Search fields';
 /** What to ask the server for what is typed; undefined when there is nothing to look up */
 export function toSuggestRequest(typing: Typing): SuggestRequest | undefined {
   const text = typing.text.trim();
-  if (typing.kind === 'value') {
-    return text.length >= minimumLength || text === '' ? { text, field: typing.field } : undefined;
+  switch (typing.kind) {
+    case 'value':
+      return text.length >= minimumLength || text === '' ? { text, field: typing.field } : undefined;
+    case 'words':
+      return text.length >= minimumLength ? { text } : undefined;
+    case 'container':
+      // The fields are in the registry
+      return undefined;
   }
-  return text.length >= minimumLength ? { text } : undefined;
 }
 
 /**
@@ -26,10 +31,17 @@ export function toSuggestRequest(typing: Typing): SuggestRequest | undefined {
  * found, grouped by field, and for a concept or event what is above and below the best match.
  */
 export function toSuggestions(typing: Typing, response?: SuggestResponse): Suggestions {
-  return typing.kind === 'value' ? forValue(typing, response) : forWords(typing, response);
+  switch (typing.kind) {
+    case 'value':
+      return forValue(typing, response);
+    case 'words':
+      return forWords(typing, response);
+    case 'container':
+      return forContainer(typing);
+  }
 }
 
-function forWords(typing: Typing, response?: SuggestResponse): Suggestions {
+function forWords(typing: Extract<Typing, { kind: 'words' }>, response?: SuggestResponse): Suggestions {
   const text = typing.text.trim();
   const isOneWord = !text.includes(' ');
   const found = response?.groups ?? [];
@@ -86,6 +98,25 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
   return options.some(({ pick }) => pick.do !== 'search') ? { options } : { options: [] };
 }
 
+// After `NOT IN`: the kinds of annotation that the text before it can be "not in", by the start of
+// their name. The first line is the query as it is typed, as for a value
+function forContainer(typing: Extract<Typing, { kind: 'container' }>): Suggestions {
+  const section = 'Not where it is tagged as';
+  const options = getAnnotationFields()
+    .filter((field) => isNamed(field, typing.text))
+    .map((field): Suggestion => ({
+      label: field.label,
+      detail: `NOT IN ${field.name}`,
+      section,
+      type: field.name,
+      pick: { do: 'write', text: `${field.name} ` },
+    }));
+  const asTyped: Suggestion = typing.text
+    ? { label: 'Search as typed', detail: `NOT IN ${typing.text}`, pick: { do: 'search' } }
+    : { label: 'Pick what the text is not tagged as', detail: 'or type a field', pick: { do: 'search' } };
+  return options.length > 0 ? { options: [asTyped, ...options] } : { options: [] };
+}
+
 /**
  * The list for a concept or event that was opened: the concepts above it, itself, and the concepts
  * below it. ← goes to what is above it, or back to the list for what is typed.
@@ -114,7 +145,7 @@ function toRelatedOptions({ of, broader, narrower }: Hierarchy): Suggestion[] {
 }
 
 function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Suggestion {
-  const { field, id, label, value, also, paths = [], hasNarrower } = suggestion;
+  const { field, id, label, value, also, paths = [], hasNarrower, isState } = suggestion;
   const shownPaths = paths.slice(0, maxPaths).map((path) => path.map((node) => node.label).join(' › '));
   const morePaths = paths.length > maxPaths ? `+${paths.length - maxPaths} more` : undefined;
   // Among other kinds of suggestions an event says that it is one: "Event: Payment"
@@ -123,7 +154,7 @@ function toOption(suggestion: FoundSuggestion, { namesField = false } = {}): Sug
   return {
     label: `${kind}${label}`,
     detail: toCountText(suggestion),
-    note: [also, ...shownPaths, morePaths].filter(Boolean).join(' · ') || undefined,
+    note: [also, ...shownPaths, morePaths, isState && 'static event'].filter(Boolean).join(' · ') || undefined,
     type: field,
     pick: value === undefined
       ? { do: 'pill', type: field, id, label }
@@ -144,9 +175,12 @@ function toNameContainsOption(field: FieldDefinition, text: string, section: str
 
 // The fields whose name, other name or label starts with the word: `pers` is `person`, `occ` is `profession`
 function findFieldsNamed(word: string): FieldDefinition[] {
+  return fieldRegistry.filter((field) => field.suggest && isNamed(field, word));
+}
+
+function isNamed({ name, aliases = [], label }: FieldDefinition, word: string): boolean {
   const start = word.toLowerCase();
-  return fieldRegistry.filter(({ name, aliases = [], label, suggest }) =>
-    suggest && [name, ...aliases, label].some((known) => known.toLowerCase().startsWith(start)));
+  return [name, ...aliases, label].some((known) => known.toLowerCase().startsWith(start));
 }
 
 /**

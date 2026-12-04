@@ -17,8 +17,9 @@ export type ConceptPaths = {
  */
 export type DocumentsSearch =
   // The value as words inside an annotation of this type. A picked record is found by its id in the
-  // text when the annotations hold one (`idToken`), and otherwise by every spelling of its record
-  | { by: 'annotation'; annotationType: string; idToken?: string; records?: RecordIndex }
+  // text when the annotations hold one (`idToken`), and otherwise by every spelling of its record.
+  // `idInType`: annotations of other types hold that id too, so it is looked for in this type only
+  | { by: 'annotation'; annotationType: string; idToken?: string; idInType?: true; records?: RecordIndex }
   // Every spelling of the records with this name, inside an annotation of this type. For records
   // that are not annotated themselves
   | { by: 'names'; annotationType: string; records: RecordIndex; notice: (name: string) => string }
@@ -92,6 +93,14 @@ export type FieldSuggestions = {
 
 export type FieldDefinition = QueryField & {
   label: string;
+  // What the field finds, in a line, and a query to try: what the + menu of the search bar says
+  explanation: string;
+  example?: string;
+  // A field of the earlier query language, kept so that old links work. It is not in the menu
+  earlier?: true;
+  // The field of the thing that this field belongs to, for a field that is no thing by itself: a
+  // property of persons, the voyages of ships. The + menu lists it with that thing
+  partOf?: string;
   // The entity type whose icon and colour a pill of the field has; a field without one is not shown as a pill
   shownAs?: EntityType;
   suggest?: FieldSuggestions;
@@ -123,6 +132,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // Objects, and their mentions in the texts
   {
     name: 'person', label: 'Person', kind: 'object', shownAs: 'person',
+    explanation: 'A person mentioned in the text. Pick a suggestion for one person in every spelling of the record; without picking, the words inside a tagged person.',
+    example: 'person:adriaan',
     search: {
       documents: { by: 'annotation', annotationType: 'Person', records: 'person-objects' },
       persons: ownRecord,
@@ -132,8 +143,56 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     },
     suggest: { heading: 'Persons', from: 'records', index: 'person-objects' },
   },
+  // The properties of persons, after the persons: the + menu lists the fields in this order
+  {
+    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept', partOf: 'person',
+    explanation: 'An occupation of a person. Pick a suggestion for the occupation or a whole group of them: narrower occupations are included.',
+    example: 'profession:koopman',
+    search: {
+      documents: {
+        by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
+        anyAnnotationType: 'Person',
+      },
+      persons: { by: 'concept', fields: ['personOccupation.tree'], narrower: [occupationsOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [occupationsOfDocuments, occupationsOfPersons] },
+    },
+    suggest: { heading: 'Occupations', from: 'concepts', paths: [occupationsOfDocuments, occupationsOfPersons] },
+  },
+  {
+    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept', partOf: 'person',
+    explanation: 'A status of a person, such as weduwe or gevangene. Narrower statuses are included.',
+    example: 'status:weduwe',
+    search: {
+      documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
+      // Every occupation of a person is also in the statuses of the index
+      persons: { by: 'concept', fields: ['personStatus'], narrower: [statusesOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [statusesOfPersons] },
+    },
+    suggest: { heading: 'Statuses', from: 'concepts', paths: [statusesOfPersons] },
+  },
+  {
+    name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property', shownAs: 'concept',
+    partOf: 'person',
+    explanation: 'The ethno-religious appellation of a person: how the Company labelled an ethnic or religious group, such as Chinees or Moor. These are the terms of the Company, not how people saw themselves.',
+    example: 'identity:Chinees',
+    search: {
+      documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
+      persons: { by: 'concept', fields: ['personIdentity'], narrower: [identitiesOfPersons] },
+      concepts: { by: 'conceptRecord', narrower: [identitiesOfPersons] },
+    },
+    suggest: { heading: 'Ethno-religious appellations', from: 'concepts', paths: [identitiesOfPersons] },
+  },
+  {
+    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person', partOf: 'person',
+    explanation: 'The role of a person in the text: the words inside a tagged person, such as koopman.',
+    example: 'role:koopman',
+    search: { documents: { by: 'annotation', annotationType: 'Person' } },
+  },
+
   {
     name: 'place', label: 'Place', kind: 'object', shownAs: 'place',
+    explanation: 'A place mentioned in the text. Pick a suggestion for one place in all its spellings; without picking, the words inside a tagged place.',
+    example: 'place:Batavia',
     search: {
       documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' },
       places: ownRecord,
@@ -147,8 +206,22 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Places', from: 'records', index: 'place-objects' },
   },
   {
+    // A word that is derived from the name of a place: a people, a language, where goods come from.
+    // The index has these as an annotation type of their own, with the id of the place. What kind
+    // of thing the word is about (a person, cloth, a ship) is not in the index
+    name: 'origin', label: 'Origin', kind: 'object', shownAs: 'place', partOf: 'place',
+    explanation: 'A word that is named after a place, such as Javaan, Chinees or Bengaals: mostly people, also goods and ships. Pick a place for every such word of that place.',
+    example: 'origin:javaan',
+    search: {
+      documents: { by: 'annotation', annotationType: 'PersistentItem', idToken: 'placeId', idInType: true, records: 'place-objects' },
+    },
+    suggest: { heading: 'Named after a place', from: 'records', index: 'place-objects' },
+  },
+  {
     // The index has one annotation type for ships and other objects that people made
     name: 'ship', label: 'Ship', kind: 'object', shownAs: 'ship',
+    explanation: 'A ship mentioned in the text, or another object that people made. Pick a suggestion for one ship by every name of its record.',
+    example: 'ship:mijdrecht',
     search: {
       documents: { by: 'annotation', annotationType: 'HumanMadeObject', records: 'ship-objects' },
       ships: ownRecord,
@@ -159,6 +232,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     // `Group` is the type of organisations in the autocomplete and the annotations
     name: 'organisation', aliases: ['organization', 'group'], label: 'Organisation', kind: 'object',
     shownAs: 'organisation',
+    explanation: 'An organisation mentioned in the text, such as a trading company. Pick a suggestion for one organisation by every name of its record.',
+    example: 'organisation:compagnie',
     search: {
       documents: { by: 'annotation', annotationType: 'Group', records: 'organization-objects' },
       organisations: ownRecord,
@@ -168,7 +243,10 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Organisations', from: 'records', index: 'organization-objects' },
   },
   {
-    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity',
+    // In the documents a polity is searched by the places that are named after it: it is listed with the places
+    name: 'polity', label: 'Polity', kind: 'object', shownAs: 'polity', partOf: 'place',
+    explanation: 'A polity, by its names and those of its dynasties and rulers. Polities aren’t tagged in the text: in the documents this finds place mentions with a name of the polity.',
+    example: 'polity:Siam',
     search: {
       documents: {
         by: 'names', annotationType: 'Place', records: 'polity-objects',
@@ -183,50 +261,17 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Polities', from: 'records', index: 'polity-objects' },
   },
   {
-    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship',
+    name: 'voyage', label: 'Voyage', kind: 'object', shownAs: 'ship', partOf: 'ship',
+    explanation: 'A voyage mentioned in the text: the words inside a tagged voyage.',
+    example: 'voyage:retour',
     search: { documents: { by: 'annotation', annotationType: 'Voyage' } },
   },
 
-  // Properties of persons
-  {
-    name: 'profession', aliases: ['occupation'], label: 'Occupation', kind: 'property', shownAs: 'concept',
-    search: {
-      documents: {
-        by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
-        anyAnnotationType: 'Person',
-      },
-      persons: { by: 'concept', fields: ['personOccupation.tree'], narrower: [occupationsOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [occupationsOfDocuments, occupationsOfPersons] },
-    },
-    suggest: { heading: 'Occupations', from: 'concepts', paths: [occupationsOfDocuments, occupationsOfPersons] },
-  },
-  {
-    name: 'status', label: 'Status', kind: 'property', shownAs: 'concept',
-    search: {
-      documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
-      // Every occupation of a person is also in the statuses of the index
-      persons: { by: 'concept', fields: ['personStatus'], narrower: [statusesOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [statusesOfPersons] },
-    },
-    suggest: { heading: 'Statuses', from: 'concepts', paths: [statusesOfPersons] },
-  },
-  {
-    name: 'identity', aliases: ['ethnicity'], label: 'Ethno-religious appellation', kind: 'property', shownAs: 'concept',
-    search: {
-      documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
-      persons: { by: 'concept', fields: ['personIdentity'], narrower: [identitiesOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [identitiesOfPersons] },
-    },
-    suggest: { heading: 'Ethno-religious appellations', from: 'concepts', paths: [identitiesOfPersons] },
-  },
-  {
-    name: 'role', label: 'Role in the text', kind: 'property', shownAs: 'person',
-    search: { documents: { by: 'annotation', annotationType: 'Person' } },
-  },
-
-  // Annotation categories: an event type or one of the event categories of #149
+  // Annotation categories: an event type or one of the event categories of the event ontology
   {
     name: 'event', label: 'Event', kind: 'category', shownAs: 'event',
+    explanation: 'An event tagged in the text: a type or a category. A dynamic event changes a situation (a payment); a static event is a situation that holds (a possession).',
+    example: 'event:Payment',
     search: { documents: { by: 'event' } },
     suggest: { heading: 'Events', from: 'events' },
   },
@@ -234,6 +279,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // Thesaurus concepts
   {
     name: 'concept', label: 'Concept', kind: 'concept', shownAs: 'concept',
+    explanation: 'A concept of the thesaurus, wherever the data uses it. Narrower concepts are included.',
+    example: 'concept:koopman',
     search: {
       documents: {
         by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
@@ -266,6 +313,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // Document metadata
   {
     name: 'title', label: 'Title', kind: 'metadata',
+    explanation: 'Words in the title of a document. On the other tabs: words in the names of the records.',
+    example: 'title:missive',
     search: {
       documents: { by: 'text', field: 'title' },
       persons: recordName,
@@ -280,6 +329,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'year', label: 'Year', kind: 'year',
+    explanation: 'A year, or a period as 1680-1690: the documents and records whose dates overlap it.',
+    example: 'year:1680-1690',
     search: {
       documents: { by: 'years', start: 'startDate', end: 'endDate' },
       // The places and the concepts have no dates
@@ -292,6 +343,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', shownAs: 'concept',
+    explanation: 'A type of document, such as a letter. Few documents have a type in the index yet.',
+    example: 'doctype:letter',
     search: {
       documents: { by: 'concept', paths: ['documentTypeIdPaths'] },
       concepts: { by: 'conceptRecord', narrower: [typesOfDocuments] },
@@ -300,16 +353,22 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'archive', label: 'Archive', kind: 'metadata',
+    explanation: 'Words in the description of the part of the archive that a document is in.',
+    example: 'archive:"kamer zeeland"',
     // A picked part of the archive is the path to it, from the archive facet
     search: { documents: { by: 'keyword', field: 'archiveDescription', match: 'contains', picked: 'eadIdPaths.tree' } },
   },
   {
     // `inventoryNumber:` is the name of the Elasticsearch field, which the earlier query language used
     name: 'inventory', aliases: ['inventoryNumber'], label: 'Inventory', kind: 'metadata',
+    explanation: 'The inventory number of the volume that a document is in.',
+    example: 'inventory:1053',
     search: { documents: { by: 'keyword', field: 'inventoryNumber', match: 'exact' } },
   },
   {
     name: 'settlement', label: 'Settlement', kind: 'metadata',
+    explanation: 'The settlement that a document was sent from, such as Batavia or Ternate.',
+    example: 'settlement:Ternate',
     search: { documents: { by: 'keyword', field: 'settlement', match: 'exact' } },
     suggest: { heading: 'Settlements', from: 'values', field: 'settlement' },
   },
@@ -319,20 +378,25 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   // `available` to true
   {
     name: 'translation', label: 'English translation', kind: 'translation',
+    explanation: 'Words in the English translation of a document. What is between the brackets is searched in the translation, the rest of the query in the original.',
+    example: 'translation:(pepper cloves)',
     search: { documents: { by: 'translation', field: 'translation', available: false } },
   },
 
   // The fields of the earlier query language, so that old links keep working
   {
-    name: 'type', label: 'Annotation type', kind: 'category',
+    name: 'type', label: 'Annotation type', kind: 'category', earlier: true,
+    explanation: 'Any annotation of a type, as type:place. Now written place:*.',
     search: { documents: { by: 'annotationType' } },
   },
   {
-    name: 'placeId', label: 'Place id', kind: 'object', shownAs: 'place',
+    name: 'placeId', label: 'Place id', kind: 'object', shownAs: 'place', earlier: true,
+    explanation: 'A place by its id in the text. Now a place that is picked from the suggestions.',
     search: { documents: { by: 'token', key: 'placeId' } },
   },
   {
-    name: 'personId', label: 'Person id', kind: 'object', shownAs: 'person',
+    name: 'personId', label: 'Person id', kind: 'object', shownAs: 'person', earlier: true,
+    explanation: 'A concept of a person by its id in the text. Now a concept that is picked from the suggestions.',
     search: { documents: { by: 'token', key: 'personId' } },
   },
 ];
@@ -348,6 +412,24 @@ export function findField(name: string): FieldDefinition | undefined {
 export function findTranslationField(): string | undefined {
   const search = findField('translation')?.search.documents;
   return search?.by === 'translation' && search.available ? search.field : undefined;
+}
+
+/**
+ * The fields of the kinds of annotation in the text, one per kind: a person, a place, an event.
+ * These can follow `NOT IN`: a word where it is not tagged as one
+ */
+export function getAnnotationFields(fields: readonly FieldDefinition[] = fieldRegistry): FieldDefinition[] {
+  // A property of persons is found in the annotations of the persons: the same kind, so the first
+  // field of a type of annotation stands for it
+  const firstOfType = new Map<string, FieldDefinition>();
+  for (const field of fields) {
+    const { documents } = field.search;
+    const type = documents.by === 'annotation' ? documents.annotationType : documents.by === 'event' ? 'event' : undefined;
+    if (type && !field.earlier && !firstOfType.has(type)) {
+      firstOfType.set(type, field);
+    }
+  }
+  return [...firstOfType.values()];
 }
 
 /** The name of the field with this name or alias, regardless of case: `inventoryNumber` is `inventory` */

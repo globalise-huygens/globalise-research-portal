@@ -1,0 +1,273 @@
+/* The + menu of the search bar: a panel under the bar, as the cards and the filters of the search
+   page are, with a heading per group, the items as code, a second level for the thing that is
+   clicked, and a line about the item under the pointer. It is compact: the results are under it */
+.query-builder {
+    min-width: 0;
+    border: 1px solid var(--color-neutral-700, #404040);
+    border-top: 0;
+    padding: var(--s12, 12px) var(--s16, 16px);
+    background: var(--color-neutral-900, #1c1c1c);
+    color: var(--color-brand-white, #fff);
+    font: 400 var(--text-sm, 0.875rem) / 1.5 var(--font-sans, "Noto Sans", sans-serif);
+    letter-spacing: normal;
+
+    h2, h3, p {
+        margin: 0;
+    }
+
+    p {
+        color: var(--color-neutral-200, #d4d4d4);
+    }
+
+    code {
+        font-family: var(--font-mono, ui-monospace, monospace);
+        letter-spacing: 0;
+    }
+
+    header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--s4, 4px) var(--s16, 16px);
+    }
+
+    h2 {
+        font: 500 var(--text-lg, 1.125rem) / 1.25 var(--font-serif, "Noto Serif", serif);
+    }
+
+    .guide {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s4, 4px);
+        color: var(--color-brand-white, #fff);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+        white-space: nowrap;
+
+        &:hover {
+            text-decoration-thickness: 2px;
+        }
+
+        svg {
+            width: var(--s16, 16px);
+            height: var(--s16, 16px);
+        }
+    }
+
+    .rows {
+        margin-top: var(--s8, 8px);
+    }
+
+    .row {
+        display: grid;
+        /* As wide as the longest heading. The items of the first two groups are one line each next
+           to the filters on a laptop */
+        grid-template-columns: 9.5rem minmax(0, 1fr);
+        align-items: baseline;
+        gap: var(--s4, 4px) var(--s16, 16px);
+        border-top: 1px solid var(--color-neutral-700, #404040);
+        padding-block: var(--s6, 6px);
+
+        @media (width < 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* As the headings of the filters */
+    h3 {
+        font: 500 0.9375rem / 1.25 var(--font-serif, "Noto Serif", serif);
+        white-space: nowrap;
+    }
+
+    /* Not shown, to keep a group one line high: it is the tooltip of the heading */
+    .hint {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s4, 4px) var(--s6, 6px);
+    }
+
+    /* The button selectors are as strong as the one that takes the look of buttons away (Search.module.css) */
+    button.item,
+    button.example {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s4, 4px);
+        border: 1px solid var(--color-neutral-700, #404040);
+        padding: 2px var(--s6, 6px);
+        background: var(--color-neutral-800, #262626);
+        color: var(--color-brand-white, #fff);
+        font-family: var(--font-mono, ui-monospace, monospace);
+        letter-spacing: 0;
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: background-color 100ms ease-out, border-color 100ms ease-out;
+        }
+
+        /* Under the pointer, or the item that the line under the groups is about */
+        &[data-hovered],
+        &[data-shown] {
+            border-color: var(--color-neutral-500, #737373);
+            background: var(--color-neutral-700, #404040);
+        }
+
+        &[data-pressed] {
+            background: var(--color-neutral-600, #525252);
+        }
+
+        /* The thing or field whose second level is open, and a value of the tree that is opened:
+           as a selected button of the portal */
+        &[data-open],
+        &[aria-expanded="true"] {
+            border-color: var(--color-brand-white, #fff);
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
+
+            .icon {
+                color: inherit;
+            }
+        }
+
+        /* As the other controls of the portal (Controls.css) */
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring, #29bfcc);
+            outline-offset: -2px;
+        }
+
+        &[aria-disabled="true"] {
+            background: transparent;
+            color: var(--color-neutral-400, #a3a3a3);
+            cursor: default;
+        }
+    }
+
+    /* The second level: the fields of a thing, the ways to search with a field, and its values as a tree */
+    .second-level {
+        border-top: 1px solid var(--color-neutral-700, #404040);
+        background: rgb(255 255 255 / 0.04);
+        margin-inline: calc(-1 * var(--s16, 16px));
+        padding-inline: var(--s16, 16px);
+
+        .row {
+            border-top: 0;
+            padding-block: var(--s4, 4px);
+        }
+
+        .row:first-child {
+            padding-top: var(--s8, 8px);
+        }
+
+        .row:last-child {
+            padding-bottom: var(--s8, 8px);
+        }
+    }
+
+    /* What a line of the second level holds, where a group has its heading */
+    .label {
+        overflow: hidden;
+        color: var(--color-neutral-300, #d4d4d4);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* A way to search in words, before the way it is written */
+    .way {
+        margin-right: var(--s4, 4px);
+        color: var(--color-neutral-300, #d4d4d4);
+        font-family: var(--font-sans, "Noto Sans", sans-serif);
+    }
+
+    /* A value of the tree that has values below it */
+    .opens {
+        color: var(--color-neutral-400, #a3a3a3);
+    }
+
+    button.item[aria-expanded="true"] .opens {
+        color: inherit;
+        rotate: 90deg;
+    }
+
+    .note {
+        color: var(--color-neutral-300, #d4d4d4);
+    }
+
+    /* Before the events of a kind: the dynamic ones, and after a line the static ones */
+    .kind {
+        align-self: center;
+        color: var(--color-neutral-400, #a3a3a3);
+        font-size: var(--text-xs, 0.75rem);
+        cursor: help;
+
+        &[data-divided] {
+            margin-left: var(--s4, 4px);
+            border-left: 1px solid var(--color-neutral-500, #737373);
+            padding-left: var(--s12, 12px);
+        }
+    }
+
+    /* The icon of the pills of a field, in their colour */
+    .icon {
+        display: inline-flex;
+        color: var(--item-color, currentcolor);
+
+        svg {
+            width: var(--s16, 16px);
+            height: var(--s16, 16px);
+        }
+    }
+
+    /* As high as two lines, so that the menu keeps its height from one item to the next */
+    .detail {
+        display: flex;
+        min-height: calc(2 * 1.5em + var(--s8, 8px));
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--s4, 4px) var(--s16, 16px);
+        border-top: 1px solid var(--color-neutral-700, #404040);
+        padding-top: var(--s8, 8px);
+
+        p {
+            min-width: 0;
+            flex: 1 1 24rem;
+        }
+
+        p > code {
+            margin-right: var(--s4, 4px);
+            color: var(--color-brand-white, #fff);
+            font-weight: 500;
+        }
+
+        strong {
+            color: var(--color-brand-white, #fff);
+            font-weight: 500;
+        }
+
+        em {
+            color: var(--color-search-hit-active, #ff9632);
+            font-style: normal;
+        }
+    }
+
+    /* "Try", in the letter of the text, and the example as code */
+    button.example {
+        gap: var(--s8, 8px);
+        font-family: inherit;
+        text-align: start;
+    }
+
+    /* On a phone the results keep some room under the menu */
+    @media (width < 48rem) {
+        max-height: 50dvh;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+}

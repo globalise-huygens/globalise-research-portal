@@ -2873,3 +2873,540 @@ new data are the same in both, as both use the same index and offset database.
 
 Two issues for the dev team are drafted, one for the offsets per scan and one for the documents
 of an earlier run. Lodewijk posts them.
+
+## Task 9: the + menu, query builder and search help (3 December 2026)
+
+### 160. Live indexes and index definitions: unchanged
+
+`/_cat/indices`, `/_cat/aliases` and the mapping of `documents` are as in the snapshot of
+2 December: no new index, no translation field. `reference-data-pipeline/data/paths` on
+origin/main is unchanged since decision 128 (last commit to it `6d563a6`), and the object
+indexes have no new broader or path field (the standing check of decision 88). The main branch
+of upstream is the main branch of this fork (decision 141): nothing to merge first.
+
+### 161. Upstream pull requests: the menu builds on #281 and #282
+
+Two open pull requests of Jona are about the same thing, glob-portal-infomodel#143:
+
+- **#281** adds a button with an info icon to the bar, which opens a panel "Search query help"
+  above the results: three topics (where, what and how to search) with example queries.
+- **#282**, on top of it, makes an example a button that writes it in the bar (`insertQuery` of
+  the editor), and adds "blank" fields such as `title:`.
+
+Both are written for the query language before task 2 (`near(schip, batavia, 5)`,
+`type:person`, `humanmadeobject:`), and their examples are a list in the component. #122 says
+of the + menu that it "could replace or absorb the ⓘ query help from #143". So the menu takes
+their place, and takes from them what fits:
+
+- `IconInfo` of #281, added to `@globalise/design` as the same file, so that a later merge of
+  #281 has nothing to solve there.
+- From #282: the editor of the bar is a ref that `Layout.tsx` holds and gives to the bar and to
+  what writes in it; a text that is written is one step of undo (`isolateHistory`); and a text
+  goes after the word that the cursor is in, not in the middle of it.
+- The button in the bar with `aria-expanded` and `aria-controls`, as #281 has it for its panel.
+
+What is different: `insertQuery(text, cursorOffset)` of #282 writes a text at the cursor. The
+menu also has to work on a selection (decision 164), so the editor has `edit(edit)` instead,
+which covers what `insertQuery` does. When #281 and #282 are merged upstream, their panel and
+`insertQuery` can go: this menu has their examples, in today's syntax.
+
+Of the other open pull requests, #289 (query expansion) changes `Layout.tsx`, and #340 (a
+config file for the addresses) the client of the search server. Neither is about the bar.
+
+### 162. The menu is that of the third prototype, under the bar
+
+The task names the rows of the third version of the prototype (`proposal3`): Match, Combine,
+Documents, Mentions, and `translation:( … )`. So the menu is that version, which Lodewijk made
+after the sketch of #122, section 2.2:
+
+- **A panel under the bar**, as wide as the bar, that pushes the results down. It is no popover:
+  it stays open while a query is put together, and it never covers the bar or the filters.
+- **Rows of items.** An item shows how it is written: `person:`, `"exact phrase"`. The
+  operators have the names of the task: "within N words", "not as a …".
+- **One line under the items** says what the item under the pointer, or with the focus, does,
+  with an example. The pointer has to be on an item for 120 ms, so that the line does not change
+  while the pointer crosses other items on its way to the example.
+- **A line at the top** says in three sentences how the search works (words, fields, picked
+  suggestions), that an operator works on a selection, and has the link to the search guide.
+
+Different from the prototype:
+
+- **The example is searched with a click** (the task: "an example that can be run with one
+  click"). In the prototype it is added to the query. It takes the place of the query in the
+  bar; the back button returns to the query before, and so does undo in the bar.
+- **A field has its name of the registry**: `profession:` and `identity:`, where the prototype
+  shows `occupation:` and `ethnicity:`. Those are other names of the same fields and still work
+  when typed. The suggestions and the messages write the name of the registry too, and one name
+  per field is less to explain; the line under the items says what the field is.
+- **`polity:` and `voyage:` are in the menu**, because they are fields of the registry
+  (decision 163). The prototype has no polities; "polities & rulers" is in the task.
+- **A tap on a touch screen writes the item at once**, and the line under the items is about it.
+  The prototype explains at the first tap and writes at the second. One rule for every pointer
+  is simpler, and undo takes an item back.
+- **No "more" link per item**: there is no guide with a section per item yet (decision 168).
+
+**Where it is on the page.** The problems of the query are under the menu, not between the bar
+and the menu: a problem comes and goes while a query is built (`place:` without a value is one),
+and the items would move up and down with it. The bar still underlines the problem. The list of
+suggestions opens over the top of the menu, as in the prototype; it closes with a pick or
+Escape. On a phone the menu is at most half the screen high and scrolls inside.
+
+### 163. The menu is made from the field registry
+
+`queryBuilder/menu.ts` makes the rows. Match and Combine are a list in that file: they are the
+syntax of the parser, not fields. The other rows are the fields of the registry by their kind:
+`metadata` and `year` under Documents; `object`, `property`, `category` and `concept` under
+Mentions; `translation` in a row of its own. Every kind is in a row, and a test checks that
+every field of the registry is in the menu.
+
+- **Every field has an `explanation` and may have an `example`** in the registry. The
+  explanation is required by the type, so a new field can't be added without one, and is in the
+  menu with it.
+- **`earlier: true`** marks the three fields of the earlier query language (`type:`,
+  `placeId:`, `personId:`). They are not in the menu: they are there for old links.
+- **The order of the menu is the order of the registry.** The task asks for "persons and their
+  properties", so the four properties of persons moved to right after `person` in the
+  registry. Nothing that was there before depends on that order.
+- **Every example is a query that can be searched**, checked without the index
+  (`menu.spec.ts`) and on the live index: each finds documents (`documentsQuery.live.spec.ts`,
+  3 December).
+
+### 164. What an item writes in the bar
+
+`packages/searchfield/src/queryEdits.ts` turns an item into a change of the text: a pure
+function of the edit, the text and the selection, so that every rule below has a unit test.
+The editor applies it as one step of undo, puts the cursor where the value goes, and asks for
+the suggestions of what is at the cursor then.
+
+| Item | Nothing selected | With a selection |
+| --- | --- | --- |
+| A field, `place:` | `place:` at the cursor | `place:` before it: the selection is the value |
+| `"exact phrase"`, `( )` | Both sides, the cursor between them | Around the selection |
+| within N words | `( )~5`, the cursor between the brackets | `( … )~5` around it, the 5 selected |
+| `NOT` | `NOT ` | `NOT ` before it; brackets around more than one term |
+| `AND`, `OR` | The operator, for the term that follows | Between the terms of the selection; after a single term |
+| not as a … | `NOT IN `, then the suggestions of decision 165 | The same, after the selection |
+| `*`, `?`, `~1` | Right at the cursor, no space | Right after the selection |
+| `translation:( … )` | The cursor between the brackets | Around the selection |
+
+Choices that the task leaves open:
+
+- **At the cursor is after the word that the cursor is in** (as #282 does): a field in the
+  middle of *pe|per* would split the word. Between brackets the cursor decides, also in
+  brackets within brackets.
+- **A space is added where the new text would run into the text next to it**, not after an
+  opening bracket or the colon of a field.
+- **A field that is about the whole document is written after the `( … )~N` that the cursor is
+  in.** After the menu has built `(place:Batavia event:Payment )~5`, the cursor is still
+  between the brackets, and `year:` there is an error ("is not marked in the text"). The task
+  asks that a query built by clicking is valid, so `year:`, `title:` and the other fields of the
+  documents, and the translation, go after the outermost such bracket. Fields of the text stay
+  where the cursor is.
+- **OR and AND join the terms that follow each other in the selection**: *paard ezel* becomes
+  `paard OR ezel`. Terms that already have an operator between them stay together. No brackets
+  are added: OR binds tighter than the space between terms, so `paard OR ezel zadel` already
+  reads as `(paard OR ezel) zadel`.
+- **A selected text becomes the value of a field**, so the suggestions open for it: select
+  *batavia*, choose `place:`, pick the place.
+- **A selection of spaces only is a cursor**, and spaces at the ends of a selection stay
+  outside what is wrapped.
+
+A pick from the suggestions that ends in a space now takes the place of a space that follows
+it, so that a pick in the middle of a query leaves one space instead of two.
+
+### 165. After `NOT IN`, the bar suggests what the text can be tagged as
+
+"not as a …" writes `NOT IN `, and a field has to follow. Instead of a second menu, the
+suggestions list the fields: Person, Place, Ship, Organisation, Voyage, Event. A pick writes
+the name (`batavia NOT IN place`). This also works when `NOT IN` is typed.
+
+- **Which fields**: one per kind of annotation of the text (`getAnnotationFields`): the fields
+  that the documents search by an annotation type, the first of each type, and the events.
+  `role:` is found in the annotations of persons, as `person:` is, so it is not listed apart;
+  `polity:` and the concepts have no annotation of their own.
+- **The first line is the query as typed** ("Pick what the text is not tagged as"), as for the
+  value of a field (decision 66): Enter never writes something that was not chosen.
+- `packages/searchfield/src/typing.ts` reads this as a third kind of typing, `container`,
+  which the parser's name for the field after `NOT IN` is.
+
+### 166. A search closes the menu
+
+Enter, the search button and an example close the menu, as in the prototype: the results are
+what the user asked for, and the menu is one click away. While a query is built the menu stays
+open: after an item, after a pick, after Escape in the list of suggestions.
+
+### 167. The keyboard
+
+- **The + is the first thing in the bar.** Enter or Space on it opens the menu; opened with
+  the keyboard, the first item has the focus. Opened with the pointer, the focus stays where a
+  click puts it, and the next click on an item goes to the bar.
+- **The items are one toolbar** (`Toolbar` of `react-aria-components`): one stop for Tab, ← and
+  → through all items, and the item that had the focus gets it back. ↑ and ↓ go to the line
+  above and below, to the item that starts nearest (`queryBuilder/lines.ts`): the toolbar has
+  no keys for that, and the rows wrap, so the line of an item is read from the page.
+- **Enter writes the item**, and the focus goes to the bar, where the value is typed and the
+  suggestions open. Tab from the bar comes back to the menu, past the buttons of the bar.
+- **Escape closes the menu before it clears the bar.** In the bar Escape clears the query
+  (decision 53). With the menu open that would throw away a query that was just built, so the
+  order is: the list of suggestions, the menu, and then the query. The editor asks the page
+  with `onEscape`. Escape in the menu closes it and gives the focus to the bar.
+- The example and the link to the guide are after the toolbar, for Tab.
+
+### 168. The search guide is the content page "Searching"; it has no syntax yet
+
+The task gives two options for the ⓘ link: `MANUAL.md` as a page, or the content page of
+glob-portal-infomodel#124. That page exists: `pages/learn-get-started/searching-browsing/searching.md`
+of the content repository, at `/content/searching`. The link goes there, in a new tab, so that
+the query in the bar is not lost. It is in the first line of the menu.
+
+**Gap:** that page has a section on spelling variants, and a TODO where the search syntax
+should be. Until it is written, the guide does not explain the syntax; the menu does, per item.
+`MANUAL.md` has the text for it ("Query language", "The + menu"), and task 12 makes it complete
+as input for #124. Rendering `MANUAL.md` in the app was the other option: it needs a route and a
+page in shared code, for a text that also describes urls and tests, and that the content page
+will replace.
+
+**Question for Lodewijk:** shall I draft the syntax section for the content page, as a pull
+request to `globalise-portal-content`, from `MANUAL.md`?
+
+### 169. The translation is in the menu, and can't be chosen yet
+
+The task lists `translation:( … )` in the menu, and the index has no translations (decision
+160). An item that writes a query with an error is no help, and leaving it out hides what is
+coming. So the item is shown greyed, the line under the items says "Translations are not
+searchable yet.", and choosing it does nothing. It has the focus like the other items, so that
+the keyboard can read why. It works as soon as the registry says that the field is there
+(`available`, decision 38).
+
+### 170. Known, and left
+
+- **A year is typed.** `year:` has no suggestions, so the test that builds
+  `(place:Batavia event:Payment)~5 year:1680-1690` clicks the items, picks Batavia and Payment
+  from the suggestions, and types `1680-1690`.
+- **The place in that query is a pill**, with the label *Jakarta*: Batavia is a name of that
+  record (decision 61). It is what #122 writes as `place:Batavia`, "a specific object".
+- **The first line of the suggestions searches** (decision 66). Inside brackets that are not
+  finished, a click on it shows the problem of the query instead of results. Typing on, or a
+  pick, is the way to go on.
+- **`ship:` in the menu is every object that people made**, as everywhere (decision 30).
+- **On a touch screen the line under the items is about the last item that was tapped**, and
+  that item is written at the same time (decision 162).
+
+### 171. Code review of task 9
+
+`/code-review` on the branch found eight things. Fixed:
+
+1. **The example could not be reached with Tab.** The toolbar of `react-aria-components` moves
+   the focus to its last item before Tab leaves it, and the line under the items followed that
+   focus to `translation:( … )`, which has no example. The items are now a toolbar of their
+   own: one stop for Tab (the item that had the focus last), and ← → ↑ ↓ in
+   `QueryBuilder.tsx`. This replaces the toolbar of decision 167; the keys are the same.
+2. **An item after a field without a value was glued to it**: `place:` and then `person:` gave
+   `place:person:`. An item that is chosen while a field waits for its value now takes the
+   place of that field: another field instead of it, or an operator after all. Quotes, brackets
+   and `*` are still written after the colon: they are a value.
+3. **"not as a …" with no term before it wrote a `NOT IN` that the parser reads as `NOT` and the
+   word *IN*.** There the cursor now stays before `NOT IN`, for the term. The list of kinds
+   (decision 165) is only shown where the parser reads `NOT IN` as the operator: after a term.
+   It also takes more than one space between `NOT` and `IN`, as the parser does.
+4. **A field made only the first word of a selection its value**: `archive:kamer zeeland`.
+   Words now get quotes (`archive:"kamer zeeland"`, with the cursor before the closing quote,
+   so the suggestions are for all of it), and anything else brackets (`place:(ternate OR
+   ambon)`). This adds to decision 164.
+5. **Every item opened the list of suggestions**, also after `OR` between two words, where the
+   list was for the last word and took Escape and Tab. The list now opens where something is
+   to be picked: after a field, and after `NOT IN`.
+6. **An example that was the query searched last did not come back in the bar** when the bar
+   had other text. The example is now written in the bar and searched by the bar
+   (`searchFor`), as a typed query is; `Layout.tsx` no longer searches itself.
+
+Answered, not changed:
+
+7. **A field written before a word takes that word as its value when no value is typed**:
+   with the cursor before *zadel*, `title:` gives `peper title: zadel`, which the parser reads
+   as `title:zadel`, because a space after the colon is skipped. Typing the value makes it
+   right (`title:missive zadel`). A message for a space after a colon would also show for
+   everyone who types `title: missive` and means it, so the parser is left as it is.
+8. **`*`, `?` and `~1` are written after the last word of a selection of more words.** They are
+   part of a word, and are written where the cursor or the selection ends; the manual says so.
+
+The complete end-to-end run before the review had one failure and one retry outside this task,
+both passing on their own (twice each): the card of a facet value that is clicked while it
+loads, and the viewer that does not always scroll to its hit (decision 10). The complete run
+after the fixes passed: 334 tests, 26 of them of the menu.
+
+## After Lodewijk's review of task 9 (4 December 2026)
+
+Lodewijk tried the branch of task 9 and asked for: no spelling variants for a phrase in quotes,
+a look at the snippets without a scan, a menu that looks like the portal and is compact, the
+search guide as a pull request to the content repository, and, with the feedback of a colleague
+on the menu of the prototype, a menu per thing with a second level. All of it is on the branch
+of task 9 (pull request 22), in commits of their own: the pull request was still open, and the
+decisions of this round follow those of task 9 in this file.
+
+Upstream, checked on 4 December: main is the main of this fork. Open pull requests that touch
+the search are #340 (a config file for the addresses; it changes `selectTextRangeMappings.server.ts`
+and the files of the query expansion, which this round does not change but for a comment) and the
+dependency update #333. #281 and #282 are as in decision 161.
+
+### 172. A phrase in quotes is searched as written (replaces a part of decision 29)
+
+Decision 29 gave "plain words and phrases" their spelling variants. For a phrase the word
+embeddings of kweepeer have nothing to go by: `"wilde paarden"` came back with *spanpaarden*,
+*rypaarden* and *koets-paarden*, words that share letters with the phrase. And who puts quotes
+around words asks for those words.
+
+- A phrase in quotes is not sent to kweepeer, not in the line above the results, and not
+  compiled with variants, in the documents and on the tabs with records.
+- That holds for one word in quotes too: `"paard"` is *paard* without its variants, also when
+  `paard` is elsewhere in the query with them. It is the way to switch the variants off for one
+  word in the query itself.
+- A query of phrases only has no line about variants, as a query of pills only.
+- The viewer follows: it compiles the query in the same way.
+
+### 173. Snippets without a scan: two causes, both handled in the app (refines decisions 146, 147 and 157)
+
+Lodewijk saw a document with two snippets of the same text and no scan before either
+(NL-HaNA_1.04.02_2035_0275-0276). Two things in the data, neither of them rare:
+
+- **The offset database counts per scan** for inventory numbers 1584 to 2041 (decision 157).
+  Decision 146 left these documents as they were, because adding up the scans was right for some
+  and not for others. The others turned out to be the documents with repeats in their text
+  (below, and decision 147), not a different way of counting. `countThroughDocument`
+  (`scanOffsets.ts`) now places each scan after the one before, with one character in between,
+  as the database has it where it does count on. It also handles the documents where the database
+  counts on for a few scans and then stops (inventory 1650). In a sample of 152 such documents
+  the lines fit the text of 145 afterwards, against 4 before; 232 documents of other inventory
+  numbers were given back as they are.
+- **The index has the last part of a document twice.** In a sample of 600 documents, more than
+  3 in 10 end with a copy of their last part (a median of 290 characters), some with the last
+  words of the document after the copy. The offset database has no lines for the copy, so a hit
+  in it had no scan. `findCopyAtEnd` (`repeatedText.ts`) finds the copy in the text itself: the
+  longest text at the end, or up to 100 characters before it, that is also right before it, and
+  that the database has no lines for. It is taken off before the text of the inventory number is
+  read for other repeats, which failed on such an end. That text is now also read when the lines
+  fit but the text goes on after the last of them. In two samples of 300 documents, 597 now end
+  where their lines end, against 136 before.
+- **The same place is shown once.** A hit in a copy is the place of the text that it repeats.
+  A snippet whose first hit is the same place in the document as that of a snippet before it is
+  left out and not counted, and the viewer counts such a hit once. To count, the snippets of a
+  document are now all placed, not only the ones that are shown.
+
+What is left: about 1 in 20 documents of those inventory numbers (their text has repeats that
+are not found), the letter that a highlight can be off (decision 146), and the documents of an
+earlier run (decision 158). The end-to-end tests still take a document outside those inventory
+numbers for the viewer, and have one test with the document of the screenshot.
+
+**For the index** (adds to decision 159): the last part of a document is indexed twice in about
+a third of the documents. This is not the overlap of annotations of #89 and #157: the copy is a
+whole paragraph.
+
+### 174. The menu looks like the search page, and is compact (replaces the look of decision 162)
+
+Decision 162 took the look of the prototype: rows with labels in small capitals, items with a
+coloured edge. Lodewijk asked for the look of the rest of the search page and, selectively, of
+the query guide of upstream #281, and then for a lower menu: it is above the results.
+
+- **From the search page:** the serif headings of the filters, the grey of its panels and
+  snippets, the icon and colour of a thing as its tab and its pills have them, white for what
+  is open (a selected tab, the + while the menu is open), the focus ring of the other controls.
+- **From #281:** a panel with a heading and a link to the guide, a heading per group, and the
+  items as code in a grey box. Not taken: the groups that fold, a row per example, and its
+  texts; the menu is a builder, and shows everything at once.
+- **Compact:** a group is one line with its heading before it; what the group is for is the
+  tooltip of the heading; the line about an item is two lines high. The menu is about 310 px
+  high next to the filters on a laptop (the first version of today was 510).
+- What it does is unchanged from decisions 162 to 167 and 171, but for what follows.
+
+### 175. The mentions are listed per thing, with a second level (replaces the rows of decisions 162 and 163)
+
+A colleague of Lodewijk commented on the menu of the prototype, which the menu of task 9
+followed: the clustering per thing was gone, the ways of searching a mention were implicit, the
+values to choose from should be in the menu itself, annotation categories were missing, and
+Documents should say that it is metadata. Lodewijk: do what can be done now, per thing, in two
+levels. This is also how #122 draws the menu in section 2.2.
+
+- **Groups:** Keywords (was Match), Combine, Mentions, Document metadata (was Documents),
+  Translation. The task names the rows Match, Combine, Documents and Mentions; the names
+  changed with this feedback. "Keywords", and Combine in second place, are Lodewijk's.
+- **Mentions are things:** Person, Place, Ship, Organisation, Event, Concept. A click writes the
+  field of the thing, as before, and opens its second level under the groups.
+- **The second level** has the fields that belong to the thing (`partOf` in the registry):
+  `profession:`, `status:`, `identity:` and `role:` with Person, `origin:` and `polity:` with
+  Place, `voyage:` with Ship. A polity is listed with the places because in the documents it is
+  searched by the places that are named after it (decision 30); it is still a thing of its own
+  on its tab. A field of the second level takes the place of the field that the thing wrote.
+- **It opens on a click, not under the pointer**, and it is under the groups: the groups do not
+  move, and the results under the menu only move when something is clicked.
+- **A field that is added to the registry** is a thing, or with `partOf` a field of a thing
+  (the criterion of the task; `menu.spec.ts`).
+
+### 176. The ways of searching are named
+
+The four ways were there, and only the manual said so. Now the menu does:
+
+- The second level of a mention has a line "Search for", with each way in words and as it is
+  written: **A known person** `person:` (a suggestion that is picked: the record), **Any
+  person** `person:*` (the category), **A word in person mentions** `person:*…*` (a word in the
+  tags, with the cursor between the stars). The fourth way, a word in all of the text, is the
+  group Keywords, and the line under the groups says so when the menu opens.
+- For that, two edits were added to `queryEdits.ts`: a whole term (`person:*`), and a field with
+  wildcards for its value.
+- A field has the ways that it can be searched in: `polity:` has none (polities are not tagged),
+  an occupation has no "any" (that is any person), an event has "Any event" and its tree.
+
+### 177. The values of a field are a tree in the menu (to try out)
+
+The colleague asked for the values in the menu itself, as a tree that unfolds, above all for the
+events. Lodewijk: build it, to try; it may be taken out again.
+
+- **Which fields:** those whose suggestions are a hierarchy: `event:`, `profession:`,
+  `status:`, `identity:`, `concept:`, `doctype:`.
+- **How:** a line per level under the groups. A value with a › opens the values below it in
+  the next line, "All of …" picks the group. The lines are the suggestions of the field, fetched
+  per level (`ValueTree.tsx`): no second source for the hierarchy.
+- **The bar does not list suggestions for such a field when the menu writes it**
+  (`picksElsewhere`): the list would be on top of the tree, with the same values. Typing after
+  the field opens it as before. This changes "opens the autocomplete" of the task for these
+  fields: the tree is where the hierarchy is.
+- **Known:** the four event types without a category are not in the tree, as they are not at
+  the top of the suggestions. The top of the concepts is at most ten values, as in the
+  suggestions.
+- **To take it out:** remove `hasTree` and `picksElsewhere` from `toFieldItem` in `menu.ts`, and
+  `ValueTree.tsx`.
+
+### 178. `origin:` for what is named after a place; what else was asked for
+
+The colleague missed annotation categories: units, documents, dates, location derivatives,
+ship types and commodities. What the index has (4 December):
+
+- **Location derivatives are there:** the annotation type `PersistentItem`, in 263,570
+  documents, each with the id of a place: *Javaan*, *Chineesen*, *boeginees*, *bengaals* (cloth),
+  *Java's*. Added as the field `origin:` (Lodewijk: the name is fine for now, and may change):
+  a word in such a mention, any of them, or all of those of a place that is picked. A picked
+  place is looked for inside this type (`idInType`), because the mention of the place itself has
+  the same id. `place:` finds both, as before.
+- **Is it a person?** The index does not say what the word is about: a people, cloth, a ship.
+  So `origin:` is with Place, the thing that it is linked to, and not a property of persons.
+- **Left out by Lodewijk:** quantities (`Dimension`, in 293,683 documents, which also holds the
+  goods in lists) and the dates mentioned in the text (`TimeSpan`). The date of a document is
+  `year:`.
+- **For the new index:** documents, ship types and commodities as mentions. The index has one
+  type for everything that people made (decision 30), and a commodity is only a concept of the
+  conversions (decision 127).
+- **`year:` as a range** was asked for and is there: `year:1680-1690`, which is its example.
+
+### 179. `"loose phrase"~1` is in the menu
+
+Lodewijk found `"wilde paarden"~1` by trying: the words of a phrase with something between
+them. It is the slop of a phrase in Lucene, and was in the query language since task 2. It is
+now an item of Keywords, with the number selected around a selection, and in the guide.
+`"wilde paarden"` finds 31 documents, with `~1` 37, with `~2` (also the other order) 56.
+
+### 180. The search guide is a pull request to the content repository (answers decision 168)
+
+Lodewijk: yes, comprehensive and concise, and note that it needs an update when the new
+documents index and the translations are in. It is globalise-portal-content#68, a draft: the page
+describes the search of this branch, and should go live with it. The page has TODOs for both
+updates. The image shows the page once that pull request is merged and the content submodule
+points at it; a local server can build the content from the branch.
+
+### 181. A period without results has no bar in the date filter
+
+The lowest bar of the histogram is as high as the lowest count that is there, so a period with
+0 results had a bar like one with a few. Lodewijk: it should be clear that the count is 0. Such
+a period now has no bar; the pointer still finds it, for "0 results".
+
+### 182. Tests of this round
+
+`pnpm build` passes with 1,174 unit tests (the 16 lint warnings were there before). The complete
+end-to-end run of 4 December, after the menu per thing: 342 passed, 1 failed. The failure was
+"opens the scan of a snippet with its hit highlighted: "prins eugenius"": the viewer
+highlighted words 14 characters further on. The data server had not answered one request for
+the text of an inventory number within its five seconds, after which the correction for
+repeated text is off for a minute (decision 147), and the test and its two retries ran in that
+minute. On its own it passes. After that run only the name and the place of two groups of the
+menu changed (Keywords, and Combine second), and the scroll to the second level on a phone; the
+32 tests of the menu pass with them.
+
+More documents now ask the data server for the text of their inventory number: those whose
+text goes on after the last line of the offset database (decision 173). When that server is
+slow, more snippets and highlights fall back on the places as the index has them.
+
+### 183. Events in the menu are dynamic or static
+
+Lodewijk: the event ontology has dynamic events, which change a situation, and static events,
+the situations that they lead to (the content pages `event-ontology` and
+`data-model-and-ontologies`); show that when an event is picked, as "the dynamic ones x, y, z |
+the static event".
+
+- **What the index has.** Not the classes of that page (about 70, in seven categories), but the
+  28 event types of an earlier version (decision 31). Six of them are static, by their name and
+  what they stand for: *Presence at a place* (`PhysicalLocativeStatus`), *Possession*
+  (`OwnershipStatus`), *Obligation* (`ObligationStatus`), *Relationship*
+  (`SocialRelationStatus`), *Promise* (`PromissoryStatus`) and *Internal state*
+  (`InternalState`). `annotationTypes.ts` marks them (`isState`).
+- **In the tree of the menu** a category lists its dynamic events after the word "dynamic", and
+  after a line its static events after "static"; each word has what it means as its tooltip.
+  Four categories have no static event in the index: Communication & meetings, Office &
+  employment, Conflict & violence, Damage & repair.
+- **In the suggestions of the bar** a static event has "static event" in its note.
+- **Not done, and a question for Lodewijk:** the menu has the ten categories of the earlier
+  draft of #149 (decision 31), of which eight have event types; the content page now has seven.
+  Regrouping the 28 types into those seven changes the names that a query is written with
+  (`event:"Trade & finance"`), and the new index will bring the classes of the page with it.
+  Do it now, or with the new index?
+
+### 184. Small points of Lodewijk on the result list and the search bars (4 December)
+
+- **"Show fewer" has an arrow that points up**: the arrow of an open section pointed down, as if
+  there was more to open.
+- **The title of a result is in Noto Sans**, on every tab (was the serif; this replaces the
+  font of the title in decision 91).
+- **An empty search bar says "Search the archives. Press + to see search options"**, in the
+  size and the grey of the placeholder of the search field of the filters. On a phone, where
+  the bar is too narrow for it: "Search the archives".
+- **Both search fields look like the search bar of the home page**: a grey box with a thin grey
+  border (`Home.css`), lighter under the pointer and with the focus. The search bar had a line
+  under it only, the search field of the filters no border.
+
+### 185. Tests after decisions 183 and 184
+
+`pnpm build` passes with 1,176 unit tests. The complete end-to-end run of 4 December, after
+these changes: 343 passed, none failed, none retried.
+
+### 186. The events are in the seven categories of the event ontology (answers decision 183; replaces the grouping of decision 31)
+
+Lodewijk: regroup now. The 28 event types of the index were in the ten categories of an earlier
+draft of #149 (decision 31). They are now in the seven categories of the content page
+`event-ontology` (as it is on 4 December), with its labels, Dutch labels and order:
+
+| Category | Event types of the index |
+| --- | --- |
+| Movement & transport | Voyage, Movement; static: Presence at a place |
+| Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production; static: Possession, Obligation |
+| Communication & meetings | Correspondence, Speech act |
+| Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority; static: Relationship, Promise |
+| Coercion, control, punishment | none in the index |
+| Conflict & violence | Attack |
+| Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change; static: Internal state |
+
+- **Without a category:** *Symbolic act* and *Other event* (were four: *Internal change* and
+  *Internal state* are a change of condition and a condition, which that page has in
+  Improvement & deterioration).
+- **The names that a query is written with changed**: `event:"Possession, trade, finances"`,
+  where it was `event:"Trade & finance"` or `event:"Possession & transfer"`. The old names are
+  not kept: the search of this branch is not live, and a query with one says "“Trade &
+  finance” is not an event type or an event category." *Movement & transport*, *Communication
+  & meetings* and *Conflict & violence* are as they were. An event type is written as before
+  (`event:Payment`).
+- **The event types keep their labels.** The index has the types of an earlier version of the
+  ontology; most have no class of the same name on the page, so the labels are not taken from it.
+- `event:"Possession, trade, finances"` finds 290,404 documents, `event:"Relations, employment,
+  leadership"` 240,584, `event:"Improvement & deterioration"` 182,771.
+- **With the new index** the classes of the page come with their own categories and their
+  "related state"; `annotationTypes.ts` is still the one place to change.
+
+`pnpm build` passes with 1,176 unit tests. The complete end-to-end run after the regrouping:
+342 passed and 1 passed on its second try (a viewer test for `person:"Hendrick Swaardecroon"`,
+whose snippets had no scan yet when it looked; decision 10).

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Offsets } from '@knaw-huc/faceted-search-react';
 import type { HtrHit, SearchHitRef } from '@globalise/common/document';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
@@ -10,6 +11,7 @@ import { calculateHtrOffsets } from './calculateHtrOffsets';
 import { findActiveEsHitIndex } from './findActiveEsHitIndex';
 import { findFirstHitIndex } from './findFirstHitIndex';
 import { mergeContinuousOffsets } from './mergeContinuousOffsets.ts';
+import { countThroughDocument } from './scanOffsets';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 import { findTextRanges } from './textOffsets.server';
 
@@ -42,11 +44,17 @@ const highlightDocument = createServerFn({ method: 'POST' })
       return { hits: [], locatedHitIndex: null };
     }
     const { plainText, hits: esHits } = findHitsInText(found.markedText, found.annotatedText);
-    const mappings = selectTextRangeMappings(data.docDbId);
+    const mappings = countThroughDocument(selectTextRangeMappings(data.docDbId));
     // The offset database counts in the text of the document, which the index has with repeats
     const toTextRange = await findTextRanges(data.docDbId, plainText, mappings);
-    const htrOffsetsPerHit = calculateHtrOffsets(esHits.map(toTextRange), mappings);
+    const places = esHits.map(toTextRange);
+    const htrOffsetsPerHit = calculateHtrOffsets(places, mappings);
+    // A hit in text that the index has twice is the hit in the text that it repeats: one hit of the document
+    const firstAtPlace = toFirstAtPlace(places);
     const hits = esHits.flatMap((_, esHitIndex) => {
+      if (firstAtPlace[esHitIndex] !== esHitIndex) {
+        return [];
+      }
       // A hit in text that the document does not have is nowhere on a scan
       const htrOffsets = htrOffsetsPerHit[esHitIndex].filter(({ start, end }) => end > start);
       const mergedOffsets = mergeContinuousOffsets(htrOffsets, '-\n'.length);
@@ -56,20 +64,34 @@ const highlightDocument = createServerFn({ method: 'POST' })
         esHitIndex,
       }));
     });
-    return { hits, locatedHitIndex: locateHitIndex(hits, data.target, plainText, esHits) };
+    return { hits, locatedHitIndex: locateHitIndex(hits, data.target, plainText, esHits, firstAtPlace) };
   });
 
 export default highlightDocument;
 
+// Per place, the first of the places that are the same
+function toFirstAtPlace(places: Offsets[]): number[] {
+  const first = new Map<string, number>();
+  return places.map(({ start, end }, at) => {
+    const place = `${start}-${end}`;
+    if (!first.has(place)) {
+      first.set(place, at);
+    }
+    return first.get(place)!;
+  });
+}
+
+// `firstAtPlace`: per hit of the index, the first hit that is the same place in the document
 function locateHitIndex(
   hits: HtrHit[],
   target: SearchHitRef,
   plainText: string,
   esHits: AnnotatedSegment[],
+  firstAtPlace: number[],
 ): number | null {
   if ('snippet' in target) {
     const esHitIndex = findActiveEsHitIndex(esHits, getSnippetOffsets(plainText, target.snippet));
-    return findFirstHitIndex(hits, esHitIndex);
+    return findFirstHitIndex(hits, esHitIndex === null ? null : firstAtPlace[esHitIndex]);
   }
   return hits[target.hitIndex] ? target.hitIndex : null;
 }

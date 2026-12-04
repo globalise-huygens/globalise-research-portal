@@ -15,7 +15,7 @@ const mappings: TextRangeMapping[] = [
   { normalizedFrom: 80, normalizedTo: 130, canvasId: scan('0649'), htrPageOffset: 0 },
 ];
 
-const locate = (snippets: string[], lines: TextRangeMapping[]) => locateSnippets(snippets.map(toSnippet), text, lines);
+const locate = (snippets: string[], lines: TextRangeMapping[]) => locateSnippets(snippets.map(toSnippet), text, lines).map(({ page }) => page);
 
 describe(locateSnippets.name, () => {
   it('finds the page of the scan of each snippet', () => {
@@ -56,7 +56,24 @@ describe(locateSnippets.name, () => {
       { normalizedFrom: 65, normalizedTo: 120, canvasId: scan('0648'), htrPageOffset: 0 },
     ], ({ start, end }) => ({ start: start - 10, end: end - 10 }));
 
-    expect(scans).toEqual(['0647']);
+    expect(scans.map(({ page }) => page)).toEqual(['0647']);
+  });
+
+  it('leaves out a snippet that is the same place in the document as one before it: the index has that text twice', () => {
+    // The index has the first 40 characters of the document twice
+    const twice = `${text.slice(0, 40)}${text}`;
+    const toTextRange = ({ start, end }: { start: number; end: number }) => (start >= 40 ? { start: start - 40, end: end - 40 } : { start, end });
+    const snippets = [`aaa ${hit('peper')}`, `aaa ${hit('peper')}`, `b${hit('nagelen')}`].map(toSnippet);
+
+    const found = locateSnippets(snippets, twice, mappings, toTextRange);
+
+    expect(found.map(({ text: snippet, page }) => [snippet, page])).toEqual([['aaa peper', '0647'], ['bnagelen', '0648']]);
+  });
+
+  it('keeps each snippet of text that the document does not have at all: an empty place is no passage', () => {
+    const nowhere = () => ({ start: 5, end: 5 });
+
+    expect(locateSnippets([`aaa ${hit('peper')}`, ` ${hit('peper')} `].map(toSnippet), text, mappings, nowhere)).toHaveLength(2);
   });
 
   it('has no scan for a hit in a part of the text that no scan has', () => {

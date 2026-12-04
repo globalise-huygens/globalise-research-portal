@@ -45,9 +45,12 @@ function Term({ term, x, y, curMinMax }: {
             x={Math.floor(start)} y={marginTop}
             width={Math.ceil(x.bandwidth())} height={height - marginTop - marginBottom}/>
 
-          <rect className={classes.fill}
-            x={Math.floor(start)} y={Math.round(end)}
-            width={Math.ceil(x.bandwidth())} height={Math.round(height - end)}/>
+          {/* A period without results has no bar: the lowest bar is that of the lowest count that is there */}
+          {term.count > 0 && (
+            <rect className={classes.fill}
+              x={Math.floor(start)} y={Math.round(end)}
+              width={Math.ceil(x.bandwidth())} height={Math.round(height - end)}/>
+          )}
         </g>
       </Focusable>
 

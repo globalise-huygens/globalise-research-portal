@@ -13,12 +13,12 @@ function answerWith(terms: object) {
 describe(fetchQueryExpansion.name, () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('asks for the words and phrases, a phrase in quotes', async () => {
+  it('asks for the words', async () => {
     const fetch = answerWith({});
 
-    await fetchQueryExpansion(['paard', 'wilde paarden']);
+    await fetchQueryExpansion(['paard', 'zadel']);
 
-    expect(fetch.mock.calls[0][0]).toBe('https://kweepeer.globalise.nl?q=paard%20%22wilde%20paarden%22&include=embeddings,inthislex');
+    expect(fetch.mock.calls[0][0]).toBe('https://kweepeer.globalise.nl?q=paard%20zadel&include=embeddings,inthislex');
   });
 
   it('asks nothing without words', async () => {

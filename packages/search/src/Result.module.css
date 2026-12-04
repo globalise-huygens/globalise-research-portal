@@ -60,14 +60,15 @@
         width: 100%;
         min-width: 0;
 
-        /* The title is the one line in the serif; everything else in a row is in the sans */
+        /* The title is in the sans, as everything else in a row: the texts are historical, the
+           page around them is not */
         h2 {
             margin: 0;
-            font-family: var(--font-serif, "Noto Serif", serif);
+            font-family: var(--font-sans, "Noto Sans", sans-serif);
             font-size: 1.125rem;
             font-weight: 500;
-            letter-spacing: -0.03em;
-            line-height: 1.2;
+            letter-spacing: -0.01em;
+            line-height: 1.25;
         }
 
         .title-link {
@@ -137,6 +138,11 @@
                 flex: none;
                 width: 1rem;
                 height: 1rem;
+            }
+
+            /* "Show fewer" folds the list back up */
+            svg.up {
+                rotate: 180deg;
             }
 
             &[data-hovered] {

@@ -5,7 +5,51 @@
     /* Grows with a query of more than one line */
     min-height: var(--s48, 48px);
     align-items: stretch;
-    border-bottom: 1px solid rgb(255 255 255 / 0.5);
+    /* As the search bar of the landing page (Home.css) */
+    border: 1px solid var(--color-neutral-600, #525252);
+    background: var(--color-neutral-900, #1c1c1c);
+
+    &:hover,
+    &:focus-within {
+        border-color: var(--color-neutral-400, #a3a3a3);
+    }
+
+    /* Opens the + menu. The selector is as strong as the one that takes the look of buttons away
+       (Search.module.css) */
+    button.menu-toggle {
+        display: inline-flex;
+        width: var(--s44, 44px);
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        color: var(--color-neutral-300, #b3b3b3);
+        font-size: var(--text-2xl, 1.5rem);
+        font-weight: 400;
+        line-height: 1;
+
+        &[data-hovered] {
+            background: rgb(255 255 255 / 10%);
+            color: var(--color-brand-white, #fff);
+        }
+
+        /* Open: as a selected button of the portal */
+        &[aria-expanded="true"] {
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
+        }
+
+        /* A cross while the menu is open */
+        > span {
+            @media (prefers-reduced-motion: no-preference) {
+                transition: rotate 120ms ease-out;
+            }
+        }
+
+        &[aria-expanded="true"] > span {
+            rotate: 45deg;
+        }
+    }
 
     .input {
         display: flex;
@@ -39,10 +83,15 @@
 
         :global(.cm-editor:not(.cm-focused) .cm-content > .cm-line:only-child:empty)::before,
         :global(.cm-editor:not(.cm-focused) .cm-content > .cm-line:only-child:has(> br:only-child))::before {
-            content: 'Type to search…';
+            content: 'Search the archives. Press + to see search options';
+            /* As the placeholder of the search field of the filters (FacetSearch.module.css) */
             color: var(--color-neutral-400, #999);
-            font-size: var(--text-lg, 1.125rem);
-            font-style: italic;
+            font-size: var(--text-sm, 0.875rem);
+
+            /* On a phone the bar is too narrow for all of it */
+            @media (width < 48rem) {
+                content: 'Search the archives';
+            }
         }
 
         /* The parts of a query, each with its own look. The library's fallback Lucene theme is

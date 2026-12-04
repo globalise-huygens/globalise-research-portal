@@ -116,15 +116,16 @@ describe('spelling variants', () => {
     });
   });
 
-  it('searches a phrase with its variants, whatever capitals the word has', () => {
-    expect(compile('"wilde paarden" Paard', { expansions })).toMatchObject({
-      bool: {
-        must: [
-          { bool: { should: [{ match_phrase: { annotatedText: { query: 'wilde paarden' } } }, { match_phrase: { annotatedText: { query: 'wilde paerden' } } }] } },
-          { bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] } },
-        ],
-      },
+  it('searches the variants of a word whatever capitals it has', () => {
+    expect(compile('Paard', { expansions })).toMatchObject({
+      bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] },
     });
+  });
+
+  it('searches a phrase in quotes as written, also a single word', () => {
+    expect(compile('"wilde paarden"', { expansions })).toEqual({ match_phrase: { annotatedText: { query: 'wilde paarden' } } });
+    expect(compile('"paard"', { expansions })).toEqual({ match_phrase: { annotatedText: { query: 'paard' } } });
+    expect(compile('("paard" zadel)~5', { expansions })).toEqual(compile('("paard" zadel)~5'));
   });
 
   it('searches the variants of a word inside ( … )~N', () => {
@@ -164,6 +165,22 @@ describe('pills', () => {
   it('finds a picked place by its id in the text', () => {
     const batavia = '@{Place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894|Batavia}';
     expect(compile(batavia)).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
+  });
+
+  it('finds what is named after a picked place by the id of the place, inside an annotation of that kind only', () => {
+    // A place and a word that is named after it (Javaan) have the same id in the text
+    expect(compile('@{origin|place:GLOB2_1795|Java}')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'placeId:GLOB2_1795', analyzer: 'keyword' } }],
+        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+      },
+    }));
+    expect(compile('origin:javaan')).toEqual(inText({
+      all_of: {
+        intervals: [{ match: { query: 'javaan' } }],
+        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+      },
+    }));
   });
 
   it('finds a picked record without an id in the text by the name it was picked with, when it is not in the index', () => {

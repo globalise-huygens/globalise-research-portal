@@ -7,6 +7,7 @@ import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './el
 import { locateSnippets } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
 import { parseAnnotatedText } from './parseAnnotatedText';
+import { countThroughDocument } from './scanOffsets';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { selectTextRangeMappings } from './selectTextRangeMappings.server';
 import { findTextRanges } from './textOffsets.server';
@@ -62,24 +63,25 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const ofTranslation = translationField ? highlight[translationField] ?? [] : [];
     const ofText = highlight.annotatedText ?? [];
     const translated = ofTranslation.slice(0, data.limit).map(toTranslationSnippet);
-    const original = ofText.slice(0, data.limit - translated.length).map(toSnippet);
+    // All of them, to count the passages of the document: the index has some of its text twice
+    const original = await withScans(data.document, ofText.map(toSnippet), plainText);
 
     return {
-      total: ofTranslation.length + ofText.length,
-      snippets: [...await withTranslationScans(data.document, translated), ...await withScans(data.document, original, plainText)],
+      total: ofTranslation.length + original.length,
+      snippets: [...await withTranslationScans(data.document, translated), ...original.slice(0, data.limit - translated.length)],
     };
   });
 
 export default documentSnippets;
 
-// `plainText` is the text of the document in the index, in which the snippets are found
+// The snippets that are each a passage of the document, with their scans. `plainText` is the text
+// of the document in the index, in which the snippets are found
 async function withScans(document: string, snippets: Snippet[], plainText: string): Promise<Snippet[]> {
   if (snippets.length === 0) {
     return snippets;
   }
-  const mappings = selectTextRangeMappings(document);
-  const pages = locateSnippets(snippets, plainText, mappings, await findTextRanges(document, plainText, mappings));
-  return snippets.map((snippet, at) => ({ ...snippet, page: pages[at] }));
+  const mappings = countThroughDocument(selectTextRangeMappings(document));
+  return locateSnippets(snippets, plainText, mappings, await findTextRanges(document, plainText, mappings));
 }
 
 async function withTranslationScans(document: string, snippets: Snippet[]): Promise<Snippet[]> {

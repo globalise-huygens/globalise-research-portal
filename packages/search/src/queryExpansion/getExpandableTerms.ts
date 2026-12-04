@@ -1,8 +1,9 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
 
 /**
- * The plain words and phrases of a query, which get their spelling variants. Not the values of
- * pills, words with a wildcard or a `~`, numbers, or either side of NOT IN.
+ * The plain words of a query, which get their spelling variants. Not a phrase in quotes, which is
+ * searched as written, the values of pills, words with a wildcard or a `~`, numbers, or either
+ * side of NOT IN.
  */
 export default function getExpandableTerms(query: TreeQuery | null | undefined, terms = new Set<string>()): Set<string> {
   if (!query) {
@@ -15,12 +16,6 @@ export default function getExpandableTerms(query: TreeQuery | null | undefined, 
         terms.add(query.value);
       }
       break;
-    case 'phrase':
-      // With a proximity the phrase is its words near each other, not one expression
-      if (query.proximity === undefined && isWord(query.value)) {
-        terms.add(query.value);
-      }
-      break;
     case 'and':
     case 'or':
     case 'proximity':
@@ -30,6 +25,7 @@ export default function getExpandableTerms(query: TreeQuery | null | undefined, 
     case 'not':
       getExpandableTerms(query.clause, terms);
       break;
+    case 'phrase':
     case 'field':
     case 'entity':
     case 'any':

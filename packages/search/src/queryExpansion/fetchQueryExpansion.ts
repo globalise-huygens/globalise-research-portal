@@ -30,13 +30,12 @@ export type SourceExpansion = {
 export const noExpansion: QueryExpansion = { original_query: '', query: '', query_expansion_template: '', terms: {} };
 
 /**
- * The spelling variants of words and phrases, from kweepeer. Kweepeer reads a query in its own way,
- * and takes `person:coen` for two words, so it gets the words and phrases only, never the query as
- * written. Fails when kweepeer does not answer in time, so that no answer is not taken for
- * "no variants" and kept.
+ * The spelling variants of words, from kweepeer. Kweepeer reads a query in its own way, and takes
+ * `person:coen` for two words, so it gets the words only, never the query as written. Fails when
+ * kweepeer does not answer in time, so that no answer is not taken for "no variants" and kept.
  */
 export default async function fetchQueryExpansion(terms: string[]): Promise<QueryExpansion> {
-  const query = terms.map((term) => (/\s/.test(term) ? `"${term.replaceAll('"', '')}"` : term)).join(' ');
+  const query = terms.join(' ');
   if (!query) {
     return noExpansion;
   }
@@ -70,7 +69,7 @@ function keepGoodScores(source: SourceExpansion): SourceExpansion {
   return { ...source, expansions: source.expansions.filter(isGood), scores: scores.filter(isGood) };
 }
 
-/** Every variant per word or phrase: what is searched as long as the user deselects none */
+/** Every variant per word: what is searched as long as the user deselects none */
 export function toAllExpansions(queryExpansion: QueryExpansion): QueryExpansions {
   return Object.fromEntries(Object.entries(queryExpansion.terms).map(([term, sources]) =>
     [term, [...new Set(sources.flatMap((source) => source.expansions))].sort()]));

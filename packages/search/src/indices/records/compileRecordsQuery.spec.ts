@@ -89,6 +89,10 @@ describe('plain words', () => {
     });
   });
 
+  it('searches a phrase in quotes without spelling variants', () => {
+    expect(compile('"eugeni"', 'ships', { eugeni: ['eugenius'] })).toEqual({ match_phrase: { title: { query: 'eugeni' } } });
+  });
+
   it('finds a polity by the names of its rulers too, as whole words', () => {
     expect(compile('"Arung Palakka"', 'polities')).toEqual({
       bool: {

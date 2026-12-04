@@ -7,7 +7,7 @@ const categoryPrefix = 'category:';
 
 /**
  * The event types and categories whose English or Dutch label fits the text: `betaling` finds
- * Payment and its category Trade & finance, `trade` the category. Without a text: the categories,
+ * Payment and its category Possession, trade, finances; `trade` the category. Without a text: the categories,
  * as a way in.
  */
 export function findEvents(text: string): FoundSuggestion[] {
@@ -34,7 +34,8 @@ export function getEventHierarchy(id: string): Hierarchy | undefined {
     return key && {
       of: toCategorySuggestion(key),
       broader: [],
-      narrower: eventTypes.filter(({ category }) => category === key).map(toTypeSuggestion),
+      // The dynamic events first, then the static events that they lead to
+      narrower: eventTypes.filter(({ category }) => category === key).sort(byKind).map(toTypeSuggestion),
     };
   }
   const eventType = eventTypes.find(({ type }) => type === id);
@@ -47,7 +48,9 @@ export function getEventHierarchy(id: string): Hierarchy | undefined {
 
 const categoryKeys = Object.keys(eventCategories) as EventCategoryKey[];
 
-function toTypeSuggestion({ type, label, dutchLabel, category }: EventType): FoundSuggestion {
+const byKind = (a: EventType, b: EventType) => Number(Boolean(a.isState)) - Number(Boolean(b.isState));
+
+function toTypeSuggestion({ type, label, dutchLabel, category, isState }: EventType): FoundSuggestion {
   return {
     field,
     id: type,
@@ -56,6 +59,7 @@ function toTypeSuggestion({ type, label, dutchLabel, category }: EventType): Fou
     value: type,
     paths: category ? [[{ id: `${categoryPrefix}${category}`, label: eventCategories[category].label }]] : [],
     hasNarrower: false,
+    isState: Boolean(isState),
   };
 }
 

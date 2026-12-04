@@ -13,7 +13,7 @@ type Selection = Record<string, Record<string, Set<string>>>;
 
 type TermSelection = {
   queryExpansion: QueryExpansion | undefined;
-  // The words and phrases of the query that can have variants: empty for a query of pills only
+  // The words of the query that can have variants: empty for a query of pills only
   expandableTerms: string[];
   // Kweepeer did not answer, so the query is searched without spelling variants
   variantsFailed: boolean;
@@ -28,7 +28,7 @@ type TermSelection = {
   toggle: (term: string, sourceId: string, expansion: string) => void;
   toggleSource: (term: string, sourceId: string) => void;
   toggleTerm: (term: string) => void;
-  // The selected variants per word or phrase. Undefined while the variants of the query are loading
+  // The selected variants per word. Undefined while the variants of the query are loading
   selectedExpansions: QueryExpansions | undefined;
 };
 

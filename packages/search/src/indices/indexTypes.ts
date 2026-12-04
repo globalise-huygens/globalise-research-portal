@@ -42,7 +42,7 @@ export type CompileContext = {
   // To look up what the query refers to. Given by the server function, because this file is also
   // loaded in the browser, where the client can't be
   elastic: Client;
-  // The selected spelling variants per word or phrase of the query
+  // The selected spelling variants per word of the query
   expansions?: QueryExpansions;
 };
 

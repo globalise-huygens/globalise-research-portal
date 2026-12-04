@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
-import { cn, ExpandCollapseIcon } from '@globalise/design';
+import { cn, ExpandCollapseIcon, IconExpandSection } from '@globalise/design';
 import Mention from '../../Mention';
 import mentionClasses from '../../Mention.module.css';
 import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
@@ -103,7 +103,7 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
           {canShowFewer && (
             <Button ref={fewerRef} className={classes.toggleMentions} aria-controls={listId}
               onPress={() => setListed(shownSnippets)} data-test="fewer-snippets">
-              <ExpandCollapseIcon isExpanded/>
+              <IconExpandSection className={classes.up} aria-hidden="true"/>
               Show fewer
             </Button>
           )}

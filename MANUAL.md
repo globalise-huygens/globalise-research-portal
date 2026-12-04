@@ -2,12 +2,14 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 7 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+Status: task 9 of [TASKS.md](TASKS.md). The page searches the documents and the records of
 persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
 more. The results are in a tab per type, each with its count, and each tab has its own filters
 next to the results. The search bar shows how it reads a query and what is wrong with it, and
-suggests persons, places, concepts and more while you type.
+suggests persons, places, concepts and more while you type. The **+** at the start of the bar
+opens a menu with everything you can search with, to build a query without knowing how it is
+written.
 
 ## Searching
 
@@ -20,8 +22,9 @@ suggests persons, places, concepts and more while you type.
    highlighted. The title opens the document in the viewer as well.
 4. While you type, the bar suggests what it knows by that name: persons, places, ships, concepts,
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
-
-5. The tabs above the results show where else the query finds something: persons, places, ships
+5. Don't know how to write something? Click the **+** at the start of the bar. See "The + menu"
+   below.
+6. The tabs above the results show where else the query finds something: persons, places, ships
    and more. See "Tabs" below.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, the list
@@ -33,6 +36,9 @@ results that cannot be loaded, say so in the same way.
 
 The bar shows how it reads your query while you type.
 
+- **An empty bar** says "Search the archives. Press + to see search options". The bar has the
+  look of the search bar of the home page: a grey box with a thin border, as the search field of
+  the filters has.
 - **Colours.** Each part of a query has its own look: words are white, `"phrases"` green,
   `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
@@ -59,12 +65,110 @@ The bar shows how it reads your query while you type.
 | Enter, or the search button | Search |
 | Ctrl+Z (⌘Z on a Mac), or the undo button | Undo the last edit |
 | Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
-| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions are open, Escape closes them first, and a second Escape clears the bar |
+| Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions or the + menu are open, Escape closes those first: the suggestions, then the menu, then the bar is cleared |
+| The + button | Open and close the menu of everything you can search with. See "The + menu" |
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
 text box "Search the archives", and the messages under it are read out when they appear.
+
+## The + menu
+
+The **+** at the start of the bar opens the query builder, under the bar: everything you can
+search with. Click an item and it is written in the bar, with the cursor where its value goes.
+You see how a query is written while you put it together.
+
+| Group | Items | What they are |
+| --- | --- | --- |
+| Keywords | `"exact phrase"` · `"loose phrase"~1` · `* any letters` · `? one letter` · `similar~1` | How words are matched, anywhere in the text |
+| Combine | `AND` · `OR` · `NOT` · `( )` · within N words · not as a … | How keywords and mentions go together |
+| Mentions | Person · Place · Ship · Organisation · Event · Concept | What is tagged in the text. A thing opens a second level with its fields, the ways to search it, and its values |
+| Document metadata | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | What is known about a document as a whole: its title, dates, type and place in the archive |
+| Translation | `translation:( … )` | The English translation. Greyed: it can't be searched yet |
+
+- **Point at an item** (or move to it with the keyboard) and the line under the groups says
+  what it does, with an example. **Click the example** ("Try `place:Batavia`") to search for
+  it: it takes the place of your query. The back button of the browser brings your query back.
+- **The menu stays open** while you build, so you can click the next item. A search closes
+  it, and so does the + (now a ✕).
+- **Every click is one step of undo**: the undo button, or Ctrl+Z, takes the last item back.
+- **ⓘ Search guide**, at the top of the menu, opens the page about searching in a new tab.
+- Point at the heading of a group for what the group is for.
+
+**The second level.** Click a thing, such as **Person**: `person:` is written in the bar, and
+under the groups the menu shows what belongs to persons.
+
+| Line | What it has |
+| --- | --- |
+| Person | The fields of persons: `person:` `profession:` `status:` `identity:` `role:`. Click one to write it; it takes the place of `person:` as long as that has no value. Place has `place:` `origin:` `polity:`, and Ship has `ship:` `voyage:` |
+| Search for | The ways to search a mention, each as it is written. **A known person** (`person:`): type a name and pick a suggestion, for one person in every spelling. **Any person** (`person:*`): everything that is tagged as a person. **A word in person mentions** (`person:*…*`): type a word between the stars, for every person mention with that word in it, whoever it is |
+| Pick one | For a field with a hierarchy (`event:`, `profession:`, `status:`, `identity:`, `concept:`, `doctype:`): its values as a tree. A value with a › opens the values below it in the next line; "All of …" picks the whole group. A value is written in the bar: an event as `event:Payment`, a concept as a pill |
+
+A keyword is searched in all of the text; a mention in one of the three ways above. Those are
+the four ways to search, and Combine works on all of them.
+
+- For a field with a tree, the bar does not list suggestions when you click it: pick from the
+  tree, or start typing and the suggestions come.
+- Hold the pointer on a value of the tree for the number of documents (and persons) that a
+  search for it finds.
+- **Events are dynamic or static.** A category of events lists its dynamic events first, which
+  change a situation (*Payment*, *Purchase*), and after a line its static events, the situations
+  that hold for some time and that the dynamic ones lead to (*Possession*, *Obligation*,
+  *Presence at a place*). Point at "dynamic" or "static" for what it means. In the suggestions of
+  the bar a static event says so. The [event ontology](/content/event-ontology) explains the
+  two kinds; the index has the 28 event types of an earlier version of it, so the names of the
+  events differ from that page until the index is renewed. The categories are those of the page.
+- The tree lists the six event categories that the index has events for; the two event types
+  without a category (*Symbolic act*, *Other event*) are found by typing after `event:`.
+- A click on something that is no thing, such as `AND` or `title:`, closes the second level.
+
+**The items of Combine and Keywords work on what you select.** Select a part of your query with
+the mouse or with Shift and the arrow keys, then click:
+
+| Item | With a selection | With nothing selected |
+| --- | --- | --- |
+| within N words | Puts `( … )~5` around it, with the 5 selected: type another number to change it | Writes `( )~5` with the cursor between the brackets |
+| `"loose phrase"~1` | Puts `" … "~1` around it, with the 1 selected | Writes `""~1` with the cursor between the quotes |
+| not as a … | Writes `NOT IN` after it, and lists what the text can be tagged as: pick Place for `batavia NOT IN place` | The same, after the term at the cursor. In an empty bar: `NOT IN` with the cursor before it, for the word |
+| `NOT` | Writes `NOT` before it, with brackets around more than one term: `NOT (zadel mast)` | Writes `NOT` for the term that you type next |
+| `OR`, `AND` | Writes it between the terms: *paard ezel* becomes `paard OR ezel`. After a single term: `paard OR`, for the next term | Writes it for the term that you type next |
+| `( )`, `"exact phrase"` | Puts the brackets or the quotes around it | Writes both, with the cursor between them |
+| A thing or a field, such as Place or `title:` | Makes the selection its value, and opens the suggestions for it. More than one word gets quotes (`place:"goede hoop"`), anything else brackets (`place:(ternate OR ambon)`) | Writes `place:` |
+| `* any letters`, `? one letter`, `similar~1` | Writes it right after the selection: after its last word | Writes it right where the cursor is: after *slav* it makes `slav*` |
+
+Good to know:
+
+- An item is written after the word that the cursor is in, never in the middle of it. Between
+  brackets it is written where the cursor is.
+- Clicked the wrong field? Click another item: it takes the place of a field that has no value
+  yet. Quotes, brackets and `*` don't: they are written after the colon, as its value
+  (`place:*` is any place).
+- A field that you put in front of a word takes that word as its value until you type one:
+  `title:` before *zadel* reads as `title:zadel`.
+- `year:`, `title:` and the other fields of Document metadata say something about the whole
+  document, so they can't be inside `( … )~N`. With the cursor between such brackets, the menu
+  writes them after the brackets.
+- After `NOT IN` the bar lists the kinds of things that are tagged in the text: Person, Place,
+  Origin, Ship, Organisation, Voyage, Event. That also works when you type `NOT IN` yourself.
+
+**Build a query by clicking**, for example the payments near Batavia in 1680–1690:
+
+1. Click **+**, then **within N words**: the bar has `( )~5`.
+2. Click **Place**, type `batavia` and pick *Jakarta* (Batavia is one of its names).
+3. Click **Event**, open *Possession, trade, finances* in the tree under the groups, and click *Payment*.
+4. Click `year:` and type `1680-1690`. The bar has
+   `(`*Jakarta*` event:Payment )~5 year:1680-1690`.
+5. Press Enter.
+
+| Key | What it does |
+| --- | --- |
+| Enter or Space on the + | Open the menu, with the first item selected; or close it |
+| ← → | The item before and after |
+| ↑ ↓ | The item above and below, also into the second level and through the lines of a tree |
+| Enter or Space on an item | Write it in the bar. The cursor is in the bar then, for its value. On a value of a tree with a ›: open or close what is below it |
+| Tab | From the item to its example ("Try …"), where Enter searches it, and on to the rest of the page. Shift+Tab goes back to the item. From the bar, Tab goes past its buttons and the link to the search guide to the items |
+| Escape | In the menu: close it and go back to the bar. In the bar: close the suggestions, then the menu, then clear the bar |
 
 ## Suggestions
 
@@ -100,6 +204,9 @@ the suggestions of that field are listed. Before you type a value the first line
 value for “person:”": Enter never writes something you did not choose. A field without suggestions,
 such as `year:`, has no list.
 
+**After `NOT IN`** the list is what a word can be tagged as: Person, Place, Origin, Ship,
+Organisation, Voyage, Event. Pick Place and `batavia NOT IN ` becomes `batavia NOT IN place`.
+
 **Where there are no suggestions**: inside a phrase in quotes, in the middle of a word, and for a
 word with a wildcard or a `~`. After such a part of the query the suggestions go on:
 `ship:* batav` suggests for *batav*.
@@ -118,7 +225,7 @@ word with a wildcard or a `~`. After such a part of the query the suggestions go
   starts at the top of the hierarchy. After `event:` it lists the event categories; open a
   category for its event types.
 - Events can be found by their Dutch name: `betaling` offers "Event: Payment", and its category
-  "Event: Trade & finance".
+  "Event: Possession, trade, finances".
 - A concept that no document and no person has is not listed, because a search for it finds
   nothing. Only after `concept:` it is, marked "thesaurus only".
 
@@ -274,6 +381,9 @@ A snippet is a piece of the text of a document that shows why the document match
   both sides of a search for words near each other (`(place:Batavia event:Payment)~5` marks
   *Batavia* and the word of the payment).
 - **Every snippet says on which scan it is** ("Scan 939"): the scan of its first marked word.
+- **A passage is shown once.** The search index has the last part of many documents twice. A
+  snippet from such a copy is the same passage as the one before it, so it is left out and not
+  counted.
 - **Click a snippet** to open the viewer on that scan, with the marked word highlighted in the
   text and the other hits of your search in the document marked too. The bar at the bottom of the
   viewer ("Search hits 1 of 57") steps through them.
@@ -290,9 +400,10 @@ its scan with the English translation next to it. The viewer can already be open
 
 Good to know:
 
-- **Some documents open on the wrong scan, or with other words highlighted.** For the documents
+- **A few documents open on the wrong scan, or with other words highlighted.** For the documents
   of inventory numbers 1584 to 2041 (roughly the years 1697 to 1726) the data that says where a
-  text is on its scans is wrong. This is known and waits for new data.
+  text is on its scans counts every scan from the start. The search places the scans after each
+  other, which is right for about 19 in 20 of these documents. The others wait for new data.
 - When the viewer can't find the hit, it opens the document with the message "Search result
   could not be located". That also happens when you open a link to the viewer with a query that
   has an error.
@@ -351,7 +462,8 @@ search bar says what you are looking for on all tabs.
   birthplace outside the gazetteer) and the parts of the archive have no card. The card is for
   the pointer; with the keyboard or on a touch screen, open the object card from a result.
 - **Date** is a period of years from 1600 to 1824, set with the slider or the two fields. The
-  bars show the number of results per 25 years; hold the pointer on a bar for the number. The
+  bars show the number of results per 25 years; hold the pointer on a bar for the number. A
+  period without results has no bar. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
   have none. A link can have years outside 1600–1824: the filter and its chip then have those
@@ -420,7 +532,7 @@ Example filters (3 December 2026):
 
 ## Query expansion
 
-A plain word or phrase is also searched in its spelling variants: *paard* also finds *paerd*,
+A plain word is also searched in its spelling variants: *paard* also finds *paerd*,
 *peerd* and *paart*. A line above the results says so: "Also searching variants of **paard** +29",
 with for each word the number of variants that are searched.
 
@@ -431,7 +543,10 @@ with for each word the number of variants that are searched.
   the words as typed are searched". What you had unticked is kept for when you switch it on again.
 - When a word has no variants, the line says "No variants found for these words."
 
-- Variants are searched for plain words and phrases, also inside `( … )~N` and after `NOT`. Not
+- **A phrase in quotes is searched as written**, without variants: `"wilde paarden"` finds
+  those two words and no others. Put one word in quotes, `"paard"`, to search that word without
+  its variants while the other words of your query keep theirs.
+- Variants are searched for plain words, also inside `( … )~N` and after `NOT`. Not
   for the value of a pill (`person:coen`), a word with a wildcard or a `~`, a number, or either
   side of `NOT IN`.
 - The variants come from the kweepeer service (`https://kweepeer.globalise.nl`): a historical
@@ -477,7 +592,8 @@ example in its test and snapshots.
 | --- | --- | --- |
 | `paard` | the word *paard* | 6,527 |
 | `1680` | the number *1680* | 6,690 |
-| `"wilde paarden"` | these words next to each other | 31 |
+| `"wilde paarden"` | these words next to each other, as written: without spelling variants | 31 |
+| `"wilde paarden"~1` | these words with at most one other word between them | 37 |
 | `paard zadel` or `paard AND zadel` | both words | 374 |
 | `paard OR ezel` | one of the words, or both | 6,705 |
 | `paard NOT zadel` | *paard* but not *zadel* | 6,153 |
@@ -486,7 +602,7 @@ example in its test and snapshots.
 | `*paard*` | words with *paard* in them, anywhere | 29,989 |
 | `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
 | `paerd~1` | words that differ one letter from *paerd* | 13,565 |
-| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place | 56 |
+| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 56 |
 | `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
 | `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
 | `/paa?rd(en)?/` | words that match a regular expression | 20,391 |
@@ -511,8 +627,9 @@ don't care about capitals. A value in brackets is each of its parts: `settlement
 | `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
 | `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
 | `event:Payment` | a payment. The event types are listed below | 113,366 |
-| `event:"Trade & finance"` | any event of this category | 187,640 |
+| `event:"Possession, trade, finances"` | any event of this category | 290,404 |
 | `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
+| `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,656 · 50,398 · 263,570 |
 | `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
 | `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 592 |
 | `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 5,772 |
@@ -528,7 +645,7 @@ The fields of the query language, with the other names they can be written with:
 
 | Group | Fields |
 | --- | --- |
-| Objects and their mentions | `person:` `place:` `ship:` `organisation:` (`organization:`, `group:`) `polity:` `voyage:` |
+| Objects and their mentions | `person:` `place:` `origin:` `ship:` `organisation:` (`organization:`, `group:`) `polity:` `voyage:` |
 | Properties of persons | `profession:` (`occupation:`) `status:` `identity:` (`ethnicity:`) `role:` |
 | Events | `event:` |
 | Thesaurus | `concept:` |
@@ -541,6 +658,12 @@ How the fields are searched:
   that kind. A place that was picked from the suggestions is found by its id, so in every spelling.
   A picked person, ship or organisation has no id in the text: it is found by every spelling of its
   record, inside an annotation of its kind.
+- **Origins.** `origin:` finds the words that are named after a place: a people (*Javaan*,
+  *Chineesen*), but also where goods or a ship are from (*Bengaalse*), and possessives
+  (*Java's*). The data tags them as one kind and links them to the place; what the word is
+  about (a person, cloth, a ship) is not in the data. Pick a place after `origin:` for every such
+  word of that place: *Java* finds *Javaan*, *Javanen*, *Javaans*. `place:` with the same place
+  finds these words too, and the mentions of the place itself.
 - **Occupations, statuses, identities, concepts, document types.** The value is looked up in the
   thesaurus by its labels, in any language. A concept whose label is exactly the value goes first:
   `profession:koopman` is the merchant, not every "koopman van …". Narrower concepts are included.
@@ -549,21 +672,20 @@ How the fields are searched:
   the polities called Siam, and a line above the results says so.
 - **Events.** An event type or a category, by its English name (the categories also in Dutch):
 
-  | Category | Event types |
-  | --- | --- |
-  | Movement & transport | Voyage, Movement, Presence at a place |
-  | Possession & transfer | Acquisition, Declared acquisition, Possession |
-  | Trade & finance | Payment, Purchase, Production, Obligation |
-  | Communication & meetings | Correspondence, Speech act |
-  | Relations & agreements | Relationship, Agreement, Promise |
-  | Office & employment | Entering service, Leaving service, Exercise of authority, Act of authority |
-  | Conflict & violence | Attack |
-  | Damage & repair | Destruction, Intentional destruction, Damage, Transformation |
-  | (no category) | Internal change, Internal state, Symbolic act, Other event |
+  | Category | Dynamic events | Static events |
+  | --- | --- | --- |
+  | Movement & transport | Voyage, Movement | Presence at a place |
+  | Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production | Possession, Obligation |
+  | Communication & meetings | Correspondence, Speech act | |
+  | Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority | Relationship, Promise |
+  | Conflict & violence | Attack | |
+  | Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change | Internal state |
+  | (no category) | Symbolic act, Other event | |
 
-  The categories *Coercion & punishment* and *Illness & death* have no event types in the index
-  yet, so they find nothing. This grouping is provisional: the index does not hold the event
-  classes of #149 yet.
+  The categories are the seven of the [event ontology](/content/event-ontology). The seventh,
+  *Coercion, control, punishment*, has no event types in the index yet, so it finds nothing. The
+  event types are those of an earlier version of the ontology: the index does not hold its
+  classes of today yet, so each type is in the category that fits it best.
 - **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
   `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
   a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
