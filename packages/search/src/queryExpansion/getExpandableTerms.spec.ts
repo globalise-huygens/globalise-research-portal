@@ -6,8 +6,12 @@ import getExpandableTerms from './getExpandableTerms';
 const terms = (source: string) => [...getExpandableTerms(getQuery(source, { fields: fieldRegistry }).query)];
 
 describe(getExpandableTerms.name, () => {
-  it('takes plain words and phrases', () => {
-    expect(terms('paard "wilde paarden" OR ezel NOT zadel')).toEqual(['paard', 'wilde paarden', 'ezel', 'zadel']);
+  it('takes plain words', () => {
+    expect(terms('paard OR ezel NOT zadel')).toEqual(['paard', 'ezel', 'zadel']);
+  });
+
+  it('skips a phrase in quotes, which is searched as written', () => {
+    expect(terms('"wilde paarden" zadel "paard"')).toEqual(['zadel']);
   });
 
   it('takes the words inside ( … )~N', () => {

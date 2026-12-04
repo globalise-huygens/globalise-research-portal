@@ -116,15 +116,16 @@ describe('spelling variants', () => {
     });
   });
 
-  it('searches a phrase with its variants, whatever capitals the word has', () => {
-    expect(compile('"wilde paarden" Paard', { expansions })).toMatchObject({
-      bool: {
-        must: [
-          { bool: { should: [{ match_phrase: { annotatedText: { query: 'wilde paarden' } } }, { match_phrase: { annotatedText: { query: 'wilde paerden' } } }] } },
-          { bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] } },
-        ],
-      },
+  it('searches the variants of a word whatever capitals it has', () => {
+    expect(compile('Paard', { expansions })).toMatchObject({
+      bool: { should: [{ match: { annotatedText: { query: 'Paard' } } }, {}, {}] },
     });
+  });
+
+  it('searches a phrase in quotes as written, also a single word', () => {
+    expect(compile('"wilde paarden"', { expansions })).toEqual({ match_phrase: { annotatedText: { query: 'wilde paarden' } } });
+    expect(compile('"paard"', { expansions })).toEqual({ match_phrase: { annotatedText: { query: 'paard' } } });
+    expect(compile('("paard" zadel)~5', { expansions })).toEqual(compile('("paard" zadel)~5'));
   });
 
   it('searches the variants of a word inside ( … )~N', () => {

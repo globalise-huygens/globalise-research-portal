@@ -41,6 +41,18 @@ describe('search page', () => {
     await expect(queryExpansion.getByRole('button', { name: 'Hide variants' })).toBeVisible();
   });
 
+  it('searches a phrase in quotes as written: only the plain words of a query have variants', async ({ page }) => {
+    const queryExpansion = page.getByTestId('query-expansion');
+
+    await page.goto('/search?q="wilde paarden" zadel');
+    await expect(queryExpansion).toContainText(/Also searching variants of zadel \+\d+/);
+    await expect(queryExpansion).not.toContainText('wilde');
+
+    await page.goto('/search?q="wilde paarden"');
+    await expect(page.getByTestId('result').first()).toBeVisible();
+    await expect(queryExpansion).toHaveCount(0);
+  });
+
   it('unticks a variant under every method that gives it', async ({ page }) => {
     await page.goto('/search?q=paard');
     await page.getByTestId('query-expansion').getByRole('button', { name: 'Show variants' }).click();

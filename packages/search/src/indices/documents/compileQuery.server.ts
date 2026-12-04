@@ -10,7 +10,7 @@ import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../r
 export type CompileOptions = {
   // What the pills refer to in the reference data (resolveQuery.server.ts)
   resolved?: ResolvedQuery;
-  // The selected spelling variants per plain word or phrase of the query
+  // The selected spelling variants per plain word of the query
   expansions?: Record<string, string[]>;
   // The fields of the query language; those of the field registry unless given
   findField?: (name: string) => FieldDefinition | undefined;
@@ -67,11 +67,9 @@ class Compiler {
           { match: { [field]: { query: query.value, boost: query.boost } } },
           ...this.variants(query.value, scope).map((variant) => ({ match_phrase: { [field]: { query: variant } } })),
         ]);
+      // As written: a phrase in quotes has no variants, also when its words have them elsewhere in the query
       case 'phrase':
-        return oneOf([
-          { match_phrase: { [field]: { query: query.value, slop: query.proximity, boost: query.boost } } },
-          ...this.variants(query.value, scope).map((variant) => ({ match_phrase: { [field]: { query: variant } } })),
-        ]);
+        return { match_phrase: { [field]: { query: query.value, slop: query.proximity, boost: query.boost } } };
       case 'regex':
       case 'prefix-wildcard':
       case 'wildcard':
@@ -116,10 +114,7 @@ class Compiler {
           ...this.variants(query.value, scope).map((variant) => phrase(variant)),
         ]);
       case 'phrase':
-        return anyOf([
-          phrase(query.value, query.proximity),
-          ...this.variants(query.value, scope).map((variant) => phrase(variant)),
-        ]);
+        return phrase(query.value, query.proximity);
       case 'prefix-wildcard':
         return { prefix: { prefix: lower(query.value) } };
       case 'wildcard':
