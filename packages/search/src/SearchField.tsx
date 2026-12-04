@@ -15,14 +15,10 @@ import { default as SF, SearchFieldRef } from '@knaw-huc/searchfield/react';
 import { fieldRegistry } from './fields/fieldRegistry';
 import { getPillColor, getPillIcon } from './fields/pillPresentation';
 import { getQueryMessages } from './indices/documents/queryMessages';
-import { useDebounced } from './utils/useDebounced';
 import suggestQueryOptions from './queries/suggestQueryOptions';
 import { fromOpenKey, toOpenedSuggestions, toSuggestRequest, toSuggestions } from './suggestions/toSuggestions';
 import type { SuggestRequest } from './suggestions/suggestionTypes';
 import classes from './SearchField.module.css';
-
-// How long after the last key the page is told what is in the bar
-const textDelay = 200;
 
 export default function SearchField({
   editorRef,
@@ -40,8 +36,7 @@ export default function SearchField({
   // The ids of the elements that say something about the query: its reading, its problems
   describedBy?: string;
   onProblems?: (problems: QueryDiagnostic[]) => void;
-  // What is in the bar, once the typing pauses. The bar tells it whenever this function changes,
-  // so it has to stay the same
+  // What is in the bar, with every key. The bar keeps the function that it is first given
   onText?: (text: string) => void;
   // The + menu, which the button at the start of the bar opens and closes. The bar keeps the
   // functions that it is first given, so `onClose` and `onEscape` have to stay the same
@@ -59,11 +54,6 @@ export default function SearchField({
   const queryClient = useQueryClient();
   const { query, onSearch } = useSearchFacet();
   const [history, updateHistory] = useState({ canUndo: false, canRedo: false });
-  // The page is not drawn again with every key: it gets the text a moment after the last one,
-  // and an emptied bar at once
-  const [text, setText] = useState(query ?? '');
-  const settledText = useDebounced(text, textDelay, '');
-  useEffect(() => onText?.(settledText), [onText, settledText]);
   const actions = [
     { id: 'search', label: 'Search', icon: IconSearch, disabled: false },
     {
@@ -119,7 +109,7 @@ export default function SearchField({
   }
 
   function onUpdate({ source, canUndo, canRedo, diagnostics }: UpdateState) {
-    setText(source);
+    onText?.(source);
     updateHistory({ canUndo, canRedo });
     onProblems?.(diagnostics);
   }
