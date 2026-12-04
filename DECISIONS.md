@@ -3374,3 +3374,39 @@ the static event".
 
 `pnpm build` passes with 1,176 unit tests. The complete end-to-end run of 4 December, after
 these changes: 343 passed, none failed, none retried.
+
+### 186. The events are in the seven categories of the event ontology (answers decision 183; replaces the grouping of decision 31)
+
+Lodewijk: regroup now. The 28 event types of the index were in the ten categories of an earlier
+draft of #149 (decision 31). They are now in the seven categories of the content page
+`event-ontology` (as it is on 4 December), with its labels, Dutch labels and order:
+
+| Category | Event types of the index |
+| --- | --- |
+| Movement & transport | Voyage, Movement; static: Presence at a place |
+| Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production; static: Possession, Obligation |
+| Communication & meetings | Correspondence, Speech act |
+| Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority; static: Relationship, Promise |
+| Coercion, control, punishment | none in the index |
+| Conflict & violence | Attack |
+| Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change; static: Internal state |
+
+- **Without a category:** *Symbolic act* and *Other event* (were four: *Internal change* and
+  *Internal state* are a change of condition and a condition, which that page has in
+  Improvement & deterioration).
+- **The names that a query is written with changed**: `event:"Possession, trade, finances"`,
+  where it was `event:"Trade & finance"` or `event:"Possession & transfer"`. The old names are
+  not kept: the search of this branch is not live, and a query with one says "“Trade &
+  finance” is not an event type or an event category." *Movement & transport*, *Communication
+  & meetings* and *Conflict & violence* are as they were. An event type is written as before
+  (`event:Payment`).
+- **The event types keep their labels.** The index has the types of an earlier version of the
+  ontology; most have no class of the same name on the page, so the labels are not taken from it.
+- `event:"Possession, trade, finances"` finds 290,404 documents, `event:"Relations, employment,
+  leadership"` 240,584, `event:"Improvement & deterioration"` 182,771.
+- **With the new index** the classes of the page come with their own categories and their
+  "related state"; `annotationTypes.ts` is still the one place to change.
+
+`pnpm build` passes with 1,176 unit tests. The complete end-to-end run after the regrouping:
+342 passed and 1 passed on its second try (a viewer test for `person:"Hendrick Swaardecroon"`,
+whose snippets had no scan yet when it looked; decision 10).

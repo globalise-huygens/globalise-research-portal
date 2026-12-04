@@ -114,14 +114,13 @@ the four ways to search, and Combine works on all of them.
   search for it finds.
 - **Events are dynamic or static.** A category of events lists its dynamic events first, which
   change a situation (*Payment*, *Purchase*), and after a line its static events, the situations
-  that hold for some time and that the dynamic ones lead to (*Obligation*, *Possession*,
+  that hold for some time and that the dynamic ones lead to (*Possession*, *Obligation*,
   *Presence at a place*). Point at "dynamic" or "static" for what it means. In the suggestions of
   the bar a static event says so. The [event ontology](/content/event-ontology) explains the
-  two kinds; the index has the 28 event types of an earlier version of it, so the names and the
-  categories differ from that page until the index is renewed.
-- The tree lists the eight event categories; the four event types without a category
-  (*Internal change*, *Internal state*, *Symbolic act*, *Other event*) are found by typing
-  after `event:`.
+  two kinds; the index has the 28 event types of an earlier version of it, so the names of the
+  events differ from that page until the index is renewed. The categories are those of the page.
+- The tree lists the six event categories that the index has events for; the two event types
+  without a category (*Symbolic act*, *Other event*) are found by typing after `event:`.
 - A click on something that is no thing, such as `AND` or `title:`, closes the second level.
 
 **The items of Combine and Keywords work on what you select.** Select a part of your query with
@@ -157,7 +156,7 @@ Good to know:
 
 1. Click **+**, then **within N words**: the bar has `( )~5`.
 2. Click **Place**, type `batavia` and pick *Jakarta* (Batavia is one of its names).
-3. Click **Event**, open *Trade & finance* in the tree under the groups, and click *Payment*.
+3. Click **Event**, open *Possession, trade, finances* in the tree under the groups, and click *Payment*.
 4. Click `year:` and type `1680-1690`. The bar has
    `(`*Jakarta*` event:Payment )~5 year:1680-1690`.
 5. Press Enter.
@@ -226,7 +225,7 @@ word with a wildcard or a `~`. After such a part of the query the suggestions go
   starts at the top of the hierarchy. After `event:` it lists the event categories; open a
   category for its event types.
 - Events can be found by their Dutch name: `betaling` offers "Event: Payment", and its category
-  "Event: Trade & finance".
+  "Event: Possession, trade, finances".
 - A concept that no document and no person has is not listed, because a search for it finds
   nothing. Only after `concept:` it is, marked "thesaurus only".
 
@@ -628,7 +627,7 @@ don't care about capitals. A value in brackets is each of its parts: `settlement
 | `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
 | `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
 | `event:Payment` | a payment. The event types are listed below | 113,366 |
-| `event:"Trade & finance"` | any event of this category | 187,640 |
+| `event:"Possession, trade, finances"` | any event of this category | 290,404 |
 | `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
 | `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,656 · 50,398 · 263,570 |
 | `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
@@ -673,21 +672,20 @@ How the fields are searched:
   the polities called Siam, and a line above the results says so.
 - **Events.** An event type or a category, by its English name (the categories also in Dutch):
 
-  | Category | Event types |
-  | --- | --- |
-  | Movement & transport | Voyage, Movement, Presence at a place |
-  | Possession & transfer | Acquisition, Declared acquisition, Possession |
-  | Trade & finance | Payment, Purchase, Production, Obligation |
-  | Communication & meetings | Correspondence, Speech act |
-  | Relations & agreements | Relationship, Agreement, Promise |
-  | Office & employment | Entering service, Leaving service, Exercise of authority, Act of authority |
-  | Conflict & violence | Attack |
-  | Damage & repair | Destruction, Intentional destruction, Damage, Transformation |
-  | (no category) | Internal change, Internal state, Symbolic act, Other event |
+  | Category | Dynamic events | Static events |
+  | --- | --- | --- |
+  | Movement & transport | Voyage, Movement | Presence at a place |
+  | Possession, trade, finances | Acquisition, Declared acquisition, Payment, Purchase, Production | Possession, Obligation |
+  | Communication & meetings | Correspondence, Speech act | |
+  | Relations, employment, leadership | Agreement, Entering service, Leaving service, Exercise of authority, Act of authority | Relationship, Promise |
+  | Conflict & violence | Attack | |
+  | Improvement & deterioration | Destruction, Intentional destruction, Damage, Transformation, Internal change | Internal state |
+  | (no category) | Symbolic act, Other event | |
 
-  The categories *Coercion & punishment* and *Illness & death* have no event types in the index
-  yet, so they find nothing. This grouping is provisional: the index does not hold the event
-  classes of #149 yet.
+  The categories are the seven of the [event ontology](/content/event-ontology). The seventh,
+  *Coercion, control, punishment*, has no event types in the index yet, so it finds nothing. The
+  event types are those of an earlier version of the ontology: the index does not hold its
+  classes of today yet, so each type is in the category that fits it best.
 - **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
   `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
   a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
