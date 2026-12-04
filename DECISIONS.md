@@ -3410,3 +3410,160 @@ draft of #149 (decision 31). They are now in the seven categories of the content
 `pnpm build` passes with 1,176 unit tests. The complete end-to-end run after the regrouping:
 342 passed and 1 passed on its second try (a viewer test for `person:"Hendrick Swaardecroon"`,
 whose snippets had no scan yet when it looked; decision 10).
+
+## Task 10: plain-language reading of the query (4 December 2026)
+
+### 187. Live indexes and index definitions: unchanged
+
+`/_cat/indices`, `/_cat/aliases` and the mapping of `documents` are as in the snapshot of
+2 December (decisions 143 and 160): no new index, no translation field.
+`reference-data-pipeline/data/paths` on origin/main is unchanged since decision 128 (last commit
+to it `6d563a6`; origin/main is `ba22c17`), so the standing check of decision 88 has nothing
+new. The task uses no index: the reading is made from the query and the field registry.
+
+### 188. Upstream pull requests: none reads a query back
+
+The main branch of upstream is the main branch of this fork: nothing to merge first. No open or
+merged pull request of `globalise-huygens/globalise-research-portal` reads a query back in
+words. Open pull requests that change the files of this task:
+
+- **#281 and #282** (the query help panel, decision 161) change `Layout.tsx`, `SearchField.tsx`
+  and, #282, the editor (`SearchField.ts`, `react.tsx`).
+- **#289** (query expansion) changes `Layout.tsx`.
+
+So the changes there are kept small: one property more in what the editor reports, one prop
+more on the bar, one element more under it. New since task 9: #342 (the catalog) and #343 (an
+overview of the thesaurus); neither touches the search.
+
+### 189. The line reads how the documents are searched, and is on the Documents tab only
+
+The task and #122 (section 2.3) give a sentence that starts with "Documents with …". One query
+runs on every tab, though, and a tab with records searches it in another way: `person:adriaan`
+is words inside a tagged person in the documents, and a name of a record on the Persons tab.
+
+- **The line reads the query as the documents are searched**, and is shown on the Documents
+  tab. On another tab there is no line: "Documents with …" above a list of persons would say
+  something else than the list shows. The notices about a query ("Polities aren’t tagged in
+  the text …") are on the Documents tab only for the same reason (`ResultsHeader.tsx`).
+- **A reading per tab is not built.** It would need a second set of sentences, one for every
+  way a tab with records searches a field (`RecordsSearch` in the registry: a name, a linked
+  record, a concept, the concept itself), with their own tests. Task 10 is a "should have";
+  the launch-critical task 12 is still to do. A tab that can't search a query already says
+  why (decision 76). If it is wanted: `readQuery` gets the tab, and the leaves of the
+  sentence read `search.<tab>` of the registry instead of `search.documents`.
+
+### 190. How a query reads
+
+`readQuery` (`indices/documents/readQuery.ts`) makes the sentence from the query tree and the
+field registry. The prototype (`readBack`) was the start; it said "Looking for …", put
+"(NOT: ignored)" in a sentence, and knew the fields by a list of its own.
+
+- **What the user wrote is in quotes**; the rest says how it is searched. The example of the
+  task has Batavia without quotes; with quotes a phrase, a word such as *of* or a wildcard
+  can't be taken for a word of the sentence, also when the line is read out.
+- **A typed value and a picked suggestion read differently**, as they are searched
+  differently: `place:Batavia` is “Batavia” (as a place), the words inside a tagged place; the
+  pill of the place is the place “Jakarta”, the record in every spelling. A concept, a polity
+  and a field of the documents read as the latter in both cases (the occupation “koopman”):
+  a typed value is looked up as one.
+- **An event reads by the label of its type** (a payment), in English also when it is written
+  in Dutch (`event:betaling`); a category as an event of the category “Movement & transport”.
+- **What a field is called is its label in the registry**, in small letters (the English
+  translation keeps its capital), so a new field reads without a change. How it reads follows
+  from how the documents index searches it (`search.documents.by`).
+- **Lists.** Terms that all have to be found are joined with "and", alternatives with "or". What
+  must not be found comes last, after "but not"; a query of only that reads "Documents
+  without …". Brackets are kept where a part has parts of its own, as in the query: “(“peper”
+  or “nagelen”) and “Banda””. Words such as "either" and "both" were tried on paper and
+  dropped: they do not say where a part ends.
+- **A comma** before the last "and" or "or" where a part reads as more than one thing: words
+  near each other, and words in a title or in the translation. “Documents with “peper” within
+  5 words of “nagelen”, and “Banda””.
+- **The years end the sentence** (", from 1680–1690"), as in the example. Where a year is an
+  alternative or is not wanted, it reads as a date: “peper” or a date in 1680.
+- **`NOT IN`** reads "(not as a place)", next to "(as a place)" for `place:`. With a value
+  after it: "(not as part of “batavia” (as a ship))".
+- **A phrase in quotes** is the exact phrase, and one word in quotes the exact word: it is
+  searched as written, without spelling variants (decision 172).
+- **A value in brackets** gives its field to each part: `event:(Payment OR Purchase)` is a
+  payment or a purchase. Not for a title or the translation, where the value is a search in
+  that text: (“missive” or “brief”) in the title.
+- **A part of only punctuation is left out**, as the search leaves it out (`hasWords`).
+
+The sentences for the queries of the table of task 2:
+
+| Query | Reads |
+| --- | --- |
+| `peper` | Documents with “peper” |
+| `"prins eugenius"` | Documents with the exact phrase “prins eugenius” |
+| `peper nagelen` | Documents with “peper” and “nagelen” |
+| `peper OR nagelen` | Documents with “peper” or “nagelen” |
+| `peper NOT nagelen` | Documents with “peper”, but not “nagelen” |
+| `(peper OR nagelen) AND Banda` | Documents with (“peper” or “nagelen”) and “Banda” |
+| `slav*` | Documents with words starting with “slav” |
+| `*javaans*` | Documents with words containing “javaans” |
+| `j?cob` | Documents with words matching “j?cob” |
+| `timmerman~1` | Documents with words like “timmerman” (at most 1 letter different) |
+| `"slaven Batavia"~5` | Documents with the words “slaven Batavia” within 5 words of each other |
+| `person:adriaan` | Documents with “adriaan” (as a person) |
+| `person:"Hendrick Swaardecroon"` | Documents with “Hendrick Swaardecroon” (as a person) |
+| `title:missive` | Documents with “missive” in the title |
+| `ship:*` | Documents with any ship |
+| `event:Payment` | Documents with a payment |
+| `event:"Movement & transport"` | Documents with an event of the category “Movement & transport” |
+| the pill of Hendrick Swaardecroon | Documents with the person “Hendrick Swaardecroon” |
+| `year:1680` · `year:1680-1690` | Documents from 1680 · Documents from 1680–1690 |
+| `(place:Batavia event:Payment)~5` | Documents with “Batavia” (as a place) within 5 words of a payment |
+| `(slaa* OR slav* place:*javaans*)~5` | Documents with (words starting with “slaa” or words starting with “slav”) within 5 words of a place containing “javaans” |
+| `batavia NOT IN place:*` · `batavia NOT IN place` | Documents with “batavia” (not as a place) |
+| `occupation:koopman` | Documents with the occupation “koopman” |
+| `ethnicity:Chinees` | Documents with the ethno-religious appellation “Chinees” |
+| `translation:((pepper cloves)~5) place:Batavia` | Documents with “pepper” within 5 words of “cloves” in the English translation, and “Batavia” (as a place) |
+| `translation:*` | Documents with an English translation |
+
+### 191. The line follows the bar, not the search
+
+- **It reads what is in the bar**, also before Enter, as the prototype did. So it shows how
+  the bar splits a query while it is typed or clicked together in the + menu, which is when
+  it helps most. The reading of the query that was searched would only be there afterwards.
+- **A moment after the last key** (200 ms), and an emptied bar at once. The text of the bar is
+  state of the page, and with every key the facets and the results would be drawn again.
+- **A query with an error has no reading.** It is not searched, and the tree of the parser
+  leaves out what it could not read, so a sentence would say something else than the bar.
+  The problems under the bar say what is wrong. A note (an unknown field that is searched as
+  text) leaves the line.
+- **The editor reports its text** with every update: `source` in `UpdateState` of
+  `packages/searchfield`. That is the one change in the editor.
+
+### 192. Where the line is, and the room for it
+
+- **Under the bar, and under the + menu when that is open.** The menu is joined to the bar
+  (decision 174) and stays where it is; the line and the problems come after it.
+- **On a wide screen the row under the bar has room for one line** (28 px), and the row of the
+  selected filters is that much lower (60 px, was 80 px; its chips are 28 px high). So the
+  page stays where it is when the line comes and goes and when another tab is opened: the
+  tabs do not move under the pointer. The page is 8 px longer than it was. A problem takes
+  the room of a line that is not there; a sentence of two lines, or a line and a note,
+  moves the page by a line.
+- **On a phone** there is no room kept: the line is there when there is one, and wraps.
+- **The colour** is the grey of what the page says about a query, lighter than the notices
+  above the results; the font is the sans of the search page.
+
+### 193. For a screen reader the line describes the bar
+
+The bar is described by the line and by its problems (`aria-describedby`), so the sentence is
+read with the bar when the focus comes to it. It is not a live region: it changes while the
+user types, and would be read out again and again. The problems are one, as before.
+
+### 194. Known, and left
+
+- **An event reads by its label with "a" or "an"**, which is not always how one would say it:
+  "a damage", "a correspondence". *Other event* reads "another event".
+- **A query with `translation:` has no line yet**: it is an error until the index has the
+  translations (decision 148). The sentences are there and tested.
+- **A polity** reads "the polity “Siam”"; that the documents are searched for places with
+  its names is what the notice above the results says.
+- **The fields of the earlier query language** read by their label: `type:person` is the
+  annotation type “person”, not "any person".
+- **The search page is not rendered on the server** (`ssr: false` on its route), so the line
+  comes with the page, not with the html.
