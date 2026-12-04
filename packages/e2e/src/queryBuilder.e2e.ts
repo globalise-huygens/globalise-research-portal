@@ -1,6 +1,6 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
-  expectUrlParams, pills, queryProblems, results, searchField, suggestionList, suggestions, textOf,
+  expectUrlParams, pills, queryProblems, queryReading, results, searchField, suggestionList, suggestions, textOf,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -314,6 +314,8 @@ describe('query builder', () => {
     await page.keyboard.type('1680-1690');
 
     expect(await textOf(page)).toMatch(/^\(@\{place\|place%3AGLOB2_894\|Jakarta\} event:Payment \)~5 year:1680-1690$/);
+    // The line under the bar reads what was built
+    await expect(queryReading(page)).toHaveText('Documents with the place “Jakarta” within 5 words of a payment, from 1680–1690');
 
     await page.keyboard.press('Enter');
 

@@ -162,6 +162,7 @@ export default class SearchField {
 
   private notify(state: EditorState) {
     this.config.onUpdate?.({
+      source: state.doc.toString(),
       canUndo: undoDepth(state) > 0,
       canRedo: redoDepth(state) > 0,
       diagnostics: this.diagnostics?.getShown(state) ?? [],

@@ -22,6 +22,8 @@ export const eventCategories = {
 
 export type EventCategoryKey = keyof typeof eventCategories;
 
+export const eventCategoryKeys = Object.keys(eventCategories) as EventCategoryKey[];
+
 export type EventType = {
   // The annotation type in the index
   type: string;
@@ -81,18 +83,25 @@ export function findAnnotationType(name: string): string | undefined {
   return annotationTypes.find((type) => normalize(type) === normalize(name));
 }
 
-/**
- * The annotation types of an event type or an event category, by name or label in English or Dutch:
- * `Payment`, `Betaling`, `Correspondence`, `Movement & transport`, `Bezit, handel, financiën`
- */
-export function findEventTypes(value: string): string[] | undefined {
+/** The event type with this name or label in English or Dutch: `Payment`, `Betaling`, `Correspondence` */
+export function findEventType(value: string): EventType | undefined {
   const wanted = normalize(value);
-  const eventType = eventTypes.find(({ type, label, dutchLabel }) =>
-    [type, label, dutchLabel].some((name) => normalize(name) === wanted));
+  return eventTypes.find(({ type, label, dutchLabel }) => [type, label, dutchLabel].some((name) => normalize(name) === wanted));
+}
+
+/** The event category with this label in English or Dutch: `Movement & transport`, `Bezit, handel, financiën` */
+export function findEventCategory(value: string): EventCategoryKey | undefined {
+  const wanted = normalize(value);
+  return eventCategoryKeys.find((key) =>
+    [eventCategories[key].label, eventCategories[key].dutchLabel].some((label) => normalize(label) === wanted));
+}
+
+/** The annotation types of an event type or an event category, by any of the names above */
+export function findEventTypes(value: string): string[] | undefined {
+  const eventType = findEventType(value);
   if (eventType) {
     return [eventType.type];
   }
-  const category = Object.entries(eventCategories)
-    .find(([, { label, dutchLabel }]) => normalize(label) === wanted || normalize(dutchLabel) === wanted);
-  return category && eventTypes.filter((type) => type.category === category[0]).map(({ type }) => type);
+  const category = findEventCategory(value);
+  return category && eventTypes.filter((type) => type.category === category).map(({ type }) => type);
 }

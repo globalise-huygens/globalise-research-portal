@@ -24,6 +24,11 @@ export function queryProblems(page: Page): Locator {
   return page.getByTestId('query-problems');
 }
 
+// The line under the search bar that reads the query back in a sentence
+export function queryReading(page: Page): Locator {
+  return page.getByTestId('query-reading');
+}
+
 // The picked suggestions in the search bar
 export function pills(page: Page): Locator {
   return searchField(page).locator('.cm-entity');

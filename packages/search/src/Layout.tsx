@@ -17,6 +17,7 @@ import type { SearchFieldRef } from '@knaw-huc/searchfield/react';
 import Facets from './Facets';
 import FacetSearch from './FacetSearch';
 import QueryProblems from './QueryProblems';
+import QueryReading, { type QueryReadingRef } from './QueryReading';
 import QueryBuilder from './queryBuilder/QueryBuilder';
 import Selection from './Selection';
 import SearchField from './SearchField';
@@ -37,6 +38,11 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
   const problemsId = useId();
   const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
+  // The line under the bar reads what is in the bar. It keeps that text itself, so that the page
+  // is not drawn again while the user types
+  const readingId = useId();
+  const readingRef = useRef<QueryReadingRef>(null);
+  const readText = useCallback((text: string) => readingRef.current?.read(text), []);
   // The + menu of the bar writes in the editor of the bar. Opened with the keyboard, it takes the focus
   const editorRef = useRef<SearchFieldRef>(null);
   const menuId = useId();
@@ -81,7 +87,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
       <div className={classes.searchControls}>
         <div className={classes.searchHeader}>
           <SearchField editorRef={editorRef} autoFocus={autoFocus} isMobile={isMobile}
-            problemsId={problemsId} onProblems={showProblems}
+            describedBy={`${readingId} ${problemsId}`} onProblems={showProblems} onText={readText}
             menu={{
               id: menuId,
               isOpen: menu.isOpen,
@@ -124,6 +130,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
             <QueryBuilder id={menuId} ref={menuRef} autoFocus={menu.takesFocus}
               onEdit={(edit) => editorRef.current?.edit(edit)} onRun={runExample} onClose={leaveMenu} />
           )}
+          <QueryReading id={readingId} ref={readingRef} />
           <QueryProblems id={problemsId} problems={problems} />
         </div>
 

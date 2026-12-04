@@ -24,17 +24,20 @@ export default function SearchField({
   editorRef,
   autoFocus = false,
   isMobile = false,
-  problemsId,
+  describedBy,
   onProblems,
+  onText,
   menu,
 }: {
   // The editor of the bar, for what writes in it from outside: the + menu
   editorRef: RefObject<SearchFieldRef | null>;
   autoFocus?: boolean;
   isMobile?: boolean;
-  // The element that shows the problems of the query, and what it has to show
-  problemsId?: string;
+  // The ids of the elements that say something about the query: its reading, its problems
+  describedBy?: string;
   onProblems?: (problems: QueryDiagnostic[]) => void;
+  // What is in the bar, with every key. The bar keeps the function that it is first given
+  onText?: (text: string) => void;
   // The + menu, which the button at the start of the bar opens and closes. The bar keeps the
   // functions that it is first given, so `onClose` and `onEscape` have to stay the same
   menu: {
@@ -105,7 +108,8 @@ export default function SearchField({
     menu.onClose();
   }
 
-  function onUpdate({ canUndo, canRedo, diagnostics }: UpdateState) {
+  function onUpdate({ source, canUndo, canRedo, diagnostics }: UpdateState) {
+    onText?.(source);
     updateHistory({ canUndo, canRedo });
     onProblems?.(diagnostics);
   }
@@ -147,7 +151,7 @@ export default function SearchField({
         <SF className={classes.inputContainer} ref={editorRef}
           query={query ?? ''} onSearch={(query) => search(query.source)} onUpdate={onUpdate} onEscape={menu.onEscape}
           fields={fieldRegistry} validate={({ query }) => getQueryMessages(query ?? undefined).errors}
-          contentAttributes={{ 'aria-label': 'Search the archives', ...(problemsId && { 'aria-describedby': problemsId }) }}
+          contentAttributes={{ 'aria-label': 'Search the archives', ...(describedBy && { 'aria-describedby': describedBy }) }}
           theme={{ dark: darkTheme }} autocomplete={autocomplete}
           enableHistory enableLuceneQuerySyntax/>
       </div>

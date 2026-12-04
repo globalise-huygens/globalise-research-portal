@@ -64,6 +64,8 @@ packages/search/src/
                             gives the bar the registry, the colours and the pill icons
   queryBuilder/             the + menu of the bar (see "The + menu"): its items, made from the
                             field registry (menu.ts), and the menu itself (QueryBuilder.tsx)
+  QueryReading.tsx          the query of the bar in a sentence, under the bar (see "The reading of
+                            the query")
   QueryProblems.tsx         the problems of the query in the bar, under the bar
   Selection.tsx             chips of the selected filters of the open tab, with their labels
   FacetSearch.tsx           the search field above the facets
@@ -95,8 +97,9 @@ packages/search/src/
   elasticsearch/            server functions and what they share, including the highlighting
                             for the viewer (highlightDocument.server.ts and its offset helpers)
   indices/                  per tab: Elasticsearch index, query compiler, facets, result
-    documents/              compileQuery, queryMessages (see "The documents query"); snippets and
-                            snippetLink (see "Snippets and the viewer")
+    documents/              compileQuery, queryMessages (see "The documents query"); readQuery (see
+                            "The reading of the query"); snippets and snippetLink (see "Snippets
+                            and the viewer")
     records/                the tabs with records: one compiler and result for all (see "The tabs")
     resolveQuery.server.ts  looks up what the pills refer to, for the search of a tab
     pills.ts, resolvedQuery.ts, queryParts.ts
@@ -335,6 +338,54 @@ packages/searchfield/src/
   the items as code in grey, the icon of a thing as its tab and its pills have it, and white for
   what is open, as a selected tab. The rows are one line high (DECISIONS.md, decision 174).
 - **The search guide** is the content page `searching` (`toContentHref`).
+
+## The reading of the query
+
+One line under the bar says in a sentence what the query in the bar asks for (task 10;
+glob-portal-infomodel#122, section 2.3): `(place:Batavia event:Payment)~5 year:1680-1690` is
+"Documents with “Batavia” (as a place) within 5 words of a payment, from 1680–1690".
+
+```text
+packages/search/src/
+  indices/documents/readQuery.ts
+                            query tree → sentence, with the field registry
+  QueryReading.tsx          the line: keeps the text of the bar, parses it a moment after the last
+                            key, and reads it when it has no error
+  SearchField.tsx           tells the page the text of the bar, with every key
+  Layout.tsx                hands that text to the line, through a ref
+packages/searchfield/src/
+  SearchField.ts            reports its text with every update (`source` in `UpdateState`)
+```
+
+- **The sentence is a function of the query tree and the registry.** `readQuery` reads a field
+  by how the documents index searches it (`search.documents.by`: words inside an annotation, a
+  concept, an event, a text of the document, a year) and names it by its label. So a field that
+  is added to the registry is read without a change. The event types and categories give an
+  event its label (`findEventType`, `findEventCategory` in `fields/annotationTypes.ts`).
+- **A field around brackets is first given to the parts of its value, where the search does
+  that** (`spreadFields`): `event:(Payment OR Purchase)` reads as either event. As the compiler
+  does it: each value as it is combined (concepts, events, fields of the documents), any of the
+  values (names and ids, and events and concepts inside `( … )~N` or next to `NOT IN`), or not
+  at all (the words in a tagged person stay together). Then every node has one reading, and the
+  lists decide about brackets and commas (`toList`).
+- **A sentence says what is searched, or there is none.** `isNotRead` knows what the search
+  finds nothing for, or searches in another way than it is written, without a message: quotes
+  or brackets without a word, a pill as the value of a title, the earlier `containing(field, …)`
+  with a field that is no text. When the compiler changes how it searches, this file follows.
+- **It reads the documents.** A tab with records searches a query in another way, so the line
+  is on the Documents tab only (DECISIONS.md, decision 189).
+- **The line follows the bar, not the search.** The editor reports its text with every update,
+  and `Layout.tsx` hands it to the line through a ref (`QueryReadingRef`), as it hands edits to
+  the editor of the bar. So the text is state of the line, and only the line is drawn again
+  while the user types. The line starts with the query of the page, and reads the text 200 ms
+  after the last key (`useDebounced`).
+- **A query with an error has no line** (`getQueryErrors`): it is not searched, and the tree
+  leaves out what the parser could not read.
+- **Room.** On a wide screen the row under the bar is at least one line high, and the row of
+  the selected filters that much lower (`--line-under-bar` in `Layout.module.css`), so the page
+  does not move when the line comes and goes.
+- **The bar is described by the line** and by its problems (`aria-describedby`). The line is no
+  live region: it changes with the typing.
 
 ## The documents query
 
@@ -785,6 +836,9 @@ packages/app/src/share/useResolveManifestRoute.ts
     fields, ways and tree, what an item writes at the cursor and around a selection, the
     suggestions that follow, a query built by clicking, the examples, the search guide, the
     keyboard, a phone-width screen.
+  - `queryReading`: the line of task 10: the sentence under the bar, what it follows (the typing,
+    the + menu, the back button), no line for an error or on another tab, the page that stays
+    where it is, the description of the bar, a phone-width screen.
   - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
     under the end of the tabs, the search bar above the results, the filters on a phone.
   - `searchPage.ts` holds the locators that the tests share.
@@ -800,13 +854,15 @@ pnpm start      # then open http://localhost:5173/search
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
 
-## Plan for task 10
+## Plan for task 11
 
 Tasks 2 (the parser), 3 (the registry and the documents query), 4 (the search bar), 5 (the
-suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer) and 9 (the + menu)
-are done: see "The query language", "The search bar", "Suggestions", "The + menu", "The
-documents query", "The tabs", "The facets", "The result list" and "Snippets and the viewer".
+suggestions), 6 (the tabs), 7 (the facets), 8 (the snippets and the viewer), 9 (the + menu) and
+10 (the reading of the query) are done: see "The query language", "The search bar",
+"Suggestions", "The + menu", "The reading of the query", "The documents query", "The tabs",
+"The facets", "The result list" and "Snippets and the viewer".
 
 | Task | What | Where |
 | --- | --- | --- |
-| 10 | A line under the bar that reads the query back in plain language | A function of the query tree and the field registry in `packages/search`, shown by `Layout.tsx` under the bar |
+| 11 | A card for a pill that is clicked: what it refers to, a switch between the record and the text, and remove | The pill widgets of `packages/searchfield` (`createEntitiesPlugin.ts`) report a click; the card is in `packages/search`, with `recordCard.tsx` and the registry |
+| 12 | Hardening and the user guide | One end-to-end test per worked example of #122, the times of requests, accessibility, the phone, `MANUAL.md` as a complete guide, a clean-up |

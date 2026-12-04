@@ -1,0 +1,15 @@
+/* One line under the search bar, in the grey of what the page says about the query (the notices
+   above the results) */
+.query-reading {
+    min-width: 0;
+    margin: 0;
+    padding: var(--s8, 8px) var(--s4, 4px) 0;
+    color: var(--color-neutral-300, #b3b3b3);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-sm, 0.875rem);
+    line-height: 1.25rem;
+
+    &:empty {
+        display: none;
+    }
+}

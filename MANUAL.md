@@ -2,12 +2,13 @@
 
 How to search with the search page of the portal, at `/search`.
 
-Status: task 9 of [TASKS.md](TASKS.md). The page searches the documents and the records of
+Status: task 10 of [TASKS.md](TASKS.md). The page searches the documents and the records of
 persons, places, ships and other object types with one query, in the query language of
 glob-portal-infomodel#122 (below): words, pills for persons, places, ships, occupations, events and
 more. The results are in a tab per type, each with its count, and each tab has its own filters
-next to the results. The search bar shows how it reads a query and what is wrong with it, and
-suggests persons, places, concepts and more while you type. The **+** at the start of the bar
+next to the results. The search bar shows how it reads a query and what is wrong with it, says
+under it in a sentence what the query asks for, and suggests persons, places, concepts and more
+while you type. The **+** at the start of the bar
 opens a menu with everything you can search with, to build a query without knowing how it is
 written.
 
@@ -51,6 +52,9 @@ The bar shows how it reads your query while you type.
   you can't select or delete them, and they are not copied. They show how the bar split the query:
   in `person:jan pietersz` the *and* stands after *jan*, so only *jan* belongs to `person:`. Write
   `person:"jan pietersz"` for both.
+- **The query in a sentence.** Under the bar, one line says in plain words what your query asks
+  for: `(place:Batavia event:Payment)~5 year:1680-1690` reads "Documents with “Batavia” (as a
+  place) within 5 words of a payment, from 1680–1690". See "The query in a sentence" below.
 - **Problems.** What is wrong with a query is underlined in the bar, with the message under the
   bar: red for an error, orange for a note. A message appears when you stop typing or press Enter,
   and disappears as soon as the problem is solved. With an **error** the search is not run: the
@@ -71,7 +75,46 @@ The bar shows how it reads your query while you type.
 | The back button of the browser | The query before, with its results |
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
-text box "Search the archives", and the messages under it are read out when they appear.
+text box "Search the archives", described by the sentence under it, and the messages under it are
+read out when they appear.
+
+### The query in a sentence
+
+The line under the bar reads your query back, so that you can check that the bar understood it
+as you meant it. It follows the bar: it changes a moment after you stop typing, and with every
+item that you click in the + menu, before you search.
+
+- **What you wrote is in quotes**; the other words say how it is searched.
+- **A word that you typed after a field** is that word inside a tagged mention: `place:batavia`
+  reads "“batavia” (as a place)". **A suggestion that you picked** is the record, in every
+  spelling: the pill of Jakarta reads "the place “Jakarta”".
+- **Brackets** are kept where they say what belongs together, and what must not be found comes
+  last, after "but not".
+- **"Any" of a property of persons** (`profession:*`, `status:*`) reads "any person": that is
+  what it finds, every tagged person.
+- **The line is about the documents**, so it is there on the Documents tab. The other tabs
+  search the same query in the names and the fields of their records (see "Tabs").
+- **A query with an error has no line**: it is not searched. The message under the bar says
+  what to correct.
+
+| You write | The line says |
+| --- | --- |
+| `peper nagelen` | Documents with “peper” and “nagelen” |
+| `peper OR nagelen` | Documents with “peper” or “nagelen” |
+| `peper NOT nagelen` | Documents with “peper”, but not “nagelen” |
+| `(peper OR nagelen) AND Banda` | Documents with (“peper” or “nagelen”) and “Banda” |
+| `"prins eugenius"` | Documents with the exact phrase “prins eugenius” |
+| `slav*` | Documents with words starting with “slav” |
+| `timmerman~1` | Documents with words like “timmerman” (at most 1 letter different) |
+| `person:jan pietersz` | Documents with “jan” (as a person) and “pietersz” |
+| the pill of Hendrick Swaardecroon | Documents with the person “Hendrick Swaardecroon” |
+| `ship:*` | Documents with any ship |
+| `event:Payment` | Documents with a payment |
+| `profession:koopman` | Documents with the occupation “koopman” |
+| `batavia NOT IN place` | Documents with “batavia” (not as a place) |
+| `(peper nagelen)~5 Banda` | Documents with “peper” within 5 words of “nagelen”, and “Banda” |
+| `title:missive year:1700` | Documents with “missive” in the title, from 1700 |
+| `doctype:letter settlement:Ternate slav*` | Documents with the document type “letter”, the settlement “Ternate” and words starting with “slav” |
 
 ## The + menu
 

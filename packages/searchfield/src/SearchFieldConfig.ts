@@ -37,6 +37,8 @@ export type Query = {
 };
 
 export type UpdateState = {
+  // The text of the bar
+  source: string;
   canUndo: boolean;
   canRedo: boolean;
   // The problems of the query that are shown in the bar
