@@ -3625,3 +3625,136 @@ cases.
 - **Known, and left (adds to decision 194):** the list of suggestions opens under the bar and
   lies over the line, as it lies over the problems, while it is open. The line is there again
   when a suggestion is picked or the list is closed.
+
+## Task 11: the card of a pill, and the look of a pill (4 December 2026)
+
+### 197. Live indexes and index definitions: unchanged
+
+`/_cat/indices` and `/_cat/aliases` are as in the snapshot of 2 December (decisions 143, 160
+and 187). `reference-data-pipeline/data/paths` on origin/main is unchanged (last commit to it
+`6d563a6`; origin/main is `ba22c17`). The task asks nothing of an index: the card reads the
+record of a pill from its address, as the cards of the facet values do (decision 136).
+
+### 198. Upstream pull requests: none edits a pill
+
+The main branch of upstream is in the main branch of this fork, and that is in `search-vibe`:
+nothing to merge first. No open or merged pull request of
+`globalise-huygens/globalise-research-portal` opens a pill or changes how one looks. Open pull
+requests that change the files of this task:
+
+- **#281 and #282** (the query help panel) change `SearchField.tsx`, `SearchField.module.css`
+  and, #282, the editor (`SearchField.ts`, `react.tsx`). #289 changes `Layout.tsx`, which this
+  task leaves alone.
+- **#335** (Jona, new since task 10: the previews of the tags in the viewer) changes
+  `EntityPreviewCard` of the design package and the exports of `@globalise/object-card`. The
+  card of a pill uses that card as it is, and adds one export next to the ones #335 adds
+  (`RelationValue`): a conflict of one line at most.
+
+So the changes in shared code are small: one option and one method in the editor, one export
+in the object card package.
+
+### 199. The card: the record as elsewhere in the portal, under the bar
+
+#122 (section 2.1, last point) asks for "a mini object card". The portal has one: the small
+card of a record (`EntityPreviewCard`), which the facet values (decision 136) and the tags of
+the viewer show. The card of a pill is that card, from the same record, with the buttons of
+the task under it. The prototype showed the id of the record and a list of two options.
+
+- **Label, type, a line of detail, the link**: the kind of thing is the label of the field of
+  the pill, in words, above the card (*Person*, *Occupation*): a concept can be picked as an
+  occupation, a status or a concept, and that is what the search goes by. The small card gives
+  the name, the details that the record has (other names, dates, a definition, the scheme and
+  the broader concepts) and the links to the object card.
+- **Which pills have a record**: those of a field whose suggestions are records or concepts.
+  The address is made from the id of the pill (`person:Person_26454`, `thesaurus:<id>`, or a
+  whole address). A part of the archive, picked with the "+" of the Archive filter, has none:
+  its card has its name only.
+- **Under the bar**, at the place of the pill, as the list of suggestions is. Not on the pill
+  itself: the card stays while the pill is replaced by text (decision 200), and a card that
+  hangs on an element that is gone has no place.
+- **It takes the page while it is open** (a modal popover of `react-aria-components`, as the
+  menu of the bar on a phone): a click next to it or Escape closes it, and the page does not
+  scroll. Therefore what a record names (its scheme, its broader concepts) is a plain link
+  here. With a card of their own, as in the facets, that second card opened behind the first
+  and could not be used.
+
+### 200. The switch stays open, so that it goes both ways
+
+The task asks for "buttons to switch between *this specific record* and *any … containing this
+text*". A typed `person:adriaan` is text in the bar, not a pill (decision 43), so once the pill
+is text there is nothing left to click.
+
+- **The card writes in the bar and stays open**, with the place of what it wrote. The other
+  button writes the pill back. So the two can be compared, with a line under them that says
+  what the chosen one finds. In the prototype the menu closed and the way back was undo.
+- **The text** is the label of the pill as the value of its field: `person:"Hendrick
+  Swaardecroon"`, `place:Batavia`. The buttons are named as the suggestions name the same
+  search: "Any person whose name contains “…”" (one function for both).
+- **Not for** a field that the search does not know, the fields of the earlier query language
+  (their value is an id) and `year:` and `translation:` (their value is no name). The card of
+  such a pill only removes it. Nothing in the page makes such pills; a pasted query can.
+- **Nothing is searched until Enter**, as with every other edit of the bar. Each write is one
+  step to undo. The card closes when the text of the bar changes by anything else, such as
+  the back button.
+- **After closing**, the bar has the focus with the cursor behind what the card wrote.
+
+### 201. A pill is opened by a click, or by Alt+↓ next to it
+
+The cursor can't be inside a pill (task 4), so the keyboard needs a key: Alt+↓, which opens a
+list of choices in other places too. It takes the pill right before the cursor, or else the
+one right after it. Both are in the editor package (`createEntitiesPlugin.ts`), which only
+reports the pill (`token.onOpen`); without that option a pill is as it was. A click on a pill
+does not move the cursor.
+
+**Fixed on the way:** the ✕ of a pill removed both pills when two touched (`@{…}@{…}`,
+without a space). It removes its own.
+
+### 202. The look of a pill
+
+Lodewijk added the second criterion on 4 December: the size of a pill fits its text, its text
+never runs over one line, and its letters are like those of the text around it.
+
+- **Letters**: a pill was 90% of the size of the text; it has the same size and weight now.
+  It still fits in the line, so the bar is as high with a pill as without (decision 54,
+  point 10).
+- **Width**: the room between the icon and the label was that of an icon in the list of
+  suggestions (8 px, the two share a class); it is 4 px, as the padding of the pill.
+- **One line**: a label does not wrap. A pill that is wider than the bar is cut off with "…"
+  before its ✕; the whole label is in its title and in its card. For this the text of the bar
+  can no longer be wider than the bar, and a pill with its margins is two pixels narrower than
+  the line: at the full width it moved to the next line and left the first one empty.
+- **Kept**: the colour of the annotation type as the background, the icon, the ✕.
+
+### 203. Straight corners for the tabs and the buttons of the results (Lodewijk, 4 December)
+
+Lodewijk saw rounded corners on the tabs, the order and the results per page on a wide
+screen, and straight ones on a narrower screen, and asked for the style of the viewer:
+"mostly straight edges". The tabs had rounded ends only where they are one row (from 70rem);
+the two groups of buttons had the 4 px corners of the design package on every width.
+
+- All of them are straight on every width now, and so are the page numbers next to the page
+  sizes and the two buttons in the card of a pill.
+- **In the styles of the search page only.** The viewer is mostly straight (its fields, panels
+  and tags), but its own buttons (Scan/Text, the tools) have the same 4 px corners of the
+  design package. Those are not changed: that is the dev team's design system. If the
+  straight corners should be everywhere, it is a change of two rules in `Controls.css` of
+  `@globalise/design`.
+
+### 204. Known, and left
+
+- **Text has no card.** `person:adriaan`, and what the card wrote once it is closed, is text
+  (decision 43). A card for it would need a list of records to pick from, which is what the
+  suggestions are.
+- **The name in the card can differ from the pill.** The pill has the name that was picked
+  (*Hendrick Swaardecroon*: persons have no preferred label in the index, decision 61), the
+  card the name that the object card gives the record (*Henricus Zwaardecroon*).
+- **"This origin", "This archive".** The buttons are named by the label of the field. For
+  `origin:` (a word named after a place) and `archive:` (a part of the archive) that reads
+  less well than for a person.
+- **The card lies over the line that reads the query**, as the list of suggestions does
+  (decision 196). The line under the two buttons says what each finds.
+- **A screen reader is not told that a pill can be opened.** A pill is a part of the text of
+  the bar; the manual names the key.
+- **A pill whose record can't be read** (an id that no longer exists) says so in its card;
+  the data server answers 403 for it.
+

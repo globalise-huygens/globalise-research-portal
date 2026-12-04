@@ -44,9 +44,11 @@ The bar shows how it reads your query while you type.
   `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
 - **Pills.** A suggestion that you picked is a pill: one token with the icon and the colour of its
-  type (person, place, ship, organisation, polity, concept, event). The cursor steps over a pill,
-  never into it. Backspace removes the whole pill, and so does its ✕. Point at a pill to see its
-  type.
+  type (person, place, ship, organisation, polity, concept, event), in the letters of the text
+  around it. The cursor steps over a pill, never into it. Backspace removes the whole pill, and
+  so does its ✕. A pill is always one line: a name that is longer than the bar is cut off with
+  "…". Point at a pill to see its type and its whole name. **Click a pill** to see what it
+  refers to and to change it: see "The card of a pill" below.
 - **A faint *and*.** Terms next to each other must all be found. The bar shows this with a faint
   *and* between them, and a faint *near* inside `( … )~N`. These words are not part of your query:
   you can't select or delete them, and they are not copied. They show how the bar split the query:
@@ -71,12 +73,49 @@ The bar shows how it reads your query while you type.
 | Ctrl+Y (⇧⌘Z on a Mac), or the redo button | Redo it |
 | Escape, or the ✕ button | Clear the bar. Undo brings the query back. While suggestions or the + menu are open, Escape closes those first: the suggestions, then the menu, then the bar is cleared |
 | The + button | Open and close the menu of everything you can search with. See "The + menu" |
+| A click on a pill, or Alt+↓ (⌥↓ on a Mac) with the cursor next to it | Open the card of the pill. See "The card of a pill" |
 | Tab, Shift+Tab | To the buttons after the bar, and back |
 | The back button of the browser | The query before, with its results |
 
 On a narrow screen the buttons are in one menu next to the bar. For a screen reader the bar is the
 text box "Search the archives", described by the sentence under it, and the messages under it are
 read out when they appear.
+
+### The card of a pill
+
+Click a pill, and a small card opens under the bar. With the keyboard: put the cursor right
+after the pill (or right before it) and press Alt+↓.
+
+- **What the pill refers to.** The kind of thing (Person, Place, Occupation, …), and the small
+  card of its record, as elsewhere in the portal: its name in the reference data, other names,
+  dates or a definition, and for a concept its scheme and the concepts above it. The name and
+  the arrow next to it open the full object card. The name can differ from the pill: the pill
+  has the name you picked, the card the preferred name of the record.
+- **Two ways to search it**, as two buttons; the white one is how the bar searches now.
+  - *This person* (or place, occupation, …): only this record, however it is written in a text.
+    For a concept: the concept and every concept below it. This is the pill.
+  - *Any person whose name contains “Hendrick Swaardecroon”*: every person with these words in
+    the name, not only this one. The pill becomes text, `person:"Hendrick Swaardecroon"`.
+  The card stays open, so you can switch back and forth and read under the buttons what each
+  finds. Nothing is searched until you press Enter in the bar.
+- **Remove from the search** takes the pill out of the query.
+- **Close** the card with Escape or a click next to it. The cursor is back in the bar, behind
+  the pill or the text: press Enter to search.
+
+| Pill | Card | The other way |
+| --- | --- | --- |
+| *Hendrick Swaardecroon* (person) | Person · Henricus Zwaardecroon · also called … | `person:"Hendrick Swaardecroon"` |
+| *Batavia* (place) | Place · Jakarta · alt label Batavia, … | `place:Batavia` |
+| *merchant (voc)* (occupation) | Occupation · its definition, scheme and broader concepts | `profession:"merchant (voc)"` |
+| *Deel II Kamer Zeeland* (from the Archive filter) | Archive · the name only: it has no record | `archive:"Deel II Kamer Zeeland"` |
+
+Good to know:
+
+- Once the card is closed, text is text: `person:"Hendrick Swaardecroon"` has no card. To get
+  the pill back, use undo: each switch is one step.
+- A value that you typed yourself, such as `person:adriaan`, has no card either. It already is
+  "any person whose name contains *adriaan*".
+- When the record of a pill can't be read, the card says so; the buttons still work.
 
 ### The query in a sentence
 
