@@ -3929,3 +3929,39 @@ was too broad. The records of 60 ships with a date, picked at random, read on 4 
   paths.
 - The voyages are as decision 212 says: records of their own, not read.
 
+## The years of a ship from its records (4 December 2026)
+
+### 215. A ship shows the first and the last year of its record and its voyages, under "active"
+
+Lodewijk, after decisions 212 and 214: don't post the finding to the pipeline; read the
+records of the ships; take the earliest and the last date related to the ship and to its
+voyages; label them "active".
+
+- **What is read**: the record of each ship of the page, and the record of every voyage that
+  it links to (`moved_by`). Every period in them counts (built, bought, hired, captured, the
+  periods of its names, wrecked or sunk, the end of the ship, each voyage), with all four of
+  its bounds. Not the periods of the sources of a record: a book has its own year.
+- **Where**: on the server (`activeYears`), in one request per page, after the list. A page
+  of ten ships is a few hundred records at most, read 16 at a time; 50 ships with their 400
+  voyages took two seconds the first time. An answer is kept for a day per ship. The browser
+  would have had to ask for each record itself.
+- **Until the years are there** a ship has none; when the records can't be read it shows the
+  years of the index, as before. A ship of which one voyage could not be read is not in the
+  answer: half its voyages would give the wrong years.
+- **Only records of the portal are read**: the address of a ship or voyage is made from its
+  name (`ship:…`, `voyage:…`) on the data host, whatever a request or a record says.
+- **The Muiden** (`ship:DAS_ship1018`) reads 1652–1675: voyages from 1652, bought in 1675
+  by its record. That is what the data says; whether those voyages and that purchase are of
+  one ship is a question for the data.
+
+### 216. The order and the Date filter of the ships still go by the index
+
+"Oldest first", "Newest first", the Date filter and `year:` are searches of Elasticsearch, and
+the index has a date for 1,425 of the 23,388 ships, without wrecks and voyages (decision 214).
+So on the Ships tab a list in the order of the years can show years that are out of order,
+ships with years can come after the dated ones, and a ship can be missing from a period in
+which it sailed. Not solved: the page can read the records of ten ships, not sort 23,388 of
+them. It needs the dates in the index. Until then the manual says it. A question for
+Lodewijk: leave the two orders on the Ships tab, or take them away there until the index has
+the dates.
+

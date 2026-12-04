@@ -733,6 +733,15 @@ packages/search/src/
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
   `RequestErrorBoundary`, which shows "Try again".
+- **The years of a ship** come after the list, as the snippets of a document do. The index has
+  few of the dates of a ship, so a tab with `yearsFromRecords` (the ships) asks `activeYears`
+  (`elasticsearch/activeYears.server.ts`) for the ships of the page: it reads the record of each
+  ship and of each of its voyages from the data of the portal (16 at a time, kept for a day),
+  and `indices/records/activeYears.ts` takes the first and the last year of every period in
+  them, but not of their sources. A ship that could not be read whole is not in the answer and
+  shows the years of the index. The order and the Date filter still go by the index.
+- **What the years are** is said above them where the tab has a `datesLabel`: "active" for the
+  persons and the ships.
 
 ## Snippets and the viewer
 

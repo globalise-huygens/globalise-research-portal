@@ -20,6 +20,8 @@ export type TabDefinition = {
   dates?: { begin: string; end: string };
   // What the years of a result are, when that is not plain: said above them
   datesLabel?: string;
+  // The years of a result are read from its record, in place of the dates of the index
+  yearsFromRecords?: true;
   // What a result says under its name (glob-portal-infomodel#159): the fields with its types, as ids
   details?: readonly string[];
   // The field with the places that a place is part of, as ids
@@ -67,6 +69,10 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   ships: {
     label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects',
     dates: recordDates,
+    // The index has few of the dates of a ship: not its wreck, and not its voyages, which are
+    // records of their own. The years are the first and the last of all of them, read from the records
+    datesLabel: 'active',
+    yearsFromRecords: true,
     globe: 'place',
     details: ['shipClassification'],
   },

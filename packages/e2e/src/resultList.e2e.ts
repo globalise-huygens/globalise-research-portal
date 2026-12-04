@@ -148,10 +148,46 @@ describe('result list', () => {
         const row = results(page).filter({ has: page.getByRole('heading', { name: title, exact: true }) }).first();
 
         await expect(row.getByTestId('result-date'), tab).toHaveText(years);
-        // Only the years of a person have a word above them
-        await expect(row.getByTestId('result-date-label'), tab).toHaveCount(0);
+        // The years of a person and of a ship have a word above them
+        await expect(row.getByTestId('result-date-label'), tab).toHaveText(tab === 'ships' ? ['active'] : []);
         await expect(resultSubline(row).first(), tab).toHaveText(/^[^:/]+$/);
       }
+    });
+
+    // Lodewijk, 4 December: the index has few of the dates of a ship, its record and its voyages have them
+    describe('the years of a ship', () => {
+      const meerhuizen = (page: Page) => results(page).filter({ has: page.getByRole('link', { name: 'Meerhuizen', exact: true }) }).first();
+
+      it('are the first and the last year of its record and its voyages, under "active"', async ({ page }) => {
+        // Built in 1714 and wrecked in 1730: the index only has 1714
+        await page.goto('/search?q=Meerhuizen&tab=ships');
+        await expect(meerhuizen(page).getByTestId('result-date-label')).toHaveText('active');
+        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714–1730');
+
+        // Bought in 1675 by its record, with voyages from 1652 on
+        await page.goto('/search?q=Muiden&tab=ships');
+        await expect(resultDates(page).filter({ hasText: '1652–1675' })).toHaveCount(1);
+      });
+
+      it('come after the list, in one request for the page', async ({ page }) => {
+        const requests: string[] = [];
+        page.on('request', (request) => isServerFunction(request.url(), 'activeYears') && requests.push(request.url()));
+
+        await page.goto('/search?tab=ships&size=25');
+
+        await expect(results(page)).toHaveCount(25);
+        await expect(page.getByTestId('result-date-label')).not.toHaveCount(0);
+        expect(requests).toHaveLength(1);
+      });
+
+      it('are those of the index when the records can’t be read', async ({ page }) => {
+        await page.route('**/_serverFn/**', (route) => (isServerFunction(route.request().url(), 'activeYears') ? route.abort() : route.continue()));
+
+        await page.goto('/search?q=Meerhuizen&tab=ships');
+
+        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714');
+        await expect(meerhuizen(page).getByTestId('result-date-label')).toHaveText('active');
+      });
     });
 
     it('names the other labels of a concept under its label', async ({ page }) => {
@@ -521,7 +557,11 @@ describe('result list', () => {
       expect(newest[0]).toBeGreaterThan(oldest[0]);
     });
 
-    it('shows the ships in the order of their years, with the ships without years last', async ({ page }) => {
+    // The order is that of the dates of the index, which is all that Elasticsearch can sort by. The
+    // years that a ship shows are read from its records and can be others (DECISIONS.md, decision
+    // 215), so here the list is looked at with the years of the index
+    it('shows the ships in the order of their years in the index, with the ships without years last', async ({ page }) => {
+      await page.route('**/_serverFn/**', (route) => (isServerFunction(route.request().url(), 'activeYears') ? route.abort() : route.continue()));
       await page.goto('/search?q=batavia&tab=ships&sort=oldest&size=50');
       await expectResultsLoaded(page);
       await expect(resultOrder(page, 'Oldest first')).toBeChecked();
