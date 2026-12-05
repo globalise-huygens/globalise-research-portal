@@ -76,15 +76,18 @@ describe('search layout', () => {
     expect((await box(resultTab(page, 'Organisations'))).x).toBe((await box(resultTab(page, 'Documents'))).x);
   });
 
-  // The largest counts are those of a search for everything
-  it('shows the name and the count of every tab whole, at every width between a phone and a wide screen', async ({ page }) => {
+  // The largest counts are those of a search for everything. Below 768 px a tab shows its count
+  // without its name, which is there for a screen reader, one pixel wide
+  it('shows what a tab shows whole, its name and its count or its count alone, at every width between a phone and a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/search');
 
     for (const width of [320, 360, 520, 620, 700, 800, 920, 1000, 1040, 1280, 1600]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => resultTabs(page).getByRole('tab').evaluateAll((tabs) => tabs
-        .filter((tab) => [...tab.querySelectorAll('span')].some((text) => text.scrollWidth > text.clientWidth + 1))
+        // A text that is one pixel wider than its room is cut short too: "337,8…"
+        .filter((tab) => [...tab.querySelectorAll('span')]
+          .some((text) => text.clientWidth > 1 && text.scrollWidth > text.clientWidth))
         .map((tab) => tab.textContent)), `at ${width} px`).toEqual([]);
     }
   });
