@@ -766,6 +766,9 @@ describe('facets', () => {
       await expect(facet(page, 'Date').getByRole('textbox', { name: 'To' })).toHaveValue('1824');
       const add = facet(page, 'Date').getByTestId('add-to-search');
       await expect(add).toContainText('Add 1750–1850 to the search');
+      // With room between the years and the button
+      const years = (await facet(page, 'Date').getByRole('textbox', { name: 'To' }).boundingBox())!;
+      expect((await add.boundingBox())!.y - (years.y + years.height)).toBeGreaterThanOrEqual(8);
 
       await add.click();
 

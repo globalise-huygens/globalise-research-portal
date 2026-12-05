@@ -1,6 +1,7 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
-  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, resultOrder, results, resultTab, resultTabs, tabLabels,
+  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, queryReading, resultOrder, results, resultTab, resultTabs,
+  selectedFilters, tabLabels,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -160,6 +161,42 @@ describe('search layout', () => {
       .sort().join()).toMatch(/^(1,)+2$/);
     await bars.first().focus();
     await expect(page.getByRole('tooltip')).toContainText('0 results');
+  });
+
+  it('keeps no room for the selected filters when there are none, and shows them right under the line of the query', async ({ page }) => {
+    await open(page, '/search?q=batavia');
+    const bottomOf = async (locator: Locator) => { const { y, height } = await box(locator); return y + height; };
+    const underLine = async () => (await box(tabList(page))).y - await bottomOf(queryReading(page));
+
+    await expect(selectedFilters(page)).toBeHidden();
+    const withoutFilters = await underLine();
+    // "Expand words" and the room around it, and nothing else: no empty row, no line
+    expect(withoutFilters).toBeLessThan(64);
+
+    await open(page, '/search?q=batavia&date=1700:1750');
+    const chip = selectedFilters(page).getByTestId('selected-filter');
+
+    await expect(chip).toHaveText(/Date: 1700–1750/);
+    const fromLine = (await box(chip)).y - await bottomOf(queryReading(page));
+    expect(fromLine).toBeGreaterThanOrEqual(4);
+    expect(fromLine).toBeLessThanOrEqual(12);
+    // The tabs are lower by the chip and the room above it
+    expect(await underLine() - withoutFilters).toBe((await box(chip)).height + fromLine);
+    expect(await selectedFilters(page).evaluate((filters) => getComputedStyle(filters.parentElement!).borderBottomWidth)).toBe('0px');
+  });
+
+  it('keeps the room of the selected filters on a tab without them while another tab has them: the tabs stay where they are', async ({ page }) => {
+    await open(page, '/search?q=batavia&places.country=Japan');
+    await expect(selectedFilters(page)).toBeHidden();
+    const { y } = await box(tabList(page));
+
+    await resultTab(page, 'Places').click();
+
+    await expect(selectedFilters(page).getByTestId('selected-filter')).toHaveText(/Country: Japan/);
+    expect((await box(tabList(page))).y).toBe(y);
+
+    await open(page, '/search?q=batavia');
+    expect((await box(tabList(page))).y).toBeLessThan(y);
   });
 
   // The facets and the results scroll with the page; the shorter of the two stays (DECISIONS.md 138)

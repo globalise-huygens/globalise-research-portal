@@ -84,6 +84,7 @@
     }
 
     @media (width < 48rem) {
+        padding-block: var(--s8, 8px);
         overflow: visible;
 
         .facets {
@@ -101,5 +102,14 @@
                 }
             }
         }
+    }
+}
+
+/* As high as a chip: the room of the chips of another tab. A phone keeps no room */
+.room {
+    height: var(--s28, 28px);
+
+    @media (width < 48rem) {
+        display: none;
     }
 }

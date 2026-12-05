@@ -4812,3 +4812,36 @@ Lodewijk agreed to the change of the markup (5 December), as the line stays as i
   volume from the last level instead of from the label.
 - **Could not be checked**: a speech control program and a screen reader themselves; an older
   browser without the second text of `content` shows no sign between the levels, as before.
+
+### 251. No empty row and no line under the bar; room above "Add … to the search"
+
+Two points of Lodewijk (5 December). Overrides, of decision 192, the room of the row of the
+selected filters; the room of the line that reads the query stays.
+
+- **The row of the selected filters takes room when a filter is selected.** It was 52 px
+  high with a line under it, also when empty: the layout of the dev team (80 px with a line
+  on `main`), kept so that the page did not move when a filter was ticked. Most searches have
+  no filter, and then it was an empty band with a line between the reading of the query and
+  "Expand words". Now the chips are right under the reading (8 px), and "Expand words" or the
+  tabs 12 px under that. Without a filter the tabs are 56 px higher than they were.
+- **The line is gone**: the reading, the chips and "Expand words" are three things said about
+  one search, and the tabs start the results.
+- **The cost**: the results move down 36 px when the first filter is ticked, and up when the
+  last one is removed. The filters themselves do not move (their panel starts at the top of
+  the page), so nothing moves under the pointer that ticks.
+- **A tab without filters keeps the room while another tab has them** (`Selection.tsx`: an
+  empty box as high as a chip). Every tab has its own filters, and without this the tabs
+  would move under the pointer that goes from a tab with filters to one without: what
+  decision 192 kept the room for. Not on a phone, which keeps no room there (decision 192);
+  its row looks as it did, with and without a filter.
+- **"Add 1700–1750 to the search"** under the years of the date filter has 12 px above it, as
+  the years have above them. Its rule asked for 16 px since commit 76e92bd7, and
+  never got it: the rule that takes the look of buttons away (`.search button`,
+  `Search.module.css`) is stronger than one class. The same goes for its size and weight
+  (12 px, bold), which are left out now: the button looks as Lodewijk knows it, in the size of
+  the filter. The selector has the slider before the button, which makes it the stronger one.
+- **Upstream**: PRs #281, #282 and #289 change `Layout.tsx` and `RangeFacet.tsx`; this is in
+  the two style sheets only.
+- **Tests**: `searchLayout.e2e.ts` (no room without a filter, the chips under the reading, no
+  line; the tabs stay where they are between a tab with filters and one without),
+  `facets.e2e.ts` (room above the button).

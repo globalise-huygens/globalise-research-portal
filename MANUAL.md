@@ -866,7 +866,8 @@ search bar says what you are looking for on all tabs.
   be in the label; capitals and accents don't matter. A value is also found by its other names:
   `batavia` finds the place *Jakarta*, which then shows "Batavia" behind its label, and `soldaat`
   finds the occupation *soldier*.
-- **The chips above the results** are the selected filters of the open tab. Remove one with its ×,
+- **The chips above the results** are the selected filters of the open tab, in a row under the
+  line that reads the query back. Without a filter the row is not there. Remove one with its ×,
   or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
   another tab and back, and they are still there.
 - **The filters and the results scroll together with the page.** When one of the two is shorter,

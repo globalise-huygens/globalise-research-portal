@@ -422,9 +422,11 @@ packages/searchfield/src/
   after the last key (`useDebounced`).
 - **A query with an error has no line** (`getQueryErrors`): it is not searched, and the tree
   leaves out what the parser could not read.
-- **Room.** On a wide screen the row under the bar is at least one line high, and the row of
-  the selected filters that much lower (`--line-under-bar` in `Layout.module.css`), so the page
-  does not move when the line comes and goes.
+- **Room.** On a wide screen the row under the bar is at least one line high (`--line-under-bar`
+  in `Layout.module.css`), so the page does not move when the line comes and goes. The row of
+  the selected filters under it is there when a tab has a filter: with the chips of the open
+  tab, or empty while only another tab has them (`Selection.tsx`), so that the tabs stay
+  where they are from one tab to the other.
 - **The bar is described by the line** and by its problems (`aria-describedby`). The line is no
   live region: it changes with the typing.
 

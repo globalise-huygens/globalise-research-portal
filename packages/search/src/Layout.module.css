@@ -63,6 +63,11 @@
         margin-bottom: 0;
     }
 
+    /* The row of the selected filters takes room when a tab has one (Selection.tsx) */
+    .selection-slot:empty {
+        display: none;
+    }
+
     .result-list {
         display: flex;
         flex-direction: column;
@@ -108,14 +113,6 @@
             display: none;
         }
 
-        .selection-slot {
-            padding-block: var(--s8);
-        }
-
-        .selection-slot:empty {
-            display: none;
-        }
-
         .result-list {
             display: block;
             flex: 1 1 0;
@@ -138,13 +135,12 @@
         @media (width >= 120rem) {
             --filters-width: 26rem;
         }
-        /* The row under the bar has room for one line, so that the page stays where it is when
-           the reading of the query comes and goes, or another tab is opened. The row of the
-           selected filters is that much lower */
-        --line-under-bar: var(--s28, 28px);
-        --selection-row: calc(var(--s80, 80px) - var(--line-under-bar));
 
-        grid-template-rows: auto auto var(--selection-row) auto minmax(0, 1fr);
+        /* The row under the bar has room for one line, so that the page stays where it is when
+           the reading of the query comes and goes, or another tab is opened */
+        --line-under-bar: var(--s28, 28px);
+
+        grid-template-rows: auto auto auto auto minmax(0, 1fr);
 
         /* The search bar is above the results */
         .search-header {
@@ -160,18 +156,17 @@
             min-height: var(--line-under-bar);
         }
 
+        /* The chips of the selected filters, right under the line of the query */
         .selection-slot {
             grid-column: 2;
             grid-row: 3;
-            min-height: var(--selection-row);
-            padding-block: var(--s12, 12px);
-            border-bottom: 1px solid rgb(255 255 255 / 0.1);
+            padding-top: var(--s8, 8px);
         }
 
         .results-intro {
             grid-column: 2;
             grid-row: 4;
-            padding-top: var(--s16, 16px);
+            padding-top: var(--s12, 12px);
         }
 
         /* The filters and the results scroll with the page. Each stays in view once its end is
