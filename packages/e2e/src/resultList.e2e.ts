@@ -46,23 +46,24 @@ describe('result list', () => {
       await expect(page.locator('pre')).toHaveCount(0);
     });
 
-    it('keeps the place of a document in the archive on one line, and shows all of it when it is pressed', async ({ page }) => {
+    it('shows of the place of a document in the archive the first level and the last, on one line, and all of it when it is pressed', async ({ page }) => {
       await page.goto('/search?q=batavia');
       const archive = results(page).first().getByTestId('result-archive');
       await expect(archive).toBeVisible();
       const levels = archive.locator('span');
 
-      expect(await levels.count()).toBeGreaterThan(3);
+      // The archive, "…" for the levels between, and the volume
+      await expect(levels).toHaveText(['NL-HaNA 1.04.02', '…', /^1389 /]);
       expect((await archive.boundingBox())?.height).toBeLessThan(24);
-      // The whole path is its name, and the tooltip of what is cut short
-      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I/);
-      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I/);
-      const cut = await levels.nth(1).evaluate((level) => level.scrollWidth > level.clientWidth);
-      expect(cut).toBe(true);
+      // The whole path is its name, and the tooltip of every part of the line
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › 1389 /);
+      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I.* › 1389 /);
 
       await archive.press('Enter');
 
       await expect(archive).toHaveAttribute('aria-expanded', 'true');
+      expect(await levels.count()).toBeGreaterThan(3);
+      await expect(levels.nth(1)).toHaveText(/^Deel I/);
       expect(await levels.evaluateAll((all) => all.every((level) => level.scrollWidth <= level.clientWidth))).toBe(true);
     });
 
@@ -710,13 +711,15 @@ describe('result list', () => {
   describe('on a wide screen', () => {
     it.use({ viewport: { width: 1920, height: 1000 } });
 
-    it('is no wider than the tabs need for one row, with its snippets inside it', async ({ page }) => {
+    it('is no wider than a result can be read, with its snippets inside it', async ({ page }) => {
+      await page.setViewportSize({ width: 2560, height: 1000 });
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
 
       const row = (await results(page).first().boundingBox())!;
       const snippet = (await page.getByTestId('snippet').first().boundingBox())!;
-      expect(row.width).toBeLessThanOrEqual(72 * 16);
+      // `--results-width` of Search.module.css
+      expect(row.width).toBe(88 * 16);
       expect(snippet.x + snippet.width).toBeLessThanOrEqual(row.x + row.width);
     });
   });

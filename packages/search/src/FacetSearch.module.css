@@ -9,7 +9,7 @@
     /* As the search bar of the results, and that of the landing page */
     border: 1px solid var(--color-neutral-600, #525252);
     background: var(--color-neutral-900, #262626);
-    color: var(--color-neutral-400, #999);
+    color: var(--search-muted);
 
     &:hover {
         border-color: var(--color-neutral-400, #a3a3a3);
@@ -39,7 +39,7 @@
         outline: none;
 
         &::placeholder {
-            color: var(--color-neutral-400, #999);
+            color: var(--search-muted);
         }
 
         /* The field has its own button to clear it */

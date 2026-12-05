@@ -374,9 +374,10 @@ packages/searchfield/src/
   the item from where the items are on the page, because the rows wrap. The toolbar of
   `react-aria-components` is not used: on Tab it moves the focus to its last item first, which
   the line under the items would follow.
-- **How it looks** is that of the search page: a panel with the serif headings of the filters,
-  the items as code in grey, the icon of a thing as its tab and its pills have it, and white for
-  what is open, as a selected tab. The rows are one line high (DECISIONS.md, decision 174).
+- **How it looks** is that of the search page: a grey panel with its headings in the sans, as
+  the filters have them, the items as code, the icon of a thing as its tab and its pills have
+  it, and the parchment of a selected tab for what is open. The rows are one line high
+  (DECISIONS.md, decisions 174 and 241).
 - **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The reading of the query
@@ -738,8 +739,32 @@ packages/search/src/
   ticked by its background alone has a rule for it: the open tab and the chosen order
   (`Search.module.css`), the box of a filter (`FacetTree.module.css`), a pill
   (`SearchField.module.css`) and the bars of the histogram.
-- **Fonts.** The search is in the sans (`Search.module.css`), the title of a result too; the
-  heading of a facet and of a group of the + menu set the serif themselves.
+- **Fonts.** The search is in the sans (`Search.module.css`), all of it: the title of a
+  result, and since decision 241 the heading of a filter and of a group of the + menu too, as
+  the sidebar of the viewer.
+- **The look is that of the viewer** (decision 241): its greys, its parchment and its paper,
+  from the tokens of `@globalise/design`.
+  - `Search.module.css` has the ground of the page (`--color-neutral-900`) and four variables
+    that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
+    note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
+    an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
+    most).
+  - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the
+    first column, from the top of the page to its end, each filter under a bar as the sections
+    of the viewer's sidebar have (`Facet.module.css`); the second column has the bar, what is
+    said about the query and the tabs on the dark ground. `--search-side` is the room on both
+    sides of every part of that column: `--search-pad` at least, and more on a screen where the
+    column is wider than `--results-width`, so that the parts are in the middle of it
+    (decision 242). The list of results has that room as its padding, so its parchment reaches
+    from the filters to the edge of the screen.
+  - `Results.module.css` and `Result.module.css`: the list is the parchment that the viewer
+    has around a scan (`--color-parchment-300`), a result a sheet of paper on it
+    (`--color-parchment-50`) with black text. A result sets `--search-link` and
+    `--search-muted` to dark shades, so what is inside it (the snippets, "Show 3 more", a
+    message with "Try again") can be read on paper without a rule of its own.
+  - `SearchField.module.css`: the bar is a white field with the light theme of the editor (a
+    dark cursor) and the dark shades of the palette for the parts of a query; its list of
+    suggestions stays dark, as the menus of the viewer.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
   read from the text with a script, then the text, then the name of the document), or by date on
   the tabs with `dates`: a script sort on the

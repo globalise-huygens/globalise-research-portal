@@ -695,7 +695,7 @@ other.
 
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
-| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
+| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
@@ -980,8 +980,10 @@ sideways.
   filters of the open tab. Tick a value and the results behind the panel follow. Close the panel
   with its ✕, or tap next to it. The filters you ticked are chips under the bar; the × of a chip
   takes a filter away without opening the panel.
-- **The tabs** are two next to each other, each with its name and its count.
+- **The tabs** are four in a row, each the icon of its type and its count, without its name.
+  The line under the tabs names what the open tab shows ("1–10 of 92 ships").
 - **A result** shows of its place in the archive only the volume; tap that line for all of it.
+- **The globe** of the filters turns with one finger and zooms with two (pinch).
 - **Tap a pill** for its card, and a snippet to open the document in the viewer.
 - The cards of the values of a filter need a pointer; on a phone, open the object card from a
   result.

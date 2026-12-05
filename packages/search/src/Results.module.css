@@ -6,12 +6,21 @@
         overflow: visible;
     }
 
+    /* The parchment that the viewer has around a scan, from the filters to the edge of the
+       screen, with every result a sheet of paper on it (Result.module.css) */
     > ul {
         display: flex;
         flex-direction: column;
+        gap: var(--s12, 12px);
         list-style-type: none;
         margin: 0;
-        padding: 0;
+        padding: var(--s16, 16px) var(--search-side) var(--s24, 24px);
+        background: var(--color-parchment-300, #d2c1b1);
+
+        @media (width < 48rem) {
+            gap: var(--s8, 8px);
+            padding: var(--s8, 8px);
+        }
     }
 
     /* The page before, while another page of the same search loads */
@@ -25,7 +34,7 @@
         border-bottom: 1px solid currentColor;
         padding: 0;
         background: transparent;
-        color: var(--color-brand-turquoise, #29bfcc);
+        color: var(--search-link);
         cursor: pointer;
         font: inherit;
     }
@@ -34,7 +43,7 @@
 .no-results,
 .messages {
     margin: 0;
-    padding: 1rem;
+    padding: 1rem var(--search-side);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;

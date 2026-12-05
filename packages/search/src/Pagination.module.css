@@ -4,18 +4,14 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s12, 12px) var(--s24, 24px);
-    /* The size of a page ends where the tabs and the order above it end */
-    padding: var(--s16, 16px) 0 var(--s24, 24px) 1rem;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
+    /* On the dark ground under the parchment of the results, as the bar under a scan in the
+       viewer. The size of a page ends where the tabs and the order above the list end */
+    padding: var(--s12, 12px) var(--search-side) var(--s24, 24px);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: 0.75rem;
     font-weight: 400;
     letter-spacing: 0;
     line-height: 1rem;
-
-    @media (width < 48rem) {
-        padding-inline: 0;
-    }
 
     .pages {
         display: flex;
@@ -34,7 +30,7 @@
 
     .gap {
         padding-inline: var(--s4, 4px);
-        color: #99a1af;
+        color: var(--search-muted);
     }
 
     .page-size {
@@ -42,6 +38,6 @@
         align-items: center;
         gap: var(--s8, 8px);
         margin-left: auto;
-        color: #99a1af;
+        color: var(--search-muted);
     }
 }

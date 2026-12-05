@@ -4,8 +4,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s8, 8px) var(--s16, 16px);
-    /* The order ends where the tabs above it end. Room under it, before the first result */
-    padding: 0 0 var(--s12, 12px) 1rem;
+    /* As wide as the tabs above it: the order ends where they end. Room under it, before the results */
+    padding: 0 var(--search-side) var(--s16, 16px);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;
@@ -14,7 +14,7 @@
 
     /* On a phone the tabs, this line and the list are under each other without a gap of their own */
     @media (width < 48rem) {
-        padding: var(--s24, 24px) 0 var(--s12, 12px);
+        padding-block: var(--s24, 24px) var(--s12, 12px);
     }
 
     .range {
@@ -23,7 +23,7 @@
     }
 
     .note {
-        color: #99a1af;
+        color: var(--search-muted);
     }
 
     /* Straight corners, as the tabs above it */

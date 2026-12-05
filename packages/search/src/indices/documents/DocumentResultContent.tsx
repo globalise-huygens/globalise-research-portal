@@ -24,18 +24,23 @@ export function DocumentResultContent({ result }: { result: DocumentSearchResult
   );
 }
 
+// In place of the levels of the archive that are not shown
+const levelsLeftOut = '…';
+
 /**
- * Where a document is in the archive, on one line: a level that does not fit is cut short. A
- * press shows all of it, on as many lines as it takes: the pointer has the tooltip, a finger and
- * the keyboard have not.
+ * Where a document is in the archive, on one line: the archive and the volume, which say the
+ * most, with "…" for the levels between them. The pointer on it shows all of it in a tooltip; a
+ * press shows all of it too, on as many lines as it takes, as a finger and the keyboard have no
+ * tooltip.
  */
 function ArchivePath({ levels }: { levels: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const path = levels.join(' › ');
+  const shown = isOpen || levels.length <= 2 ? levels : [levels[0], levelsLeftOut, levels[levels.length - 1]];
   return (
     <Button className={cn(classes.archive, isOpen && classes.open)} aria-expanded={isOpen}
       aria-label={`Place in the archive: ${path}`} onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
-      {levels.map((level, idx) => <span key={idx} title={isOpen ? undefined : path}>{level}</span>)}
+      {shown.map((level, idx) => <span key={idx} title={isOpen ? undefined : path}>{level}</span>)}
     </Button>
   );
 }

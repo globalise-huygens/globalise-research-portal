@@ -5,18 +5,15 @@
     /* Grows with a query of more than one line */
     min-height: var(--s48, 48px);
     align-items: stretch;
-    /* As the search bar of the landing page (Home.css) */
-    border: 1px solid var(--color-neutral-600, #525252);
-    background: var(--color-neutral-900, #1c1c1c);
-
-    &:hover,
-    &:focus-within {
-        border-color: var(--color-neutral-400, #a3a3a3);
-    }
+    /* A white field on the dark ground, as the fields of the viewer's toolbar */
+    border: 1px solid var(--color-brand-white, #fff);
+    background: var(--color-brand-white, #fff);
+    color: var(--color-brand-black, #0c0a09);
+    color-scheme: light;
 
     /* The cursor in the bar: a ring, as every other control of the page has when it has the focus */
     &:has(:global(.cm-focused)) {
-        outline: 2px solid var(--color-ring);
+        outline: 2px solid var(--search-link);
         outline-offset: 1px;
     }
 
@@ -29,19 +26,19 @@
         align-items: center;
         justify-content: center;
         background: transparent;
-        color: var(--color-neutral-300, #b3b3b3);
+        color: var(--color-neutral-700, #4d4d4d);
         font-size: var(--text-2xl, 1.5rem);
         font-weight: 400;
         line-height: 1;
 
         &[data-hovered] {
-            background: rgb(255 255 255 / 10%);
-            color: var(--color-brand-white, #fff);
+            background: rgb(0 0 0 / 8%);
+            color: var(--color-brand-black, #0c0a09);
         }
 
-        /* Open: as a selected button of the portal */
+        /* Open: as what is selected on the page */
         &[aria-expanded="true"] {
-            background: var(--color-brand-white, #fff);
+            background: var(--search-selected);
             color: var(--color-brand-black, #0c0a09);
         }
 
@@ -90,8 +87,8 @@
         :global(.cm-editor:not(.cm-focused) .cm-content > .cm-line:only-child:empty)::before,
         :global(.cm-editor:not(.cm-focused) .cm-content > .cm-line:only-child:has(> br:only-child))::before {
             content: 'Search the archives. Press + to see search options';
-            /* As the placeholder of the search field of the filters (FacetSearch.module.css) */
-            color: var(--color-neutral-400, #999);
+            /* Dark enough to read on the white of the bar (4.5 to 1) */
+            color: var(--color-neutral-600, #666);
             font-size: var(--text-sm, 0.875rem);
 
             /* On a phone the bar is too narrow for all of it */
@@ -100,45 +97,46 @@
             }
         }
 
-        /* The parts of a query, each with its own look. The library's fallback Lucene theme is
+        /* The parts of a query, each with its own look: the dark shades of the palette, which can
+           be read on the white of the bar (4.5 to 1). The library's fallback Lucene theme is
            injected after this stylesheet; these rules win because they are nested. */
         .word {
-            color: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
         }
 
         .phrase {
-            color: var(--color-mint-300, #84ddc7);
+            color: var(--color-mint-800, #185c4b);
         }
 
         .operator {
-            color: var(--color-parchment-300, #d2c1b1);
+            color: var(--color-parchment-700, #7e6149);
             font-weight: 700;
         }
 
         .field {
-            color: var(--color-turquoise-300, #80dbe3);
+            color: var(--color-turquoise-700, #197f87);
         }
 
         .wildcard {
-            color: var(--color-vermilion-300, #ff988b);
+            color: var(--color-vermilion-700, #b32d1d);
             font-weight: 700;
         }
 
         .modifier {
-            color: var(--annotation-polity, #c9cf9d);
+            color: color-mix(in srgb, var(--annotation-polity, #c9cf9d) 45%, black);
             font-weight: 700;
         }
 
         .regexp {
-            color: var(--annotation-ship, #a69fc0);
+            color: color-mix(in srgb, var(--annotation-ship, #a69fc0) 55%, black);
         }
 
         .paren {
-            color: var(--color-neutral-300, #b3b3b3);
+            color: var(--color-neutral-600, #666);
         }
 
         .escape {
-            color: var(--color-neutral-400, #999);
+            color: var(--color-neutral-600, #666);
         }
 
         /* A picked suggestion: as wide as its icon, label and cross, in the letters of the text
@@ -164,7 +162,7 @@
         /* The "and" or "near" between two terms, which is not part of the text */
         .implicit-operator {
             margin: 0 0.3em 0 0.05em;
-            color: var(--color-neutral-400, #999);
+            color: var(--color-neutral-600, #666);
             font-size: var(--text-sm, 0.875rem);
             font-style: italic;
             opacity: 1;
@@ -173,7 +171,7 @@
         }
 
         .error {
-            text-decoration: underline wavy var(--color-vermilion-400, #ff7664);
+            text-decoration: underline wavy var(--color-vermilion-600, #e63b26);
             text-decoration-skip-ink: none;
             text-underline-offset: 0.25em;
         }
@@ -192,6 +190,9 @@
             border: 1px solid rgb(255 255 255 / 0.2);
             background: var(--color-neutral-800, #363636);
             box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+            /* The list is dark, as the menus of the viewer; the bar it is part of is not */
+            color: var(--color-brand-white, #fff);
+            color-scheme: dark;
 
             > ul {
                 width: 100%;
@@ -318,8 +319,6 @@
         align-items: center;
         gap: var(--s4, 4px);
         flex-shrink: 0;
-        background: var(--color-neutral-800, #363636);
-        box-shadow: 0 4px 12px 0 rgb(0 0 0 / 15%);
 
         button {
             display: inline-flex;
@@ -332,12 +331,12 @@
 
         button:hover,
         button[data-hovered] {
-            background: rgb(255 255 255 / 10%);
+            background: rgb(0 0 0 / 8%);
         }
 
         button:active,
         button[data-pressed] {
-            background: rgb(255 255 255 / 15%);
+            background: rgb(0 0 0 / 14%);
         }
 
         button:disabled,

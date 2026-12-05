@@ -94,7 +94,9 @@ export default function SearchField({
     }
   }, [autoFocus, editorRef]);
 
-  const darkTheme: ThemeConfig = {
+  // The bar is a white field, as the fields of the viewer are: the editor has its light theme, with
+  // a dark cursor
+  const lightTheme: ThemeConfig = {
     fontFamily: 'var(--font-sans)',
     fontFamilyAutocomplete: 'var(--font-sans)',
     entity: { className: classes.pill, style: { borderRadius: 0 } },
@@ -205,7 +207,7 @@ export default function SearchField({
           query={query ?? ''} onSearch={(query) => search(query.source)} onUpdate={onUpdate} onEscape={menu.onEscape}
           fields={fieldRegistry} validate={({ query }) => getQueryMessages(query ?? undefined).errors}
           contentAttributes={{ 'aria-label': 'Search the archives', ...(describedBy && { 'aria-describedby': describedBy }) }}
-          theme={{ dark: darkTheme }} autocomplete={autocomplete}
+          theme={{ light: lightTheme }} autocomplete={autocomplete}
           enableHistory enableLuceneQuerySyntax/>
       </div>
 

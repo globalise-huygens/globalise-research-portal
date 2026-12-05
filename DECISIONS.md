@@ -4412,3 +4412,129 @@ Tests of this round: `queryLanguage.spec.ts` (the three notes, and where there i
 `manual.spec.ts` (the three new rows of mistakes), `countTabs.spec.ts` (the order), and the
 end-to-end files of the tabs, the result list, the layout, the search bar, the reading of a
 query, the worked examples and the phone. No complete run, as he said.
+
+## Small fixes after Lodewijk's test on a phone (5 December 2026)
+
+Branch `search-vibe-13-small-fixes`. Lodewijk tests locally and comes back with more; the code
+reviews, the screenshots and the pull request come at the end of the rounds, as he asked.
+
+Upstream pull requests that touch this code, checked on 5 December: #192 (the globe of a
+person's places) changes `packages/map/src/drawMap.ts` and `WorldMap.tsx`: it names the zoom
+behaviour `zoomBehavior` and adds buttons to zoom; it has no pinch. The change here uses the
+same name, so the two merge without a rewrite. #281 and #282 (the search guide) touch
+`SearchField.module.css` and `Layout.tsx`; nothing of them is taken over. #289, #333 and #340
+don't touch what changes here.
+
+### 235. Two fingers zoom the globe
+
+On a phone the globe could not be zoomed. `d3-drag` takes the touches before `d3-zoom` sees
+them (it stops the event), so `d3-zoom` only ever got the wheel. The drag now zooms itself
+while two fingers move apart or together (`handleDrag.ts`), around the place between the
+fingers, within the limits of the zoom behaviour. When the drag ends, the zoom behaviour is
+told the scale (`drawMap.ts`), so that the wheel goes on from there. When one of two fingers is
+lifted, the other goes on from where it is: before, the globe jumped to the place between the
+two.
+
+This is a change in the dev team's `packages/map`, kept to those two files.
+
+- **Not done**: a test. A pinch needs touch events with two points, which Playwright only has
+  through the DevTools protocol of Chromium. Tried by hand that way (zooms in, back out to the
+  smallest size, no jump, the wheel goes on); an end-to-end test of it comes with the review
+  round.
+
+### 236. On a phone a tab is its icon and its count (overwrites the phone part of decision 224)
+
+Lodewijk: the row of tabs is too busy on a phone. Below 48rem a tab shows the icon of its type
+and its count, four in a row (two in a column narrower than 20rem, where a count of six digits
+does not fit in a quarter). The name stays in the tab for a screen reader, and the count has no
+brackets there. My addition: on the selected tab the icon is as dark as the count, on every
+width, because the light colours of some types (a conversion, a concept) could not be told from
+the ground of a selected tab.
+
+### 237. A conversion has the icon of its object card
+
+`EntityTag` of the design package showed a conversion with the icon of a document; the badge of
+its object card has `IconToll`. `EntityTag` now has that one too. This changes the dev team's
+component (one line), so a link to a conversion in an object card has the icon too.
+
+### 238. A date of a result is never broken; more room around the line above the list
+
+On a phone the years of a result could break in the middle ("171" above "9"): the row breaks
+its texts anywhere, and the dates were part of that. A date now stays whole and goes under the
+badge when the line is too narrow. Not reproduced in Chromium at 390px, where it fitted; the
+rule holds in every engine. And there is more room between the tabs, the line with the number
+of results and the first result, on every width.
+
+## The look of the viewer (5 December 2026)
+
+Branch `search-vibe-14-viewer-look`, on top of the small fixes.
+
+### 239. Why, and how it was chosen
+
+Lodewijk: "I like how the search works now, but find that it looks so different from the
+viewer that it links to": the search was black, the viewer has greys (#363636, #262626) and the
+parchment #d2c1b1. He asked for three mock-ups first. They were a canvas with three steps:
+(1) only the greys and the panels of the viewer, (2) that and the snippets on paper, (3) that
+and the results as sheets of paper on parchment. He chose 3, for all tabs and the phone, and
+named two things of the mock-ups to keep: the sans for the headings of the filters, and the
+short place in the archive of a document.
+
+### 240. The place of a document in the archive: the first level and the last (overwrites the line of decision 91 about it)
+
+A document showed every level of its place in the archive on one line, each cut short. It now
+shows the archive and the volume with "…" between them: `NL-HaNA 1.04.02 › … › 1389 1684 XXXX.
+Achtste boek: …`. The pointer on the line shows all of it in a tooltip, as before, and a press
+still opens all of it on as many lines as it takes: a finger and the keyboard have no tooltip.
+On a phone the line stays the volume alone.
+
+### 241. The frame, the colours and the fonts of the viewer
+
+All colours are tokens of `@globalise/design`; nothing in the design package changes.
+
+- **The frame.** The filters are a grey panel (`neutral-800`) against the left side, from the
+  top of the page to its end, with a bar per filter as the sections of the viewer's sidebar
+  ("Table of Contents"): `neutral-900`, 48px, the heading in the sans. The page no longer has a
+  margin left and right, as the viewer has none. The bar, the tabs and what is said about the
+  query are on `neutral-900`, the ground of the viewer's toolbars. The search bar starts 24px
+  under the site header, where it was 64px.
+- **The results** are sheets of paper (`parchment-50`, black text) on the parchment that the
+  viewer has around a scan (`parchment-300`), which reaches from the filters to the edge of the
+  screen (for how wide a result is, see decision 242). The snippets are lines on the paper with
+  a line between them; the scan of a snippet is a label as that of the open scan in the viewer
+  (`turquoise-800`, white). A marked word keeps the yellow of the viewer.
+- **What is selected** is in the parchment: the open tab, the order, the page and the size of
+  a page, the open item of the + menu. It was white.
+- **The search bar** is a white field, as the fields of the viewer. The editor has its light
+  theme (a dark cursor), and the parts of a query have the dark shades of the same colours
+  (`mint-800`, `turquoise-700`, `vermilion-700`, `parchment-700`), each at least 4.5 to 1 on
+  white. The list of suggestions and the card of a pill stay dark, as the menus of the viewer.
+- **The pages** are under the parchment on the dark ground, as the bar under a scan.
+- **Fonts.** The headings of the filters and of the + menu are in the sans (they were in the
+  serif, decision 174): the viewer has no serif in its panels.
+- **Greys that can be read.** A note on the panel of the filters is `neutral-300` (5.7 to 1 on
+  `neutral-800`; `neutral-400` is 4.2 to 1), on paper `neutral-700`. A link is the turquoise on
+  the dark ground and `turquoise-800` on paper.
+- **Not taken from the mock-up**: an icon in the bar of every filter. The filters have no
+  icons, and the tabs differ in which filters they have; left for a later round if wanted.
+- **Kept as it was**: the height that a row of a ship keeps for its years, which come after the
+  list (decision 217), so the sheets of that tab are higher than their text; the row under the
+  bar that waits for the chips of the filters (decision 192).
+
+### 242. A large screen: a wider panel, wider results, and the rest in the middle (overwrites the widths of decision 116)
+
+Lodewijk, on the first version of decision 241: "on a large screen, there's a large area to the
+right where nothing happens". He left the way to me (centre everything from the search bar
+down, or scale everything), and then asked whether widening both the filters and the results
+would work.
+
+- **Wider results**: the bar, the tabs and a result are 88rem at most (`--results-width`), where
+  they were 72rem. On a screen of 1920px they fill the room next to the filters.
+- **A wider panel**: from 120rem (1920px) the panel of the filters is 26rem, where the sidebar
+  of the viewer stops at 22rem. Long names of filters fit on one line.
+- **The rest in the middle**: on a screen that is wider still, the bar, the tabs, the results
+  and the pages are in the middle of the room next to the filters, with as much parchment left
+  of the results as right of them (`--search-side`). Not wider than 88rem: a result is mostly
+  single lines of text, and wider sheets would add empty paper, not content.
+- **Not done: scaling.** Larger letters on a larger screen would make the search differ from
+  the viewer and the rest of the portal on the same screen.
+

@@ -14,7 +14,10 @@ async function open(page: Page, path: string) {
   await expectResultsLoaded(page);
 }
 
-// How the parts of the page line up (Lodewijk, 3 December; DECISIONS.md 116)
+// The row of tabs itself, without the room on both sides of it
+const tabList = (page: Page) => resultTabs(page).getByRole('tablist');
+
+// How the parts of the page line up (Lodewijk, 3 and 5 December; DECISIONS.md 116 and 241)
 describe('search layout', () => {
   for (const width of [1920, 1440, 1100]) {
     describe(`at ${width} px`, () => {
@@ -22,7 +25,7 @@ describe('search layout', () => {
 
       it('shows every tab without scrolling, and ends the order, the results and the page sizes where the tabs end', async ({ page }) => {
         await open(page, '/search?tab=ships');
-        const tabsRight = await right(resultTabs(page));
+        const tabsRight = await right(tabList(page));
 
         for (const label of tabLabels) {
           const tab = await box(resultTab(page, label));
@@ -36,33 +39,55 @@ describe('search layout', () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       });
 
-      it('has the search field of the filters on one line with the tabs', async ({ page }) => {
+      it('has the filters as a panel against the left side, from the site header to the end of the page', async ({ page }) => {
         await open(page, '/search?q=batavia');
 
+        // The search field of the filters is the first thing in the panel, above the search bar
         const field = await box(page.getByTestId('facet-search'));
-        const tab = await box(resultTab(page, 'Documents'));
-        expect(Math.abs(field.y - tab.y)).toBeLessThanOrEqual(2);
-        expect(Math.abs(field.height - tab.height)).toBeLessThanOrEqual(2);
+        const bar = await box(page.getByTestId('search-field'));
+        const header = await box(page.locator('.site-header'));
+        expect(field.x).toBeLessThanOrEqual(24);
+        expect(field.y - (header.y + header.height)).toBeLessThanOrEqual(24);
+        expect(field.y).toBeLessThan(bar.y);
+        expect(field.x + field.width).toBeLessThan(bar.x);
         await expect(facetSearch(page)).toHaveAttribute('placeholder', 'Search the filters');
+
+        // With few filters too, the grey of the panel goes down to the end of the screen: the
+        // frame of the page is that high, and the grey behind the filters fills its first column
+        await page.goto('/search?q=qqqxyzzy');
+        await expectTabsCounted(page);
+        const frame = await page.getByRole('region', { name: 'Filters' }).evaluate((filters) => {
+          const page = filters.parentElement!;
+          return { bottom: Math.round(page.getBoundingClientRect().bottom), ground: getComputedStyle(page, '::before').backgroundColor };
+        });
+        expect(frame.bottom).toBe(900);
+        expect(frame.ground).toBe('rgb(54, 54, 54)');
       });
     });
   }
 
-  it('has the facets and the results in the middle of a wide screen, and the search bar above the results', async ({ page }) => {
+  it('has the bar, the tabs and the results in the middle of the room next to the filters on a large screen', async ({ page }) => {
     await page.setViewportSize({ width: 2200, height: 900 });
     await open(page, '/search?q=batavia');
-    const tabs = await box(resultTabs(page));
-    const filters = await box(page.getByTestId('facet-search'));
+    const tabs = await box(tabList(page));
+    const filters = await box(page.getByTestId('facet').first());
     const bar = await box(page.getByTestId('search-field'));
+    const result = await box(results(page).first());
 
-    // As much room left of the facets as right of the results
-    const roomLeft = filters.x;
+    // As much room between the filters and the results as right of the results
+    const roomLeft = tabs.x - (filters.x + filters.width);
     const roomRight = 2200 - (tabs.x + tabs.width);
-    expect(roomLeft).toBeGreaterThan(200);
-    expect(Math.abs(roomLeft - roomRight)).toBeLessThanOrEqual(48);
-    // The bar starts and ends where the results do, not above the facets
-    expect(Math.abs(bar.x - tabs.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(bar.x + bar.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
+    expect(roomLeft).toBeGreaterThan(100);
+    expect(Math.abs(roomLeft - roomRight)).toBeLessThanOrEqual(2);
+    // The bar and a result start and end where the tabs do
+    for (const part of [bar, result]) {
+      expect(Math.abs(part.x - tabs.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(part.x + part.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
+    }
+    // The parchment under the results is wider than they are: it reaches from the filters to the edge of the screen
+    const parchment = await box(results(page).first().locator('..'));
+    expect(Math.abs(parchment.x - (filters.x + filters.width))).toBeLessThanOrEqual(1);
+    expect(Math.round(parchment.x + parchment.width)).toBe(2200);
   });
 
   it('puts the tabs in one row on a wide screen, and four next to each other on a narrower one', async ({ page }) => {
@@ -76,15 +101,17 @@ describe('search layout', () => {
     expect((await box(resultTab(page, 'Organisations'))).x).toBe((await box(resultTab(page, 'Documents'))).x);
   });
 
-  // The largest counts are those of a search for everything
-  it('shows the name and the count of every tab whole, at every width between a phone and a wide screen', async ({ page }) => {
+  // The largest counts are those of a search for everything. Below 768 px a tab shows its count
+  // without its name, which is there for a screen reader, one pixel wide
+  it('shows what a tab shows whole, its name and its count or its count alone, at every width between a phone and a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/search');
 
     for (const width of [320, 360, 520, 620, 700, 800, 920, 1000, 1040, 1280, 1600]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => resultTabs(page).getByRole('tab').evaluateAll((tabs) => tabs
-        .filter((tab) => [...tab.querySelectorAll('span')].some((text) => text.scrollWidth > text.clientWidth + 1))
+        .filter((tab) => [...tab.querySelectorAll('span')]
+          .some((text) => text.clientWidth > 1 && text.scrollWidth > text.clientWidth + 1))
         .map((tab) => tab.textContent)), `at ${width} px`).toEqual([]);
     }
   });

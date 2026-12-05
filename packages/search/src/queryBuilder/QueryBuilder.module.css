@@ -3,10 +3,11 @@
    clicked, and a line about the item under the pointer. It is compact: the results are under it */
 .query-builder {
     min-width: 0;
-    border: 1px solid var(--color-neutral-700, #404040);
+    border: 1px solid var(--color-neutral-700, #4d4d4d);
     border-top: 0;
     padding: var(--s12, 12px) var(--s16, 16px);
-    background: var(--color-neutral-900, #1c1c1c);
+    /* The grey of the panels of the viewer, a shade above the ground of the page */
+    background: var(--color-neutral-800, #363636);
     color: var(--color-brand-white, #fff);
     font: 400 var(--text-sm, 0.875rem) / 1.5 var(--font-sans, "Noto Sans", sans-serif);
     letter-spacing: normal;
@@ -33,7 +34,7 @@
     }
 
     h2 {
-        font: 500 var(--text-lg, 1.125rem) / 1.25 var(--font-serif, "Noto Serif", serif);
+        font: 500 var(--text-base, 1rem) / 1.25 var(--font-sans, "Noto Sans", sans-serif);
     }
 
     .guide {
@@ -66,7 +67,7 @@
         grid-template-columns: 9.5rem minmax(0, 1fr);
         align-items: baseline;
         gap: var(--s4, 4px) var(--s16, 16px);
-        border-top: 1px solid var(--color-neutral-700, #404040);
+        border-top: 1px solid var(--color-neutral-600, #666);
         padding-block: var(--s6, 6px);
 
         @media (width < 48rem) {
@@ -76,7 +77,7 @@
 
     /* As the headings of the filters */
     h3 {
-        font: 500 0.9375rem / 1.25 var(--font-serif, "Noto Serif", serif);
+        font: 500 var(--text-sm, 0.875rem) / 1.25 var(--font-sans, "Noto Sans", sans-serif);
         white-space: nowrap;
     }
 
@@ -102,9 +103,9 @@
         display: inline-flex;
         align-items: center;
         gap: var(--s4, 4px);
-        border: 1px solid var(--color-neutral-700, #404040);
+        border: 1px solid var(--color-neutral-600, #666);
         padding: 2px var(--s6, 6px);
-        background: var(--color-neutral-800, #262626);
+        background: var(--color-neutral-900, #262626);
         color: var(--color-brand-white, #fff);
         font-family: var(--font-mono, ui-monospace, monospace);
         letter-spacing: 0;
@@ -128,8 +129,8 @@
            as a selected button of the portal */
         &[data-open],
         &[aria-expanded="true"] {
-            border-color: var(--color-brand-white, #fff);
-            background: var(--color-brand-white, #fff);
+            border-color: var(--search-selected);
+            background: var(--search-selected);
             color: var(--color-brand-black, #0c0a09);
 
             .icon {
@@ -145,14 +146,14 @@
 
         &[aria-disabled="true"] {
             background: transparent;
-            color: var(--color-neutral-400, #a3a3a3);
+            color: var(--color-neutral-300, #b3b3b3);
             cursor: default;
         }
     }
 
     /* The second level: the fields of a thing, the ways to search with a field, and its values as a tree */
     .second-level {
-        border-top: 1px solid var(--color-neutral-700, #404040);
+        border-top: 1px solid var(--color-neutral-600, #666);
         background: rgb(255 255 255 / 0.04);
         margin-inline: calc(-1 * var(--s16, 16px));
         padding-inline: var(--s16, 16px);
@@ -188,7 +189,7 @@
 
     /* A value of the tree that has values below it */
     .opens {
-        color: var(--color-neutral-400, #a3a3a3);
+        color: var(--color-neutral-300, #b3b3b3);
     }
 
     button.item[aria-expanded="true"] .opens {
@@ -203,7 +204,7 @@
     /* Before the events of a kind: the dynamic ones, and after a line the static ones */
     .kind {
         align-self: center;
-        color: var(--color-neutral-400, #a3a3a3);
+        color: var(--color-neutral-300, #b3b3b3);
         font-size: var(--text-xs, 0.75rem);
         cursor: help;
 
@@ -232,7 +233,7 @@
         flex-wrap: wrap;
         align-items: baseline;
         gap: var(--s4, 4px) var(--s16, 16px);
-        border-top: 1px solid var(--color-neutral-700, #404040);
+        border-top: 1px solid var(--color-neutral-600, #666);
         padding-top: var(--s8, 8px);
 
         p {
