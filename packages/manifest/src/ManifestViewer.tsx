@@ -14,9 +14,10 @@ export type ManifestViewerProps = {
   error?: ErrorMessage;
   share?: ShareLink;
   onClose?: () => void;
+  showSearchHitNavigation?: boolean;
 };
 
-export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose }: ManifestViewerProps) {
+export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose, showSearchHitNavigation = true }: ManifestViewerProps) {
   const isInitCanvases = useInitCanvases(initialCanvasId);
   useSyncSelectedDocument();
 
@@ -35,7 +36,7 @@ export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose
       bottom={
         <>
           <ManifestCanvasNavigation />
-          <NavigateSearchHits />
+          {showSearchHitNavigation && <NavigateSearchHits />}
         </>
       }
     />
