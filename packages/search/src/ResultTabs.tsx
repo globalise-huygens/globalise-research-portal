@@ -54,8 +54,7 @@ export default function ResultTabs({ children }: { children: ReactNode }) {
                 <EntityTag type={tabDefinitions[tab].icon} className={classes.icon}/>
                 {/* The reason shows when the pointer is on the tab */}
                 <span title={reason}>
-                  {tabDefinitions[tab].label}
-                  {' '}
+                  <span className={classes.label}>{tabDefinitions[tab].label}{' '}</span>
                   <TabCountText count={counts?.find((counted) => counted.tab === tab)} reason={reason}
                     isCounting={isCounting}/>
                 </span>
@@ -79,14 +78,19 @@ export default function ResultTabs({ children }: { children: ReactNode }) {
 function TabCountText({ count, reason, isCounting }: { count?: TabCount; reason?: string; isCounting: boolean }) {
   // What the tab can't search is known without the server
   if (reason) {
-    return <span className={classes.count} data-test="tab-count">(–)</span>;
+    return <span className={classes.count} data-test="tab-count"><Bracket>(</Bracket>–<Bracket>)</Bracket></span>;
   }
   if (!count) {
     return null;
   }
   return (
     <span className={cn(classes.count, isCounting && classes.counting)} data-test="tab-count">
-      ({toCountText(count)})
+      <Bracket>(</Bracket>{toCountText(count)}<Bracket>)</Bracket>
     </span>
   );
+}
+
+// Around a count that comes after the name of its tab: not shown where the tab has no name
+function Bracket({ children }: { children: string }) {
+  return <span className={classes.bracket}>{children}</span>;
 }

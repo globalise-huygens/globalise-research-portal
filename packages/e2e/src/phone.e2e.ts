@@ -43,7 +43,7 @@ describe('on a phone', () => {
     await expect(snippets(page).first()).toBeVisible();
     await expectFitsScreen(page);
 
-    // The tabs: each with its name and its count on the screen
+    // The tabs: each with its icon and its count on the screen (its name is for a screen reader)
     await expectTabsCounted(page);
     for (const label of tabLabels) {
       const tab = (await resultTab(page, label).boundingBox())!;

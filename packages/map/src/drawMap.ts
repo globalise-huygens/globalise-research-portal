@@ -1,4 +1,4 @@
-import { zoom } from 'd3-zoom';
+import { zoom, type D3ZoomEvent } from 'd3-zoom';
 import { transition } from 'd3-transition';
 import { interpolate } from 'd3-interpolate';
 import { pointer, select } from 'd3-selection';
@@ -154,16 +154,21 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
   const scale = projection.scale();
   const path = geoPath(projection, context).pointRadius(placeRadius);
 
+  // How many times larger the globe gets at most
+  const largestZoom = 8;
+  const zoomBehavior = zoom<HTMLCanvasElement, unknown>()
+    .scaleExtent([1, largestZoom])
+    .on('zoom', (e: D3ZoomEvent<HTMLCanvasElement, unknown>) => projection.scale(scale * e.transform.k))
+    .on('zoom.render', renderLowScale)
+    .on('end.render', renderAutoScale);
+
   select(canvas)
-    .call(handleDrag(projection)
+    .call(handleDrag(projection, [scale, scale * largestZoom])
       .on('drag.render', renderLowScale)
-      .on('end.render', renderAutoScale))
-    .call(zoom<HTMLCanvasElement, unknown>()
-      .scaleExtent([1, 8])
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      .on('zoom', (e) => projection.scale(scale * e.transform.k))
-      .on('zoom.render', renderLowScale)
-      .on('end.render', renderAutoScale))
+      // A pinch zooms in the drag, which keeps the touches from the zoom behaviour. After it the
+      // zoom behaviour is told the scale, so that the wheel goes on from there; that renders too
+      .on('end.render', () => zoomBehavior.scaleTo(select(canvas), projection.scale() / scale)))
+    .call(zoomBehavior)
     .call(renderAutoScale)
     .node();
 

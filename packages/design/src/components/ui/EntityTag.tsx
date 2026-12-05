@@ -1,4 +1,4 @@
-import { IconEvents } from '../icons';
+import { IconEvents, IconToll } from '../icons';
 import { EntityIcon } from './EntityIcon';
 import { cn } from '../../lib';
 import { getPresentationFamily } from '@globalise/common';
@@ -39,7 +39,7 @@ function getEntityTagIcon(type: EntityTagType) {
     case 'voyage':
       return <EntityIcon type="ship" className={className} />;
     case 'conversion':
-      return <EntityIcon type="document" className={className} />;
+      return <IconToll className={className} />;
     default:
       return <EntityIcon type={type} className={className} />;
   }
