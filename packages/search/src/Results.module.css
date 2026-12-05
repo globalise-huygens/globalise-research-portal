@@ -10,12 +10,14 @@
        screen, with every result a sheet of paper on it (Result.module.css) */
     > ul {
         display: flex;
+        /* A result is laid out for the width of the list (Result.module.css) */
+        container: results / inline-size;
         flex-direction: column;
         gap: var(--s12, 12px);
         list-style-type: none;
         margin: 0;
         padding: var(--s16, 16px) var(--search-side) var(--s24, 24px);
-        background: var(--color-parchment-300, #d2c1b1);
+        background: var(--paper-surround, #d2c1b1);
 
         @media (width < 48rem) {
             gap: var(--s8, 8px);

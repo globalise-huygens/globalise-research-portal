@@ -5,15 +5,12 @@ import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import type { AnnotatedSegment } from './parseAnnotatedText';
-import { findHitsInText } from './findHitsInText';
+import { allHitsOfText, locateDocumentHits } from './documentHits.server';
 import { getSnippetOffsets } from './getSnippetOffsets';
 import { calculateHtrOffsets } from './calculateHtrOffsets';
 import { findActiveEsHitIndex } from './findActiveEsHitIndex';
 import { findFirstHitIndex } from './findFirstHitIndex';
 import { mergeContinuousOffsets } from './mergeContinuousOffsets.ts';
-import { countThroughDocument } from './scanOffsets';
-import { selectTextRangeMappings } from './selectTextRangeMappings.server';
-import { findTextRanges } from './textOffsets.server';
 
 import type { ManifestSearchState } from '../utils/getManifestSearchState';
 import documents from '../indices/documents/index.ts';
@@ -44,10 +41,8 @@ const highlightDocument = createServerFn({ method: 'POST' })
     if (!found) {
       return { hits: [], locatedHitIndex: null };
     }
-    const { plainText, hits: esHits } = findHitsInText(found.markedText, found.annotatedText);
-    const mappings = countThroughDocument(selectTextRangeMappings(data.docDbId));
     // The offset database counts in the text of the document, which the index has with repeats
-    const toTextRange = await findTextRanges(data.docDbId, plainText, mappings);
+    const { plainText, hits: esHits, mappings, toTextRange } = await locateDocumentHits(data.docDbId, found.markedText, found.annotatedText);
     const places = esHits.map(toTextRange);
     const htrOffsetsPerHit = calculateHtrOffsets(places, mappings);
     // A hit in text that the index has twice is the hit in the text that it repeats: one hit of the document
@@ -133,11 +128,7 @@ async function fetchAnnotatedText(request: ManifestSearchState): Promise<FoundDo
     size: 1,
     // The text itself too: the places of the hits are counted in it (findHitsInText)
     _source: ['annotatedText'],
-    highlight: {
-      fields: {
-        annotatedText: { type: 'annotated', number_of_fragments: 0 },
-      },
-    },
+    highlight: { fields: { annotatedText: allHitsOfText } },
     query: query ?? undefined,
   });
   const [hit] = result.hits.hits;

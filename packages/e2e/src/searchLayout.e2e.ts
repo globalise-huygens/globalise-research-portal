@@ -110,8 +110,9 @@ describe('search layout', () => {
     for (const width of [320, 360, 520, 620, 700, 800, 920, 1000, 1040, 1280, 1600]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => resultTabs(page).getByRole('tab').evaluateAll((tabs) => tabs
+        // A text that is one pixel wider than its room is cut short too: "337,8…"
         .filter((tab) => [...tab.querySelectorAll('span')]
-          .some((text) => text.clientWidth > 1 && text.scrollWidth > text.clientWidth + 1))
+          .some((text) => text.clientWidth > 1 && text.scrollWidth > text.clientWidth))
         .map((tab) => tab.textContent)), `at ${width} px`).toEqual([]);
     }
   });
@@ -240,6 +241,34 @@ describe('search layout', () => {
       await expect.poll(async () => Math.abs((await box(commodities)).y - before)).toBeLessThanOrEqual(2);
       await expect(commodities).toBeInViewport();
     });
+  });
+
+  // The four orders of the documents don't fit on one line of the narrowest phones
+  for (const width of [320, 360]) {
+    it(`shows every order where it can be tapped, on a second line, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 760 });
+      await open(page, '/search?q=batavia');
+      const order = resultOrder(page, 'Inventory number');
+      const { x, y, width: wide, height } = await box(order);
+
+      expect(x + wide).toBeLessThanOrEqual(width);
+      // The button itself is what is there, not the list under it
+      expect(await order.evaluate((button, [left, top]) => button.contains(document.elementFromPoint(left, top)),
+        [x + wide / 2, y + height / 2])).toBe(true);
+      await order.click();
+      await expect(order).toHaveAttribute('aria-checked', 'true');
+    });
+  }
+
+  it('has a ring that shows on the white of the bar around a button of the bar with the focus', async ({ page }) => {
+    await open(page, '/search?q=batavia');
+    await page.getByTestId('search-field').getByRole('button', { name: 'Search', exact: true }).focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+
+    // The teal of the design, 7.5 to 1 on white; the turquoise of the other rings is 2.2 to 1
+    await expect(page.getByTestId('search-field').getByRole('button', { name: 'Search', exact: true }))
+      .toHaveCSS('outline-color', 'rgb(18, 94, 100)');
   });
 
   describe('on a phone-width screen', () => {

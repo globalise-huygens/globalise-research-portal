@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&family=Noto+Serif:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&display=swap");
 
 .search {
     /* What a part takes from where it is: on the dark ground of the page, or on a sheet of paper
@@ -66,7 +66,8 @@
    ticked by its background alone gets the colours of the system for it */
 @media (forced-colors: active) {
     .search {
-        :global(.toggle)[data-selected] {
+        :global(.toggle)[data-selected],
+        :global(.tool-button)[data-active="true"] {
             background: Highlight;
             color: HighlightText;
             forced-color-adjust: none;

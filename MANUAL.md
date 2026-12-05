@@ -267,6 +267,7 @@ The messages marked as a notice are notes: the query is searched.
 | `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
 | `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
 | `*` | Add letters to the wildcard, as in slav*. |
+| `/.*/` | Add letters to the regular expression, as in /pa+rd/. |
 | `paard ()` | Put a term between the brackets. |
 | `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
 | `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
@@ -311,11 +312,10 @@ Good to know:
 
 The bar shows how it reads your query while you type.
 
-- **An empty bar** says "Search the archives. Press + to see search options". The bar has the
-  look of the search bar of the home page: a grey box with a thin border, as the search field of
-  the filters has.
-- **Colours.** Each part of a query has its own look: words are white, `"phrases"` green,
-  `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
+- **An empty bar** says "Search the archives. Press + to see search options". The bar is a
+  white field, as the fields of the viewer are.
+- **Colours.** Each part of a query has its own look: words are black, `"phrases"` dark green,
+  `AND` `OR` `NOT` `NOT IN` bold and brown, the name of a field (`person:`) teal, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
 - **Pills.** A suggestion that you picked is a pill: one token with the icon and the colour of its
   type (person, place, ship, organisation, polity, concept, event), in the letters of the text
@@ -725,9 +725,9 @@ other.
   fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
   document in the viewer at that place. See "Snippets" below.
 - **A row is no wider than reads easily**, also on a wide screen.
-- **Where a document is in the archive** is one line, from the archive down to the volume. A
-  level that does not fit is cut short; click or tap the line to read all of it. On a small
-  screen only the volume is shown until then.
+- **Where a document is in the archive** is one line: the archive and the volume, with "…" for
+  the levels between them. Point at the line to see all of it, or click or tap it. On a phone
+  only the volume is shown until then.
 - **The years of a record** are the earliest and latest year known of it, not a life span: for a
   person, the first and last year of what the archives say about that person.
 
@@ -766,7 +766,8 @@ A snippet is a piece of the text of a document that shows why the document match
   *timmerma*), the mentions that a pill finds (`place:Batavia`, `ship:*`, `event:Payment`), and
   both sides of a search for words near each other (`(place:Batavia event:Payment)~5` marks
   *Batavia* and the word of the payment).
-- **A snippet is about two lines of the text, with the marked word in the middle**: as much
+- **A snippet is about 200 characters of the text (two lines on a wide screen), with the
+  marked word in the middle**: as much
   text before it as after it, so that you can read what it is about. At the start or the end of
   a document the text is on the other side. Marked words that are close together are in one
   snippet, in the middle of it as a group; a marked word further on has a snippet of its own.

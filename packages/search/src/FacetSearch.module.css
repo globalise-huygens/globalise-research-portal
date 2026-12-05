@@ -6,8 +6,8 @@
     box-sizing: border-box;
     height: var(--s32, 32px);
     padding: 0 var(--s12, 12px);
-    /* As the search bar of the results, and that of the landing page */
-    border: 1px solid var(--color-neutral-600, #525252);
+    /* A line that shows on the grey of the panel (3 to 1) */
+    border: 1px solid var(--color-neutral-500, #808080);
     background: var(--color-neutral-900, #262626);
     color: var(--search-muted);
 

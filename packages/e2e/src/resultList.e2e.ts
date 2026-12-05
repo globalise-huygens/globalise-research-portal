@@ -53,11 +53,11 @@ describe('result list', () => {
       const levels = archive.locator('span');
 
       // The archive, "…" for the levels between, and the volume
-      await expect(levels).toHaveText(['NL-HaNA 1.04.02', '…', /^1389 /]);
+      await expect(levels).toHaveText(['NL-HaNA 1.04.02', '…', /^\d+[A-Z]? /]);
       expect((await archive.boundingBox())?.height).toBeLessThan(24);
       // The whole path is its name, and the tooltip of every part of the line
-      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › 1389 /);
-      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I.* › 1389 /);
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
+      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
 
       await archive.press('Enter');
 
@@ -331,9 +331,14 @@ describe('result list', () => {
 
       // Before: the room for the snippets, and no text that will be replaced by another
       await expect(document.getByTestId('snippet')).toHaveCount(0);
+      const second = results(page).nth(1);
+      const before = (await second.boundingBox())!.y;
       held.resolve(undefined);
 
       await expect(document.getByTestId('snippet')).toHaveCount(3);
+      // The results under it stay about where they were: the room of the snippets was kept, but
+      // for the line that says how many there are
+      expect(Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(40);
       const first = await document.getByTestId('snippet').allInnerTexts();
       await document.getByTestId('more-snippets').click();
       await expect(document.getByTestId('snippet').nth(3)).toBeVisible();

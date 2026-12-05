@@ -8,8 +8,8 @@ export const shownSnippets = 3;
 export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 50);
 
 /**
- * How many snippets of a document are counted, and can be listed, at most. The longest document
- * has some 5,000 snippets for the most common word.
+ * How many snippets of a document can be listed at most, and how many snippets of its translation
+ * the index is asked for. The longest document has some 5,000 snippets for the most common word.
  */
 export const maxSnippets = 10_000;
 
@@ -41,25 +41,11 @@ export function toSnippetHighlight(count: number, translationField?: string): Se
   };
 }
 
-// At most `count` snippets of the translation, when the index has it, with its hits marked
-function toTranslationHighlight(count: number, translationField?: string): Record<string, SearchHighlightField> {
+/** What the index is asked for at most `count` snippets of the translation, when it has it, with its hits marked */
+export function toTranslationHighlight(count: number, translationField?: string): Record<string, SearchHighlightField> {
   return translationField
     ? { [translationField]: { number_of_fragments: count, fragment_size: snippetSize, pre_tags: [hitStart], post_tags: [hitEnd] } }
     : {};
-}
-
-/**
- * What the index is asked to mark for the snippets of one document: every hit in all of its
- * text, which the snippets are then cut from, and the snippets of its English translation, when
- * the index has it, as the index cuts them.
- */
-export function toDocumentHighlight(translationField?: string): SearchHighlight {
-  return {
-    fields: {
-      annotatedText: { type: 'annotated', number_of_fragments: 0 },
-      ...toTranslationHighlight(maxSnippets, translationField),
-    },
-  };
 }
 
 /** A snippet of the text of a document that matches the search */

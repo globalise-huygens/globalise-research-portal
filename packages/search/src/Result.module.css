@@ -1,14 +1,14 @@
 /* A result is a sheet of paper on the parchment of the list (Results.module.css), in the colours of
    the text panel of the viewer: black on paper, and what the page says about it in a dark grey */
 .resultCard {
-    --search-link: var(--color-turquoise-800, #125e64);
+    --search-link: var(--interaction-teal, #125e64);
     --search-muted: var(--color-neutral-700, #4d4d4d);
 
     display: flex;
     flex-direction: row;
     gap: 1.5rem;
     padding: 1rem 1.25rem;
-    background: var(--color-parchment-50, #f8f5f2);
+    background: var(--paper, #f8f5f2);
     color: var(--color-brand-black, #0c0a09);
 
     /* The badge of the type with the dates under it, centred. As wide for every result, so that
@@ -124,9 +124,11 @@
             }
         }
 
-        /* The snippets under each other, with a line between them (Mention.module.css) */
+        /* The snippets under each other, with a line between them (Mention.module.css). The room
+           of a snippet that is on its way follows the width of the list */
         ul.mentions {
             display: flex;
+            container-type: inline-size;
             flex-direction: column;
             list-style-type: none;
             margin: 0;
@@ -237,10 +239,11 @@
         }
     }
 
-    @media (width < 48rem) {
+    /* In a narrow list, on a phone and next to the filters on a small screen, the badge and the
+       dates are above the title: the width is for the texts */
+    @container results (width < 40rem) {
         flex-direction: column;
         gap: var(--s8, 8px);
-        padding: var(--s12, 12px);
         overflow-wrap: anywhere;
 
         /* The badge and the dates next to each other: "13 Feb 1750 – 25 Nov 1750" */
@@ -269,6 +272,10 @@
             margin-bottom: 0;
             font-size: var(--text-sm, 0.875rem);
         }
+    }
+
+    @media (width < 48rem) {
+        padding: var(--s12, 12px);
 
         /* Only the last level, which names the volume; a press shows the others */
         .main .archive:not(.open) span:not(:last-child) {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isBareWildcard, type TreeQuery } from '@knaw-huc/searchfield';
+import { isBareRegex, isBareWildcard, type TreeQuery } from '@knaw-huc/searchfield';
 import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
@@ -21,25 +21,52 @@ const maxVariants = 200;
 export const maxFacetValues = 3000;
 export const maxFacetValueLength = 500;
 
-const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>)
-  .refine((query) => JSON.stringify(query).length <= maxQueryTreeLength, 'The query is too long')
-  .refine((query) => !hasBareWildcard(query), 'A wildcard needs letters');
+const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>).superRefine((query, ctx) => {
+  // A query that is too long is not read any further
+  if (JSON.stringify(query).length > maxQueryTreeLength) {
+    ctx.addIssue({ code: 'custom', message: 'The query is too long' });
+  } else if (asksForEveryWord(query)) {
+    ctx.addIssue({ code: 'custom', message: 'A wildcard or a regular expression needs letters' });
+  }
+});
 
 /**
- * Whether a query tree has a wildcard without letters anywhere in it, as `*` is. The search bar
- * refuses that (`parseQuery`), but a request can be written by hand, and such a wildcard asks
- * the index for every word it has.
+ * Whether a query tree has a part anywhere in it that asks the index for every word it has: a
+ * wildcard or a regular expression without letters, as `*` and the expression `.*` are, or a
+ * word that ends in `*` with nothing before it. The search bar refuses those (`parseQuery`),
+ * with the same rules, but a request can be written by hand. The tree is walked without
+ * recursion: a request can also be nested deeper than a function can call itself.
  */
-function hasBareWildcard(part: unknown): boolean {
-  if (Array.isArray(part)) {
-    return part.some(hasBareWildcard);
+function asksForEveryWord(query: unknown): boolean {
+  const parts = [query];
+  while (parts.length > 0) {
+    const part = parts.pop();
+    if (typeof part !== 'object' || part === null) {
+      continue;
+    }
+    const { type, value } = part as { type?: unknown; value?: unknown };
+    if (isForEveryWord(type, value)) {
+      return true;
+    }
+    for (const inside of Object.values(part)) {
+      parts.push(inside);
+    }
   }
-  if (typeof part !== 'object' || part === null) {
-    return false;
+  return false;
+}
+
+// `value` of a prefix is the text before its `*`, as it is: `\**` is the words that start with a star
+function isForEveryWord(type: unknown, value: unknown): boolean {
+  switch (type) {
+    case 'wildcard':
+      return typeof value !== 'string' || isBareWildcard(value);
+    case 'prefix-wildcard':
+      return typeof value !== 'string' || value === '';
+    case 'regex':
+      return typeof value !== 'string' || isBareRegex(value);
+    default:
+      return false;
   }
-  const { type, value } = part as { type?: unknown; value?: unknown };
-  const isWildcard = type === 'wildcard' || type === 'prefix-wildcard';
-  return (isWildcard && (typeof value !== 'string' || isBareWildcard(value))) || Object.values(part).some(hasBareWildcard);
 }
 
 export const GlobaliseSearchStateSchema = z.object({

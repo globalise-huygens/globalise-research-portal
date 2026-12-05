@@ -4620,3 +4620,93 @@ all of it after the fingers move apart, stays as it is when one finger is lifted
 the finger that is left, and is whole again, and no smaller, after the fingers move together.
 The test fails on the code before decision 235 (the globe stays at 78% of its canvas).
 
+### 248. Review round 1 of the work of 5 December: an independent agent
+
+Lodewijk asked for the reviews of task 12 on this work too: two rounds by an independent agent,
+on unnecessary complexity, duplicated functionality, architectural inconsistencies, unhandled
+edge cases, insufficient test coverage, changes outside the scope, and accessibility. Round 1
+read the five commits on top of `search-vibe`, ran 200,000 generated texts through
+`cutSnippets` and 60,000 generated queries through the parser and the request schema, pinched
+the globe through the DevTools protocol, measured the page at seven widths and ran Lighthouse
+(100 on a desktop and on a phone). No finding of high severity; nothing found in the cutting of
+snippets itself.
+
+Upstream pull requests for the look (the check that every task starts with, which decision 239
+did not log): #281 and #282 (the search guide) change `SearchField.module.css`,
+`SearchField.tsx` and `Layout.tsx`, which the look changes too; nothing of them is taken over,
+and they will need merging by hand. #192 changes `packages/map` (see decision 235). No open
+pull request restyles the search page or changes the snippets.
+
+**Fixed**
+
+1. **The server refused `\**`, which the bar takes** (the words that start with a star): the
+   rule for a wildcard was put on the text before the `*` of a prefix, which is plain text. A
+   prefix is refused only when it is empty. The tests of the schema now take the trees that
+   the parser makes of a list of queries, where one test had a tree that the parser never
+   makes.
+2. **`/.*/` asked for every word, as `*` does**, and passed the bar and the server. A regular
+   expression without a letter or a digit is an error in the bar now ("Add letters to the
+   regular expression, as in /pa+rd/.") and is refused by the server (`isBareRegex`). This is a
+   new rule in the bar, on top of what Lodewijk asked (decision 246): it is the same search by
+   another way.
+3. **The list jumped when the snippets came**: a result kept 34 px per snippet, and a snippet
+   of 200 characters is 55 px on a wide screen and 117 px on a phone, so the results under it
+   moved by 91 to 277 px. The room that is kept follows the width of the list of snippets
+   (`.pending`), in lines. What still moves is the line that says how many snippets there are,
+   which is not known before (28 px, as before this work).
+4. **Between 768 and 900 px a result was cramped**: next to the filters the text of a snippet
+   had 100 to 130 px, twelve lines or more. A result is laid out by the width of its list
+   now, not of the screen: in a narrow list its badge and dates are above the title and the
+   scan of a snippet above its text, as on a phone. (Found with finding 3.)
+5. **The ring of a button of the white bar was 2.2 to 1**: the turquoise of the other rings,
+   on white. It is the teal of the design there (7.5 to 1).
+6. **On a phone narrower than 390 px the fourth order, "Inventory number", could not be seen
+   or tapped**: it went to a second line that the group cut off. From before this work; the
+   group is as high as its buttons now.
+7. **At 320 px a count of six digits was cut ("337,8…")**: the rule for the narrowest phones
+   did not hold at exactly 320 px. It holds below 21rem; the test that reads the tabs at every
+   width allowed one pixel too many, and does not any more.
+8. **A finger next to the globe made it jump** to another size: the drag read every finger on
+   the screen. It reads the fingers on the globe itself.
+9. **A snippet near the end of a document ran on into the copy that the index has of the
+   ending.** `findTextRanges` says where that copy is, and `cutSnippets` does not enter it.
+10. **Contrast**: the line around the search field of the filters (2.1 to 1 on the grey of the
+    panel; now 3 to 1), and the wavy line under a warning in the bar (2.2 to 1 on white; a
+    darker orange now).
+11. **The snippets and the viewer did the same work twice** to place the hits of a document.
+    `documentHits.server.ts` does it for both.
+12. **The check of a request** walked the tree with a function that calls itself, which a tree
+    of 5,000 levels breaks; it walks without that, and a tree that is too long is not read.
+13. **Smaller**: the page number that is open has the colours of the system in forced colours;
+    the search no longer loads Noto Serif; the paper, its surround and the teal are the
+    tokens that the design package has for them (`--paper`, `--paper-surround`,
+    `--interaction-teal`); "3 of 12,000+ snippets" lost its plus, because the count is exact
+    now; a comment in the parser was in the wrong place; a test named the volume of today's
+    first result.
+14. **Docs**: the manual described the bar as grey with white words, and the place in the
+    archive as every level; ARCHITECTURE.md did not have the pinch, the tabs of a phone or
+    the check of a request.
+
+**Left as it is**
+
+- **`archive:""`** asks for every document with a description of its place in the archive, and
+  a fuzzy term without letters can be written by hand. Both are cheap: one field with few
+  values, and the words of one or two letters.
+- **A regular expression with letters can still match every word** (`/[a-z]+/`). The rule is
+  that of the wildcards: it stops the query that says nothing, not every broad one; the time
+  limit of eight seconds is for those.
+- **The order of the keyboard**: bar, "Expand words", the filters, the tabs, the results. The
+  panel of the filters is at the top left now, so the eye meets it first; the bar is the
+  start of the page for the keyboard, and stays that.
+- **The name of the line with the place in the archive** has all levels, and the line shows
+  two (Lighthouse: the name does not hold the visible text). The name is what a screen reader
+  needs; from before this work in the same form.
+- **Between 500 and 767 px a tab is an icon and a count**, though its name would fit: one rule
+  for "a phone" (decision 236).
+- **The globe is drawn twice at the end of a drag** (decision 235): one more quick drawing, for
+  less code in the dev team's package.
+- **The line "3 of 6 snippets"** still comes with the snippets (finding 3).
+
+**Could not be checked**: Safari and Firefox (the tests run in Chromium), a real screen reader,
+and snippets of the translation, which the index does not have.
+

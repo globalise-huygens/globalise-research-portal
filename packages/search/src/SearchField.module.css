@@ -17,6 +17,12 @@
         outline-offset: 1px;
     }
 
+    /* The ring of a button of the bar is on the white of the bar: a dark one (3 to 1 at least) */
+    button.menu-toggle:focus-visible,
+    .buttons button:focus-visible {
+        outline-color: var(--interaction-teal, #125e64);
+    }
+
     /* Opens the + menu. The selector is as strong as the one that takes the look of buttons away
        (Search.module.css) */
     button.menu-toggle {
@@ -176,8 +182,9 @@
             text-underline-offset: 0.25em;
         }
 
+        /* The orange of a warning, dark enough to see on the white of the bar (3 to 1) */
         .warning {
-            text-decoration: underline wavy var(--color-search-hit-active, #ff9632);
+            text-decoration: underline wavy color-mix(in srgb, var(--color-search-hit-active, #ff9632) 60%, black);
             text-decoration-skip-ink: none;
             text-underline-offset: 0.25em;
         }

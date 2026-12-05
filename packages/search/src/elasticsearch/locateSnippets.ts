@@ -12,7 +12,7 @@ import { sameRange, type ToTextRange } from './repeatedText';
  * index. A hit in text that the document does not have at all is an empty place, which is no
  * place of the document: each of those is kept.
  */
-export function withoutRepeatedHits<Hit extends Offsets>(hits: readonly Hit[], toTextRange: ToTextRange = sameRange): Hit[] {
+export function withoutRepeatedHits(hits: readonly Offsets[], toTextRange: ToTextRange = sameRange): Offsets[] {
   const places = new Set<string>();
   return hits.filter((hit) => {
     const { start, end } = toTextRange(hit);

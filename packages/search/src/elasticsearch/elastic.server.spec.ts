@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { getQuery } from '@knaw-huc/searchfield';
+import { fieldRegistry } from '../fields/fieldRegistry';
 import { GlobaliseSearchStateSchema, validateFacets } from './elastic.server';
 
 const schema = GlobaliseSearchStateSchema.extend({ index: z.literal('documents') }).superRefine(validateFacets);
@@ -25,12 +27,35 @@ describe('the query of a request', () => {
   const span = { from: 0, to: 1 };
   const word = (type: string, value: unknown) => ({ type, value, span });
 
+  // The query of the search bar for a text, as the page sends it
+  const typed = (text: string) => {
+    const { query, diagnostics } = getQuery(text, { fields: fieldRegistry });
+    return { query, errors: diagnostics.filter(({ severity }) => severity === 'error').map(({ message }) => message) };
+  };
+
   it('takes a wildcard with letters, anywhere in the query', () => {
     expect(isValid({ query: word('wildcard', '*javaans*') })).toBe(true);
     expect(isValid({ query: word('prefix-wildcard', 'slav') })).toBe(true);
-    // A star that is a character of the word
-    expect(isValid({ query: word('wildcard', '\\**') })).toBe(true);
     expect(isValid({ query: { type: 'field', field: 'settlement', clause: word('prefix-wildcard', 'java'), span } })).toBe(true);
+  });
+
+  it.each([
+    'slav*', '*javaans*', 'j?cob', '*peldoorn', 'settlement:java*', 'ship:*', '"*"', '/pa+rd/', '/Bata.ia/', '/\\d+/',
+    // A star or a question mark that is a character of the word: the words that start with one
+    '\\**', '\\?*', '\\*',
+    '(place:Batavia event:Payment)~5 year:1680-1690', 'peper NOT IN place:*',
+  ])('takes what the search bar takes: %s', (text) => {
+    const { query, errors } = typed(text);
+
+    expect(errors).toEqual([]);
+    expect(isValid({ query })).toBe(true);
+  });
+
+  it.each(['*', '??', '*?*', '/.*/', '/.+/', '/[^ ]*/'])('refuses what the search bar refuses, written by hand: %s', (text) => {
+    expect(typed(text).errors).toHaveLength(1);
+    const pattern = text.startsWith('/') ? word('regex', text.slice(1, -1)) : word('wildcard', text);
+
+    expect(isValid({ query: pattern })).toBe(false);
   });
 
   it('takes "any …", which is no wildcard on the words of the text', () => {
@@ -42,6 +67,20 @@ describe('the query of a request', () => {
     expect(isValid({ query: word('wildcard', '?*?') })).toBe(false);
     expect(isValid({ query: word('prefix-wildcard', '') })).toBe(false);
     expect(isValid({ query: word('wildcard', undefined) })).toBe(false);
+    expect(isValid({ query: word('regex', '.*') })).toBe(false);
+    expect(isValid({ query: word('regex', 5) })).toBe(false);
+  });
+
+  it('reads a query that is nested deeper than a function can call itself', () => {
+    const nested = (inside: object, depth: number) => Array.from({ length: depth })
+      .reduce<object>((clause) => ({ type: 'not', clause, span }), inside);
+
+    expect(isValid({ query: nested(word('term', 'peper'), 4000) })).toBe(true);
+    expect(isValid({ query: nested(word('wildcard', '*'), 4000) })).toBe(false);
+  });
+
+  it('refuses a query that is too long without reading it', () => {
+    expect(isValid({ query: word('term', 'p'.repeat(200_001)) })).toBe(false);
   });
 
   it('refuses it wherever it is in the query', () => {

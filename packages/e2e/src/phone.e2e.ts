@@ -131,10 +131,21 @@ describe('on a phone', () => {
     await expect.poll(async () => (await drawn()).picture).not.toBe(zoomed.picture);
     expect((await drawn()).covered).toBe(100);
 
-    // Together, further than it goes: the whole globe again, and no smaller
-    await pinch(150, 10);
+    // Together, from the sides of the globe, further than it goes: the whole globe again, and no smaller
+    await pinch(Math.floor(box.width / 20) * 10 - 10, 10);
     await touch('touchEnd', []);
     await expect.poll(async () => (await drawn()).covered).toBeLessThan(85);
     expect((await drawn()).covered).toBeGreaterThan(70);
+
+    // A finger on the page next to the globe is no part of a gesture on it: the globe turns
+    // with the finger that is on it, and is no larger
+    const besideGlobe = box.y > 60 ? box.y - 40 : box.y + box.height + 40;
+    const whole = await drawn();
+    await touch('touchStart', [[x, y]]);
+    await touch('touchStart', [[x, y], [x, besideGlobe]]);
+    await touch('touchMove', [[x + 30, y], [x, besideGlobe]]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await drawn()).picture).not.toBe(whole.picture);
+    expect((await drawn()).covered).toBeLessThan(85);
   });
 });

@@ -21,15 +21,23 @@ const isSpace = (character: string | undefined) => character === undefined || /\
  * - A snippet starts and ends at a word, and is a part of the text as it is: the viewer finds the
  *   hit of a snippet by its text.
  *
- * `hits` are the places of the hits in `text`, in its order.
+ * `hits` are the places of the hits in `text`, in its order, each after the one before it.
+ * `leftOut` are parts of `text` that are no text to show, as the copy that the index has of the
+ * end of a document: a snippet does not run on into one.
  */
-export function cutSnippets(text: string, hits: readonly Offsets[], size: number): CutSnippet[] {
+export function cutSnippets(text: string, hits: readonly Offsets[], size: number, leftOut: readonly Offsets[] = []): CutSnippet[] {
   const groups = groupHits(hits, size / 2);
   return groups.map((group, at) => {
     const [firstHit] = group;
     const span = toSpan(group);
-    const from = at > 0 ? Math.ceil((toSpan(groups[at - 1]).end + span.start) / 2) : 0;
-    const to = at < groups.length - 1 ? Math.floor((span.end + groups[at + 1][0].start) / 2) : text.length;
+    const from = Math.max(
+      at > 0 ? Math.ceil((toSpan(groups[at - 1]).end + span.start) / 2) : 0,
+      ...leftOut.filter((part) => part.end <= span.start).map((part) => part.end),
+    );
+    const to = Math.min(
+      at < groups.length - 1 ? Math.floor((span.end + groups[at + 1][0].start) / 2) : text.length,
+      ...leftOut.filter((part) => part.start >= span.end).map((part) => part.start),
+    );
     const { start, end } = toWholeWords(text, toWindow(span, size, from, to), span);
     return {
       firstHit,
@@ -55,9 +63,9 @@ function groupHits(hits: readonly Offsets[], maxSpan: number): Offsets[][] {
   return groups;
 }
 
-// From the start of the first hit of a group to the end of the hit that ends last
+// From the start of the first hit of a group to the end of its last
 function toSpan(group: readonly Offsets[]): Offsets {
-  return { start: group[0].start, end: Math.max(...group.map(({ end }) => end)) };
+  return { start: group[0].start, end: group[group.length - 1].end };
 }
 
 // `size` characters with `span` in the middle, between `from` and `to`: what does not fit on one

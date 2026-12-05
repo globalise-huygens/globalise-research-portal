@@ -5,18 +5,15 @@ import { idBase, parseDocumentName } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { cutSnippets } from './cutSnippets';
-import { findHitsInText } from './findHitsInText';
+import { allHitsOfText, locateDocumentHits } from './documentHits.server';
 import { locateSnippets, withoutRepeatedHits } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
-import { countThroughDocument } from './scanOffsets';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
-import { selectTextRangeMappings } from './selectTextRangeMappings.server';
-import { findTextRanges } from './textOffsets.server';
 import { createTimedCache } from './timedCache';
 import { toTranslationSnippet } from './toTranslationSnippet';
 import { findTranslationField } from '../fields/fieldRegistry';
 import documents from '../indices/documents/index.ts';
-import { type DocumentSnippets, maxSnippets, type Snippet, snippetSize, toDocumentHighlight } from '../indices/documents/snippets';
+import { type DocumentSnippets, maxSnippets, type Snippet, snippetSize, toTranslationHighlight } from '../indices/documents/snippets';
 
 const DocumentSnippetsRequestSchema = GlobaliseSearchStateSchema
   .extend({
@@ -41,7 +38,8 @@ const cachedTranslations = createTimedCache({ maxAge: 10 * 60 * 1000, maxEntries
  *
  * The index marks every hit in the text of the document, as it does for the viewer, and the
  * snippets are cut around the hits here, with each hit in the middle of its snippet
- * (cutSnippets.ts): the snippets that the index cuts have their text before the hit.
+ * (cutSnippets.ts): the snippets that the index cuts have their text before the hit. Those of
+ * the translation, when the index has it, are still cut by the index.
  */
 const documentSnippets = createServerFn({ method: 'POST' })
   .validator(DocumentSnippetsRequestSchema)
@@ -53,11 +51,10 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const found = await elastic.search<{ annotatedText?: string }>({
       index: documents.esIndex,
       size: 1,
-      // The text itself too: the places of the hits are counted in it (findHitsInText)
       _source: ['annotatedText'],
       timeout: searchTimeout,
       query: query ?? undefined,
-      highlight: toDocumentHighlight(translationField),
+      highlight: { fields: { annotatedText: allHitsOfText, ...toTranslationHighlight(maxSnippets, translationField) } },
     });
     // What Elasticsearch has when it is stopped is a part of the hits: not shown as all of them
     if (found.timed_out) {
@@ -84,12 +81,12 @@ export default documentSnippets;
 // The snippets of the text of a document, each a passage around its hits, with their scans.
 // `markedText` is the text of the document with the hits of the search marked in it, and
 // `annotatedText` that text as the index has it. The index has some of the text twice: a hit in
-// such a repeat is the hit in the text that it repeats, and has no snippet of its own
+// such a repeat is the hit in the text that it repeats, and has no snippet of its own, and the
+// copy at the end of a document is no text for a snippet to run on into
 async function cutWithScans(document: string, markedText: string, annotatedText: string): Promise<Snippet[]> {
-  const { plainText, hits } = findHitsInText(markedText, annotatedText);
-  const mappings = countThroughDocument(selectTextRangeMappings(document));
-  const toTextRange = await findTextRanges(document, plainText, mappings);
-  return locateSnippets(cutSnippets(plainText, withoutRepeatedHits(hits, toTextRange), snippetSize), mappings, toTextRange);
+  const { plainText, hits, mappings, toTextRange, copyAtEnd } = await locateDocumentHits(document, markedText, annotatedText);
+  const cut = cutSnippets(plainText, withoutRepeatedHits(hits, toTextRange), snippetSize, copyAtEnd ? [copyAtEnd] : []);
+  return locateSnippets(cut, mappings, toTextRange);
 }
 
 async function withTranslationScans(document: string, snippets: Snippet[]): Promise<Snippet[]> {

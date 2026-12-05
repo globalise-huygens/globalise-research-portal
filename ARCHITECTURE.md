@@ -537,6 +537,9 @@ packages/search/src/
 - **The counts** are one server function for all tabs. It gets the selected facets of every tab
   and counts each tab with its own (`toTabFacets`). The tabs whose index has records are looked up
   once an hour; the others are not shown.
+- **On a phone a tab is its icon and its count** (below 48rem, DECISIONS.md decision 236): the
+  name is in the tab for a screen reader, one pixel wide, and the brackets of the count are not
+  shown. Four in a row; two in a column narrower than 21rem.
 - **The open tab is url state only**: `useActiveIndex` reads it, `ResultTabs` writes it with a new
   history entry. The search state of `faceted-search-react` holds the query and the facets of
   every tab; `getSearchState(state, expansions, tab)` picks those of a tab.
@@ -635,7 +638,10 @@ packages/search/src/
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
   `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
   those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
-  is loaded when a tab with one is opened.
+  is loaded when a tab with one is opened. One finger or the mouse turns it, the wheel zooms
+  it, and so do two fingers (`handleDrag.ts` of `@globalise/map`, DECISIONS.md decision 235):
+  the drag takes the touches before the zoom behaviour sees them, so it zooms itself and tells
+  the zoom behaviour the scale when it ends. Only the fingers on the globe itself count.
 - **Cards of values.** The pointer on a value of a facet that is a record shows its card
   (`RecordPreview.tsx`): the popover card and the preview card of the design package, as the tags
   of the viewer use them, filled by `getResourcePreview` of `@globalise/object-card` from the
@@ -750,7 +756,9 @@ packages/search/src/
     that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
     note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
     an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
-    most).
+    most). A result is laid out by the width of its list, not of the screen (the container
+    `results`): in a narrow list, on a phone and next to the filters on a small screen, its
+    badge and dates are above its title, and the scan of a snippet above its text.
   - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the
     first column, from the top of the page to its end, each filter under a bar as the sections
     of the viewer's sidebar have (`Facet.module.css`); the second column has the bar, what is
@@ -835,6 +843,13 @@ packages/search/src/
   request that fails says so. Both are `askedWithinTimeLimit`, which goes in the options of
   every query that asks with `withinTimeLimit`. A query that can be cancelled (the suggestions, the
   years of the ships) hands its own signal in, and is not asked again once that is stopped.
+- **What a request can ask for.** Every search request passes `GlobaliseSearchStateSchema`
+  (`elastic.server.ts`): a query tree of 200 kB at most, with no part that asks the index for
+  every word it has. That is a wildcard or a regular expression without letters (`*`, `/.*/`)
+  or a word that ends in `*` with nothing before it; the search bar refuses the same with the
+  same rules (`isBareWildcard` and `isBareRegex` of the searchfield package), but a request can
+  be written by hand (DECISIONS.md, decisions 246 and 248). The search server itself is not
+  protected by this.
 - **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
   values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,
   eight seconds: the server function then fails with the message that says what to change
@@ -869,6 +884,8 @@ packages/search/src/
   elasticsearch/
     documentSnippets.server.ts
                             the snippets of one document for a search, with their scans
+    documentHits.server.ts  the hits of a search in the text of a document, with what places
+                            them on its scans: for the snippets and for the viewer
     cutSnippets.ts          the text of a document and the places of its hits → its snippets
     locateSnippets.ts       the scan of each snippet of the text, and the hits without those in
                             text that the index repeats
@@ -908,8 +925,10 @@ packages/app/src/share/useResolveManifestRoute.ts
   in the middle, with as much text before it as after it; hits within half a snippet of each
   other in one snippet, in the middle as a group; no text in two snippets (two snippets next to
   each other meet halfway between their hits); what a snippet can't have on one side, it has
-  on the other; cut at words. A snippet is a part of the text as it is, because the viewer
-  finds the hit of a snippet by its text. The three snippets that the search of the list
+  on the other; cut at words; not running on into the copy that the index has of the end of
+  a document. A snippet is a part of the text as it is, because the viewer finds the hit of a
+  snippet by its text. Until its snippets are there, a result keeps about their room
+  (`.pending` in `Mention.module.css`, by the width of the list). The three snippets that the search of the list
   counts, and the snippets of the translation, are still cut by the index (`fragment_size` of
   `snippetSize`).
 - **The link** of a snippet is its document with the url parameters of the search and
@@ -1012,9 +1031,11 @@ packages/app/src/share/useResolveManifestRoute.ts
     the archive and an unknown field, the switch both ways, remove, undo, the keyboard, a
     phone-width screen; and the look of a pill: the letters of the text, as wide as what is in
     it, one line with a long label.
-  - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
-    under the end of the tabs, the search bar above the results, the filters on a phone, and the
-    straight corners of the tabs and buttons.
+  - `searchLayout`: how the page lines up: the panel of the filters, the tabs on every width,
+    the order and the page sizes under the end of the tabs, the bar, the tabs and the results
+    in the middle of a large screen, the orders on the narrowest phones, the ring of the
+    buttons of the bar, the filters on a phone, and the straight corners of the tabs and
+    buttons.
   - `workedExamples`: the worked examples of glob-portal-infomodel#122 (section 4), one test
     each, from the query in the bar to what it opens on.
   - `requests`: task 12: a request without an answer is stopped after ten seconds with a message
@@ -1025,7 +1046,8 @@ packages/app/src/share/useResolveManifestRoute.ts
     a desktop and for a phone), and the names of the bars of the date histogram. Lighthouse is
     run with `pnpm dlx` at a fixed version: the first run downloads it.
   - `phone`: the way through the search on a phone of 390 px, by touch: the bar, the tabs, the
-    filters in their panel, a document in the viewer.
+    filters in their panel, a document in the viewer; and the globe of the filters with two
+    fingers (touches sent through the DevTools protocol of Chromium).
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.

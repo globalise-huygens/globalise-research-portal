@@ -90,7 +90,7 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
       {data && (more > 0 || canShowFewer) && (
         <div className={classes.moreMentions}>
           <span data-test="snippet-count">
-            {toNumberText(shown)} of {toNumberText(data.total)}{data.total >= maxSnippets && '+'} snippets
+            {toNumberText(shown)} of {toNumberText(data.total)} snippets
           </span>
 
           {more > 0 && (

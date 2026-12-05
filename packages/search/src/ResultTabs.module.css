@@ -47,8 +47,9 @@
         @media (width < 48rem) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
 
-            /* The narrowest phones: a count of six digits does not fit in a quarter of the column */
-            @container (width < 20rem) {
+            /* The narrowest phones (320 px, which is a column of 18rem and the room around it): a
+               count of six digits does not fit in a quarter of the column */
+            @container (width < 21rem) {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }

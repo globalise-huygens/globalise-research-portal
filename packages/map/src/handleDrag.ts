@@ -21,8 +21,15 @@ export default function handleDrag(projection: GeoProjection, scaleExtent: [numb
   let d0 = 0;
   let k0 = 0;
 
+  // Where the pointers of a gesture are: the mouse, or the fingers that are on the globe itself.
+  // A finger elsewhere on the page is no part of it
+  function pointersOn(event: DragEvent, element: HTMLCanvasElement): [number, number][] {
+    const { targetTouches } = event.sourceEvent as Partial<TouchEvent>;
+    return pointers(targetTouches ?? event, element);
+  }
+
   function position(event: DragEvent, element: HTMLCanvasElement): Position {
-    const pts = pointers(event, element);
+    const pts = pointersOn(event, element);
     if (pts.length === 1) {
       return pts[0];
     }
@@ -74,7 +81,7 @@ export default function handleDrag(projection: GeoProjection, scaleExtent: [numb
 
   // One of two fingers is lifted: the other goes on from where it is, not from between the two
   function dragEnded(this: HTMLCanvasElement, event: DragEvent) {
-    if (pointers(event, this).length > 0) {
+    if (pointersOn(event, this).length > 0) {
       dragStarted.call(this, event);
     }
   }

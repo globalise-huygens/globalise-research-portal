@@ -28,9 +28,12 @@
 
     /* Straight corners, as the tabs above it */
     .sort {
-        /* On the narrowest screens, or a page that is zoomed in far, the orders go on two lines */
+        /* On the narrowest screens, or a page that is zoomed in far, the orders go on two lines:
+           the group is as high as they are (the design package gives it the height of one line) */
         max-width: 100%;
+        height: auto;
         flex-wrap: wrap;
+        overflow: visible;
         border-radius: 0;
         letter-spacing: 0;
 

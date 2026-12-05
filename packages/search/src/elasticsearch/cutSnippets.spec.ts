@@ -95,6 +95,30 @@ describe(cutSnippets.name, () => {
     expect(cut(text, 'peper').map(marked)).toEqual([['peper']]);
   });
 
+  it('does not run on into a part of the text that is left out, and has more text on its other side', () => {
+    // The index has the last 60 characters of this text twice; the hit is 3 words before the end of the first
+    const document = toText(60, { 56: 'peper' });
+    const text = `${document}${document.slice(-60)}`;
+    const copy = { start: document.length, end: text.length };
+    const [hit] = find(text, 'peper');
+
+    const [{ snippet }] = cutSnippets(text, [hit], 60, [copy]);
+
+    expect(snippet.text.endsWith('peper abcde abcde abcde')).toBe(true);
+    expect(snippet.text.length).toBeGreaterThan(48);
+    // Without it the snippet has the start of the copy after the end of the document
+    expect(cutSnippets(text, [hit], 60)[0].snippet.text.endsWith('peper abcde abcde abcde')).toBe(false);
+  });
+
+  it('does not start in a part that is left out before its hit', () => {
+    const text = toText(60, { 30: 'peper' });
+    const [hit] = find(text, 'peper');
+
+    const [{ snippet }] = cutSnippets(text, [hit], 60, [{ start: 0, end: hit.start - 12 }]);
+
+    expect(snippet.text.startsWith('abcde abcde peper')).toBe(true);
+  });
+
   it('has no snippets for a text without hits', () => {
     expect(cutSnippets('abcde abcde', [], 60)).toEqual([]);
   });
