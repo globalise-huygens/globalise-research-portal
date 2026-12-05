@@ -1,4 +1,40 @@
 @layer components {
+  .concept-card-page {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .concept-overview-link {
+    display: inline-flex;
+    width: fit-content;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--s8);
+    padding-block: var(--s8);
+    color: var(--color-neutral-300);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .concept-overview-link:hover {
+    color: var(--color-brand-white);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .concept-overview-link:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .concept-overview-link svg {
+    width: var(--s16);
+    height: var(--s16);
+  }
+
   .concept-card {
     width: 100%;
     max-width: none;
