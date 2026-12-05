@@ -6,6 +6,7 @@ import { Tooltip } from './Tooltip';
 import { EntityBadge, type EntityBadgeType } from './EntityBadge';
 import { getEntityTypeLabel, type EntityType } from './EntityIcon';
 import { getPresentationFamily } from '@globalise/common';
+import { ObjectCardExternalLink } from './ObjectCard';
 
 export type EntityPreviewCardAutomationBadge = 'ner' | 'lin';
 
@@ -19,6 +20,7 @@ export type EntityPreviewCardData = {
   icon?: React.ReactNode;
   openFullCardLabel?: string;
   openFullCardHref?: string;
+  openFullCardExternal?: boolean;
 };
 
 export type EntityPreviewCardProps = {
@@ -69,6 +71,18 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
   const automationBadges = getAutomationBadges(data.badges);
   const openFullCardLabel = data.openFullCardLabel ?? 'Open full object card';
   const categoryLabel = getEntityTypeLabel(data.type);
+  let title = data.title;
+  if (data.openFullCardHref) {
+    if (data.openFullCardExternal) {
+      title = (
+        <ObjectCardExternalLink href={data.openFullCardHref}>
+          {data.title}
+        </ObjectCardExternalLink>
+      );
+    } else {
+      title = <a href={data.openFullCardHref}>{data.title}</a>;
+    }
+  }
 
   return (
     <Popover
@@ -111,9 +125,7 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
             ))}
           </div>
           <div className="title preview-card-title">
-            {data.openFullCardHref ? (
-              <a href={data.openFullCardHref}>{data.title}</a>
-            ) : data.title}
+            {title}
           </div>
         </div>
 
@@ -123,6 +135,8 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
               href={data.openFullCardHref}
               aria-label={openFullCardLabel}
               className="icon-action"
+              target={data.openFullCardExternal ? '_blank' : undefined}
+              rel={data.openFullCardExternal ? 'noopener noreferrer' : undefined}
             >
               <IconArrowTopRight aria-hidden="true" className="icon-action-icon" />
             </a>

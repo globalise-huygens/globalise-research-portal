@@ -36,7 +36,6 @@ export function RelationLink({
   if (!href) {
     return <span className="relation">{linkLabel}</span>;
   }
-
   const objectCardPath = createObjectCardPath(href);
   const type = getLinkedArtEntityType(href);
   if (objectCardPath && (type === 'voyage' || type === 'rulership')) {

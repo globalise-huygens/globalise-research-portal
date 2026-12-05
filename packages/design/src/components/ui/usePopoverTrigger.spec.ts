@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  usePopoverCardState,
+  type PopoverCardState,
+} from './usePopoverCardState';
 import {
   resolvePopoverAction,
   type PopoverCardOpening,
@@ -73,3 +79,90 @@ describe('resolvePopoverAction', () => {
     });
   });
 });
+
+
+describe('popover closing after pointer leave', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { focus: 'mouse trigger', hovered: false, closes: true },
+    { focus: 'keyboard trigger', hovered: false, closes: false },
+    { focus: 'popup', hovered: false, closes: false },
+    { focus: 'outside', hovered: false, closes: true },
+    { focus: 'outside', hovered: true, closes: false },
+  ])('$focus, hovered=$hovered: closes=$closes', ({
+    focus, hovered, closes,
+  }) => {
+    const { state, onOpenChange } = renderPopoverState(focus);
+    state.keepOpen();
+    onOpenChange.mockClear();
+    state.setCardHovered(hovered);
+    state.scheduleClose();
+
+    vi.advanceTimersByTime(199);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+
+    if (closes) {
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    } else {
+      expect(onOpenChange).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps mouse focus open for the default link behavior', () => {
+    const { state, onOpenChange } = renderPopoverState(
+      'mouse trigger', false,
+    );
+    state.keepOpen();
+    onOpenChange.mockClear();
+    state.scheduleClose();
+    vi.advanceTimersByTime(200);
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
+
+function renderPopoverState(
+  focus: string,
+  focusRequiresFocusVisible = true,
+) {
+  vi.useFakeTimers();
+  class FocusedElement {
+    matches(selector: string) {
+      return selector === ':focus-visible' && focus === 'keyboard trigger';
+    }
+  }
+  const focused = new FocusedElement();
+  vi.stubGlobal('Element', FocusedElement);
+  vi.stubGlobal('document', { activeElement: focused });
+  const trigger = {
+    contains: (element: unknown) => element === focused
+      && focus.endsWith('trigger'),
+  } as unknown as Element;
+  const popup = {
+    contains: (element: unknown) => element === focused && focus === 'popup',
+  } as unknown as HTMLElement;
+  const onOpenChange = vi.fn();
+  let state: PopoverCardState | undefined;
+
+  function Harness() {
+    state = usePopoverCardState(trigger, {
+      hasContent: true,
+      onOpenChange,
+      focusRequiresFocusVisible,
+    });
+    if (state.popupElement !== popup) {
+      state.setPopupElement(popup);
+    }
+    return null;
+  }
+
+  renderToStaticMarkup(createElement(Harness));
+  if (!state) {
+    throw new Error('Popover state was not rendered');
+  }
+  return { state, onOpenChange };
+}
