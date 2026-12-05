@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from 'react-aria-components';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { cn, ExpandCollapseIcon, IconExpandSection } from '@globalise/design';
 import Mention from '../../Mention';
@@ -25,17 +25,32 @@ export function DocumentResultContent({ result }: { result: DocumentSearchResult
 }
 
 /**
- * Where a document is in the archive, on one line: a level that does not fit is cut short. A
- * press shows all of it, on as many lines as it takes: the pointer has the tooltip, a finger and
- * the keyboard have not.
+ * Where a document is in the archive, on one line: the archive and the volume, which say the
+ * most, with "…" for the levels between them. The pointer on it shows all of it in a tooltip; a
+ * press shows all of it too, on as many lines as it takes, as a finger and the keyboard have no
+ * tooltip. Every level is in the button, the ones that are not seen too: its name is what is read
+ * on it, with the levels between, so that it is found by what it shows (speech control).
  */
 function ArchivePath({ levels }: { levels: string[] }) {
   const [isOpen, setIsOpen] = useState(false);
   const path = levels.join(' › ');
+  const volume = levels.length - 1;
   return (
     <Button className={cn(classes.archive, isOpen && classes.open)} aria-expanded={isOpen}
-      aria-label={`Place in the archive: ${path}`} onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
-      {levels.map((level, idx) => <span key={idx} title={isOpen ? undefined : path}>{level}</span>)}
+      onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
+      <VisuallyHidden elementType="span">Place in the archive: </VisuallyHidden>
+      {levels.map((level, idx) => {
+        const isBetween = idx > 0 && idx < volume;
+        return (
+          <Fragment key={idx}>
+            {isBetween && idx === 1 && <span className={classes.leftOut} aria-hidden="true" title={path}>…</span>}
+            <span className={cn(classes.level, isBetween && classes.between)} title={isOpen ? undefined : path}
+              data-test="archive-level">
+              {level}
+            </span>
+          </Fragment>
+        );
+      })}
     </Button>
   );
 }
@@ -80,12 +95,17 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
           <li key={idx} className={cn(mentionClasses.mention, mentionClasses.pending)} aria-hidden="true"/>)}
       </ul>
 
+      {/* The room of the line under them: a document with three snippets in the list mostly has more */}
+      {!data && !isError && result.shownSnippets >= shownSnippets && (
+        <div className={classes.moreMentions} aria-hidden="true">&nbsp;</div>
+      )}
+
       {isError && <RequestError message="The snippets of this document could not be loaded." onRetry={() => void refetch()}/>}
 
       {data && (more > 0 || canShowFewer) && (
         <div className={classes.moreMentions}>
           <span data-test="snippet-count">
-            {toNumberText(shown)} of {toNumberText(data.total)}{data.total >= maxSnippets && '+'} snippets
+            {toNumberText(shown)} of {toNumberText(data.total)} snippets
           </span>
 
           {more > 0 && (

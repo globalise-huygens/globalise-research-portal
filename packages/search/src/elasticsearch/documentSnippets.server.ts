@@ -4,18 +4,15 @@ import { fetchJson, type LinkedArtNode } from '@globalise/common';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
-import { locateSnippets } from './locateSnippets';
+import { allHitsOfText, locateDocumentHits } from './documentHits.server';
+import { toDocumentSnippets } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
-import { parseAnnotatedText } from './parseAnnotatedText';
-import { countThroughDocument } from './scanOffsets';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
-import { selectTextRangeMappings } from './selectTextRangeMappings.server';
-import { findTextRanges } from './textOffsets.server';
 import { createTimedCache } from './timedCache';
-import { toSnippet, toTranslationSnippet } from './toSnippet';
+import { toTranslationSnippet } from './toTranslationSnippet';
 import { findTranslationField } from '../fields/fieldRegistry';
 import documents from '../indices/documents/index.ts';
-import { type DocumentSnippets, maxSnippets, type Snippet, toSnippetHighlight } from '../indices/documents/snippets';
+import { type DocumentSnippets, maxSnippets, type Snippet, snippetSize, toTranslationHighlight } from '../indices/documents/snippets';
 
 const DocumentSnippetsRequestSchema = GlobaliseSearchStateSchema
   .extend({
@@ -37,6 +34,11 @@ const cachedTranslations = createTimedCache({ maxAge: 10 * 60 * 1000, maxEntries
  * first: who searches the translation reads English (glob-portal-infomodel#122, section 1.6). The
  * result list asks this per document that comes into view. The search of the list can't give
  * them: it gives the best passages of a document, not the first, and not where they are.
+ *
+ * The index marks every hit in the text of the document, as it does for the viewer, and the
+ * snippets are cut around the hits here, with each hit in the middle of its snippet
+ * (cutSnippets.ts): the snippets that the index cuts have their text before the hit. Those of
+ * the translation, when the index has it, are still cut by the index.
  */
 const documentSnippets = createServerFn({ method: 'POST' })
   .validator(DocumentSnippetsRequestSchema)
@@ -45,27 +47,28 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const query = await getSearchQuery(elastic, documents, data.query, {
       selected: data.facets, documentName: data.document, expansions: data.queryExpansions,
     });
-    const [found, plainText] = await Promise.all([
-      elastic.search({
-        index: documents.esIndex,
-        size: 1,
-        _source: false,
-        timeout: searchTimeout,
-        query: query ?? undefined,
-        highlight: toSnippetHighlight(maxSnippets, translationField),
-      }),
-      fetchPlainText(data.document),
-    ]);
-    // What Elasticsearch has when it is stopped is a part of the snippets: not shown as all of them
+    const found = await elastic.search<{ annotatedText?: string }>({
+      index: documents.esIndex,
+      size: 1,
+      _source: ['annotatedText'],
+      timeout: searchTimeout,
+      query: query ?? undefined,
+      highlight: { fields: { annotatedText: allHitsOfText, ...toTranslationHighlight(maxSnippets, translationField) } },
+    });
+    // What Elasticsearch has when it is stopped is a part of the hits: not shown as all of them
     if (found.timed_out) {
       throw new Error(toTimeoutMessage(data.query));
     }
-    const highlight = found.hits.hits[0]?.highlight ?? {};
+    const [hit] = found.hits.hits;
+    const highlight = hit?.highlight ?? {};
     const ofTranslation = translationField ? highlight[translationField] ?? [] : [];
-    const ofText = highlight.annotatedText ?? [];
+    const [markedText] = highlight.annotatedText ?? [];
     const translated = ofTranslation.slice(0, data.limit).map(toTranslationSnippet);
-    // All of them, to count the passages of the document: the index has some of its text twice
-    const original = await withScans(data.document, ofText.map(toSnippet), plainText);
+    // All of them, to count the passages of the document
+    // `markedText` is the text of the document with the hits of the search marked in it
+    const original = markedText === undefined
+      ? []
+      : toDocumentSnippets(await locateDocumentHits(data.document, markedText, hit._source?.annotatedText ?? markedText), snippetSize);
 
     return {
       total: ofTranslation.length + original.length,
@@ -75,33 +78,12 @@ const documentSnippets = createServerFn({ method: 'POST' })
 
 export default documentSnippets;
 
-// The snippets that are each a passage of the document, with their scans. `plainText` is the text
-// of the document in the index, in which the snippets are found
-async function withScans(document: string, snippets: Snippet[], plainText: string): Promise<Snippet[]> {
-  if (snippets.length === 0) {
-    return snippets;
-  }
-  const mappings = countThroughDocument(selectTextRangeMappings(document));
-  return locateSnippets(snippets, plainText, mappings, await findTextRanges(document, plainText, mappings));
-}
-
 async function withTranslationScans(document: string, snippets: Snippet[]): Promise<Snippet[]> {
   if (snippets.length === 0) {
     return snippets;
   }
   const pages = locateTranslationSnippets(snippets, await fetchPageTranslations(document));
   return snippets.map((snippet, at) => ({ ...snippet, page: pages[at] }));
-}
-
-// The text of a document without its annotations: what the offsets of the offset database count in
-async function fetchPlainText(document: string): Promise<string> {
-  const found = await elastic.search<{ annotatedText?: string }>({
-    index: documents.esIndex,
-    size: 1,
-    _source: ['annotatedText'],
-    query: { term: { name: document } },
-  });
-  return parseAnnotatedText(found.hits.hits[0]?._source?.annotatedText ?? '').plainText;
 }
 
 // The translation of each page of a document, from its record on the data server. Without the

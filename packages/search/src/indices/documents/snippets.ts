@@ -1,4 +1,4 @@
-import type { SearchHighlight } from '@elastic/elasticsearch/lib/api/types';
+import type { SearchHighlight, SearchHighlightField } from '@elastic/elasticsearch/lib/api/types';
 import type { Offsets } from '@knaw-huc/faceted-search-react';
 
 /** How many snippets of a document a result shows before it is asked for more */
@@ -8,10 +8,19 @@ export const shownSnippets = 3;
 export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 50);
 
 /**
- * How many snippets of a document are counted, and can be listed, at most. The longest document
- * has some 5,000 snippets for the most common word.
+ * How many snippets of a document can be listed at most, and how many snippets of its translation
+ * the index is asked for. The longest document has some 5,000 snippets for the most common word.
  */
 export const maxSnippets = 10_000;
+
+/**
+ * About how many characters a snippet has: its hits, with as much text before them as after
+ * them. The snippets of the text of a document are cut by the search itself (cutSnippets.ts).
+ * The index, which cuts those of the list and of the translation, puts the text before the hit
+ * first: with its own 100 characters most snippets of these texts ended at their hit
+ * (DECISIONS.md, decision 243).
+ */
+export const snippetSize = 200;
 
 // What the index writes around a hit in the translation, which has no annotations to write it in:
 // two characters that no text has
@@ -26,10 +35,17 @@ export const hitEnd = '\uE001';
 export function toSnippetHighlight(count: number, translationField?: string): SearchHighlight {
   return {
     fields: {
-      annotatedText: { type: 'annotated', number_of_fragments: count },
-      ...(translationField && { [translationField]: { number_of_fragments: count, pre_tags: [hitStart], post_tags: [hitEnd] } }),
+      annotatedText: { type: 'annotated', number_of_fragments: count, fragment_size: snippetSize },
+      ...toTranslationHighlight(count, translationField),
     },
   };
+}
+
+/** What the index is asked for at most `count` snippets of the translation, when it has it, with its hits marked */
+export function toTranslationHighlight(count: number, translationField?: string): Record<string, SearchHighlightField> {
+  return translationField
+    ? { [translationField]: { number_of_fragments: count, fragment_size: snippetSize, pre_tags: [hitStart], post_tags: [hitEnd] } }
+    : {};
 }
 
 /** A snippet of the text of a document that matches the search */

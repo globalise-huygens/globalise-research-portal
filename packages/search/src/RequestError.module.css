@@ -5,7 +5,8 @@
     gap: var(--s8, 8px);
     margin: 0;
     padding-block: var(--s8, 8px);
-    color: var(--color-brand-white, #fff);
+    /* On the dark ground of the page, and on the paper of a result */
+    color: inherit;
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;
@@ -15,7 +16,7 @@
     .retry {
         border-bottom: 1px solid currentColor;
         background: transparent;
-        color: var(--color-brand-turquoise, #29bfcc);
+        color: var(--search-link);
 
         &:hover,
         &[data-hovered] {

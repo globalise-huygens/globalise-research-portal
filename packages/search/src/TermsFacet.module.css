@@ -4,7 +4,7 @@
     align-items: baseline;
     gap: var(--s4, 4px) var(--s12, 12px);
     margin: var(--s12, 12px) 0 0;
-    color: var(--color-neutral-400, #999);
+    color: var(--search-muted);
     font-size: var(--text-xs, 0.75rem);
 
     .button {

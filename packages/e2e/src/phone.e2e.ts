@@ -80,4 +80,72 @@ describe('on a phone', () => {
     await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/inventory:\d+\/.*q=batavia/);
     await expectFitsScreen(page);
   });
+
+  // Lodewijk, 5 December: the globe could not be zoomed on a phone (DECISIONS.md, decision 235)
+  it('zooms the globe of the filters with two fingers, and turns it with the one that stays', async ({ page }) => {
+    await page.goto('/search?tab=ships&q=batavia');
+    await page.getByRole('button', { name: 'Open filters' }).tap();
+    const canvas = page.getByRole('dialog').getByTestId('results-globe').locator('canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    // Until the globe has turned to its places
+    await page.waitForTimeout(2500);
+    const box = (await canvas.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+
+    // Touches with two fingers are sent through the browser itself: the page has one finger
+    const browser = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', fingers: [number, number][]) => browser
+      .send('Input.dispatchTouchEvent', { type, touchPoints: fingers.map(([left, top], id) => ({ x: left, y: top, id })) });
+    const pinch = async (from: number, to: number) => {
+      await touch('touchStart', [[x - from, y]]);
+      await touch('touchStart', [[x - from, y], [x + from, y]]);
+      const step = from < to ? 10 : -10;
+      for (let apart = from; apart !== to; apart += step) {
+        await touch('touchMove', [[x - apart - step, y], [x + apart + step, y]]);
+      }
+    };
+    // How much of the canvas the globe covers, in percent, and what it shows: the picture itself
+    const drawn = () => canvas.evaluate((element: HTMLCanvasElement) => {
+      const { data } = element.getContext('2d')!.getImageData(0, 0, element.width, element.height);
+      let covered = 0;
+      for (let at = 3; at < data.length; at += 4) {
+        covered += data[at] > 0 ? 1 : 0;
+      }
+      return { covered: Math.round(100 * covered / (element.width * element.height)), picture: element.toDataURL() };
+    });
+    // A whole globe is a circle in a square: 79% of it
+    expect((await drawn()).covered).toBeLessThan(85);
+
+    // Apart: the globe is larger than its canvas
+    await pinch(20, 100);
+    await expect.poll(async () => (await drawn()).covered).toBe(100);
+
+    // One finger is lifted: the globe stays as it is, and turns with the finger that is left
+    await touch('touchEnd', [[x - 100, y]]);
+    await page.waitForTimeout(300);
+    const zoomed = await drawn();
+    await touch('touchMove', [[x - 100, y]]);
+    expect((await drawn()).picture).toBe(zoomed.picture);
+    await touch('touchMove', [[x - 40, y]]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await drawn()).picture).not.toBe(zoomed.picture);
+    expect((await drawn()).covered).toBe(100);
+
+    // Together, from the sides of the globe, further than it goes: the whole globe again, and no smaller
+    await pinch(Math.floor(box.width / 20) * 10 - 10, 10);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await drawn()).covered).toBeLessThan(85);
+    expect((await drawn()).covered).toBeGreaterThan(70);
+
+    // A finger on the page next to the globe is no part of a gesture on it: the globe turns
+    // with the finger that is on it, and is no larger
+    const besideGlobe = box.y > 60 ? box.y - 40 : box.y + box.height + 40;
+    const whole = await drawn();
+    await touch('touchStart', [[x, y]]);
+    await touch('touchStart', [[x, y], [x, besideGlobe]]);
+    await touch('touchMove', [[x + 30, y], [x, besideGlobe]]);
+    await touch('touchEnd', []);
+    await expect.poll(async () => (await drawn()).picture).not.toBe(whole.picture);
+    expect((await drawn()).covered).toBeLessThan(85);
+  });
 });

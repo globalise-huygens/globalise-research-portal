@@ -84,16 +84,17 @@ describe('snippets', () => {
   });
 
   describe('how a snippet looks', () => {
-    it('marks what the search found in the colour of a search hit in the viewer', async ({ page }) => {
+    it('marks what the search found in the colour of the hit that the viewer is on', async ({ page }) => {
       await searchFor(page, 'peper');
       const hitColour = await page.evaluate(() => {
         const probe = document.body.appendChild(document.createElement('span'));
-        probe.style.color = 'var(--search-hit)';
+        probe.style.color = 'var(--search-hit-active)';
         const colour = getComputedStyle(probe).color;
         probe.remove();
         return colour;
       });
 
+      expect(hitColour).toBe('rgb(255, 150, 50)');
       expect(await marks(page).first().evaluate((mark) => getComputedStyle(mark).backgroundColor)).toBe(hitColour);
     });
 
@@ -304,10 +305,14 @@ const byRelevance = new Set(['batavia NOT IN place:*', 'batavia NOT IN place']);
 async function openFirstSnippet(page: Page): Promise<{ scan: string; word: string }> {
   const located = snippets(page).filter({ has: page.getByTestId('snippet-scan') });
   await expect(located.first()).toBeVisible();
-  const hrefs = await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  const withRightOffsets = hrefs.findIndex(hasRightOffsets);
-  expect(withRightOffsets, 'a snippet of a document that the offset database has right').not.toBe(-1);
-  const snippet = located.nth(withRightOffsets);
+  // The snippets of each document come when they are there: the first ones can be of a document
+  // that the offset database has wrong
+  const findWithRightOffsets = async () => (await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? '')))
+    .find(hasRightOffsets);
+  await expect.poll(findWithRightOffsets, 'a snippet of a document that the offset database has right').toBeDefined();
+  // By its link: where it is in the list changes while the snippets of other documents come
+  const href = (await findWithRightOffsets())!;
+  const snippet = located.and(page.locator(`[href="${href.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"]`)).first();
   const scan = (await snippet.getByTestId('snippet-scan').innerText()).replace('Scan ', '');
   const word = await snippet.locator('mark').first().innerText();
 

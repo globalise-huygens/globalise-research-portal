@@ -1,13 +1,15 @@
+/* A result is a sheet of paper on the parchment of the list (Results.module.css), in the colours of
+   the text panel of the viewer: black on paper, and what the page says about it in a dark grey */
 .resultCard {
+    --search-link: var(--interaction-teal, #125e64);
+    --search-muted: var(--color-neutral-700, #4d4d4d);
+
     display: flex;
     flex-direction: row;
     gap: 1.5rem;
-    padding: 1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.1);
-
-    &:last-child {
-        border-bottom: none;
-    }
+    padding: 1rem 1.25rem;
+    background: var(--paper, #f8f5f2);
+    color: var(--color-brand-black, #0c0a09);
 
     /* The badge of the type with the dates under it, centred. As wide for every result, so that
        the titles of a list are in line */
@@ -60,7 +62,7 @@
         /* What the dates are, right above them: "active" */
         .period-label {
             margin-bottom: -0.5rem;
-            color: var(--color-neutral-400, #999);
+            color: var(--search-muted);
             font-size: var(--text-xs, 0.75rem);
             line-height: 1rem;
         }
@@ -93,6 +95,11 @@
             &[data-focus-visible] {
                 text-decoration: underline;
             }
+
+            &[data-focus-visible] {
+                outline: 2px solid var(--search-link);
+                outline-offset: 2px;
+            }
         }
 
         ul.metadata {
@@ -101,7 +108,7 @@
             margin: 0;
             padding: 0;
 
-            color: #99a1af;
+            color: var(--search-muted);
             font-size: 0.8rem;
             letter-spacing: -0.02em;
             line-height: 1.1;
@@ -117,13 +124,15 @@
             }
         }
 
+        /* The snippets under each other, with a line between them (Mention.module.css). The room
+           of a snippet that is on its way follows the width of the list */
         ul.mentions {
             display: flex;
+            container-type: inline-size;
             flex-direction: column;
             list-style-type: none;
             margin: 0;
             padding: 0;
-            gap: 0.5rem;
         }
 
         /* Under the snippets: how many of them are shown, and the buttons for more and fewer */
@@ -132,8 +141,7 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 0.25rem 1rem;
-            padding-left: 0.625rem;
-            color: #99a1af;
+            color: var(--search-muted);
             font-variant-numeric: tabular-nums;
             font-size: 0.8rem;
             letter-spacing: -0.02em;
@@ -145,7 +153,8 @@
             align-items: center;
             gap: 0.25rem;
             background: transparent;
-            color: var(--color-brand-white, #fff);
+            color: var(--search-link);
+            font-weight: 600;
             white-space: nowrap;
 
             svg {
@@ -169,14 +178,17 @@
             }
         }
 
-        /* Where a document is in the archive, on one line. A level that does not fit is cut short;
-           the first and the last, which say the most, are cut last. A press shows all of it */
+        /* Where a document is in the archive, on one line: the first level and the last, which say
+           the most, with "…" for the levels between them. The pointer on it shows all of it, and so
+           does a press, on as many lines as it takes. A level that is not seen is still read out:
+           the name of the button is the whole path */
         .archive {
+            position: relative;
             display: flex;
             min-width: 0;
             max-width: 100%;
             background: transparent;
-            color: #99a1af;
+            color: var(--color-parchment-800, #5d4736);
             cursor: pointer;
             font-size: 0.8rem;
             font-style: italic;
@@ -185,31 +197,43 @@
             text-align: start;
             white-space: nowrap;
 
-            span {
+            .level,
+            .left-out {
+                flex: none;
+            }
+
+            /* The volume itself is cut short when it does not fit in the rest of the line */
+            .level:last-child {
                 flex: 0 1 auto;
-                min-width: 2.5rem;
+                min-width: 0;
                 overflow: hidden;
+                /* Room for the last letter, which leans over the end of the line */
+                padding-right: 0.2em;
                 text-overflow: ellipsis;
+            }
 
-                &:first-child {
-                    flex-shrink: 0;
-                }
+            /* The sign between two levels. Read out with a space after it, as it is seen */
+            .left-out::before,
+            .level ~ .level::before {
+                content: '›' / '› ';
+                margin-inline: 0.2rem;
+            }
 
-                /* The volume itself: whole, unless it would take most of the line */
-                &:last-child {
-                    flex-shrink: 0;
-                    max-width: 55%;
-                }
-
-                /* The sign between two levels is not read out: the label of the button has the path */
-                &:not(:first-child)::before {
-                    content: '›' / '';
-                    margin-inline: 0.2rem;
-                }
+            &:not(.open) .between {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
             }
 
             &[data-hovered] {
-                color: var(--color-neutral-200, #e5e5e5);
+                color: var(--color-brand-black, #0c0a09);
+            }
+
+            &[data-focus-visible] {
+                outline: 2px solid var(--search-link);
+                outline-offset: 2px;
             }
 
             /* All of it, on as many lines as it takes */
@@ -217,20 +241,25 @@
                 flex-wrap: wrap;
                 white-space: normal;
 
-                span,
-                span:last-child {
-                    min-width: 0;
-                    max-width: none;
+                .left-out {
+                    display: none;
+                }
+
+                .level,
+                .level:last-child {
+                    flex: none;
+                    max-width: 100%;
                     overflow: visible;
                 }
             }
         }
     }
 
-    @media (width < 48rem) {
+    /* On a phone, and next to the filters on a small screen (a list under 36rem), the badge and
+       the dates are above the title: the width is for the texts */
+    @media (width < 61rem) {
         flex-direction: column;
         gap: var(--s8, 8px);
-        padding: var(--s12, 12px) 0;
         overflow-wrap: anywhere;
 
         /* The badge and the dates next to each other: "13 Feb 1750 – 25 Nov 1750" */
@@ -259,17 +288,24 @@
             margin-bottom: 0;
             font-size: var(--text-sm, 0.875rem);
         }
+    }
+
+    @media (width < 48rem) {
+        padding: var(--s12, 12px);
 
         /* Only the last level, which names the volume; a press shows the others */
-        .main .archive:not(.open) span:not(:last-child) {
-            display: none;
-        }
+        .main .archive:not(.open) {
+            .left-out {
+                display: none;
+            }
 
-        .main .archive:not(.open) span:last-child {
-            max-width: 100%;
-
-            &::before {
-                content: none;
+            .level:not(:last-child),
+            .level:last-child::before {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
             }
         }
     }

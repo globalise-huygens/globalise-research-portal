@@ -161,7 +161,7 @@ class QueryBuilder {
     if (!term) {return null;}
 
     const word = readWord(this.withoutSign(term));
-    if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
+    if (word.type === 'wildcard' && isBareWildcard(word.value)) {
       this.error(term, 'Add letters to the wildcard, as in slav*.');
       return null;
     }
@@ -228,6 +228,10 @@ class QueryBuilder {
     }
     // Keep the escapes of the regular expression itself (`\d`); only `\/` is the grammar's own
     const value = this.text(node).slice(1, -1).replace(/\\\//g, '/');
+    if (isBareRegex(value)) {
+      this.error(node, 'Add letters to the regular expression, as in /pa+rd/.');
+      return null;
+    }
     return this.withBase({ type: 'regex', value }, node);
   }
 
@@ -441,6 +445,23 @@ const operatorWords: Record<string, string | undefined> = {
   and: 'Terms next to each other are all searched already; the operator is AND in capitals.',
   not: 'To leave a term out, write NOT in capitals.',
 };
+
+/**
+ * Whether the pattern of a wildcard is wildcards alone, as `*` and `??` are: it matches every word
+ * of an index, which no search is meant to ask for.
+ */
+export function isBareWildcard(pattern: string): boolean {
+  return !/[^*?]/.test(pattern);
+}
+
+/**
+ * Whether a regular expression is "any character" and how often alone, as `.*`, `.+` and `.{0,}`
+ * are: what `*` is for a wildcard. It matches every word of an index. An expression with
+ * anything else in it says something of the words to find: `.*-.*`, `=`, `\d+`.
+ */
+export function isBareRegex(pattern: string): boolean {
+  return /^(?:[.*+?]|\{\d*,?\d*\})*$/.test(pattern);
+}
 
 type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };
 

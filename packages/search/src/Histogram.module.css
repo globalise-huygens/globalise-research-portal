@@ -1,6 +1,7 @@
 .histogram {
     margin-inline: var(--s8);
-    fill: var(--color-neutral-50);
+    /* In the parchment of the viewer */
+    fill: var(--color-parchment-300, #d2c1b1);
 
     .barchart-bar {
          pointer-events: all;

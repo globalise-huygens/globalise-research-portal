@@ -1,19 +1,18 @@
-/* As wide as its text, and no wider than the list: a short snippet is a short bar. A shade above
-   the page, no more: a list of them should not be a wall */
+/* A snippet is a line of the text of the archive, on the paper of its result as in the text panel
+   of the viewer, with a line above it */
 .mention {
-    width: fit-content;
-    max-width: 100%;
-    background: var(--color-neutral-900, #262626);
+    border-top: 1px solid var(--color-parchment-200, #e1d6cb);
 
     &:has([data-hovered]) {
-        background: var(--color-neutral-800, #363636);
+        background: var(--color-parchment-100, #f0ebe5);
     }
 
-    /* What the search found, in the yellow that the viewer gives a search hit */
+    /* What the search found, in the orange that the viewer gives the hit it is on: the hit of a
+       snippet is the one that the viewer opens on */
     mark {
         padding: 0 0.125rem;
         border-radius: 0.125rem;
-        background: var(--search-hit, #ff0);
+        background: var(--search-hit-active, #ff9632);
         box-decoration-break: clone;
         color: var(--color-brand-black, #0c0a09);
         font-weight: 600;
@@ -23,43 +22,93 @@
 .link {
     display: flex;
     align-items: baseline;
-    gap: 0.625rem;
-    padding: 0.375rem 0.625rem;
+    gap: 0.75rem;
+    padding: 0.4375rem 0;
     color: inherit;
     text-decoration: none;
 
     &:focus-visible {
-        outline: 2px solid currentColor;
+        outline: 2px solid var(--search-link);
         outline-offset: -2px;
     }
 
-    /* The scan above the text, where the width is for the text */
-    @media (width < 48rem) {
+    /* The scan above the text, where the width is for the text: on a phone, and next to the
+       filters on a small screen (a list of snippets under 30rem) */
+    @media (width < 57.5rem) {
         flex-direction: column;
-        gap: 0;
+        align-items: flex-start;
+        gap: 0.125rem;
     }
 
     /* And where it says which text the snippet is from: that is too long to stand before it */
     &.named {
         flex-direction: column;
-        gap: 0;
+        align-items: flex-start;
+        gap: 0.125rem;
     }
 }
 
-/* In front of the text, as wide for every snippet of a list, so that the texts are in line */
+/* The scan of a snippet, as the label of the open scan in the viewer. In front of the text, as
+   wide for every snippet of a list, so that the texts are in line */
 .scan {
     flex: none;
-    min-width: 4rem;
-    color: #99a1af;
+    min-width: 4.5rem;
+    padding-inline: 0.375rem;
+    background: var(--interaction-teal, #125e64);
+    color: var(--color-brand-white, #fff);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: center;
     white-space: nowrap;
 }
 
-/* The room of a snippet that is being asked for: as high as a line of text, without a text */
+/* The room of a snippet that is being asked for, without a text: as high as a snippet mostly is,
+   so that the results under it stay where they are. A snippet is about 200 characters
+   (`snippetSize`), which are some 1340 px of text, on as many lines as fit in the width of the
+   list: next to the scan, which takes 5.25rem, or under it (`.link`), where the scan is a line
+   too. A snippet is a line shorter or longer now and then */
 .pending {
-    width: min(100%, 32rem);
-    height: 2rem;
-    opacity: 0.6;
-}
+    --lines: 2;
+    --scan-gap: 0rem;
 
+    height: calc(var(--lines) * 1.25rem + 0.9375rem + var(--scan-gap));
+    opacity: 0.6;
+
+    @container (width < 47rem) {
+        --lines: 3;
+    }
+
+    @container (width < 33.2rem) {
+        --lines: 4;
+    }
+
+    @container (width < 26.2rem) {
+        --lines: 5;
+    }
+
+    @media (width < 57.5rem) {
+        --lines: 3;
+        --scan-gap: 0.125rem;
+
+        @container (width < 40rem) {
+            --lines: 4;
+        }
+
+        @container (width < 27.9rem) {
+            --lines: 5;
+        }
+
+        @container (width < 20.9rem) {
+            --lines: 6;
+        }
+
+        @container (width < 16.75rem) {
+            --lines: 7;
+        }
+
+        @container (width < 14rem) {
+            --lines: 8;
+        }
+    }
+}

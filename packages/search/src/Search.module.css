@@ -1,8 +1,22 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&family=Noto+Serif:wght@400;500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&display=swap");
 
 .search {
+    /* What a part takes from where it is: on the dark ground of the page, or on a sheet of paper
+       (Result.module.css). The colour of what is selected is the parchment of the viewer */
+    --search-link: var(--color-brand-turquoise, #29bfcc);
+    --search-muted: var(--color-neutral-300, #b3b3b3);
+    --search-selected: var(--color-parchment-300, #d2c1b1);
+    /* How wide the bar, the tabs and a result are at most: wider than that, the lines of a result
+       are too long to read. On a larger screen they are in the middle of the room next to the
+       filters (`--search-side` in Layout.module.css) */
+    --results-width: 88rem;
+
+    /* The page fills the height of the screen, so that the panel of the filters reaches its end.
+       It is as wide as the screen and no wider, whatever is in the bar */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-height: 100%;
-    background: var(--color-brand-black, #0c0a09);
+    background: var(--color-neutral-900, #262626);
     color: var(--color-brand-white, #fff);
     color-scheme: dark;
     font-family: var(--font-sans, "Noto Sans", sans-serif);
@@ -35,8 +49,16 @@
     }
 
     button:focus-visible {
-        outline: 2px solid var(--color-brand-turquoise, #29bfcc);
+        outline: 2px solid var(--search-link);
         outline-offset: 2px;
+    }
+
+    /* A selected button of the design package (the order, the pages, the size of a page) is in the
+       parchment of the selected tab */
+    :global(.toggle)[data-selected],
+    :global(.tool-button)[data-active="true"] {
+        background: var(--search-selected);
+        color: var(--color-brand-black, #0c0a09);
     }
 }
 
@@ -44,7 +66,8 @@
    ticked by its background alone gets the colours of the system for it */
 @media (forced-colors: active) {
     .search {
-        :global(.toggle)[data-selected] {
+        :global(.toggle)[data-selected],
+        :global(.tool-button)[data-active="true"] {
             background: Highlight;
             color: HighlightText;
             forced-color-adjust: none;

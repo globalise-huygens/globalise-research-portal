@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
+import type { Offsets } from '@knaw-huc/faceted-search-react';
 import type { TextRangeMapping } from './calculateHtrOffsets';
 import { endsWithLines, findCopyAtEnd, findRepeatsWithin, fitLines, skipRepeats, withoutRepeats, type ToTextRange } from './repeatedText';
 import { createTimedCache, oneHour } from './timedCache';
@@ -29,11 +30,28 @@ const leastFit = 0.9;
  * ends. A text that fits as it is needs no correction. Without the text of the inventory number,
  * or when it does not make the lines fit, the places are taken as the index has them: right up
  * to the first repeat.
+ *
+ * @returns the function that gives those places, and the copy at the end of the text, if any
  */
-export async function findTextRanges(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<ToTextRange> {
-  const inventory = parseDocumentName(documentName)?.inventory;
+export async function findTextRanges(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<TextRanges> {
   const linesEnd = mappings.at(-1)?.normalizedTo ?? indexText.length;
   const copyAtEnd = findCopyAtEnd(indexText, linesEnd);
+  return { toTextRange: await findToTextRange(documentName, indexText, mappings, linesEnd, copyAtEnd), copyAtEnd };
+}
+
+export type TextRanges = {
+  toTextRange: ToTextRange;
+  copyAtEnd?: Offsets;
+};
+
+async function findToTextRange(
+  documentName: string,
+  indexText: string,
+  mappings: readonly TextRangeMapping[],
+  linesEnd: number,
+  copyAtEnd: Offsets | undefined,
+): Promise<ToTextRange> {
+  const inventory = parseDocumentName(documentName)?.inventory;
   const atEnd = copyAtEnd ? [copyAtEnd] : [];
   const text = indexText.slice(0, copyAtEnd?.start);
   const fit = fitLines(text, mappings);

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TreeQuery } from '@knaw-huc/searchfield';
+import { isBareRegex, isBareWildcard, type TreeQuery } from '@knaw-huc/searchfield';
 import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
@@ -13,6 +13,9 @@ import { maxExpandedTerms } from '../queryExpansion/getExpandableTerms';
 // More than a query and its variants ever are; a request with more is not a search. A query tree
 // has its text at every level, so it is some times larger than the query of the search bar
 const maxQueryTreeLength = 200_000;
+// Deeper than a query ever is: brackets in brackets, each some levels of the tree. What reads a
+// tree after this check (JSON.stringify, the compilers) calls itself per level
+const maxQueryTreeDepth = 200;
 const maxTermLength = 200;
 const maxVariants = 200;
 
@@ -21,8 +24,57 @@ const maxVariants = 200;
 export const maxFacetValues = 3000;
 export const maxFacetValueLength = 500;
 
-const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>)
-  .refine((query) => JSON.stringify(query).length <= maxQueryTreeLength, 'The query is too long');
+const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>).superRefine((query, ctx) => {
+  const problem = findProblem(query);
+  if (problem) {
+    ctx.addIssue({ code: 'custom', message: problem });
+  } else if (JSON.stringify(query).length > maxQueryTreeLength) {
+    ctx.addIssue({ code: 'custom', message: 'The query is too long' });
+  }
+});
+
+/**
+ * What is wrong with a query tree, if anything: it is nested deeper than a query ever is, or it
+ * has a part anywhere in it that asks the index for every word it has. That is a wildcard of
+ * `*` and `?` alone, a regular expression of "any character" alone (`.*`), or a word that ends
+ * in `*` with nothing before it. The search bar refuses those (`parseQuery`), with the same
+ * rules, but a request can be written by hand. The tree is walked without recursion: a request
+ * can be nested deeper than a function can call itself.
+ */
+function findProblem(query: unknown): string | undefined {
+  const parts = [{ part: query, depth: 1 }];
+  while (parts.length > 0) {
+    const { part, depth } = parts.pop()!;
+    if (typeof part !== 'object' || part === null) {
+      continue;
+    }
+    if (depth > maxQueryTreeDepth) {
+      return 'The query is nested too deep';
+    }
+    const { type, value } = part as { type?: unknown; value?: unknown };
+    if (isForEveryWord(type, value)) {
+      return 'A wildcard or a regular expression needs more than “any character”';
+    }
+    for (const inside of Object.values(part)) {
+      parts.push({ part: inside, depth: depth + 1 });
+    }
+  }
+  return undefined;
+}
+
+// `value` of a prefix is the text before its `*`, as it is: `\**` is the words that start with a star
+function isForEveryWord(type: unknown, value: unknown): boolean {
+  switch (type) {
+    case 'wildcard':
+      return typeof value !== 'string' || isBareWildcard(value);
+    case 'prefix-wildcard':
+      return typeof value !== 'string' || value === '';
+    case 'regex':
+      return typeof value !== 'string' || isBareRegex(value);
+    default:
+      return false;
+  }
+}
 
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),

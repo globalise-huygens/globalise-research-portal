@@ -142,10 +142,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
         </div>
       </div>
 
-      <div className={classes.selectionSpacer} aria-hidden="true"/>
-
-      {/* What is said about the query is above the two columns, so that the search field of the
-          facets and the tabs start on one line */}
+      {/* What is said about the query, above the tabs */}
       {!isMobile && <div className={classes.resultsIntro}><ResultsHeader/></div>}
 
       {!isMobile && (

@@ -32,7 +32,7 @@ glob-portal-infomodel#124) is made from this file.
 1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
    below for what the bar shows and does.
 2. The result list shows the documents that match, ten on a page. Each result has snippets of the
-   text with the matching words marked in yellow. See "The result list" below for what a result shows, the
+   text with the matching words marked in orange. See "The result list" below for what a result shows, the
    pages and the order, and "Snippets" for what a snippet shows.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
    highlighted. The title opens the document in the viewer as well.
@@ -267,6 +267,7 @@ The messages marked as a notice are notes: the query is searched.
 | `batavia NOT IN schip` | Put a field after NOT IN, as in batavia NOT IN place:*. |
 | `year:1690-1680` | Put the earlier year first, as in year:1680-1690. |
 | `*` | Add letters to the wildcard, as in slav*. |
+| `/.*/` | Add letters to the regular expression, as in /pa+rd/. |
 | `paard ()` | Put a term between the brackets. |
 | `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
 | `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
@@ -311,11 +312,10 @@ Good to know:
 
 The bar shows how it reads your query while you type.
 
-- **An empty bar** says "Search the archives. Press + to see search options". The bar has the
-  look of the search bar of the home page: a grey box with a thin border, as the search field of
-  the filters has.
-- **Colours.** Each part of a query has its own look: words are white, `"phrases"` green,
-  `AND` `OR` `NOT` `NOT IN` bold and sand-coloured, the name of a field (`person:`) blue, the
+- **An empty bar** says "Search the archives. Press + to see search options". The bar is a
+  white field, as the fields of the viewer are.
+- **Colours.** Each part of a query has its own look: words are black, `"phrases"` dark green,
+  `AND` `OR` `NOT` `NOT IN` bold and brown, the name of a field (`person:`) teal, the
   wildcards `*` and `?` red, and the markers `~1`, `~5` and `^2` olive.
 - **Pills.** A suggestion that you picked is a pill: one token with the icon and the colour of its
   type (person, place, ship, organisation, polity, concept, event), in the letters of the text
@@ -695,7 +695,7 @@ other.
 
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
-| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line, and the snippets |
+| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and every place it is part of |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
@@ -725,9 +725,9 @@ other.
   fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
   document in the viewer at that place. See "Snippets" below.
 - **A row is no wider than reads easily**, also on a wide screen.
-- **Where a document is in the archive** is one line, from the archive down to the volume. A
-  level that does not fit is cut short; click or tap the line to read all of it. On a small
-  screen only the volume is shown until then.
+- **Where a document is in the archive** is one line: the archive and the volume, with "…" for
+  the levels between them. Point at the line to see all of it, or click or tap it. On a phone
+  only the volume is shown until then.
 - **The years of a record** are the earliest and latest year known of it, not a life span: for a
   person, the first and last year of what the archives say about that person.
 
@@ -759,12 +759,19 @@ Examples:
 
 A snippet is a piece of the text of a document that shows why the document matched.
 
-- **The matching words are marked in yellow**, the colour of a search hit in the viewer, for
+- **The matching words are marked in orange**, the colour that the viewer gives the hit it
+  opens on (its other hits are yellow), for
   every kind of search: the words you typed and their spelling variants (`paard` also marks
   *paert*), what a wildcard or a `~` finds (`slav*` marks *slaven*, `timmerman~1` marks
   *timmerma*), the mentions that a pill finds (`place:Batavia`, `ship:*`, `event:Payment`), and
   both sides of a search for words near each other (`(place:Batavia event:Payment)~5` marks
   *Batavia* and the word of the payment).
+- **A snippet is about 200 characters of the text (two lines on a wide screen), with the
+  marked word in the middle**: as much
+  text before it as after it, so that you can read what it is about. At the start or the end of
+  a document the text is on the other side. Marked words that are close together are in one
+  snippet, in the middle of it as a group; a marked word further on has a snippet of its own.
+  No text is in two snippets.
 - **Every snippet says on which scan it is** ("Scan 939"): the scan of its first marked word.
 - **A passage is shown once.** The search index has the last part of many documents twice. A
   snippet from such a copy is the same passage as the one before it, so it is left out and not
@@ -859,7 +866,8 @@ search bar says what you are looking for on all tabs.
   be in the label; capitals and accents don't matter. A value is also found by its other names:
   `batavia` finds the place *Jakarta*, which then shows "Batavia" behind its label, and `soldaat`
   finds the occupation *soldier*.
-- **The chips above the results** are the selected filters of the open tab. Remove one with its ×,
+- **The chips above the results** are the selected filters of the open tab, in a row under the
+  line that reads the query back. Without a filter the row is not there. Remove one with its ×,
   or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
   another tab and back, and they are still there.
 - **The filters and the results scroll together with the page.** When one of the two is shorter,
@@ -980,8 +988,10 @@ sideways.
   filters of the open tab. Tick a value and the results behind the panel follow. Close the panel
   with its ✕, or tap next to it. The filters you ticked are chips under the bar; the × of a chip
   takes a filter away without opening the panel.
-- **The tabs** are two next to each other, each with its name and its count.
+- **The tabs** are four in a row, each the icon of its type and its count, without its name.
+  The line under the tabs names what the open tab shows ("1–10 of 92 ships").
 - **A result** shows of its place in the archive only the volume; tap that line for all of it.
+- **The globe** of the filters turns with one finger and zooms with two (pinch).
 - **Tap a pill** for its card, and a snippet to open the document in the viewer.
 - The cards of the values of a filter need a pointer; on a phone, open the object card from a
   result.
@@ -1006,6 +1016,9 @@ inside a part the arrow keys move.
   when it appears. Its "Try again" button is right behind it.
 - Lighthouse gives `/search?q=batavia` an accessibility score of 100, on a desktop and on a
   phone; a test asks for 90 or more.
+- The line that says where a document is in the archive is a button, named "Place in the
+  archive:" and every level, also while it shows the archive and the volume only. Speech
+  control finds it by what it shows ("NL-HaNA 1.04.02", or the volume).
 - In the high contrast of the system (forced colours) the open tab, the chosen order, a ticked
   filter and a pill keep a mark that shows.
 - With the page zoomed in to 200% nothing is cut off. At 400% the card of a pill scrolls, and the

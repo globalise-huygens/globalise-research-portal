@@ -4412,3 +4412,465 @@ Tests of this round: `queryLanguage.spec.ts` (the three notes, and where there i
 `manual.spec.ts` (the three new rows of mistakes), `countTabs.spec.ts` (the order), and the
 end-to-end files of the tabs, the result list, the layout, the search bar, the reading of a
 query, the worked examples and the phone. No complete run, as he said.
+
+## Small fixes after Lodewijk's test on a phone (5 December 2026)
+
+Branch `search-vibe-13-small-fixes`. Lodewijk tests locally and comes back with more; the code
+reviews, the screenshots and the pull request come at the end of the rounds, as he asked.
+
+Upstream pull requests that touch this code, checked on 5 December: #192 (the globe of a
+person's places) changes `packages/map/src/drawMap.ts` and `WorldMap.tsx`: it names the zoom
+behaviour `zoomBehavior` and adds buttons to zoom; it has no pinch. The change here uses the
+same name, so the two merge without a rewrite. #281 and #282 (the search guide) touch
+`SearchField.module.css` and `Layout.tsx`; nothing of them is taken over. #289, #333 and #340
+don't touch what changes here.
+
+### 235. Two fingers zoom the globe
+
+On a phone the globe could not be zoomed. `d3-drag` takes the touches before `d3-zoom` sees
+them (it stops the event), so `d3-zoom` only ever got the wheel. The drag now zooms itself
+while two fingers move apart or together (`handleDrag.ts`), around the place between the
+fingers, within the limits of the zoom behaviour. When the drag ends, the zoom behaviour is
+told the scale (`drawMap.ts`), so that the wheel goes on from there. When one of two fingers is
+lifted, the other goes on from where it is: before, the globe jumped to the place between the
+two.
+
+This is a change in the dev team's `packages/map`, kept to those two files.
+
+- **Not done**: a test. A pinch needs touch events with two points, which Playwright only has
+  through the DevTools protocol of Chromium. Tried by hand that way (zooms in, back out to the
+  smallest size, no jump, the wheel goes on); an end-to-end test of it comes with the review
+  round.
+
+### 236. On a phone a tab is its icon and its count (overwrites the phone part of decision 224)
+
+Lodewijk: the row of tabs is too busy on a phone. Below 48rem a tab shows the icon of its type
+and its count, four in a row (two in a column narrower than 20rem, where a count of six digits
+does not fit in a quarter). The name stays in the tab for a screen reader, and the count has no
+brackets there. My addition: on the selected tab the icon is as dark as the count, on every
+width, because the light colours of some types (a conversion, a concept) could not be told from
+the ground of a selected tab.
+
+### 237. A conversion has the icon of its object card
+
+`EntityTag` of the design package showed a conversion with the icon of a document; the badge of
+its object card has `IconToll`. `EntityTag` now has that one too. This changes the dev team's
+component (one line), so a link to a conversion in an object card has the icon too.
+
+### 238. A date of a result is never broken; more room around the line above the list
+
+On a phone the years of a result could break in the middle ("171" above "9"): the row breaks
+its texts anywhere, and the dates were part of that. A date now stays whole and goes under the
+badge when the line is too narrow. Not reproduced in Chromium at 390px, where it fitted; the
+rule holds in every engine. And there is more room between the tabs, the line with the number
+of results and the first result, on every width.
+
+## The look of the viewer (5 December 2026)
+
+Branch `search-vibe-14-viewer-look`, on top of the small fixes.
+
+### 239. Why, and how it was chosen
+
+Lodewijk: "I like how the search works now, but find that it looks so different from the
+viewer that it links to": the search was black, the viewer has greys (#363636, #262626) and the
+parchment #d2c1b1. He asked for three mock-ups first. They were a canvas with three steps:
+(1) only the greys and the panels of the viewer, (2) that and the snippets on paper, (3) that
+and the results as sheets of paper on parchment. He chose 3, for all tabs and the phone, and
+named two things of the mock-ups to keep: the sans for the headings of the filters, and the
+short place in the archive of a document.
+
+### 240. The place of a document in the archive: the first level and the last (overwrites the line of decision 91 about it)
+
+A document showed every level of its place in the archive on one line, each cut short. It now
+shows the archive and the volume with "…" between them: `NL-HaNA 1.04.02 › … › 1389 1684 XXXX.
+Achtste boek: …`. The pointer on the line shows all of it in a tooltip, as before, and a press
+still opens all of it on as many lines as it takes: a finger and the keyboard have no tooltip.
+On a phone the line stays the volume alone.
+
+### 241. The frame, the colours and the fonts of the viewer
+
+All colours are tokens of `@globalise/design`; nothing in the design package changes.
+
+- **The frame.** The filters are a grey panel (`neutral-800`) against the left side, from the
+  top of the page to its end, with a bar per filter as the sections of the viewer's sidebar
+  ("Table of Contents"): `neutral-900`, 48px, the heading in the sans. The page no longer has a
+  margin left and right, as the viewer has none. The bar, the tabs and what is said about the
+  query are on `neutral-900`, the ground of the viewer's toolbars. The search bar starts 24px
+  under the site header, where it was 64px.
+- **The results** are sheets of paper (`parchment-50`, black text) on the parchment that the
+  viewer has around a scan (`parchment-300`), which reaches from the filters to the edge of the
+  screen (for how wide a result is, see decision 242). The snippets are lines on the paper with
+  a line between them; the scan of a snippet is a label as that of the open scan in the viewer
+  (`turquoise-800`, white). A marked word keeps the yellow of the viewer.
+- **What is selected** is in the parchment: the open tab, the order, the page and the size of
+  a page, the open item of the + menu. It was white.
+- **The search bar** is a white field, as the fields of the viewer. The editor has its light
+  theme (a dark cursor), and the parts of a query have the dark shades of the same colours
+  (`mint-800`, `turquoise-700`, `vermilion-700`, `parchment-700`), each at least 4.5 to 1 on
+  white. The list of suggestions and the card of a pill stay dark, as the menus of the viewer.
+- **The pages** are under the parchment on the dark ground, as the bar under a scan.
+- **Fonts.** The headings of the filters and of the + menu are in the sans (they were in the
+  serif, decision 174): the viewer has no serif in its panels.
+- **Greys that can be read.** A note on the panel of the filters is `neutral-300` (5.7 to 1 on
+  `neutral-800`; `neutral-400` is 4.2 to 1), on paper `neutral-700`. A link is the turquoise on
+  the dark ground and `turquoise-800` on paper.
+- **Not taken from the mock-up**: an icon in the bar of every filter. The filters have no
+  icons, and the tabs differ in which filters they have; left for a later round if wanted.
+- **Kept as it was**: the height that a row of a ship keeps for its years, which come after the
+  list (decision 217), so the sheets of that tab are higher than their text; the row under the
+  bar that waits for the chips of the filters (decision 192).
+
+### 242. A large screen: a wider panel, wider results, and the rest in the middle (overwrites the widths of decision 116)
+
+Lodewijk, on the first version of decision 241: "on a large screen, there's a large area to the
+right where nothing happens". He left the way to me (centre everything from the search bar
+down, or scale everything), and then asked whether widening both the filters and the results
+would work.
+
+- **Wider results**: the bar, the tabs and a result are 88rem at most (`--results-width`), where
+  they were 72rem. On a screen of 1920px they fill the room next to the filters.
+- **A wider panel**: from 120rem (1920px) the panel of the filters is 26rem, where the sidebar
+  of the viewer stops at 22rem. Long names of filters fit on one line.
+- **The rest in the middle**: on a screen that is wider still, the bar, the tabs, the results
+  and the pages are in the middle of the room next to the filters, with as much parchment left
+  of the results as right of them (`--search-side`). Not wider than 88rem: a result is mostly
+  single lines of text, and wider sheets would add empty paper, not content.
+- **Not done: scaling.** Larger letters on a larger screen would make the search differ from
+  the viewer and the rest of the portal on the same screen.
+
+### 243. A snippet is longer, and has its hit in the middle
+
+Lodewijk noticed that his hits were often at the end of a snippet, and asked whether that was
+coincidence. It was not: of 179 snippets of six searches, 58% ended at their hit, with a median
+of 99 characters before it and none after it.
+
+- **Why.** The snippets were cut by the highlighter of Elasticsearch with its own settings:
+  about 100 characters, from the start of a sentence. For a sentence longer than that it takes
+  the text before the hit first and gives what is left to the text after it. These texts have
+  few sentence breaks, so nothing was left. (How the highlighter does this is from what I know
+  of it, not read in its source; the numbers fit it.)
+- **`fragment_size: 200`** (Lodewijk: "I would actually like a longer snippet"). Tried first by
+  itself: 45% of the same snippets still ended at their hit, now with 200 characters before it.
+  A longer snippet finds the start of a sentence more often, but not often enough here.
+- **The search cuts the snippets itself** (Lodewijk: "also center the hit; think of a method to
+  account for snippets with multiple hits"). `documentSnippets` asks the index for all of the
+  text of a document with every hit marked, in one request where it made two (the snippets, and
+  the text to find their scans in), and `cutSnippets` cuts them:
+  - a snippet is about 200 characters (`snippetSize`), with its hit in the middle;
+  - hits that are close together are one snippet, in the middle of it as a group: every next
+    hit that ends within half a snippet (100 characters) of the first. So a snippet with two
+    hits has at least 50 characters around them;
+  - a hit further on has a snippet of its own, with that hit in the middle;
+  - no text is in two snippets: two snippets next to each other meet halfway between their
+    hits, and what a snippet can't have on that side it has on the other, as at the start and
+    the end of a document;
+  - a snippet starts and ends at a word, and is a part of the text as it is: the viewer finds
+    the hit of a snippet by its text.
+  Measured on the same six searches afterwards: 1% of the snippets end at their hit (a hit at
+  the end of its document), with a median of 91 characters before the first hit and 91 after
+  the last.
+- **What changes with it.** The number of snippets of a document ("3 of 6 snippets") counts
+  these passages, which is not always the number that the index cut. The search of the list
+  still counts the three snippets of the index to keep their room, so a result can show one
+  snippet more or fewer than the room it kept.
+- **Not done: the snippets of the translation.** They are still cut by the index, at 200
+  characters. To cut them here the text of the translation is needed with the page that each
+  part is on; the index has no translations yet, so there is nothing to try it on.
+- **Risk.** Only what a snippet shows changes: not which documents are found, and not where a
+  snippet opens (the scan of its first hit, as before). The request is not heavier: the text
+  of the document was already fetched, and the hits were already all asked for.
+
+### 244. The + menu is in the sans throughout (overwrites "the items as code" of decision 174)
+
+Lodewijk asked for Noto Sans in all of the + menu. The items and the examples were in a
+monospace font, as code; they are now in the font of the page, as everything around them.
+
+### 245. A hit in a snippet is orange, as the hit that the viewer is on (overwrites the yellow of decision 153)
+
+Lodewijk: the viewer uses #ff9632; if that is a colour of the palette, use it. It is:
+`--search-hit-active` of the design package, the colour of the hit that the viewer is on. The
+other hits of a document are yellow there (`--search-hit`), which the snippets had. A snippet
+opens the viewer on its hit, so the word has the same colour before and after the click.
+
+### 246. The server refuses a wildcard without letters too
+
+Lodewijk asked whether a search for `*` can be prevented, and where.
+
+- **The search bar** already refuses it ("Add letters to the wildcard, as in slav*.", decision
+  34 and the table of mistakes in the manual), so the page never sends it.
+- **The server functions of the app** take a query tree, not the text of the bar, and did not
+  check it: a request written by hand could have a wildcard of `*` alone, or a prefix without
+  letters, and the app would send it on, held only by the eight seconds of `searchTimeout`.
+  The schema that every search request passes (`GlobaliseSearchStateSchema`) now refuses such
+  a tree, wherever the wildcard is in it, with the rule of the parser (`isBareWildcard` of the
+  searchfield package). `ship:*` and the like are no wildcard on the words of the text and
+  pass.
+- **Not solved here, and said to Lodewijk**: the search server itself answers requests without
+  a login (a plain POST to `/documents/_search` works from any machine), so nothing in the
+  app protects it. That needs the server closed to all but the app and other known clients, or
+  limits in the proxy in front of it and a default search timeout on the cluster. Not
+  `search.allow_expensive_queries: false`: that would stop our own wildcards, fuzzy terms and
+  regular expressions. This is configuration of the search server, which is not in this repo.
+
+### 247. The pinch on the globe has its test (answers "Not done" of decision 235)
+
+`phone.e2e.ts` pinches the globe of the filters on a phone: two touches are sent through the
+DevTools protocol of Chromium, which the tests run in. It reads the canvas: the globe covers
+all of it after the fingers move apart, stays as it is when one finger is lifted, turns with
+the finger that is left, and is whole again, and no smaller, after the fingers move together.
+The test fails on the code before decision 235 (the globe stays at 78% of its canvas).
+
+### 248. Review round 1 of the work of 5 December: an independent agent
+
+Lodewijk asked for the reviews of task 12 on this work too: two rounds by an independent agent,
+on unnecessary complexity, duplicated functionality, architectural inconsistencies, unhandled
+edge cases, insufficient test coverage, changes outside the scope, and accessibility. Round 1
+read the five commits on top of `search-vibe`, ran 200,000 generated texts through
+`cutSnippets` and 60,000 generated queries through the parser and the request schema, pinched
+the globe through the DevTools protocol, measured the page at seven widths and ran Lighthouse
+(100 on a desktop and on a phone). No finding of high severity; nothing found in the cutting of
+snippets itself.
+
+Upstream pull requests for the look (the check that every task starts with, which decision 239
+did not log): #281 and #282 (the search guide) change `SearchField.module.css`,
+`SearchField.tsx` and `Layout.tsx`, which the look changes too; nothing of them is taken over,
+and they will need merging by hand. #192 changes `packages/map` (see decision 235). No open
+pull request restyles the search page or changes the snippets.
+
+**Fixed**
+
+1. **The server refused `\**`, which the bar takes** (the words that start with a star): the
+   rule for a wildcard was put on the text before the `*` of a prefix, which is plain text. A
+   prefix is refused only when it is empty. The tests of the schema now take the trees that
+   the parser makes of a list of queries, where one test had a tree that the parser never
+   makes.
+2. **`/.*/` asked for every word, as `*` does**, and passed the bar and the server. A regular
+   expression without a letter or a digit is an error in the bar now ("Add letters to the
+   regular expression, as in /pa+rd/.") and is refused by the server (`isBareRegex`). This is a
+   new rule in the bar, on top of what Lodewijk asked (decision 246): it is the same search by
+   another way.
+3. **The list jumped when the snippets came**: a result kept 34 px per snippet, and a snippet
+   of 200 characters is 55 px on a wide screen and 117 px on a phone, so the results under it
+   moved by 91 to 277 px. The room that is kept follows the width of the list of snippets
+   (`.pending`), in lines. What still moves is the line that says how many snippets there are,
+   which is not known before (28 px, as before this work).
+4. **Between 768 and 900 px a result was cramped**: next to the filters the text of a snippet
+   had 100 to 130 px, twelve lines or more. A result is laid out by the width of its list
+   now, not of the screen: in a narrow list its badge and dates are above the title and the
+   scan of a snippet above its text, as on a phone. (Found with finding 3.)
+5. **The ring of a button of the white bar was 2.2 to 1**: the turquoise of the other rings,
+   on white. It is the teal of the design there (7.5 to 1).
+6. **On a phone narrower than 390 px the fourth order, "Inventory number", could not be seen
+   or tapped**: it went to a second line that the group cut off. From before this work; the
+   group is as high as its buttons now.
+7. **At 320 px a count of six digits was cut ("337,8…")**: the rule for the narrowest phones
+   did not hold at exactly 320 px. It holds below 21rem; the test that reads the tabs at every
+   width allowed one pixel too many, and does not any more.
+8. **A finger next to the globe made it jump** to another size: the drag read every finger on
+   the screen. It reads the fingers on the globe itself.
+9. **A snippet near the end of a document ran on into the copy that the index has of the
+   ending.** `findTextRanges` says where that copy is, and `cutSnippets` does not enter it.
+10. **Contrast**: the line around the search field of the filters (2.1 to 1 on the grey of the
+    panel; now 3 to 1), and the wavy line under a warning in the bar (2.2 to 1 on white; a
+    darker orange now).
+11. **The snippets and the viewer did the same work twice** to place the hits of a document.
+    `documentHits.server.ts` does it for both.
+12. **The check of a request** walked the tree with a function that calls itself, which a tree
+    of 5,000 levels breaks; it walks without that, and a tree that is too long is not read.
+13. **Smaller**: the page number that is open has the colours of the system in forced colours;
+    the search no longer loads Noto Serif; the paper, its surround and the teal are the
+    tokens that the design package has for them (`--paper`, `--paper-surround`,
+    `--interaction-teal`); "3 of 12,000+ snippets" lost its plus, because the count is exact
+    now; a comment in the parser was in the wrong place; a test named the volume of today's
+    first result.
+14. **Docs**: the manual described the bar as grey with white words, and the place in the
+    archive as every level; ARCHITECTURE.md did not have the pinch, the tabs of a phone or
+    the check of a request.
+
+**Left as it is**
+
+- **`archive:""`** asks for every document with a description of its place in the archive, and
+  a fuzzy term without letters can be written by hand. Both are cheap: one field with few
+  values, and the words of one or two letters.
+- **A regular expression with letters can still match every word** (`/[a-z]+/`). The rule is
+  that of the wildcards: it stops the query that says nothing, not every broad one; the time
+  limit of eight seconds is for those.
+- **The order of the keyboard**: bar, "Expand words", the filters, the tabs, the results. The
+  panel of the filters is at the top left now, so the eye meets it first; the bar is the
+  start of the page for the keyboard, and stays that.
+- **The name of the line with the place in the archive** has all levels, and the line shows
+  two (Lighthouse: the name does not hold the visible text). The name is what a screen reader
+  needs; from before this work in the same form.
+- **Between 500 and 767 px a tab is an icon and a count**, though its name would fit: one rule
+  for "a phone" (decision 236).
+- **The globe is drawn twice at the end of a drag** (decision 235): one more quick drawing, for
+  less code in the dev team's package.
+- **The line "3 of 6 snippets"** still comes with the snippets (finding 3).
+
+**Could not be checked**: Safari and Firefox (the tests run in Chromium), a real screen reader,
+and snippets of the translation, which the index does not have.
+
+### 249. Review round 2: the fixes of round 1, and what round 1 did not read
+
+A second independent agent read the commit with the fixes of round 1 line by line, argued
+against what round 1 left, and looked where round 1 had not: the viewer and the object cards
+(for side effects of the shared packages), the quality of the tests, and what is left over. It
+ran 150,000 generated queries through the bar and the server (they agree), 200,000 texts with
+parts left out through `cutSnippets`, and measured twelve widths. One finding of high severity,
+from the commit of the look, which round 1 and I had missed.
+
+**Fixed**
+
+1. **On a phone the button for the actions of the bar was white on white** (search, undo,
+   redo, clear): a button of the design package is white, for a dark ground, and the bar is
+   white since decision 241. It could be tapped and not seen. It is black on the bar now,
+   with the teal ring. A test reads its colour.
+2. **The ring of the + was on the dark page on three sides** after fix 5 of round 1 (2.0 to
+   1): the + fills the end of the bar, so a ring around it is outside the bar. Its ring, and
+   that of the button of a phone, is inside the button.
+3. **A request nested 8,000 levels deep still broke the check** (fix 12 of round 1 moved it):
+   what counts the length of a tree calls itself per level too. A tree of more than 200 levels
+   is refused first, by the walk that has no such limit.
+4. **The rule for a regular expression (fix 2 of round 1) was too strict and too loose.** "No
+   letter or digit" refused `/=/`, `/-+/` and `/.*-.*/`, which say what to find, made an error
+   of `12/-/1700`, which was a notice, and let `/.{0,}/` through. The rule is the twin of the
+   wildcard's now: an expression of "any character" and how often alone (`.*`, `.+`, `.?`,
+   `.{0,}`) is refused; one with anything else in it passes, as `*-*` does. The parser has
+   its own tests of it.
+5. **The room kept for snippets (fix 3 of round 1) was a line short** at some widths, and the
+   line that says how many snippets there are came on top (28 px per document above the one
+   being read). The lines follow the measured widths more closely, and a document that the
+   list counted three snippets for keeps the room of that line too. Measured at fifteen
+   widths from 320 to 1920 px: the result under the first stays where it is at twelve of
+   them, and moves one line (20 px) at three, where the snippets of a document are not all
+   as long. Tested at four widths.
+6. **Fix 4 of round 1 changed more than it said**: with the layout by the width of the list,
+   a result at 1024 px had the layout of a phone, and between 520 and 767 px the layout of a
+   phone, which Lodewijk approved, changed. The rules are by the width of the screen again:
+   the badge and the dates above the title below 61rem (a list under 36rem), the scan above
+   the text of a snippet below 57.5rem (a list of snippets under 30rem). Below 48rem nothing
+   differs from before this work; 1024 px is as it was.
+7. **A snippet lost the last word of a document when the copy followed it without a space**
+   (fix 9 of round 1): the start of the copy was taken for the middle of a word. The edge of
+   a part that is left out is the edge of a word.
+8. **Nothing tested that the snippets use the place of the copy.** `toDocumentSnippets` is
+   the one function from the hits of a document to its snippets, with a test on a document
+   whose ending the index has twice.
+9. **Tests**: the test that opens a snippet finds it by its link, not by its place in a list
+   that still grows; the test of "Show more" takes whichever document has more than three
+   snippets today.
+10. **Docs**: a function name that round 1 removed; "without letters" for a wildcard, which
+    is not its rule.
+
+**Left as it is**
+
+- **The name of the line with the place in the archive** (Lighthouse: the name does not hold
+  the visible text, an audit without weight; the score is 100). The reviewer disagrees with
+  my reason in decision 248 and is right about it: I did not check that it failed before this
+  work, and the "…" of decision 240 is not in the name. The fix is to keep every level in the
+  line and hide the middle ones from the eye. Not done, because Lodewijk said of this line
+  "don't touch it" after decision 240; proposed to him.
+- **`/\w+/`, `/[^x]*/` and other expressions that match every word with something written in
+  them** pass, as `*e*` does: the rule stops what says nothing, the time limit of eight
+  seconds is for the rest (decision 34).
+- **Two hits less than 100 characters apart on both sides of a short repeat** are one
+  snippet, which then shows the repeat.
+- **The fixed waits of the test of the pinch** (2.5 s until the globe has turned, as the other
+  tests of the globe wait; 0.3 s after a finger is lifted). It passed in every run so far.
+- **The wavy line under a warning is a mix of a token with black**, not a token: the palette
+  has no dark orange.
+- What decision 248 left, but for the first point above.
+
+**Could not be checked**: as in round 1 (Safari, Firefox, a real phone, a screen reader, the
+translation), and whether real documents have a copy at their end without a space before it.
+The two Lighthouse tests fail on this machine while its screen is locked (no page is painted,
+also not the home page, with the Chromium of the tests); with the system's Chrome the search
+page scores 100.
+
+### 250. The line with the place in the archive is named by what is in it
+
+Overrides "Left" of decision 223 and the first point of "Left as it is" of decision 249.
+Lodewijk agreed to the change of the markup (5 December), as the line stays as it looks.
+
+- **The problem**: the button had a label (`aria-label`) with "Place in the archive: " and
+  the whole path. What is read on it ("NL-HaNA 1.04.02 … 1389 …") is not in that label as it
+  stands, which Lighthouse reports as `label-content-name-mismatch` (no weight in the score).
+  It is for speech control, which finds a button by the text on it.
+- **Now**: no label. The button holds "Place in the archive: " (not seen), and every level.
+  The levels between the first and the last are hidden from the eye while the line is closed
+  (1 px, clipped: `display: none` would take them out of the name too), and on a phone the
+  first one as well. The "…" is not read out (`aria-hidden`). The sign between two levels is
+  the `::before` of a level, read out as "› " (`content: '›' / '› '`), so the name is the same
+  text as the label was.
+- **Checked**: 18 pictures of the line (the first three results, closed and open, at 390,
+  1024 and 1440 px) are the same before and after, pixel for pixel, and so are their boxes;
+  the name of the button is the same string as before. Lighthouse: 100, the audit passes and
+  no audit fails. The two Lighthouse tests pass again (the screen is on).
+- **Tests**: the levels have `data-test="archive-level"`. The test of the line checks that a
+  level between is not seen and is in the name, closed and open, and that the button has no
+  label; a new test does so for a phone. The test of the order by inventory number reads the
+  volume from the last level instead of from the label.
+- **Could not be checked**: a speech control program and a screen reader themselves; an older
+  browser without the second text of `content` shows no sign between the levels, as before.
+
+### 251. No empty row and no line under the bar; room above "Add … to the search"
+
+Two points of Lodewijk (5 December). Overrides, of decision 192, the room of the row of the
+selected filters; the room of the line that reads the query stays.
+
+- **The row of the selected filters takes room when a filter is selected.** It was 52 px
+  high with a line under it, also when empty: the layout of the dev team (80 px with a line
+  on `main`), kept so that the page did not move when a filter was ticked. Most searches have
+  no filter, and then it was an empty band with a line between the reading of the query and
+  "Expand words". Now the chips are right under the reading (8 px), and "Expand words" or the
+  tabs 12 px under that. Without a filter the tabs are 56 px higher than they were.
+- **The line is gone**: the reading, the chips and "Expand words" are three things said about
+  one search, and the tabs start the results.
+- **The cost**: the results move down 36 px when the first filter is ticked, and up when the
+  last one is removed. The filters themselves do not move (their panel starts at the top of
+  the page), so nothing moves under the pointer that ticks.
+- **A tab without filters keeps the room while another tab has them** (`Selection.tsx`: an
+  empty box as high as a chip). Every tab has its own filters, and without this the tabs
+  would move under the pointer that goes from a tab with filters to one without: what
+  decision 192 kept the room for. Not on a phone, which keeps no room there (decision 192);
+  its row looks as it did, with and without a filter.
+- **"Add 1700–1750 to the search"** under the years of the date filter has 12 px above it, as
+  the years have above them. Its rule asked for 16 px since commit 76e92bd7, and
+  never got it: the rule that takes the look of buttons away (`.search button`,
+  `Search.module.css`) is stronger than one class. The same goes for its size and weight
+  (12 px, bold), which are left out now: the button looks as Lodewijk knows it, in the size of
+  the filter. The selector has the slider before the button, which makes it the stronger one.
+- **Upstream**: PRs #281, #282 and #289 change `Layout.tsx` and `RangeFacet.tsx`; this is in
+  the two style sheets only.
+- **Tests**: `searchLayout.e2e.ts` (no room without a filter, the chips under the reading, no
+  line; the tabs stay where they are between a tab with filters and one without),
+  `facets.e2e.ts` (room above the button).
+
+### 252. Two pull requests: the small fixes, and the look of the viewer on top of them
+
+Lodewijk (5 December): "screenshots, push, PRs; do separate PRs for the earlier fixes and the
+design update".
+
+- **`search-vibe-13-small-fixes`** has the first round (decisions 235–238), and
+  **`search-vibe-14-viewer-look`** was branched from it and has everything after. Both pull
+  requests go into `search-vibe`. The second shows the commits of the first until that one is
+  merged: the first is to be merged first. The history is as it was made; nothing is moved
+  between the branches (CLAUDE.md: no rebase).
+- **What the first lacks**: its decisions, the manual and the test of the pinch were written
+  in the later rounds, on the second branch, and the fix for a finger next to the globe
+  (decision 248) is there too. Its pull request says so.
+- **The first branch was tested by itself**, in a worktree with its own dev server (port
+  5187): `pnpm build` passes (1,411 unit tests). The complete end-to-end run found one test
+  that this branch broke and did not update: the widths of the tabs took the name of a tab on
+  a phone, one pixel wide for a screen reader, for a text that is cut short. The test has the
+  text of the second branch now (commit 76eb4725). The run after that: 404 passed, 2 at their
+  second try, 1 failed; all three are the test that opens a snippet in the viewer (decision
+  10), which passes alone (three runs of its 25 queries) and which the second branch rewrote
+  (decision 249, point 9). A first run, made while a second dev server and the screenshot
+  scripts were busy, had six more failures that pass alone.
+- **The two new commits of the first branch are merged into the second** (the screenshots and
+  that test, which is the same text on both), so the second has no conflict once the first is
+  merged.
+- **Screenshots**: `docs/screenshots/task-13/` from the dev server of the first branch, and
+  two from the morning of the work (the tabs before, the globe before and after a pinch);
+  `docs/screenshots/task-14/` from the second, with the look before from the first.

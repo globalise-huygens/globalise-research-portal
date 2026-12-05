@@ -1,4 +1,4 @@
-import { expect, test as it, type Page } from '@playwright/test';
+import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
   expectResultsLoaded,
   expectUrlParams,
@@ -39,30 +39,41 @@ describe('result list', () => {
       await expect(first.getByTestId('result-date')).toHaveText(/^(\d{1,2} \w{3} )?\d{4}/);
       await expect(resultSubline(first).first()).toHaveText(/^\d+ scans?$/);
       await expect(first.getByTestId('result-type')).toHaveText(/^document$/i);
-      await expect(first.getByTestId('result-archive').locator('span').first()).toHaveText('NL-HaNA 1.04.02');
+      await expect(first.getByTestId('archive-level').first()).toHaveText('NL-HaNA 1.04.02');
       await expect(first.getByTestId('snippet').first()).toBeVisible();
       // Nothing is left of the placeholder that the list had
       await expect(page.getByText('TODO')).toHaveCount(0);
       await expect(page.locator('pre')).toHaveCount(0);
     });
 
-    it('keeps the place of a document in the archive on one line, and shows all of it when it is pressed', async ({ page }) => {
+    it('shows of the place of a document in the archive the first level and the last, on one line, and all of it when it is pressed', async ({ page }) => {
       await page.goto('/search?q=batavia');
       const archive = results(page).first().getByTestId('result-archive');
       await expect(archive).toBeVisible();
-      const levels = archive.locator('span');
+      const levels = archive.getByTestId('archive-level');
+      const leftOut = archive.getByText('…', { exact: true });
+      const widthOf = async (level: Locator) => (await level.boundingBox())!.width;
 
+      // The archive, "…" for the levels between, and the volume
+      await expect(levels.first()).toHaveText('NL-HaNA 1.04.02');
+      await expect(levels.last()).toHaveText(/^\d+[A-Z]? /);
+      await expect(leftOut).toBeVisible();
       expect(await levels.count()).toBeGreaterThan(3);
+      expect(await widthOf(levels.nth(1))).toBeLessThanOrEqual(1);
       expect((await archive.boundingBox())?.height).toBeLessThan(24);
-      // The whole path is its name, and the tooltip of what is cut short
-      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I/);
-      await expect(levels.nth(1)).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I/);
-      const cut = await levels.nth(1).evaluate((level) => level.scrollWidth > level.clientWidth);
-      expect(cut).toBe(true);
+      // The whole path is its name, and the tooltip of every part of the line. The name is what the
+      // button holds: a label next to it would not have what is read on it (speech control)
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
+      await expect(archive).not.toHaveAttribute('aria-label');
+      await expect(leftOut).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
 
       await archive.press('Enter');
 
       await expect(archive).toHaveAttribute('aria-expanded', 'true');
+      await expect(leftOut).toBeHidden();
+      await expect(levels.nth(1)).toHaveText(/^Deel I/);
+      expect(await widthOf(levels.nth(1))).toBeGreaterThan(1);
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
       expect(await levels.evaluateAll((all) => all.every((level) => level.scrollWidth <= level.clientWidth))).toBe(true);
     });
 
@@ -323,20 +334,46 @@ describe('result list', () => {
         await held.promise;
         await route.continue();
       });
-      await page.goto('/search?q=peper');
-      const document = results(page).first();
-      await expect(document.getByRole('heading')).toBeVisible();
+      await page.goto('/search?q=batavia');
+      await expect(results(page).first().getByRole('heading')).toBeVisible();
 
       // Before: the room for the snippets, and no text that will be replaced by another
-      await expect(document.getByTestId('snippet')).toHaveCount(0);
+      await expect(page.getByTestId('snippet')).toHaveCount(0);
       held.resolve(undefined);
 
+      // A document with more than three snippets, whichever it is today. By its place in the
+      // list: after "Show more" it may have no more to show
+      const findWithMore = () => results(page).evaluateAll((rows) => rows.findIndex((row) => row.querySelector('[data-test="more-snippets"]')));
+      await expect.poll(findWithMore).toBeGreaterThanOrEqual(0);
+      const document = results(page).nth(await findWithMore());
       await expect(document.getByTestId('snippet')).toHaveCount(3);
       const first = await document.getByTestId('snippet').allInnerTexts();
       await document.getByTestId('more-snippets').click();
       await expect(document.getByTestId('snippet').nth(3)).toBeVisible();
       expect((await document.getByTestId('snippet').allInnerTexts()).slice(0, 3)).toEqual(first);
     });
+
+    // A snippet is two lines on a wide screen and five or six on a phone (DECISIONS.md, decision 248)
+    for (const width of [390, 768, 1024, 1440]) {
+      it(`keeps the room of the snippets of a document, so that the result under it stays where it is, at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const held = Promise.withResolvers<undefined>();
+        await page.route((url) => isServerFunction(url.href, 'documentSnippets'), async (route) => {
+          await held.promise;
+          await route.continue();
+        });
+        await page.goto('/search?q=batavia');
+        const second = results(page).nth(1);
+        await expect(second.getByRole('heading')).toBeVisible();
+        const before = (await second.boundingBox())!.y;
+
+        held.resolve(undefined);
+        await expect(results(page).first().getByTestId('snippet').first()).toBeVisible();
+
+        // A snippet can be a line shorter or longer than the room that was kept for it
+        await expect.poll(async () => Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(45);
+      });
+    }
 
     it('says on which scan each snippet is, in the order of the document', async ({ page }) => {
       await page.goto('/search?q=batavia');
@@ -657,8 +694,8 @@ describe('result list', () => {
       await expectResultsLoaded(page);
 
       // The last level of the place in the archive starts with the inventory number
-      const volumes = await page.getByTestId('result-archive').evaluateAll((paths) => paths.map((path) => path.getAttribute('aria-label') ?? ''));
-      const numbers = volumes.map((path) => Number(/(\d+)[A-Z]? [^›]*$/.exec(path)?.[1]));
+      const volumes = await page.locator('[data-test="archive-level"]:last-child').allTextContents();
+      const numbers = volumes.map((volume) => Number(/^(\d+)[A-Z]? /.exec(volume)?.[1]));
       expect(numbers).toHaveLength(10);
       expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
       // As numbers: the lowest of the archive of the VOC has four digits, the highest five
@@ -705,18 +742,34 @@ describe('result list', () => {
       expect(Math.max(...perDocument)).toBe(3);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     });
+
+    it('shows of the place of a document in the archive the volume only, and names all of it', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      const archive = results(page).first().getByTestId('result-archive');
+      const levels = archive.getByTestId('archive-level');
+      await expect(archive).toBeVisible();
+
+      const [line, archiveLevel, volume] = await Promise.all([archive, levels.first(), levels.last()].map((part) => part.boundingBox()));
+      expect(archiveLevel!.width).toBeLessThanOrEqual(1);
+      // The volume starts the line: no sign before it
+      expect(volume!.x - line!.x).toBeLessThan(1);
+      await expect(archive.getByText('…', { exact: true })).toBeHidden();
+      await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
+    });
   });
 
   describe('on a wide screen', () => {
     it.use({ viewport: { width: 1920, height: 1000 } });
 
-    it('is no wider than the tabs need for one row, with its snippets inside it', async ({ page }) => {
+    it('is no wider than a result can be read, with its snippets inside it', async ({ page }) => {
+      await page.setViewportSize({ width: 2560, height: 1000 });
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
 
       const row = (await results(page).first().boundingBox())!;
       const snippet = (await page.getByTestId('snippet').first().boundingBox())!;
-      expect(row.width).toBeLessThanOrEqual(72 * 16);
+      // `--results-width` of Search.module.css
+      expect(row.width).toBe(88 * 16);
       expect(snippet.x + snippet.width).toBeLessThanOrEqual(row.x + row.width);
     });
   });

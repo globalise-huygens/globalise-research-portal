@@ -75,7 +75,7 @@
         border: 0;
         padding: 0;
         background: transparent;
-        color: var(--color-neutral-400, #999);
+        color: var(--search-muted);
         font-size: var(--text-base, 1rem);
         line-height: 1;
         cursor: pointer;
@@ -112,7 +112,7 @@
             flex-grow: 1;
             margin-left: var(--indent, 0);
             margin-right: calc(0px - var(--actions-width));
-            border-left: 2px solid #41474f;
+            border-left: 2px solid var(--color-neutral-600, #666);
             padding:
                 0
                 var(--actions-width)
@@ -132,7 +132,7 @@
             border: 0;
             border-radius: 0;
             margin-right: var(--s8, 8px);
-            background: #41474f;
+            background: var(--color-neutral-600, #666);
             color: transparent;
             transition:
                 background-color 75ms ease-out,
@@ -156,9 +156,9 @@
 
         &[data-selected] .indicator,
         &[data-indeterminate] .indicator {
-            border-color: #c2ccce;
-            background: #c2ccce;
-            color: #212327;
+            border-color: var(--color-brand-white, #fff);
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
         }
 
         &[data-selected] .indicator svg,
@@ -200,7 +200,7 @@
 
         /* The other name of a value by which it was found */
         .also {
-            color: var(--color-neutral-400, #999);
+            color: var(--search-muted);
         }
 
         > span:last-child {

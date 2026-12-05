@@ -1,10 +1,9 @@
-/* The column of the results: the tabs, the line above the list, the list and the pages are all as
-   wide as it. No wider than the tabs need for one row */
+/* The column of the results: the tabs, the line above the list, the list and the pages. The tabs
+   are no wider than they need for one row, and so are the results under them */
 .result-tabs {
     display: flex;
     container-type: inline-size;
     width: 100%;
-    max-width: 72rem;
     min-width: 0;
     min-height: 0;
     flex: 1 1 auto;
@@ -18,6 +17,12 @@
     .tabs-row {
         width: 100%;
         flex: none;
+        padding-inline: var(--search-side);
+    }
+
+    /* The message that the tabs could not be counted */
+    > p {
+        padding-inline: var(--search-side);
     }
 
     /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs, with
@@ -35,20 +40,22 @@
         border-radius: 0;
         overflow: visible;
 
-        @container (width >= 40rem) {
+        @container (width >= 43rem) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
         }
 
         @media (width < 48rem) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
 
-            /* The narrowest phones: a count of six digits does not fit in a quarter of the column */
-            @container (width < 20rem) {
+            /* The narrowest phones (320 px, which is a column of 18rem and the room around it): a
+               count of six digits does not fit in a quarter of the column */
+            @container (width < 21rem) {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
-        @container (width >= 70rem) {
+        /* The widths are those of the column, which has the room on both sides of the tabs in it */
+        @container (width >= 73rem) {
             display: flex;
             padding: 0;
         }
@@ -73,7 +80,7 @@
             z-index: 1;
         }
 
-        @container (width >= 70rem) {
+        @container (width >= 73rem) {
             flex: 1 1 auto;
             margin: 0;
             border-right-width: 0;
@@ -88,10 +95,10 @@
         }
 
         &[data-selected] {
-            background: var(--color-brand-white, #fff);
+            background: var(--search-selected);
             color: var(--color-brand-black, #0c0a09);
 
-            /* The light colours of some types can't be told from white: the icon is as dark as the count */
+            /* The light colours of some types can't be told from the parchment: the icon is as dark as the count */
             :global(.entity-tag .icon) {
                 color: inherit;
             }

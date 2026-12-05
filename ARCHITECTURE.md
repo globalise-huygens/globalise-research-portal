@@ -374,9 +374,10 @@ packages/searchfield/src/
   the item from where the items are on the page, because the rows wrap. The toolbar of
   `react-aria-components` is not used: on Tab it moves the focus to its last item first, which
   the line under the items would follow.
-- **How it looks** is that of the search page: a panel with the serif headings of the filters,
-  the items as code in grey, the icon of a thing as its tab and its pills have it, and white for
-  what is open, as a selected tab. The rows are one line high (DECISIONS.md, decision 174).
+- **How it looks** is that of the search page: a grey panel with its headings in the sans, as
+  the filters have them, the items as buttons in the sans too (decision 244), the icon of a
+  thing as its tab and its pills have it, and the parchment of a selected tab for what is open.
+  The rows are one line high (DECISIONS.md, decisions 174 and 241).
 - **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The reading of the query
@@ -421,9 +422,11 @@ packages/searchfield/src/
   after the last key (`useDebounced`).
 - **A query with an error has no line** (`getQueryErrors`): it is not searched, and the tree
   leaves out what the parser could not read.
-- **Room.** On a wide screen the row under the bar is at least one line high, and the row of
-  the selected filters that much lower (`--line-under-bar` in `Layout.module.css`), so the page
-  does not move when the line comes and goes.
+- **Room.** On a wide screen the row under the bar is at least one line high (`--line-under-bar`
+  in `Layout.module.css`), so the page does not move when the line comes and goes. The row of
+  the selected filters under it is there when a tab has a filter: with the chips of the open
+  tab, or empty while only another tab has them (`Selection.tsx`), so that the tabs stay
+  where they are from one tab to the other.
 - **The bar is described by the line** and by its problems (`aria-describedby`). The line is no
   live region: it changes with the typing.
 
@@ -536,6 +539,9 @@ packages/search/src/
 - **The counts** are one server function for all tabs. It gets the selected facets of every tab
   and counts each tab with its own (`toTabFacets`). The tabs whose index has records are looked up
   once an hour; the others are not shown.
+- **On a phone a tab is its icon and its count** (below 48rem, DECISIONS.md decision 236): the
+  name is in the tab for a screen reader, one pixel wide, and the brackets of the count are not
+  shown. Four in a row; two in a column narrower than 21rem.
 - **The open tab is url state only**: `useActiveIndex` reads it, `ResultTabs` writes it with a new
   history entry. The search state of `faceted-search-react` holds the query and the facets of
   every tab; `getSearchState(state, expansions, tab)` picks those of a tab.
@@ -634,7 +640,10 @@ packages/search/src/
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
   `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
   those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
-  is loaded when a tab with one is opened.
+  is loaded when a tab with one is opened. One finger or the mouse turns it, the wheel zooms
+  it, and so do two fingers (`handleDrag.ts` of `@globalise/map`, DECISIONS.md decision 235):
+  the drag takes the touches before the zoom behaviour sees them, so it zooms itself and tells
+  the zoom behaviour the scale when it ends. Only the fingers on the globe itself count.
 - **Cards of values.** The pointer on a value of a facet that is a record shows its card
   (`RecordPreview.tsx`): the popover card and the preview card of the design package, as the tags
   of the viewer use them, filled by `getResourcePreview` of `@globalise/object-card` from the
@@ -688,7 +697,9 @@ packages/search/src/
 Every tab shows the same row (glob-portal-infomodel#159, `docs/search-results-per-tab.md`; laid
 out as in #158): the badge of the type with the dates under it, the title and one more line. A
 result is `DocumentIndexModel`: `id`, `type`, `title`, `period` (no, one or two dates) and
-`subline`; a document adds its place in the archive and its snippets.
+`subline`; a document adds its place in the archive and its snippets. The line with that place
+(`ArchivePath`) holds every level, the ones that are not seen too, hidden from the eye in
+`Result.module.css`: the name of the button comes from what is in it, not from a label.
 
 ```text
 packages/router/src/params/
@@ -710,8 +721,10 @@ packages/search/src/
     findLabels.ts           the labels of the ids that the results of a page name
     documentSnippets.server.ts
                             all snippets of one document for a search, and their scans
-    locateSnippets.ts       the scan of each snippet: its place in the text, and the scan of that
-                            place in the offset database
+    cutSnippets.ts          the snippets of a text: a passage around its hits, the hits in the
+                            middle
+    locateSnippets.ts       the scan of each snippet: the scan of its first hit in the offset
+                            database
     resultWindow.ts         how far Elasticsearch pages into the results: 10,000
   queries/searchQueryOptions.ts
                             a page of a search; keeps the page before while the next loads
@@ -738,8 +751,34 @@ packages/search/src/
   ticked by its background alone has a rule for it: the open tab and the chosen order
   (`Search.module.css`), the box of a filter (`FacetTree.module.css`), a pill
   (`SearchField.module.css`) and the bars of the histogram.
-- **Fonts.** The search is in the sans (`Search.module.css`), the title of a result too; the
-  heading of a facet and of a group of the + menu set the serif themselves.
+- **Fonts.** The search is in the sans (`Search.module.css`), all of it: the title of a
+  result, and since decision 241 the heading of a filter and of a group of the + menu too, as
+  the sidebar of the viewer.
+- **The look is that of the viewer** (decision 241): its greys, its parchment and its paper,
+  from the tokens of `@globalise/design`.
+  - `Search.module.css` has the ground of the page (`--color-neutral-900`) and four variables
+    that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
+    note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
+    an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
+    most). On a phone, and next to the filters on a small screen, the badge and the dates of
+    a result are above its title (below 61rem) and the scan of a snippet above its text (below
+    57.5rem): there the list is too narrow for them next to each other.
+  - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the
+    first column, from the top of the page to its end, each filter under a bar as the sections
+    of the viewer's sidebar have (`Facet.module.css`); the second column has the bar, what is
+    said about the query and the tabs on the dark ground. `--search-side` is the room on both
+    sides of every part of that column: `--search-pad` at least, and more on a screen where the
+    column is wider than `--results-width`, so that the parts are in the middle of it
+    (decision 242). The list of results has that room as its padding, so its parchment reaches
+    from the filters to the edge of the screen.
+  - `Results.module.css` and `Result.module.css`: the list is the parchment that the viewer
+    has around a scan (`--color-parchment-300`), a result a sheet of paper on it
+    (`--color-parchment-50`) with black text. A result sets `--search-link` and
+    `--search-muted` to dark shades, so what is inside it (the snippets, "Show 3 more", a
+    message with "Try again") can be read on paper without a rule of its own.
+  - `SearchField.module.css`: the bar is a white field with the light theme of the editor (a
+    dark cursor) and the dark shades of the palette for the parts of a query; its list of
+    suggestions stays dark, as the menus of the viewer.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
   read from the text with a script, then the text, then the name of the document), or by date on
   the tabs with `dates`: a script sort on the
@@ -759,7 +798,9 @@ packages/search/src/
   a result will show (`highlight`, three fragments, counted and not shown: they are the best
   passages of a document, not the first), so that a result keeps their room. When a document
   comes into view, or nearly (`utils/useInView.ts`), `documentSnippets` gives its number of
-  snippets, and as many of them as are listed, in the order of the text, each with its scan. See
+  snippets, and as many of them as are listed, in the order of the text, each with its scan.
+  Those are cut by the search itself, with the hit in the middle, so a document can have one
+  snippet more or fewer than the room that the list kept. See
   "Snippets and the viewer" below.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
@@ -806,6 +847,15 @@ packages/search/src/
   request that fails says so. Both are `askedWithinTimeLimit`, which goes in the options of
   every query that asks with `withinTimeLimit`. A query that can be cancelled (the suggestions, the
   years of the ships) hands its own signal in, and is not asked again once that is stopped.
+- **What a request can ask for.** Every search request passes `GlobaliseSearchStateSchema`
+  (`elastic.server.ts`): a query tree of 200 kB and 200 levels at most, with no part that asks
+  the index for every word it has. That is a wildcard of `*` and `?` alone, a regular
+  expression of "any character" alone (`/.*/`, `/.+/`), or a word that ends in `*` with nothing
+  before it; the search bar refuses the same with the same rules (`isBareWildcard` and
+  `isBareRegex` of the searchfield package), but a request can be written by hand
+  (DECISIONS.md, decisions 246, 248 and 249). A wildcard or an expression with anything else in
+  it passes, however broad: the time limit below is for those. The search server itself is not
+  protected by this.
 - **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
   values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,
   eight seconds: the server function then fails with the message that says what to change
@@ -840,8 +890,14 @@ packages/search/src/
   elasticsearch/
     documentSnippets.server.ts
                             the snippets of one document for a search, with their scans
-    toSnippet.ts            a snippet as the index writes it → a text and the places of its hits
-    locateSnippets.ts       the scan of each snippet of the text
+    documentHits.server.ts  the hits of a search in the text of a document, with what places
+                            them on its scans: for the snippets and for the viewer
+    cutSnippets.ts          the text of a document and the places of its hits → its snippets
+    locateSnippets.ts       the snippets of a document from its hits (`toDocumentSnippets`):
+                            without the hits in text that the index repeats, cut, and each
+                            with its scan
+    toTranslationSnippet.ts a snippet of the translation as the index writes it → a text and the
+                            places of its hits
     pageTranslations.ts     the translation of each page of a document, from its record, and the
                             scan of each snippet of the translation
     scanNumber.ts           "647" of page 0647
@@ -863,11 +919,25 @@ packages/app/src/share/useResolveManifestRoute.ts
 ```
 
 - **A snippet is a text and the places of its hits** (`Snippet`), with the page of its scan.
-  `toSnippet` makes it on the server from what the `annotated` highlighter of the index writes
+  It is made on the server from what the `annotated` highlighter of the index writes
   (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
   be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
-  hits in the colour that the viewer gives a search hit (`--search-hit`). The annotations of the
+  hits in the colour that the viewer gives the hit it is on (`--search-hit-active`). The annotations of the
   text are not shown (DECISIONS.md, decision 153).
+- **The search cuts the snippets itself** (DECISIONS.md, decision 243). The index cuts a
+  snippet with the text before the hit first, so most snippets of these texts ended at their
+  hit. `documentSnippets` asks the index for all of the text of the document with every hit
+  marked (`allHitsOfText`, one request, as `highlightDocument` does for the viewer), and
+  `cutSnippets` cuts a passage of about `snippetSize` characters (200) around the hits: a hit
+  in the middle, with as much text before it as after it; hits within half a snippet of each
+  other in one snippet, in the middle as a group; no text in two snippets (two snippets next to
+  each other meet halfway between their hits); what a snippet can't have on one side, it has
+  on the other; cut at words; not running on into the copy that the index has of the end of
+  a document. A snippet is a part of the text as it is, because the viewer finds the hit of a
+  snippet by its text. Until its snippets are there, a result keeps about their room
+  (`.pending` in `Mention.module.css`, by the width of the list). The three snippets that the search of the list
+  counts, and the snippets of the translation, are still cut by the index (`fragment_size` of
+  `snippetSize`).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
@@ -893,9 +963,9 @@ packages/app/src/share/useResolveManifestRoute.ts
   twice. `findCopyAtEnd` finds that copy in the text itself, before anything else: the longest
   text at the end (or a few words before it) that is also right before it, and that the offset
   database has no lines for. A hit in a copy is the place of the text that it repeats, so two
-  snippets or two hits of the viewer can be the same place in the document: `locateSnippets`
-  and `highlightDocument` keep the first. The snippets are all placed before they are counted,
-  so "3 of 58 snippets" counts passages of the document.
+  hits can be the same place in the document: `withoutRepeatedHits` (for the snippets) and
+  `highlightDocument` (for the viewer) keep the first. The hits are all placed before the
+  snippets are cut and counted, so "3 of 58 snippets" counts passages of the document.
 - **Translations.** When the index has the translation field (`findTranslationField`),
   `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
   text has. Those snippets come first, and are found on the page of the record of the document
@@ -968,9 +1038,11 @@ packages/app/src/share/useResolveManifestRoute.ts
     the archive and an unknown field, the switch both ways, remove, undo, the keyboard, a
     phone-width screen; and the look of a pill: the letters of the text, as wide as what is in
     it, one line with a long label.
-  - `searchLayout`: how the page lines up: the tabs on every width, the order and the page sizes
-    under the end of the tabs, the search bar above the results, the filters on a phone, and the
-    straight corners of the tabs and buttons.
+  - `searchLayout`: how the page lines up: the panel of the filters, the tabs on every width,
+    the order and the page sizes under the end of the tabs, the bar, the tabs and the results
+    in the middle of a large screen, the orders on the narrowest phones, the ring of the
+    buttons of the bar, the filters on a phone, and the straight corners of the tabs and
+    buttons.
   - `workedExamples`: the worked examples of glob-portal-infomodel#122 (section 4), one test
     each, from the query in the bar to what it opens on.
   - `requests`: task 12: a request without an answer is stopped after ten seconds with a message
@@ -981,7 +1053,8 @@ packages/app/src/share/useResolveManifestRoute.ts
     a desktop and for a phone), and the names of the bars of the date histogram. Lighthouse is
     run with `pnpm dlx` at a fixed version: the first run downloads it.
   - `phone`: the way through the search on a phone of 390 px, by touch: the bar, the tabs, the
-    filters in their panel, a document in the viewer.
+    filters in their panel, a document in the viewer; and the globe of the filters with two
+    fingers (touches sent through the DevTools protocol of Chromium).
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.

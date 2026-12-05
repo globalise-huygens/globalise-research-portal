@@ -5,15 +5,15 @@
     align-items: flex-start;
     gap: var(--s8, 8px);
     width: 100%;
+    padding-inline: var(--search-side);
 
     &:not(:empty) {
-        margin-bottom: var(--s24, 24px);
+        margin-bottom: var(--s16, 16px);
     }
 
     .notice {
         margin: 0;
-        padding-inline: 1rem;
-        color: #99a1af;
+        color: var(--search-muted);
         font-family: var(--font-sans, "Noto Sans", sans-serif);
         font-size: var(--text-sm, 0.875rem);
         font-weight: 400;
