@@ -4845,3 +4845,32 @@ selected filters; the room of the line that reads the query stays.
 - **Tests**: `searchLayout.e2e.ts` (no room without a filter, the chips under the reading, no
   line; the tabs stay where they are between a tab with filters and one without),
   `facets.e2e.ts` (room above the button).
+
+### 252. Two pull requests: the small fixes, and the look of the viewer on top of them
+
+Lodewijk (5 December): "screenshots, push, PRs; do separate PRs for the earlier fixes and the
+design update".
+
+- **`search-vibe-13-small-fixes`** has the first round (decisions 235–238), and
+  **`search-vibe-14-viewer-look`** was branched from it and has everything after. Both pull
+  requests go into `search-vibe`. The second shows the commits of the first until that one is
+  merged: the first is to be merged first. The history is as it was made; nothing is moved
+  between the branches (CLAUDE.md: no rebase).
+- **What the first lacks**: its decisions, the manual and the test of the pinch were written
+  in the later rounds, on the second branch, and the fix for a finger next to the globe
+  (decision 248) is there too. Its pull request says so.
+- **The first branch was tested by itself**, in a worktree with its own dev server (port
+  5187): `pnpm build` passes (1,411 unit tests). The complete end-to-end run found one test
+  that this branch broke and did not update: the widths of the tabs took the name of a tab on
+  a phone, one pixel wide for a screen reader, for a text that is cut short. The test has the
+  text of the second branch now (commit 76eb4725). The run after that: 404 passed, 2 at their
+  second try, 1 failed; all three are the test that opens a snippet in the viewer (decision
+  10), which passes alone (three runs of its 25 queries) and which the second branch rewrote
+  (decision 249, point 9). A first run, made while a second dev server and the screenshot
+  scripts were busy, had six more failures that pass alone.
+- **The two new commits of the first branch are merged into the second** (the screenshots and
+  that test, which is the same text on both), so the second has no conflict once the first is
+  merged.
+- **Screenshots**: `docs/screenshots/task-13/` from the dev server of the first branch, and
+  two from the morning of the work (the tabs before, the globe before and after a pinch);
+  `docs/screenshots/task-14/` from the second, with the look before from the first.
