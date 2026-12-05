@@ -1,3 +1,4 @@
+import { cardGlanceColors } from './cardColors';
 import { useEffect } from 'react';
 import { CardGlance } from '@globalise/design';
 import { getPreferredLanguageValue } from '@globalise/common';
@@ -45,7 +46,7 @@ export function ThesaurusPage() {
                   </span>
                 }
                 cta="Explore the Concept Schema"
-                color={schemeCardColors[index % schemeCardColors.length]}
+                color={cardGlanceColors[index % cardGlanceColors.length]}
                 className="thesaurus-scheme-card"
               />
             </li>
@@ -55,8 +56,6 @@ export function ThesaurusPage() {
     </main>
   );
 }
-
-const schemeCardColors = ['parchment', 'turquoise', 'vermilion', 'mint'] as const;
 
 function getSchemeDefinition(scheme: SkosConcept): string {
   const definition = scheme.definition?.find(({ '@language': language }) =>
