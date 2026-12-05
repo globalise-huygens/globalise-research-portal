@@ -1015,6 +1015,9 @@ inside a part the arrow keys move.
   when it appears. Its "Try again" button is right behind it.
 - Lighthouse gives `/search?q=batavia` an accessibility score of 100, on a desktop and on a
   phone; a test asks for 90 or more.
+- The line that says where a document is in the archive is a button, named "Place in the
+  archive:" and every level, also while it shows the archive and the volume only. Speech
+  control finds it by what it shows ("NL-HaNA 1.04.02", or the volume).
 - In the high contrast of the system (forced colours) the open tab, the chosen order, a ticked
   filter and a pill keep a mark that shows.
 - With the page zoomed in to 200% nothing is cut off. At 400% the card of a pill scrolls, and the

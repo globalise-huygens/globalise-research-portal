@@ -180,8 +180,10 @@
 
         /* Where a document is in the archive, on one line: the first level and the last, which say
            the most, with "…" for the levels between them. The pointer on it shows all of it, and so
-           does a press, on as many lines as it takes */
+           does a press, on as many lines as it takes. A level that is not seen is still read out:
+           the name of the button is the whole path */
         .archive {
+            position: relative;
             display: flex;
             min-width: 0;
             max-width: 100%;
@@ -195,24 +197,34 @@
             text-align: start;
             white-space: nowrap;
 
-            span {
+            .level,
+            .left-out {
                 flex: none;
+            }
 
-                /* The volume itself is cut short when it does not fit in the rest of the line */
-                &:last-child {
-                    flex: 0 1 auto;
-                    min-width: 0;
-                    overflow: hidden;
-                    /* Room for the last letter, which leans over the end of the line */
-                    padding-right: 0.2em;
-                    text-overflow: ellipsis;
-                }
+            /* The volume itself is cut short when it does not fit in the rest of the line */
+            .level:last-child {
+                flex: 0 1 auto;
+                min-width: 0;
+                overflow: hidden;
+                /* Room for the last letter, which leans over the end of the line */
+                padding-right: 0.2em;
+                text-overflow: ellipsis;
+            }
 
-                /* The sign between two levels is not read out: the label of the button has the path */
-                &:not(:first-child)::before {
-                    content: '›' / '';
-                    margin-inline: 0.2rem;
-                }
+            /* The sign between two levels. Read out with a space after it, as it is seen */
+            .left-out::before,
+            .level ~ .level::before {
+                content: '›' / '› ';
+                margin-inline: 0.2rem;
+            }
+
+            &:not(.open) .between {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
             }
 
             &[data-hovered] {
@@ -229,8 +241,12 @@
                 flex-wrap: wrap;
                 white-space: normal;
 
-                span,
-                span:last-child {
+                .left-out {
+                    display: none;
+                }
+
+                .level,
+                .level:last-child {
                     flex: none;
                     max-width: 100%;
                     overflow: visible;
@@ -278,12 +294,19 @@
         padding: var(--s12, 12px);
 
         /* Only the last level, which names the volume; a press shows the others */
-        .main .archive:not(.open) span:not(:last-child) {
-            display: none;
-        }
+        .main .archive:not(.open) {
+            .left-out {
+                display: none;
+            }
 
-        .main .archive:not(.open) span:last-child::before {
-            content: none;
+            .level:not(:last-child),
+            .level:last-child::before {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+            }
         }
     }
 }

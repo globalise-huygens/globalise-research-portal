@@ -4787,3 +4787,28 @@ The two Lighthouse tests fail on this machine while its screen is locked (no pag
 also not the home page, with the Chromium of the tests); with the system's Chrome the search
 page scores 100.
 
+### 250. The line with the place in the archive is named by what is in it
+
+Overrides "Left" of decision 223 and the first point of "Left as it is" of decision 249.
+Lodewijk agreed to the change of the markup (5 December), as the line stays as it looks.
+
+- **The problem**: the button had a label (`aria-label`) with "Place in the archive: " and
+  the whole path. What is read on it ("NL-HaNA 1.04.02 … 1389 …") is not in that label as it
+  stands, which Lighthouse reports as `label-content-name-mismatch` (no weight in the score).
+  It is for speech control, which finds a button by the text on it.
+- **Now**: no label. The button holds "Place in the archive: " (not seen), and every level.
+  The levels between the first and the last are hidden from the eye while the line is closed
+  (1 px, clipped: `display: none` would take them out of the name too), and on a phone the
+  first one as well. The "…" is not read out (`aria-hidden`). The sign between two levels is
+  the `::before` of a level, read out as "› " (`content: '›' / '› '`), so the name is the same
+  text as the label was.
+- **Checked**: 18 pictures of the line (the first three results, closed and open, at 390,
+  1024 and 1440 px) are the same before and after, pixel for pixel, and so are their boxes;
+  the name of the button is the same string as before. Lighthouse: 100, the audit passes and
+  no audit fails. The two Lighthouse tests pass again (the screen is on).
+- **Tests**: the levels have `data-test="archive-level"`. The test of the line checks that a
+  level between is not seen and is in the name, closed and open, and that the button has no
+  label; a new test does so for a phone. The test of the order by inventory number reads the
+  volume from the last level instead of from the label.
+- **Could not be checked**: a speech control program and a screen reader themselves; an older
+  browser without the second text of `content` shows no sign between the levels, as before.

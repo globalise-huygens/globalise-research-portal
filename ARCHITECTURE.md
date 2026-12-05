@@ -695,7 +695,9 @@ packages/search/src/
 Every tab shows the same row (glob-portal-infomodel#159, `docs/search-results-per-tab.md`; laid
 out as in #158): the badge of the type with the dates under it, the title and one more line. A
 result is `DocumentIndexModel`: `id`, `type`, `title`, `period` (no, one or two dates) and
-`subline`; a document adds its place in the archive and its snippets.
+`subline`; a document adds its place in the archive and its snippets. The line with that place
+(`ArchivePath`) holds every level, the ones that are not seen too, hidden from the eye in
+`Result.module.css`: the name of the button comes from what is in it, not from a label.
 
 ```text
 packages/router/src/params/
