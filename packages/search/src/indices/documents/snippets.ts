@@ -1,4 +1,4 @@
-import type { SearchHighlight } from '@elastic/elasticsearch/lib/api/types';
+import type { SearchHighlight, SearchHighlightField } from '@elastic/elasticsearch/lib/api/types';
 import type { Offsets } from '@knaw-huc/faceted-search-react';
 
 /** How many snippets of a document a result shows before it is asked for more */
@@ -13,6 +13,15 @@ export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 
  */
 export const maxSnippets = 10_000;
 
+/**
+ * About how many characters a snippet has: its hits, with as much text before them as after
+ * them. The snippets of the text of a document are cut by the search itself (cutSnippets.ts).
+ * The index, which cuts those of the list and of the translation, puts the text before the hit
+ * first: with its own 100 characters most snippets of these texts ended at their hit
+ * (DECISIONS.md, decision 243).
+ */
+export const snippetSize = 200;
+
 // What the index writes around a hit in the translation, which has no annotations to write it in:
 // two characters that no text has
 export const hitStart = '\uE000';
@@ -26,8 +35,29 @@ export const hitEnd = '\uE001';
 export function toSnippetHighlight(count: number, translationField?: string): SearchHighlight {
   return {
     fields: {
-      annotatedText: { type: 'annotated', number_of_fragments: count },
-      ...(translationField && { [translationField]: { number_of_fragments: count, pre_tags: [hitStart], post_tags: [hitEnd] } }),
+      annotatedText: { type: 'annotated', number_of_fragments: count, fragment_size: snippetSize },
+      ...toTranslationHighlight(count, translationField),
+    },
+  };
+}
+
+// At most `count` snippets of the translation, when the index has it, with its hits marked
+function toTranslationHighlight(count: number, translationField?: string): Record<string, SearchHighlightField> {
+  return translationField
+    ? { [translationField]: { number_of_fragments: count, fragment_size: snippetSize, pre_tags: [hitStart], post_tags: [hitEnd] } }
+    : {};
+}
+
+/**
+ * What the index is asked to mark for the snippets of one document: every hit in all of its
+ * text, which the snippets are then cut from, and the snippets of its English translation, when
+ * the index has it, as the index cuts them.
+ */
+export function toDocumentHighlight(translationField?: string): SearchHighlight {
+  return {
+    fields: {
+      annotatedText: { type: 'annotated', number_of_fragments: 0 },
+      ...toTranslationHighlight(maxSnippets, translationField),
     },
   };
 }

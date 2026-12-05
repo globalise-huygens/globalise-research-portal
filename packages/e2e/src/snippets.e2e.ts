@@ -304,10 +304,12 @@ const byRelevance = new Set(['batavia NOT IN place:*', 'batavia NOT IN place']);
 async function openFirstSnippet(page: Page): Promise<{ scan: string; word: string }> {
   const located = snippets(page).filter({ has: page.getByTestId('snippet-scan') });
   await expect(located.first()).toBeVisible();
-  const hrefs = await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  const withRightOffsets = hrefs.findIndex(hasRightOffsets);
-  expect(withRightOffsets, 'a snippet of a document that the offset database has right').not.toBe(-1);
-  const snippet = located.nth(withRightOffsets);
+  // The snippets of each document come when they are there: the first ones can be of a document
+  // that the offset database has wrong
+  const findWithRightOffsets = async () => (await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? '')))
+    .findIndex(hasRightOffsets);
+  await expect.poll(findWithRightOffsets, 'a snippet of a document that the offset database has right').not.toBe(-1);
+  const snippet = located.nth(await findWithRightOffsets());
   const scan = (await snippet.getByTestId('snippet-scan').innerText()).replace('Scan ', '');
   const word = await snippet.locator('mark').first().innerText();
 

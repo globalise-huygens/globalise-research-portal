@@ -765,6 +765,11 @@ A snippet is a piece of the text of a document that shows why the document match
   *timmerma*), the mentions that a pill finds (`place:Batavia`, `ship:*`, `event:Payment`), and
   both sides of a search for words near each other (`(place:Batavia event:Payment)~5` marks
   *Batavia* and the word of the payment).
+- **A snippet is about two lines of the text, with the marked word in the middle**: as much
+  text before it as after it, so that you can read what it is about. At the start or the end of
+  a document the text is on the other side. Marked words that are close together are in one
+  snippet, in the middle of it as a group; a marked word further on has a snippet of its own.
+  No text is in two snippets.
 - **Every snippet says on which scan it is** ("Scan 939"): the scan of its first marked word.
 - **A passage is shown once.** The search index has the last part of many documents twice. A
   snippet from such a copy is the same passage as the one before it, so it is left out and not

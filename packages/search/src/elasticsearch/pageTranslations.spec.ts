@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkedArtNode } from '@globalise/common';
-import { toTranslationSnippet } from './toSnippet';
+import { toTranslationSnippet } from './toTranslationSnippet';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
 
 const translation = { id: 'http://vocab.getty.edu/aat/300027389', type: 'Type', _label: 'Translation' };

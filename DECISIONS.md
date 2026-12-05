@@ -4538,3 +4538,50 @@ would work.
 - **Not done: scaling.** Larger letters on a larger screen would make the search differ from
   the viewer and the rest of the portal on the same screen.
 
+### 243. A snippet is longer, and has its hit in the middle
+
+Lodewijk noticed that his hits were often at the end of a snippet, and asked whether that was
+coincidence. It was not: of 179 snippets of six searches, 58% ended at their hit, with a median
+of 99 characters before it and none after it.
+
+- **Why.** The snippets were cut by the highlighter of Elasticsearch with its own settings:
+  about 100 characters, from the start of a sentence. For a sentence longer than that it takes
+  the text before the hit first and gives what is left to the text after it. These texts have
+  few sentence breaks, so nothing was left. (How the highlighter does this is from what I know
+  of it, not read in its source; the numbers fit it.)
+- **`fragment_size: 200`** (Lodewijk: "I would actually like a longer snippet"). Tried first by
+  itself: 45% of the same snippets still ended at their hit, now with 200 characters before it.
+  A longer snippet finds the start of a sentence more often, but not often enough here.
+- **The search cuts the snippets itself** (Lodewijk: "also center the hit; think of a method to
+  account for snippets with multiple hits"). `documentSnippets` asks the index for all of the
+  text of a document with every hit marked, in one request where it made two (the snippets, and
+  the text to find their scans in), and `cutSnippets` cuts them:
+  - a snippet is about 200 characters (`snippetSize`), with its hit in the middle;
+  - hits that are close together are one snippet, in the middle of it as a group: every next
+    hit that ends within half a snippet (100 characters) of the first. So a snippet with two
+    hits has at least 50 characters around them;
+  - a hit further on has a snippet of its own, with that hit in the middle;
+  - no text is in two snippets: two snippets next to each other meet halfway between their
+    hits, and what a snippet can't have on that side it has on the other, as at the start and
+    the end of a document;
+  - a snippet starts and ends at a word, and is a part of the text as it is: the viewer finds
+    the hit of a snippet by its text.
+  Measured on the same six searches afterwards: 1% of the snippets end at their hit (a hit at
+  the end of its document), with a median of 91 characters before the first hit and 91 after
+  the last.
+- **What changes with it.** The number of snippets of a document ("3 of 6 snippets") counts
+  these passages, which is not always the number that the index cut. The search of the list
+  still counts the three snippets of the index to keep their room, so a result can show one
+  snippet more or fewer than the room it kept.
+- **Not done: the snippets of the translation.** They are still cut by the index, at 200
+  characters. To cut them here the text of the translation is needed with the page that each
+  part is on; the index has no translations yet, so there is nothing to try it on.
+- **Risk.** Only what a snippet shows changes: not which documents are found, and not where a
+  snippet opens (the scan of its first hit, as before). The request is not heavier: the text
+  of the document was already fetched, and the hits were already all asked for.
+
+### 244. The + menu is in the sans throughout (overwrites "the items as code" of decision 174)
+
+Lodewijk asked for Noto Sans in all of the + menu. The items and the examples were in a
+monospace font, as code; they are now in the font of the page, as everything around them.
+

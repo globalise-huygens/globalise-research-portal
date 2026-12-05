@@ -375,9 +375,9 @@ packages/searchfield/src/
   `react-aria-components` is not used: on Tab it moves the focus to its last item first, which
   the line under the items would follow.
 - **How it looks** is that of the search page: a grey panel with its headings in the sans, as
-  the filters have them, the items as code, the icon of a thing as its tab and its pills have
-  it, and the parchment of a selected tab for what is open. The rows are one line high
-  (DECISIONS.md, decisions 174 and 241).
+  the filters have them, the items as buttons in the sans too (decision 244), the icon of a
+  thing as its tab and its pills have it, and the parchment of a selected tab for what is open.
+  The rows are one line high (DECISIONS.md, decisions 174 and 241).
 - **The search guide** is the content page `searching` (`toContentHref`).
 
 ## The reading of the query
@@ -711,8 +711,10 @@ packages/search/src/
     findLabels.ts           the labels of the ids that the results of a page name
     documentSnippets.server.ts
                             all snippets of one document for a search, and their scans
-    locateSnippets.ts       the scan of each snippet: its place in the text, and the scan of that
-                            place in the offset database
+    cutSnippets.ts          the snippets of a text: a passage around its hits, the hits in the
+                            middle
+    locateSnippets.ts       the scan of each snippet: the scan of its first hit in the offset
+                            database
     resultWindow.ts         how far Elasticsearch pages into the results: 10,000
   queries/searchQueryOptions.ts
                             a page of a search; keeps the page before while the next loads
@@ -784,7 +786,9 @@ packages/search/src/
   a result will show (`highlight`, three fragments, counted and not shown: they are the best
   passages of a document, not the first), so that a result keeps their room. When a document
   comes into view, or nearly (`utils/useInView.ts`), `documentSnippets` gives its number of
-  snippets, and as many of them as are listed, in the order of the text, each with its scan. See
+  snippets, and as many of them as are listed, in the order of the text, each with its scan.
+  Those are cut by the search itself, with the hit in the middle, so a document can have one
+  snippet more or fewer than the room that the list kept. See
   "Snippets and the viewer" below.
 - **Loading.** The list is a query (`useQuery`), not a suspense query, so that the page before
   stays while another page or order of the same search loads. A failed page is thrown to
@@ -865,8 +869,11 @@ packages/search/src/
   elasticsearch/
     documentSnippets.server.ts
                             the snippets of one document for a search, with their scans
-    toSnippet.ts            a snippet as the index writes it → a text and the places of its hits
-    locateSnippets.ts       the scan of each snippet of the text
+    cutSnippets.ts          the text of a document and the places of its hits → its snippets
+    locateSnippets.ts       the scan of each snippet of the text, and the hits without those in
+                            text that the index repeats
+    toTranslationSnippet.ts a snippet of the translation as the index writes it → a text and the
+                            places of its hits
     pageTranslations.ts     the translation of each page of a document, from its record, and the
                             scan of each snippet of the translation
     scanNumber.ts           "647" of page 0647
@@ -888,11 +895,23 @@ packages/app/src/share/useResolveManifestRoute.ts
 ```
 
 - **A snippet is a text and the places of its hits** (`Snippet`), with the page of its scan.
-  `toSnippet` makes it on the server from what the `annotated` highlighter of the index writes
+  It is made on the server from what the `annotated` highlighter of the index writes
   (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
   be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
   hits in the colour that the viewer gives a search hit (`--search-hit`). The annotations of the
   text are not shown (DECISIONS.md, decision 153).
+- **The search cuts the snippets itself** (DECISIONS.md, decision 243). The index cuts a
+  snippet with the text before the hit first, so most snippets of these texts ended at their
+  hit. `documentSnippets` asks the index for all of the text of the document with every hit
+  marked (`toDocumentHighlight`, one request, as `highlightDocument` does for the viewer), and
+  `cutSnippets` cuts a passage of about `snippetSize` characters (200) around the hits: a hit
+  in the middle, with as much text before it as after it; hits within half a snippet of each
+  other in one snippet, in the middle as a group; no text in two snippets (two snippets next to
+  each other meet halfway between their hits); what a snippet can't have on one side, it has
+  on the other; cut at words. A snippet is a part of the text as it is, because the viewer
+  finds the hit of a snippet by its text. The three snippets that the search of the list
+  counts, and the snippets of the translation, are still cut by the index (`fragment_size` of
+  `snippetSize`).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
@@ -918,9 +937,9 @@ packages/app/src/share/useResolveManifestRoute.ts
   twice. `findCopyAtEnd` finds that copy in the text itself, before anything else: the longest
   text at the end (or a few words before it) that is also right before it, and that the offset
   database has no lines for. A hit in a copy is the place of the text that it repeats, so two
-  snippets or two hits of the viewer can be the same place in the document: `locateSnippets`
-  and `highlightDocument` keep the first. The snippets are all placed before they are counted,
-  so "3 of 58 snippets" counts passages of the document.
+  hits can be the same place in the document: `withoutRepeatedHits` (for the snippets) and
+  `highlightDocument` (for the viewer) keep the first. The hits are all placed before the
+  snippets are cut and counted, so "3 of 58 snippets" counts passages of the document.
 - **Translations.** When the index has the translation field (`findTranslationField`),
   `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
   text has. Those snippets come first, and are found on the page of the record of the document

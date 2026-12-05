@@ -1,6 +1,7 @@
 /* The + menu of the search bar: a panel under the bar, as the cards and the filters of the search
-   page are, with a heading per group, the items as code, a second level for the thing that is
-   clicked, and a line about the item under the pointer. It is compact: the results are under it */
+   page are, with a heading per group, the items as buttons, a second level for the thing that is
+   clicked, and a line about the item under the pointer. It is compact: the results are under it.
+   All of it is in the sans of the page, what is written in a query too */
 .query-builder {
     min-width: 0;
     border: 1px solid var(--color-neutral-700, #4d4d4d);
@@ -21,7 +22,7 @@
     }
 
     code {
-        font-family: var(--font-mono, ui-monospace, monospace);
+        font-family: inherit;
         letter-spacing: 0;
     }
 
@@ -107,7 +108,6 @@
         padding: 2px var(--s6, 6px);
         background: var(--color-neutral-900, #262626);
         color: var(--color-brand-white, #fff);
-        font-family: var(--font-mono, ui-monospace, monospace);
         letter-spacing: 0;
 
         @media (prefers-reduced-motion: no-preference) {
@@ -184,7 +184,6 @@
     .way {
         margin-right: var(--s4, 4px);
         color: var(--color-neutral-300, #d4d4d4);
-        font-family: var(--font-sans, "Noto Sans", sans-serif);
     }
 
     /* A value of the tree that has values below it */
@@ -258,10 +257,9 @@
         }
     }
 
-    /* "Try", in the letter of the text, and the example as code */
+    /* "Try", and the example */
     button.example {
         gap: var(--s8, 8px);
-        font-family: inherit;
         text-align: start;
     }
 

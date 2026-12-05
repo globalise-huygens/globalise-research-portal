@@ -324,7 +324,8 @@ describe('result list', () => {
         await held.promise;
         await route.continue();
       });
-      await page.goto('/search?q=peper');
+      // The first document for this word has six snippets
+      await page.goto('/search?q=batavia');
       const document = results(page).first();
       await expect(document.getByRole('heading')).toBeVisible();
 
