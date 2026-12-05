@@ -110,6 +110,18 @@ describe(cutSnippets.name, () => {
     expect(cutSnippets(text, [hit], 60)[0].snippet.text.endsWith('peper abcde abcde abcde')).toBe(false);
   });
 
+  it('keeps the last word of the document when the copy follows it without a space, and the first word after a copy', () => {
+    const document = `${toText(20, { 16: 'peper' })} einde.`;
+    const text = `${document}${document.slice(-40)}laatste woorden peper hier`;
+    const copy = { start: document.length, end: document.length + 40 };
+    const [first, , last] = find(text, 'peper');
+
+    const [before, after] = cutSnippets(text, [first, last], 60, [copy]).map(({ snippet }) => snippet.text);
+
+    expect(before.endsWith('peper abcde abcde abcde einde.')).toBe(true);
+    expect(after).toBe('laatste woorden peper hier');
+  });
+
   it('does not start in a part that is left out before its hit', () => {
     const text = toText(60, { 30: 'peper' });
     const [hit] = find(text, 'peper');

@@ -85,6 +85,11 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
           <li key={idx} className={cn(mentionClasses.mention, mentionClasses.pending)} aria-hidden="true"/>)}
       </ul>
 
+      {/* The room of the line under them: a document with three snippets in the list mostly has more */}
+      {!data && !isError && result.shownSnippets >= shownSnippets && (
+        <div className={classes.moreMentions} aria-hidden="true">&nbsp;</div>
+      )}
+
       {isError && <RequestError message="The snippets of this document could not be loaded." onRetry={() => void refetch()}/>}
 
       {data && (more > 0 || canShowFewer) && (

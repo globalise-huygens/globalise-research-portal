@@ -4710,3 +4710,80 @@ pull request restyles the search page or changes the snippets.
 **Could not be checked**: Safari and Firefox (the tests run in Chromium), a real screen reader,
 and snippets of the translation, which the index does not have.
 
+### 249. Review round 2: the fixes of round 1, and what round 1 did not read
+
+A second independent agent read the commit with the fixes of round 1 line by line, argued
+against what round 1 left, and looked where round 1 had not: the viewer and the object cards
+(for side effects of the shared packages), the quality of the tests, and what is left over. It
+ran 150,000 generated queries through the bar and the server (they agree), 200,000 texts with
+parts left out through `cutSnippets`, and measured twelve widths. One finding of high severity,
+from the commit of the look, which round 1 and I had missed.
+
+**Fixed**
+
+1. **On a phone the button for the actions of the bar was white on white** (search, undo,
+   redo, clear): a button of the design package is white, for a dark ground, and the bar is
+   white since decision 241. It could be tapped and not seen. It is black on the bar now,
+   with the teal ring. A test reads its colour.
+2. **The ring of the + was on the dark page on three sides** after fix 5 of round 1 (2.0 to
+   1): the + fills the end of the bar, so a ring around it is outside the bar. Its ring, and
+   that of the button of a phone, is inside the button.
+3. **A request nested 8,000 levels deep still broke the check** (fix 12 of round 1 moved it):
+   what counts the length of a tree calls itself per level too. A tree of more than 200 levels
+   is refused first, by the walk that has no such limit.
+4. **The rule for a regular expression (fix 2 of round 1) was too strict and too loose.** "No
+   letter or digit" refused `/=/`, `/-+/` and `/.*-.*/`, which say what to find, made an error
+   of `12/-/1700`, which was a notice, and let `/.{0,}/` through. The rule is the twin of the
+   wildcard's now: an expression of "any character" and how often alone (`.*`, `.+`, `.?`,
+   `.{0,}`) is refused; one with anything else in it passes, as `*-*` does. The parser has
+   its own tests of it.
+5. **The room kept for snippets (fix 3 of round 1) was a line short** at some widths, and the
+   line that says how many snippets there are came on top (28 px per document above the one
+   being read). The lines follow the measured widths more closely, and a document that the
+   list counted three snippets for keeps the room of that line too. Measured at fifteen
+   widths from 320 to 1920 px: the result under the first stays where it is at twelve of
+   them, and moves one line (20 px) at three, where the snippets of a document are not all
+   as long. Tested at four widths.
+6. **Fix 4 of round 1 changed more than it said**: with the layout by the width of the list,
+   a result at 1024 px had the layout of a phone, and between 520 and 767 px the layout of a
+   phone, which Lodewijk approved, changed. The rules are by the width of the screen again:
+   the badge and the dates above the title below 61rem (a list under 36rem), the scan above
+   the text of a snippet below 57.5rem (a list of snippets under 30rem). Below 48rem nothing
+   differs from before this work; 1024 px is as it was.
+7. **A snippet lost the last word of a document when the copy followed it without a space**
+   (fix 9 of round 1): the start of the copy was taken for the middle of a word. The edge of
+   a part that is left out is the edge of a word.
+8. **Nothing tested that the snippets use the place of the copy.** `toDocumentSnippets` is
+   the one function from the hits of a document to its snippets, with a test on a document
+   whose ending the index has twice.
+9. **Tests**: the test that opens a snippet finds it by its link, not by its place in a list
+   that still grows; the test of "Show more" takes whichever document has more than three
+   snippets today.
+10. **Docs**: a function name that round 1 removed; "without letters" for a wildcard, which
+    is not its rule.
+
+**Left as it is**
+
+- **The name of the line with the place in the archive** (Lighthouse: the name does not hold
+  the visible text, an audit without weight; the score is 100). The reviewer disagrees with
+  my reason in decision 248 and is right about it: I did not check that it failed before this
+  work, and the "…" of decision 240 is not in the name. The fix is to keep every level in the
+  line and hide the middle ones from the eye. Not done, because Lodewijk said of this line
+  "don't touch it" after decision 240; proposed to him.
+- **`/\w+/`, `/[^x]*/` and other expressions that match every word with something written in
+  them** pass, as `*e*` does: the rule stops what says nothing, the time limit of eight
+  seconds is for the rest (decision 34).
+- **Two hits less than 100 characters apart on both sides of a short repeat** are one
+  snippet, which then shows the repeat.
+- **The fixed waits of the test of the pinch** (2.5 s until the globe has turned, as the other
+  tests of the globe wait; 0.3 s after a finger is lifted). It passed in every run so far.
+- **The wavy line under a warning is a mix of a token with black**, not a token: the palette
+  has no dark orange.
+- What decision 248 left, but for the first point above.
+
+**Could not be checked**: as in round 1 (Safari, Firefox, a real phone, a screen reader, the
+translation), and whether real documents have a copy at their end without a space before it.
+The two Lighthouse tests fail on this machine while its screen is locked (no page is painted,
+also not the home page, with the Chromium of the tests); with the system's Chrome the search
+page scores 100.
+

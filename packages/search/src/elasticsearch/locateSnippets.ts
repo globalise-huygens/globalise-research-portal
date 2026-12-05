@@ -2,8 +2,29 @@ import type { Offsets } from '@knaw-huc/faceted-search-react';
 import { parseCanvasId } from '@globalise/common/uri';
 import type { Snippet } from '../indices/documents/snippets';
 import { calculateHtrOffsets, type TextRangeMapping } from './calculateHtrOffsets';
-import type { CutSnippet } from './cutSnippets';
+import { cutSnippets, type CutSnippet } from './cutSnippets';
 import { sameRange, type ToTextRange } from './repeatedText';
+
+/** The text of a document as the index has it, the hits of a search in it, and what places them on its scans */
+export type HitsOfDocument = {
+  plainText: string;
+  hits: readonly Offsets[];
+  mappings: TextRangeMapping[];
+  toTextRange?: ToTextRange;
+  // The copy that the index has of the end of the document, if any
+  copyAtEnd?: Offsets;
+};
+
+/**
+ * The snippets of the text of a document for a search, each a passage of about `size` characters
+ * around its hits (cutSnippets.ts), with the scan it is on. The index has some of the text
+ * twice: a hit in such a repeat is the hit in the text that it repeats, and has no snippet of
+ * its own, and the copy at the end of a document is no text for a snippet to run on into.
+ */
+export function toDocumentSnippets({ plainText, hits, mappings, toTextRange, copyAtEnd }: HitsOfDocument, size: number): Snippet[] {
+  const cut = cutSnippets(plainText, withoutRepeatedHits(hits, toTextRange), size, copyAtEnd ? [copyAtEnd] : []);
+  return locateSnippets(cut, mappings, toTextRange);
+}
 
 /**
  * The hits of a document without the ones that are the same place in the document as a hit

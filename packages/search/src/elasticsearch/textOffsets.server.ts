@@ -34,8 +34,9 @@ const leastFit = 0.9;
  * @returns the function that gives those places, and the copy at the end of the text, if any
  */
 export async function findTextRanges(documentName: string, indexText: string, mappings: readonly TextRangeMapping[]): Promise<TextRanges> {
-  const copyAtEnd = findCopyAtEnd(indexText, mappings.at(-1)?.normalizedTo ?? indexText.length);
-  return { toTextRange: await findToTextRange(documentName, indexText, mappings, copyAtEnd), copyAtEnd };
+  const linesEnd = mappings.at(-1)?.normalizedTo ?? indexText.length;
+  const copyAtEnd = findCopyAtEnd(indexText, linesEnd);
+  return { toTextRange: await findToTextRange(documentName, indexText, mappings, linesEnd, copyAtEnd), copyAtEnd };
 }
 
 export type TextRanges = {
@@ -47,10 +48,10 @@ async function findToTextRange(
   documentName: string,
   indexText: string,
   mappings: readonly TextRangeMapping[],
+  linesEnd: number,
   copyAtEnd: Offsets | undefined,
 ): Promise<ToTextRange> {
   const inventory = parseDocumentName(documentName)?.inventory;
-  const linesEnd = mappings.at(-1)?.normalizedTo ?? indexText.length;
   const atEnd = copyAtEnd ? [copyAtEnd] : [];
   const text = indexText.slice(0, copyAtEnd?.start);
   const fit = fitLines(text, mappings);

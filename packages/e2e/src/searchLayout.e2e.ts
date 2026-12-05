@@ -286,6 +286,29 @@ describe('search layout', () => {
       expect(filters.x).toBeGreaterThan(0);
     });
 
+    it('shows the button for the actions of the bar on the white of the bar, with a ring that shows there', async ({ page }) => {
+      await open(page, '/search?q=batavia');
+      const actions = page.getByTestId('search-field').getByRole('button', { name: 'Search actions' });
+
+      // Black on white; a button of the design package is white, for a dark ground
+      await expect(actions).toHaveCSS('color', 'rgb(12, 10, 9)');
+      await actions.focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      await expect(actions).toBeFocused();
+      await expect(actions).toHaveCSS('outline-color', 'rgb(18, 94, 100)');
+      // Inside the button, which fills the end of the bar: outside it the ring would be on the dark page
+      await expect(actions).toHaveCSS('outline-offset', '-2px');
+      // The same for the +, at the other end of the bar
+      const menu = page.getByTestId('search-field').getByRole('button', { name: 'Query builder' });
+      await menu.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(menu).toBeFocused();
+      await expect(menu).toHaveCSS('outline-color', 'rgb(18, 94, 100)');
+      await expect(menu).toHaveCSS('outline-offset', '-2px');
+    });
+
     it('keeps the order and the page sizes within the screen', async ({ page }) => {
       await open(page, '/search?tab=ships');
 

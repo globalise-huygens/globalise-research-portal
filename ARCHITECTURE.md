@@ -756,9 +756,9 @@ packages/search/src/
     that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
     note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
     an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
-    most). A result is laid out by the width of its list, not of the screen (the container
-    `results`): in a narrow list, on a phone and next to the filters on a small screen, its
-    badge and dates are above its title, and the scan of a snippet above its text.
+    most). On a phone, and next to the filters on a small screen, the badge and the dates of
+    a result are above its title (below 61rem) and the scan of a snippet above its text (below
+    57.5rem): there the list is too narrow for them next to each other.
   - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the
     first column, from the top of the page to its end, each filter under a bar as the sections
     of the viewer's sidebar have (`Facet.module.css`); the second column has the bar, what is
@@ -844,11 +844,13 @@ packages/search/src/
   every query that asks with `withinTimeLimit`. A query that can be cancelled (the suggestions, the
   years of the ships) hands its own signal in, and is not asked again once that is stopped.
 - **What a request can ask for.** Every search request passes `GlobaliseSearchStateSchema`
-  (`elastic.server.ts`): a query tree of 200 kB at most, with no part that asks the index for
-  every word it has. That is a wildcard or a regular expression without letters (`*`, `/.*/`)
-  or a word that ends in `*` with nothing before it; the search bar refuses the same with the
-  same rules (`isBareWildcard` and `isBareRegex` of the searchfield package), but a request can
-  be written by hand (DECISIONS.md, decisions 246 and 248). The search server itself is not
+  (`elastic.server.ts`): a query tree of 200 kB and 200 levels at most, with no part that asks
+  the index for every word it has. That is a wildcard of `*` and `?` alone, a regular
+  expression of "any character" alone (`/.*/`, `/.+/`), or a word that ends in `*` with nothing
+  before it; the search bar refuses the same with the same rules (`isBareWildcard` and
+  `isBareRegex` of the searchfield package), but a request can be written by hand
+  (DECISIONS.md, decisions 246, 248 and 249). A wildcard or an expression with anything else in
+  it passes, however broad: the time limit below is for those. The search server itself is not
   protected by this.
 - **Elasticsearch stops earlier.** The searches for the results, the counts of the tabs, the
   values of the facets, the places of the globe and the snippets have `timeout: searchTimeout`,
@@ -887,8 +889,9 @@ packages/search/src/
     documentHits.server.ts  the hits of a search in the text of a document, with what places
                             them on its scans: for the snippets and for the viewer
     cutSnippets.ts          the text of a document and the places of its hits → its snippets
-    locateSnippets.ts       the scan of each snippet of the text, and the hits without those in
-                            text that the index repeats
+    locateSnippets.ts       the snippets of a document from its hits (`toDocumentSnippets`):
+                            without the hits in text that the index repeats, cut, and each
+                            with its scan
     toTranslationSnippet.ts a snippet of the translation as the index writes it → a text and the
                             places of its hits
     pageTranslations.ts     the translation of each page of a document, from its record, and the
@@ -920,7 +923,7 @@ packages/app/src/share/useResolveManifestRoute.ts
 - **The search cuts the snippets itself** (DECISIONS.md, decision 243). The index cuts a
   snippet with the text before the hit first, so most snippets of these texts ended at their
   hit. `documentSnippets` asks the index for all of the text of the document with every hit
-  marked (`toDocumentHighlight`, one request, as `highlightDocument` does for the viewer), and
+  marked (`allHitsOfText`, one request, as `highlightDocument` does for the viewer), and
   `cutSnippets` cuts a passage of about `snippetSize` characters (200) around the hits: a hit
   in the middle, with as much text before it as after it; hits within half a snippet of each
   other in one snippet, in the middle as a group; no text in two snippets (two snippets next to

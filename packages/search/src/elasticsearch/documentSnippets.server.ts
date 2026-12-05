@@ -4,9 +4,8 @@ import { fetchJson, type LinkedArtNode } from '@globalise/common';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
-import { cutSnippets } from './cutSnippets';
 import { allHitsOfText, locateDocumentHits } from './documentHits.server';
-import { locateSnippets, withoutRepeatedHits } from './locateSnippets';
+import { toDocumentSnippets } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { createTimedCache } from './timedCache';
@@ -66,9 +65,10 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const [markedText] = highlight.annotatedText ?? [];
     const translated = ofTranslation.slice(0, data.limit).map(toTranslationSnippet);
     // All of them, to count the passages of the document
+    // `markedText` is the text of the document with the hits of the search marked in it
     const original = markedText === undefined
       ? []
-      : await cutWithScans(data.document, markedText, hit._source?.annotatedText ?? markedText);
+      : toDocumentSnippets(await locateDocumentHits(data.document, markedText, hit._source?.annotatedText ?? markedText), snippetSize);
 
     return {
       total: ofTranslation.length + original.length,
@@ -77,17 +77,6 @@ const documentSnippets = createServerFn({ method: 'POST' })
   });
 
 export default documentSnippets;
-
-// The snippets of the text of a document, each a passage around its hits, with their scans.
-// `markedText` is the text of the document with the hits of the search marked in it, and
-// `annotatedText` that text as the index has it. The index has some of the text twice: a hit in
-// such a repeat is the hit in the text that it repeats, and has no snippet of its own, and the
-// copy at the end of a document is no text for a snippet to run on into
-async function cutWithScans(document: string, markedText: string, annotatedText: string): Promise<Snippet[]> {
-  const { plainText, hits, mappings, toTextRange, copyAtEnd } = await locateDocumentHits(document, markedText, annotatedText);
-  const cut = cutSnippets(plainText, withoutRepeatedHits(hits, toTextRange), snippetSize, copyAtEnd ? [copyAtEnd] : []);
-  return locateSnippets(cut, mappings, toTextRange);
-}
 
 async function withTranslationScans(document: string, snippets: Snippet[]): Promise<Snippet[]> {
   if (snippets.length === 0) {

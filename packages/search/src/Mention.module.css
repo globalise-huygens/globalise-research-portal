@@ -32,9 +32,9 @@
         outline-offset: -2px;
     }
 
-    /* The scan above the text, where the width is for the text: in a narrow list of snippets
-       (Result.module.css) */
-    @container (width < 30rem) {
+    /* The scan above the text, where the width is for the text: on a phone, and next to the
+       filters on a small screen (a list of snippets under 30rem) */
+    @media (width < 57.5rem) {
         flex-direction: column;
         align-items: flex-start;
         gap: 0.125rem;
@@ -65,36 +65,50 @@
 
 /* The room of a snippet that is being asked for, without a text: as high as a snippet mostly is,
    so that the results under it stay where they are. A snippet is about 200 characters
-   (`snippetSize`), which are some 1300 px of text, on as many lines as fit in the width of the
-   list: next to the scan, which takes 5.25rem, or under it in a narrow list, where the scan is
-   a line too */
+   (`snippetSize`), which are some 1340 px of text, on as many lines as fit in the width of the
+   list: next to the scan, which takes 5.25rem, or under it (`.link`), where the scan is a line
+   too. A snippet is a line shorter or longer now and then */
 .pending {
     --lines: 2;
+    --scan-gap: 0rem;
 
-    height: calc(var(--lines) * 1.25rem + 0.9375rem);
+    height: calc(var(--lines) * 1.25rem + 0.9375rem + var(--scan-gap));
     opacity: 0.6;
 
-    @container (width < 46rem) {
+    @container (width < 47rem) {
         --lines: 3;
     }
 
-    @container (width < 32rem) {
+    @container (width < 33.2rem) {
         --lines: 4;
     }
 
-    @container (width < 27rem) {
+    @container (width < 26.2rem) {
         --lines: 5;
     }
 
-    @container (width < 20.3rem) {
-        --lines: 6;
-    }
+    @media (width < 57.5rem) {
+        --lines: 3;
+        --scan-gap: 0.125rem;
 
-    @container (width < 16.25rem) {
-        --lines: 7;
-    }
+        @container (width < 40rem) {
+            --lines: 4;
+        }
 
-    @container (width < 13.5rem) {
-        --lines: 8;
+        @container (width < 27.9rem) {
+            --lines: 5;
+        }
+
+        @container (width < 20.9rem) {
+            --lines: 6;
+        }
+
+        @container (width < 16.75rem) {
+            --lines: 7;
+        }
+
+        @container (width < 14rem) {
+            --lines: 8;
+        }
     }
 }

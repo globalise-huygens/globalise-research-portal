@@ -161,6 +161,9 @@ describe('syntax diagnostics', () => {
     ['(place:)', 'place:', 'Put a value after “place:”, as in place:Batavia.'],
     ['(peper AND)', 'AND', 'Put a term after AND.'],
     ['peper *', '*', 'Add letters to the wildcard, as in slav*.'],
+    ['peper /.*/', '/.*/', 'Add letters to the regular expression, as in /pa+rd/.'],
+    ['/.+/', '/.+/', 'Add letters to the regular expression, as in /pa+rd/.'],
+    ['/.{0,}/', '/.{0,}/', 'Add letters to the regular expression, as in /pa+rd/.'],
     ['near(a, b, 5^2)', 'near(a, b, 5^2)', 'near( … ) takes at least two terms and a distance, as in near(paard, zadel, 5).'],
     ['peper ()', '()', 'Put a term between the brackets.'],
     ['place:()', '()', 'Put a term between the brackets.'],
@@ -177,6 +180,13 @@ describe('syntax diagnostics', () => {
       { text: '(* peper)~5', severity: 'error', message: 'Put at least two terms in ( … )~N to search for them near each other.' },
       { text: '*', severity: 'error', message: 'Add letters to the wildcard, as in slav*.' },
     ]);
+  });
+
+  it('takes a regular expression with anything in it but "any character": a letter, a digit, a sign', () => {
+    for (const source of ['/pa+rd/', '/Bata.ia/', '/\\d+/', '/.*-.*/', '/=/', '/-+/', '/[a-z]+/']) {
+      expect(diagnostics(source), source).toEqual([]);
+      expect(parse(source), source).toMatchObject({ type: 'regex' });
+    }
   });
 
   it('ignores a comma between words, with a notice', () => {

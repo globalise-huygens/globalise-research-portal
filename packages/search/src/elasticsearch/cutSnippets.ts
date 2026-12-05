@@ -27,6 +27,8 @@ const isSpace = (character: string | undefined) => character === undefined || /\
  */
 export function cutSnippets(text: string, hits: readonly Offsets[], size: number, leftOut: readonly Offsets[] = []): CutSnippet[] {
   const groups = groupHits(hits, size / 2);
+  // Where a part that is left out starts or ends, the text next to it starts or ends too
+  const edges = new Set(leftOut.flatMap((part) => [part.start, part.end]));
   return groups.map((group, at) => {
     const [firstHit] = group;
     const span = toSpan(group);
@@ -38,7 +40,7 @@ export function cutSnippets(text: string, hits: readonly Offsets[], size: number
       at < groups.length - 1 ? Math.floor((span.end + groups[at + 1][0].start) / 2) : text.length,
       ...leftOut.filter((part) => part.start >= span.end).map((part) => part.start),
     );
-    const { start, end } = toWholeWords(text, toWindow(span, size, from, to), span);
+    const { start, end } = toWholeWords(text, toWindow(span, size, from, to), span, edges);
     return {
       firstHit,
       snippet: {
@@ -80,10 +82,10 @@ function toWindow(span: Offsets, size: number, from: number, to: number): Offset
 }
 
 // The window without the part of a word that it starts or ends in, and without space around it.
-// The hits stay whole
-function toWholeWords(text: string, window: Offsets, span: Offsets): Offsets {
+// The hits stay whole. `edges` are places where a word starts or ends without a space
+function toWholeWords(text: string, window: Offsets, span: Offsets, edges: ReadonlySet<number>): Offsets {
   let { start, end } = window;
-  if (!isSpace(text[start - 1])) {
+  if (!isSpace(text[start - 1]) && !edges.has(start)) {
     while (start < span.start && !isSpace(text[start])) {
       start++;
     }
@@ -91,7 +93,7 @@ function toWholeWords(text: string, window: Offsets, span: Offsets): Offsets {
   while (start < span.start && isSpace(text[start])) {
     start++;
   }
-  if (!isSpace(text[end])) {
+  if (!isSpace(text[end]) && !edges.has(end)) {
     while (end > span.end && !isSpace(text[end - 1])) {
       end--;
     }

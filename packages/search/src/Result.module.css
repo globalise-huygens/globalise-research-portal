@@ -239,9 +239,9 @@
         }
     }
 
-    /* In a narrow list, on a phone and next to the filters on a small screen, the badge and the
-       dates are above the title: the width is for the texts */
-    @container results (width < 40rem) {
+    /* On a phone, and next to the filters on a small screen (a list under 36rem), the badge and
+       the dates are above the title: the width is for the texts */
+    @media (width < 61rem) {
         flex-direction: column;
         gap: var(--s8, 8px);
         overflow-wrap: anywhere;

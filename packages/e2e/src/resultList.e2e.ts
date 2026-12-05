@@ -324,26 +324,46 @@ describe('result list', () => {
         await held.promise;
         await route.continue();
       });
-      // The first document for this word has six snippets
       await page.goto('/search?q=batavia');
-      const document = results(page).first();
-      await expect(document.getByRole('heading')).toBeVisible();
+      await expect(results(page).first().getByRole('heading')).toBeVisible();
 
       // Before: the room for the snippets, and no text that will be replaced by another
-      await expect(document.getByTestId('snippet')).toHaveCount(0);
-      const second = results(page).nth(1);
-      const before = (await second.boundingBox())!.y;
+      await expect(page.getByTestId('snippet')).toHaveCount(0);
       held.resolve(undefined);
 
+      // A document with more than three snippets, whichever it is today. By its place in the
+      // list: after "Show more" it may have no more to show
+      const findWithMore = () => results(page).evaluateAll((rows) => rows.findIndex((row) => row.querySelector('[data-test="more-snippets"]')));
+      await expect.poll(findWithMore).toBeGreaterThanOrEqual(0);
+      const document = results(page).nth(await findWithMore());
       await expect(document.getByTestId('snippet')).toHaveCount(3);
-      // The results under it stay about where they were: the room of the snippets was kept, but
-      // for the line that says how many there are
-      expect(Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(40);
       const first = await document.getByTestId('snippet').allInnerTexts();
       await document.getByTestId('more-snippets').click();
       await expect(document.getByTestId('snippet').nth(3)).toBeVisible();
       expect((await document.getByTestId('snippet').allInnerTexts()).slice(0, 3)).toEqual(first);
     });
+
+    // A snippet is two lines on a wide screen and five or six on a phone (DECISIONS.md, decision 248)
+    for (const width of [390, 768, 1024, 1440]) {
+      it(`keeps the room of the snippets of a document, so that the result under it stays where it is, at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        const held = Promise.withResolvers<undefined>();
+        await page.route((url) => isServerFunction(url.href, 'documentSnippets'), async (route) => {
+          await held.promise;
+          await route.continue();
+        });
+        await page.goto('/search?q=batavia');
+        const second = results(page).nth(1);
+        await expect(second.getByRole('heading')).toBeVisible();
+        const before = (await second.boundingBox())!.y;
+
+        held.resolve(undefined);
+        await expect(results(page).first().getByTestId('snippet').first()).toBeVisible();
+
+        // A snippet can be a line shorter or longer than the room that was kept for it
+        await expect.poll(async () => Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(45);
+      });
+    }
 
     it('says on which scan each snippet is, in the order of the document', async ({ page }) => {
       await page.goto('/search?q=batavia');

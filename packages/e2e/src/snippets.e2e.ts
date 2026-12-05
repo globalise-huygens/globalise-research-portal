@@ -308,9 +308,11 @@ async function openFirstSnippet(page: Page): Promise<{ scan: string; word: strin
   // The snippets of each document come when they are there: the first ones can be of a document
   // that the offset database has wrong
   const findWithRightOffsets = async () => (await located.evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? '')))
-    .findIndex(hasRightOffsets);
-  await expect.poll(findWithRightOffsets, 'a snippet of a document that the offset database has right').not.toBe(-1);
-  const snippet = located.nth(await findWithRightOffsets());
+    .find(hasRightOffsets);
+  await expect.poll(findWithRightOffsets, 'a snippet of a document that the offset database has right').toBeDefined();
+  // By its link: where it is in the list changes while the snippets of other documents come
+  const href = (await findWithRightOffsets())!;
+  const snippet = located.and(page.locator(`[href="${href.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"]`)).first();
   const scan = (await snippet.getByTestId('snippet-scan').innerText()).replace('Scan ', '');
   const word = await snippet.locator('mark').first().innerText();
 

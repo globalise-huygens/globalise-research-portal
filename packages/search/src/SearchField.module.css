@@ -17,10 +17,33 @@
         outline-offset: 1px;
     }
 
-    /* The ring of a button of the bar is on the white of the bar: a dark one (3 to 1 at least) */
+    /* The ring of a button of the bar is on the white of the bar: a dark one (3 to 1 at least).
+       The + and the button of a phone fill an end of the bar, so their ring is inside them */
     button.menu-toggle:focus-visible,
-    .buttons button:focus-visible {
+    .buttons button:focus-visible,
+    > :global(.tool-button):focus-visible {
         outline-color: var(--interaction-teal, #125e64);
+    }
+
+    button.menu-toggle:focus-visible,
+    > :global(.tool-button):focus-visible {
+        outline-offset: -2px;
+    }
+
+    /* On a phone one button opens the actions of the bar (search, undo, redo, clear). A button
+       of the design package is white, for a dark ground: on the bar it is dark */
+    > :global(.tool-button) {
+        align-self: center;
+        border-radius: 0;
+        color: var(--color-brand-black, #0c0a09);
+
+        &[data-hovered] {
+            background: rgb(0 0 0 / 8%);
+        }
+
+        &[data-pressed] {
+            background: rgb(0 0 0 / 14%);
+        }
     }
 
     /* Opens the + menu. The selector is as strong as the one that takes the look of buttons away

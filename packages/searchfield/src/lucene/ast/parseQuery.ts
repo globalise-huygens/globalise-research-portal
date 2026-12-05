@@ -455,11 +455,12 @@ export function isBareWildcard(pattern: string): boolean {
 }
 
 /**
- * Whether a regular expression has no letter or digit in it, as `.*` has none: it says nothing
- * of the words to find, and matches every word of an index or nearly.
+ * Whether a regular expression is "any character" and how often alone, as `.*`, `.+` and `.{0,}`
+ * are: what `*` is for a wildcard. It matches every word of an index. An expression with
+ * anything else in it says something of the words to find: `.*-.*`, `=`, `\d+`.
  */
 export function isBareRegex(pattern: string): boolean {
-  return !/[\p{L}\p{N}]/u.test(pattern);
+  return /^(?:[.*+?]|\{\d*,?\d*\})*$/.test(pattern);
 }
 
 type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };

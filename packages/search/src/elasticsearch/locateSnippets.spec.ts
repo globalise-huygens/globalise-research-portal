@@ -3,7 +3,8 @@ import type { Offsets } from '@knaw-huc/faceted-search-react';
 import { createCanvasId } from '@globalise/common/uri';
 import type { TextRangeMapping } from './calculateHtrOffsets';
 import type { CutSnippet } from './cutSnippets';
-import { locateSnippets, withoutRepeatedHits } from './locateSnippets';
+import { locateSnippets, toDocumentSnippets, withoutRepeatedHits } from './locateSnippets';
+import { findCopyAtEnd, skipRepeats } from './repeatedText';
 
 const scan = (page: string) => createCanvasId({ inventory: '1818', page });
 
@@ -55,6 +56,37 @@ describe(locateSnippets.name, () => {
 
   it('has no scans without the offset database', () => {
     expect(locate([cutAt(31, 36)], [])).toEqual([undefined]);
+  });
+});
+
+describe(toDocumentSnippets.name, () => {
+  // A document of two scans whose last part the index has twice, as it has of 3 in 10 documents
+  const document = 'In\'t Casteel de goede Hoop 17 Feb„y 1735. Caij e Jan Almees aan de Edele groot Agtb. ';
+  const lastPart = 'Heeren Bewindhebberen ter Praesidiale Camer Amsterdam. ';
+  const plainText = `${document}${lastPart}${lastPart}`;
+  const lines: TextRangeMapping[] = [
+    { normalizedFrom: 0, normalizedTo: document.length, canvasId: scan('0647'), htrPageOffset: 0 },
+    { normalizedFrom: document.length, normalizedTo: document.length + lastPart.length - 1, canvasId: scan('0648'), htrPageOffset: 0 },
+  ];
+  const copyAtEnd = findCopyAtEnd(plainText, lines[1].normalizedTo)!;
+  const hits = [...plainText.matchAll(/Camer/g)].map(({ index }) => ({ start: index, end: index + 'Camer'.length }));
+  const found = { plainText, hits, mappings: lines, toTextRange: skipRepeats(plainText, [copyAtEnd]), copyAtEnd };
+
+  it('gives one snippet for a hit that the index has twice, on its scan, with the hit marked', () => {
+    const snippets = toDocumentSnippets(found, 200);
+
+    expect(hits).toHaveLength(2);
+    expect(snippets).toHaveLength(1);
+    expect(snippets[0].page).toBe('0648');
+    expect(snippets[0].hits.map(({ start, end }) => snippets[0].text.slice(start, end))).toEqual(['Camer']);
+  });
+
+  it('ends the snippet where the document ends, without the copy that the index has after it', () => {
+    const [snippet] = toDocumentSnippets(found, 200);
+
+    expect(snippet.text).toBe(`${document}${lastPart}`.trimEnd());
+    // Without the place of the copy the snippet runs on into it
+    expect(toDocumentSnippets({ ...found, copyAtEnd: undefined }, 200)[0].text).toBe(plainText.trimEnd());
   });
 });
 

@@ -41,9 +41,13 @@ describe('the query of a request', () => {
 
   it.each([
     'slav*', '*javaans*', 'j?cob', '*peldoorn', 'settlement:java*', 'ship:*', '"*"', '/pa+rd/', '/Bata.ia/', '/\\d+/',
+    // A sign says something of the words to find, in a wildcard and in a regular expression
+    '*-*', '/.*-.*/', '/=/', '/-+/', '/.*„.*/', 'peper /-/ nagelen',
     // A star or a question mark that is a character of the word: the words that start with one
     '\\**', '\\?*', '\\*',
     '(place:Batavia event:Payment)~5 year:1680-1690', 'peper NOT IN place:*',
+    // As deep and as long as a query gets
+    `${'('.repeat(25)}peper OR nagelen${')'.repeat(25)}`, `person:(${'(a OR b) '.repeat(40)})`, Array.from({ length: 300 }, (_, at) => `woord${at}`).join(' '),
   ])('takes what the search bar takes: %s', (text) => {
     const { query, errors } = typed(text);
 
@@ -51,7 +55,7 @@ describe('the query of a request', () => {
     expect(isValid({ query })).toBe(true);
   });
 
-  it.each(['*', '??', '*?*', '/.*/', '/.+/', '/[^ ]*/'])('refuses what the search bar refuses, written by hand: %s', (text) => {
+  it.each(['*', '??', '*?*', '/.*/', '/.+/', '/.?/', '/..*/', '/.{0,}/', '/.{1,}/'])('refuses what the search bar refuses, written by hand: %s', (text) => {
     expect(typed(text).errors).toHaveLength(1);
     const pattern = text.startsWith('/') ? word('regex', text.slice(1, -1)) : word('wildcard', text);
 
@@ -71,12 +75,16 @@ describe('the query of a request', () => {
     expect(isValid({ query: word('regex', 5) })).toBe(false);
   });
 
-  it('reads a query that is nested deeper than a function can call itself', () => {
-    const nested = (inside: object, depth: number) => Array.from({ length: depth })
-      .reduce<object>((clause) => ({ type: 'not', clause, span }), inside);
+  const nested = (inside: object, depth: number) => Array.from({ length: depth })
+    .reduce<object>((clause) => ({ type: 'not', clause, span }), inside);
 
-    expect(isValid({ query: nested(word('term', 'peper'), 4000) })).toBe(true);
-    expect(isValid({ query: nested(word('wildcard', '*'), 4000) })).toBe(false);
+  it('takes a query that is nested as deep as brackets in brackets go', () => {
+    expect(isValid({ query: nested(word('term', 'peper'), 50) })).toBe(true);
+    expect(isValid({ query: nested(word('wildcard', '*'), 50) })).toBe(false);
+  });
+
+  it.each([300, 4000, 8000, 100_000])('refuses a query of %d levels, which what reads it after this could not get through', (depth) => {
+    expect(isValid({ query: nested(word('term', 'peper'), depth) })).toBe(false);
   });
 
   it('refuses a query that is too long without reading it', () => {
