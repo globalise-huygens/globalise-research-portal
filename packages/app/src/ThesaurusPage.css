@@ -23,7 +23,7 @@
 
   .thesaurus-scheme-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
     gap: var(--s16);
     margin: 0;
     padding: 0;
@@ -36,6 +36,8 @@
   }
 
   .thesaurus-scheme-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
     min-height: 18rem;
     text-decoration: none;
   }
@@ -57,21 +59,4 @@
     -webkit-line-clamp: 5;
   }
 
-  @media (min-width: 560px) {
-    .thesaurus-scheme-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 900px) {
-    .thesaurus-scheme-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .thesaurus-scheme-grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-  }
 }
