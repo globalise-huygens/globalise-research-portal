@@ -20,20 +20,17 @@ import { ManifestError } from '../layout/ManifestError';
 import { ManifestEntityHighlightMenu } from '../layout/ManifestEntityHighlightMenu';
 import { ManifestEventsToggle } from '../layout/ManifestEventsToggle';
 import { ManifestLayoutElementsToggle } from '../layout/ManifestLayoutElementsToggle';
+import { ManifestTopLeft } from '../layout/ManifestTopLeft';
 import { SplitPaneLayout } from '../layout';
 import { TooltipIconButton } from '../layout/TooltipIconButton';
 import { ViewerPane } from './ViewerPane';
 
 export function DesktopLayout({
-  topLeft,
   topCenter,
   topRight,
   scan,
   transcription,
   bottom,
-  error,
-  shareLink,
-  onClose,
 }: ManifestLayoutProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = React.useState(true);
   const [isScanVisible, setIsScanVisible] = React.useState(true);
@@ -134,7 +131,7 @@ export function DesktopLayout({
                 |
               </span>
 
-              {topLeft}
+              <ManifestTopLeft />
 
               <ToggleGroup
                 aria-label="Primary viewer mode controls"
@@ -207,13 +204,13 @@ export function DesktopLayout({
               <ManifestEventsToggle />
               <ManifestLayoutElementsToggle />
               {topRight}
-              {shareLink && <ManifestShareButton link={shareLink} />}
-              {onClose && <ManifestCloseButton onClose={onClose} />}
+              <ManifestShareButton />
+              <ManifestCloseButton />
             </div>
           </header>
 
           <main className="body">
-            {error && <ManifestError error={error}/>}
+            <ManifestError />
             {isScanVisible && isTextVisible ? (
               <div className="split-viewer">
                 <SplitPaneLayout>
