@@ -4612,3 +4612,11 @@ Lodewijk asked whether a search for `*` can be prevented, and where.
   `search.allow_expensive_queries: false`: that would stop our own wildcards, fuzzy terms and
   regular expressions. This is configuration of the search server, which is not in this repo.
 
+### 247. The pinch on the globe has its test (answers "Not done" of decision 235)
+
+`phone.e2e.ts` pinches the globe of the filters on a phone: two touches are sent through the
+DevTools protocol of Chromium, which the tests run in. It reads the canvas: the globe covers
+all of it after the fingers move apart, stays as it is when one finger is lifted, turns with
+the finger that is left, and is whole again, and no smaller, after the fingers move together.
+The test fails on the code before decision 235 (the globe stays at 78% of its canvas).
+
