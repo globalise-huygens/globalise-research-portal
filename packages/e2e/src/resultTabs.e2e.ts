@@ -303,7 +303,7 @@ describe('result tabs', () => {
   describe('on a phone', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('shows every tab without scrolling sideways: two next to each other', async ({ page }) => {
+    it('shows every tab without scrolling sideways: four in a row, each its icon and its count', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expectTabsCounted(page);
 
@@ -314,9 +314,13 @@ describe('result tabs', () => {
         expect(box.x, label).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, label).toBeLessThanOrEqual(390);
       }
-      const [documents, persons, places] = await Promise.all(['Documents', 'Persons', 'Places'].map((label) => resultTab(page, label).boundingBox()));
-      expect(persons!.y).toBe(documents!.y);
-      expect(places!.y).toBeGreaterThan(documents!.y);
+      const [documents, ships, organisations] = await Promise.all(['Documents', 'Ships', 'Organisations'].map((label) => resultTab(page, label).boundingBox()));
+      expect(ships!.y).toBe(documents!.y);
+      expect(organisations!.y).toBeGreaterThan(documents!.y);
+      // The name of a tab is for a screen reader (`resultTab` finds the tab by it); the count has no brackets
+      expect((await resultTab(page, 'Documents').getByText('Documents').boundingBox())!.width).toBeLessThanOrEqual(1);
+      expect(await resultTab(page, 'Documents').getByTestId('tab-count').innerText()).toMatch(/^[\d,]+$/);
+      await expect(resultTab(page, 'Documents').locator('svg')).toBeVisible();
 
       await resultTab(page, 'Ships').click();
 

@@ -241,9 +241,12 @@
             width: auto;
         }
 
+        /* A date is never broken, as the texts of the row are: on a narrow line it goes under the badge whole */
         .aside .period {
             flex-direction: row;
             gap: 0.3em;
+            overflow-wrap: normal;
+            white-space: nowrap;
         }
 
         /* One line next to the badge, with or without dates */

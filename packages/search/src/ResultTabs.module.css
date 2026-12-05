@@ -9,7 +9,7 @@
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: var(--s16, 16px);
+    gap: var(--s24, 24px);
 
     @media (width < 48rem) {
         display: block;
@@ -23,7 +23,7 @@
     /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs, with
        straight corners on every width. They fill the width of the column: two next to each other
        in a narrow column, four where the longest name with its count fits in a quarter of it, and
-       all in one row when that fits */
+       all in one row when that fits. On a phone a tab is its icon and its count, four in a row */
     .tabs {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -37,6 +37,15 @@
 
         @container (width >= 40rem) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        @media (width < 48rem) {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+
+            /* The narrowest phones: a count of six digits does not fit in a quarter of the column */
+            @container (width < 20rem) {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
 
         @container (width >= 70rem) {
@@ -81,14 +90,36 @@
         &[data-selected] {
             background: var(--color-brand-white, #fff);
             color: var(--color-brand-black, #0c0a09);
+
+            /* The light colours of some types can't be told from white: the icon is as dark as the count */
+            :global(.entity-tag .icon) {
+                color: inherit;
+            }
         }
     }
 
     .icon {
         opacity: 1;
+    }
 
-        /* The narrowest phones: without the icon the name and the count fit in half the column */
-        @container (width < 20.5rem) {
+    /* On a phone the name of a tab is not shown, and so its count has no brackets. A screen
+       reader still reads the name */
+    @media (width < 48rem) {
+        .tab {
+            gap: var(--s4, 4px);
+            padding-inline: var(--s4, 4px);
+        }
+
+        .label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .bracket {
             display: none;
         }
     }
