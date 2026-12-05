@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { readConfig } from '@globalise/common/config';
 
 export function readContentFile(path: string): Promise<string> {
   return readFile(toContentPath(path), 'utf8');
@@ -10,14 +11,5 @@ export function readContentAsset(path: string): Promise<Buffer<ArrayBuffer>> {
 }
 
 function toContentPath(path: string): string {
-  return join(getContentDir(), path);
-}
-
-function getContentDir(): string {
-  const contentDirEnvKey = 'GLOBALISE_CONTENT';
-  const contentDir = process.env[contentDirEnvKey];
-  if (!contentDir) {
-    throw new Error(`${contentDirEnvKey} is not set`);
-  }
-  return contentDir;
+  return join(readConfig().contentDir, path);
 }

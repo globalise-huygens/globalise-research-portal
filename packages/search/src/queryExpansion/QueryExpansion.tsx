@@ -14,6 +14,7 @@ import getQueryExpansionQueryOptions, {
   type QueryExpansion,
   type SourceExpansion,
 } from './getQueryExpansionQueryOptions';
+import { kweepeerUrlQueryOptions } from './kweepeerUrlQueryOptions';
 import { useTermSelection } from './TermSelectionProvider';
 import classes from './QueryExpansion.module.css';
 
@@ -28,7 +29,8 @@ export default function QueryExpansion() {
 function QueryExpansionInner() {
   const { query } = useSearchFacet();
   const { updateQueryExpansion } = useTermSelection();
-  const { data } = useSuspenseQuery(getQueryExpansionQueryOptions(query ?? ''));
+  const { data: kweepeerUrl } = useSuspenseQuery(kweepeerUrlQueryOptions);
+  const { data } = useSuspenseQuery(getQueryExpansionQueryOptions(kweepeerUrl, query ?? ''));
 
   useEffect(() => updateQueryExpansion(data), [updateQueryExpansion, data]);
 
