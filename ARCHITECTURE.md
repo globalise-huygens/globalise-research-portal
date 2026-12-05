@@ -898,7 +898,7 @@ packages/app/src/share/useResolveManifestRoute.ts
   It is made on the server from what the `annotated` highlighter of the index writes
   (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
   be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
-  hits in the colour that the viewer gives a search hit (`--search-hit`). The annotations of the
+  hits in the colour that the viewer gives the hit it is on (`--search-hit-active`). The annotations of the
   text are not shown (DECISIONS.md, decision 153).
 - **The search cuts the snippets itself** (DECISIONS.md, decision 243). The index cuts a
   snippet with the text before the hit first, so most snippets of these texts ended at their

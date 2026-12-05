@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TreeQuery } from '@knaw-huc/searchfield';
+import { isBareWildcard, type TreeQuery } from '@knaw-huc/searchfield';
 import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
@@ -22,7 +22,25 @@ export const maxFacetValues = 3000;
 export const maxFacetValueLength = 500;
 
 const TreeQuerySchema = (z.looseObject({}) as unknown as z.ZodType<TreeQuery>)
-  .refine((query) => JSON.stringify(query).length <= maxQueryTreeLength, 'The query is too long');
+  .refine((query) => JSON.stringify(query).length <= maxQueryTreeLength, 'The query is too long')
+  .refine((query) => !hasBareWildcard(query), 'A wildcard needs letters');
+
+/**
+ * Whether a query tree has a wildcard without letters anywhere in it, as `*` is. The search bar
+ * refuses that (`parseQuery`), but a request can be written by hand, and such a wildcard asks
+ * the index for every word it has.
+ */
+function hasBareWildcard(part: unknown): boolean {
+  if (Array.isArray(part)) {
+    return part.some(hasBareWildcard);
+  }
+  if (typeof part !== 'object' || part === null) {
+    return false;
+  }
+  const { type, value } = part as { type?: unknown; value?: unknown };
+  const isWildcard = type === 'wildcard' || type === 'prefix-wildcard';
+  return (isWildcard && (typeof value !== 'string' || isBareWildcard(value))) || Object.values(part).some(hasBareWildcard);
+}
 
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),

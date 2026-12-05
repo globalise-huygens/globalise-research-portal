@@ -4585,3 +4585,30 @@ of 99 characters before it and none after it.
 Lodewijk asked for Noto Sans in all of the + menu. The items and the examples were in a
 monospace font, as code; they are now in the font of the page, as everything around them.
 
+### 245. A hit in a snippet is orange, as the hit that the viewer is on (overwrites the yellow of decision 153)
+
+Lodewijk: the viewer uses #ff9632; if that is a colour of the palette, use it. It is:
+`--search-hit-active` of the design package, the colour of the hit that the viewer is on. The
+other hits of a document are yellow there (`--search-hit`), which the snippets had. A snippet
+opens the viewer on its hit, so the word has the same colour before and after the click.
+
+### 246. The server refuses a wildcard without letters too
+
+Lodewijk asked whether a search for `*` can be prevented, and where.
+
+- **The search bar** already refuses it ("Add letters to the wildcard, as in slav*.", decision
+  34 and the table of mistakes in the manual), so the page never sends it.
+- **The server functions of the app** take a query tree, not the text of the bar, and did not
+  check it: a request written by hand could have a wildcard of `*` alone, or a prefix without
+  letters, and the app would send it on, held only by the eight seconds of `searchTimeout`.
+  The schema that every search request passes (`GlobaliseSearchStateSchema`) now refuses such
+  a tree, wherever the wildcard is in it, with the rule of the parser (`isBareWildcard` of the
+  searchfield package). `ship:*` and the like are no wildcard on the words of the text and
+  pass.
+- **Not solved here, and said to Lodewijk**: the search server itself answers requests without
+  a login (a plain POST to `/documents/_search` works from any machine), so nothing in the
+  app protects it. That needs the server closed to all but the app and other known clients, or
+  limits in the proxy in front of it and a default search timeout on the cluster. Not
+  `search.allow_expensive_queries: false`: that would stop our own wildcards, fuzzy terms and
+  regular expressions. This is configuration of the search server, which is not in this repo.
+

@@ -161,7 +161,7 @@ class QueryBuilder {
     if (!term) {return null;}
 
     const word = readWord(this.withoutSign(term));
-    if (word.type === 'wildcard' && !/[^*?]/.test(word.value)) {
+    if (word.type === 'wildcard' && isBareWildcard(word.value)) {
       this.error(term, 'Add letters to the wildcard, as in slav*.');
       return null;
     }
@@ -446,6 +446,15 @@ type Word = { type: 'term' | 'prefix-wildcard' | 'wildcard', value: string };
 
 // A word as written, with `*` and `?` as wildcards unless escaped: `slav*` is a prefix, `*javaans*`
 // and `j?cob` are patterns, anything else is a plain term
+/**
+ * Whether a pattern is wildcards alone, as `*` and `??` are: it matches every word of an index,
+ * which no search is meant to ask for. The same for the text before the `*` of `slav*` when
+ * there is none.
+ */
+export function isBareWildcard(pattern: string): boolean {
+  return !/[^*?]/.test(pattern);
+}
+
 function readWord(raw: string): Word {
   let text = '';
   let pattern = '';

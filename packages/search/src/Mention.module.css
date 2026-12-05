@@ -7,11 +7,12 @@
         background: var(--color-parchment-100, #f0ebe5);
     }
 
-    /* What the search found, in the yellow that the viewer gives a search hit */
+    /* What the search found, in the orange that the viewer gives the hit it is on: the hit of a
+       snippet is the one that the viewer opens on */
     mark {
         padding: 0 0.125rem;
         border-radius: 0.125rem;
-        background: var(--search-hit, #ff0);
+        background: var(--search-hit-active, #ff9632);
         box-decoration-break: clone;
         color: var(--color-brand-black, #0c0a09);
         font-weight: 600;

@@ -21,6 +21,38 @@ describe(validateFacets.name, () => {
   });
 });
 
+describe('the query of a request', () => {
+  const span = { from: 0, to: 1 };
+  const word = (type: string, value: unknown) => ({ type, value, span });
+
+  it('takes a wildcard with letters, anywhere in the query', () => {
+    expect(isValid({ query: word('wildcard', '*javaans*') })).toBe(true);
+    expect(isValid({ query: word('prefix-wildcard', 'slav') })).toBe(true);
+    // A star that is a character of the word
+    expect(isValid({ query: word('wildcard', '\\**') })).toBe(true);
+    expect(isValid({ query: { type: 'field', field: 'settlement', clause: word('prefix-wildcard', 'java'), span } })).toBe(true);
+  });
+
+  it('takes "any …", which is no wildcard on the words of the text', () => {
+    expect(isValid({ query: { type: 'any', field: 'ship', span } })).toBe(true);
+  });
+
+  it('refuses a wildcard without letters, which the search bar refuses too: a request can be written by hand', () => {
+    expect(isValid({ query: word('wildcard', '*') })).toBe(false);
+    expect(isValid({ query: word('wildcard', '?*?') })).toBe(false);
+    expect(isValid({ query: word('prefix-wildcard', '') })).toBe(false);
+    expect(isValid({ query: word('wildcard', undefined) })).toBe(false);
+  });
+
+  it('refuses it wherever it is in the query', () => {
+    const inside = (query: object) => ({ type: 'and', clauses: [word('term', 'peper'), { type: 'not', clause: query, span }], span });
+
+    expect(isValid({ query: inside(word('wildcard', '*')) })).toBe(false);
+    expect(isValid({ query: inside({ type: 'field', field: 'title', clause: word('wildcard', '**'), span }) })).toBe(false);
+    expect(isValid({ query: inside({ type: 'proximity', distance: 5, clauses: [word('term', 'peper'), word('prefix-wildcard', '')], span }) })).toBe(false);
+  });
+});
+
 describe('the spelling variants of a request', () => {
   it('takes the variants of the words of a query', () => {
     expect(isValid({ queryExpansions: { paard: ['paerd', 'peerd'] } })).toBe(true);

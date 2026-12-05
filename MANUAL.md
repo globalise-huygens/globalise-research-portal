@@ -32,7 +32,7 @@ glob-portal-infomodel#124) is made from this file.
 1. Type a query in the search bar and press Enter, or use the search button. See "The search bar"
    below for what the bar shows and does.
 2. The result list shows the documents that match, ten on a page. Each result has snippets of the
-   text with the matching words marked in yellow. See "The result list" below for what a result shows, the
+   text with the matching words marked in orange. See "The result list" below for what a result shows, the
    pages and the order, and "Snippets" for what a snippet shows.
 3. Click a snippet to open the document in the viewer, at the scan of the snippet, with the hit
    highlighted. The title opens the document in the viewer as well.
@@ -759,7 +759,8 @@ Examples:
 
 A snippet is a piece of the text of a document that shows why the document matched.
 
-- **The matching words are marked in yellow**, the colour of a search hit in the viewer, for
+- **The matching words are marked in orange**, the colour that the viewer gives the hit it
+  opens on (its other hits are yellow), for
   every kind of search: the words you typed and their spelling variants (`paard` also marks
   *paert*), what a wildcard or a `~` finds (`slav*` marks *slaven*, `timmerman~1` marks
   *timmerma*), the mentions that a pill finds (`place:Batavia`, `ship:*`, `event:Payment`), and
