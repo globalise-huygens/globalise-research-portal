@@ -51,6 +51,7 @@ export function getResourcePreview(resource: LinkedArtNode, uri: string, renderR
     type, title, properties, icon: createElement(EntityIcon, { type }),
     openFullCardHref: objectCardPath ?? uri,
     openFullCardLabel: objectCardPath ? `Open ${title} in a full object card` : `Open ${title}`,
+    openFullCardExternal: !objectCardPath,
   };
 }
 

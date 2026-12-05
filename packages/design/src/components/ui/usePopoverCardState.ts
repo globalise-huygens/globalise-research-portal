@@ -33,11 +33,12 @@ export const PopoverCardContext = createContext<PopoverCardParent | undefined>(u
 export type PopoverCardStateOptions = {
   hasContent: boolean;
   onOpenChange?: (open: boolean) => void;
+  focusRequiresFocusVisible?: boolean;
 };
 
 export function usePopoverCardState(
   trigger: Element | null,
-  { hasContent, onOpenChange }: PopoverCardStateOptions,
+  { hasContent, onOpenChange, focusRequiresFocusVisible = false }: PopoverCardStateOptions,
 ): PopoverCardState {
   const id = useId();
   const parent = useContext(PopoverCardContext);
@@ -74,8 +75,10 @@ export function usePopoverCardState(
   const closeUnlessInUse = () => {
     timer.current = undefined;
     const focused = document.activeElement;
+    const isTriggerFocused = (trigger?.contains(focused) ?? false)
+      && (!focusRequiresFocusVisible || (focused instanceof Element && focused.matches(':focus-visible')));
     const isInUse = isCardHovered.current
-      || (trigger?.contains(focused) ?? false)
+      || isTriggerFocused
       || (popupElement?.contains(focused) ?? false);
 
     if (!isInUse) {
