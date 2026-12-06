@@ -91,12 +91,7 @@
         }
     }
 
-    @media (width < 48rem) {
-        height: auto;
-
-        .body {
-            max-height: min(24rem, 45dvh);
-            flex-basis: auto;
-        }
-    }
+    /* A filter is as high as its values, on a phone too: the panel of the filters scrolls
+       (Layout.module.css), and a list gets longer with "Show more". A filter with a height of its
+       own cut its list off, with the line of "Show more" under the last rows */
 }

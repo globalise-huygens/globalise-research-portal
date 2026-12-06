@@ -4874,3 +4874,31 @@ design update".
 - **Screenshots**: `docs/screenshots/task-13/` from the dev server of the first branch, and
   two from the morning of the work (the tabs before, the globe before and after a pinch);
   `docs/screenshots/task-14/` from the second, with the look before from the first.
+
+### 253. Minor fixes after the merge of tasks 13 and 14: one branch, tested at the end
+
+Lodewijk (6 December): "start a new branch for some new minor fixes … Do not run end to end
+checks etc yet; I expect to share more fixes, which we can then test together."
+
+- **Branch**: `search-vibe-15-minor-fixes`, from `search-vibe` at 731cc9a0 (pull requests #26
+  and #27 merged; the image of that merge was published). The fixes are committed one by one;
+  lint, the build and the end-to-end run come once, before the pull request.
+- **Upstream** (checked 6 December): no open pull request touches `Facet.module.css` or
+  `TermsFacet.tsx`. #289 (query expansion) changes `HierarchyFacet.tsx` and `RangeFacet.tsx`,
+  not their frame.
+
+### 254. On a phone a filter is as high as its values
+
+Lodewijk (6 December): on a phone "Show more" was not shown properly in the filters and could
+not be pressed.
+
+- **Cause**: under 48rem a filter had a height of its own, at most `min(24rem, 45dvh)`
+  (`Facet.module.css`, from the upstream layout in which every filter scrolled by itself). Ten
+  values and the line under them need 377 px. On a phone with 664 px of screen 45dvh is
+  299 px, so the list was pressed together: its last rows were drawn over "10 of 414 · Show
+  more", and a press on the button went to a row.
+- **Fix**: the height is gone. The panel of the filters scrolls (`.filter-list` in
+  `Layout.module.css`), as the page does on a desktop, and a list gets longer with "Show
+  more". The trees of concepts and of the archive are no longer cut off on a phone either.
+- **Checked** by looking at the Ships tab at 390 × 664 in Chromium, before and after: the
+  button is under the list, a press on it gives 40 values. No test yet (decision 253).
