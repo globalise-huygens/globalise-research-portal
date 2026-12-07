@@ -5864,3 +5864,21 @@ it was, "b + c", and "a". Lodewijk: "yes, build both as drawn".
   the suggestions use for the same question.
 - With the keyboard the folded menu has one stop, "Build a search", which unfolds it; the
   items of the second level are reached from the unfolded menu, as before.
+
+### 297. Checks after decisions 292 to 296
+
+- `pnpm build` passes: 1,469 unit tests, type-check, lint with 16 warnings, none new.
+- **End-to-end, a full run on a freshly started server: 442 of 444 passed.** The two that
+  failed were the same two as in the run of decision 291, and they failed in a full run only.
+  Both are tests that were in a hurry, and both are made to wait for what they test:
+  - "opens the full card of a value with the title of its small card" gave the page that
+    opens after the click three seconds, and clicked again when it took longer, on a page
+    that was leaving. The click no longer waits for the page; the next line does.
+  - "counts a value for the query and the other facets" read the number of the first owner
+    while the list of the owners could still be the one of the first of two places. It now
+    compares the results with the number that the ticked owner has once the list is there.
+  After that the whole file of the facets passed, its 75 tests side by side. There was no
+  third full run.
+- Seven tests of the + menu failed on the first version of the folding, which folded at every
+  key: that is how decision 296 came to fold for a value only.
+- The screenshots in `docs/screenshots/task-17/` are those of the page as it is now.

@@ -485,7 +485,8 @@ describe('facets', () => {
       // The card goes with its row when the list is drawn anew while the page settles
       await expect(async () => {
         await pointAt(soldier);
-        await title.click({ timeout: 3000 });
+        // The click is what is tried again; the page that it opens is waited for below
+        await title.click({ timeout: 3000, noWaitAfter: true });
       }).toPass();
 
       await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/thesaurus:16c0ecc0-/);
@@ -666,10 +667,12 @@ describe('facets', () => {
       // Once ticked it stays the first of its list. Its list follows the two places first
       const owner = facetValues(page, 'Owner').first();
       await expect.poll(() => facetCount(owner)).not.toBe(ownedBefore);
-      const owned = await facetCount(owner);
-      expect(owned).toBeLessThan(either);
       await tick(owner);
-      await expect.poll(() => resultTotal(page)).toBe(owned);
+      // The list of the owners can still be on its way to the second place when its first value
+      // is ticked: the number that counts is the one that the ticked owner has once it is there
+      await expect.poll(async () => await resultTotal(page) - await facetCount(owner)).toBe(0);
+      const owned = await resultTotal(page);
+      expect(owned).toBeLessThan(either);
       expect(await countedTab(page, 'Ships')).toBe(owned);
     });
 
