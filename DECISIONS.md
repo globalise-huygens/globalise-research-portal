@@ -5003,3 +5003,38 @@ Lodewijk (7 December): "Do the full build, end to end, then open PR."
   after the merge.
 - **Screenshots**: `docs/screenshots/task-15/`. The two of "Show more" are of 6 December,
   before the indexes changed.
+
+### 257. Upstream #342 and #343 into `main` and `search-vibe`; the cause of "No htr transcription"
+
+Lodewijk, 7 December, after the merge of pull request #28: "sync search-vibe and see what
+upstream commits there are", then "Open the two sync PRs".
+
+- **What upstream had**: 9 commits on its main that the fork did not have (5 without the
+  merges), of two pull requests: #342 (content and design of the catalog) and #343 (an overview
+  page of the thesaurus with its route and its entry in the navbar, a link back to it on
+  concept cards, one palette for the cards of the overview pages). 16 files in `app`,
+  `design`, `object-card` and `router`; nothing in `packages/search` uses them.
+- **Two pull requests**, as on 3 December (decisions 97 and 136): #29 merges upstream main into
+  `main`, and a second one merges that into `search-vibe`. Both were opened at once, so the
+  second merges the branch of #29 and not `main` itself: the commits are the same, and #29 is
+  to be merged first. No conflicts in either.
+- **Checks**: `pnpm build` passes on both (407 unit tests on `main`, 1,467 on `search-vibe`;
+  16 lint warnings, none new). Of the end-to-end tests the files of the page, its layout, the
+  bar, the pill cards, accessibility and the phone were run on the merge into `search-vibe`:
+  103 passed, 2 failed. The 2 are the phone tests that tick a place of the ships and turn the
+  globe, which the changed object indexes fail (decision 256). The complete run was not done:
+  it fails on the data now (decision 256), and waits for that.
+- **Open upstream pull requests** that touch what we use: #348 (translation loading with the
+  new prefix; approved) and #328 (fewer renders of the viewer; approved; it changes
+  `searchToViewer.e2e.ts`, which we changed too).
+- **"No htr transcription" is on globalise.nl too**, and its cause is the prefix of the
+  addresses. The manifests now give their canvases as `https://id.globalise.nl/hdl:…/canvas:…`,
+  and the code still makes them with `https://data.globalise.huygens.knaw.nl/hdl:…` (`idBase`
+  in `common/src/uri/uriPatterns.ts`, which has the comment "future: https://id.globalise.nl/…").
+  The viewer so finds no annotations for the canvas it asks for. The transcriptions themselves
+  are there: the page of scan 1053/0004 has its `#page-htr` annotation. With `idBase` on the
+  new prefix, tried on the dev server and put back, that scan shows its transcription. Tried on
+  one scan only; the hits, the snippets and the other users of `idBase` (the records of the
+  documents, the texts of the inventories, the object cards) were not looked at. Not changed
+  here: it is upstream's code and Lodewijk takes it up with the dev team. No upstream commit
+  since 1 December touches it, on any branch.
