@@ -43,7 +43,7 @@ export function EntityTypeBadge({ type }: EntityTypeBadgeProps) {
   );
 }
 
-function getEntityTypeIcon(type: LinkedArtEntityType) {
+export function getEntityTypeIcon(type: LinkedArtEntityType) {
   switch (type) {
     case 'organization':
       return <IconEntityOrganisation aria-hidden="true" />;

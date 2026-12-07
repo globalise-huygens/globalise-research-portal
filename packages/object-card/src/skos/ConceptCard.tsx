@@ -1,6 +1,7 @@
 import './ConceptCard.css';
 import {
   EntityBadge,
+  IconArrowLeftAlt,
   IconConcept,
   IconContentWarning,
   ObjectCard,
@@ -12,6 +13,7 @@ import {
   ObjectCardSection,
   ObjectCardTitle,
 } from '@globalise/design';
+import { Link } from 'react-aria-components';
 import {
   asArray,
   getJsonUrl,
@@ -19,7 +21,7 @@ import {
   type LanguageValue,
 } from '@globalise/common';
 import { handle } from '@globalise/common/uri';
-import { useNavigate } from '@globalise/router';
+import { toHref, useNavigate } from '@globalise/router';
 import {
   ConceptHierarchy,
   ConceptList,
@@ -91,139 +93,148 @@ export function ConceptCard() {
     .join(' ');
 
   return (
-    <ObjectCard className={cardClassName}>
-      <ObjectCardHeader
-        actions={
-          <>
-            <CardCopyAction uri={uri} label="Copy concept URI"/>
-            <CardOpenAction url={url} label="Open concept JSON-LD"/>
-          </>
-        }
+    <div className="concept-card-page">
+      <Link
+        className="concept-overview-link"
+        href={toHref({ to: '/thesaurus' })}
       >
-        <EntityBadge type="concept" icon={<IconConcept aria-hidden="true" />}>
-          Concept
-        </EntityBadge>
-        <ObjectCardTitle>
-          <span lang={titleLanguageTag}>{title}</span>
-          {titleLanguage && (
-            <span className="title-language">({titleLanguage})</span>
-          )}
-        </ObjectCardTitle>
-        {hasLabels && (
-          <div className="label-groups">
-            {!!additionalPreferredLabels.length && (
-              <div className="label-group">
-                <span className="label-group-title">preferred labels:</span>
-                {additionalPreferredLabels.map((label) => (
-                  <ConceptLabel
-                    key={`pref-${label['@language']}-${label['@value']}`}
-                    label={label}
-                  />
-                ))}
-              </div>
-            )}
-            {!!(alternativeLabels.length || hiddenLabels.length) && (
-              <div className="label-group alternative-labels">
-                <span className="label-group-title">alternative labels:</span>
-                {alternativeLabels.map((label) => (
-                  <ConceptLabel
-                    key={`alt-${label['@language']}-${label['@value']}`}
-                    label={label}
-                    isAlternative
-                  />
-                ))}
-                {hiddenLabels.map((label) => (
-                  <ConceptLabel
-                    key={`hidden-${label['@language']}-${label['@value']}`}
-                    label={label}
-                    isHidden
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </ObjectCardHeader>
-      {hasBody && (
-        <ObjectCardBody
-          className={hasLeftPanel && hasGraph ? undefined : 'single-panel'}
+        <IconArrowLeftAlt aria-hidden="true" />
+        <span>Back to Thesaurus overview</span>
+      </Link>
+      <ObjectCard className={cardClassName}>
+        <ObjectCardHeader
+          actions={
+            <>
+              <CardCopyAction uri={uri} label="Copy concept URI"/>
+              <CardOpenAction url={url} label="Open concept JSON-LD"/>
+            </>
+          }
         >
-          {hasLeftPanel && (
-            <ObjectCardPanel side="left">
-              {hasDefinitions && (
-                <ObjectCardSection title="Definitions" className="definitions">
-                  <ObjectCardPropertyList>
-                    {definitions.map((definition, index) => (
-                      <ObjectCardProperty
-                        key={`${definition['@language']}-${index}`}
-                        label={getLanguageTag(definition['@language']) ?? '-'}
-                        value={<HtmlValue value={definition['@value']} />}
-                      />
-                    ))}
-                    {sources.map((source, index) => (
-                      <ObjectCardProperty
-                        key={`source-${index}`}
-                        label="Source"
-                        value={<HtmlValue value={source['@value']} />}
-                      />
-                    ))}
-                    {references.map((reference, index) => (
-                      <ObjectCardProperty
-                        key={`reference-${index}`}
-                        label="References"
-                        value={<HtmlValue value={reference['@value']} />}
-                      />
-                    ))}
-                  </ObjectCardPropertyList>
-                </ObjectCardSection>
+          <EntityBadge type="concept" icon={<IconConcept aria-hidden="true" />}>
+            Concept
+          </EntityBadge>
+          <ObjectCardTitle>
+            <span lang={titleLanguageTag}>{title}</span>
+            {titleLanguage && (
+              <span className="title-language">({titleLanguage})</span>
+            )}
+          </ObjectCardTitle>
+          {hasLabels && (
+            <div className="label-groups">
+              {!!additionalPreferredLabels.length && (
+                <div className="label-group">
+                  <span className="label-group-title">preferred labels:</span>
+                  {additionalPreferredLabels.map((label) => (
+                    <ConceptLabel
+                      key={`pref-${label['@language']}-${label['@value']}`}
+                      label={label}
+                    />
+                  ))}
+                </div>
               )}
-              {hasOccurrences && (
-                <ObjectCardSection title="Occurrences" className="occurrences">
-                  <section className="occurrence-group">
-                    <h4 className="occurrence-title">Present at</h4>
-                    <div className="node-list">
-                      {concept.present_at?.map((node) => (
-                        <RelationLink key={node.id} node={node} />
+              {!!(alternativeLabels.length || hiddenLabels.length) && (
+                <div className="label-group alternative-labels">
+                  <span className="label-group-title">alternative labels:</span>
+                  {alternativeLabels.map((label) => (
+                    <ConceptLabel
+                      key={`alt-${label['@language']}-${label['@value']}`}
+                      label={label}
+                      isAlternative
+                    />
+                  ))}
+                  {hiddenLabels.map((label) => (
+                    <ConceptLabel
+                      key={`hidden-${label['@language']}-${label['@value']}`}
+                      label={label}
+                      isHidden
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </ObjectCardHeader>
+        {hasBody && (
+          <ObjectCardBody
+            className={hasLeftPanel && hasGraph ? undefined : 'single-panel'}
+          >
+            {hasLeftPanel && (
+              <ObjectCardPanel side="left">
+                {hasDefinitions && (
+                  <ObjectCardSection title="Definitions" className="definitions">
+                    <ObjectCardPropertyList>
+                      {definitions.map((definition, index) => (
+                        <ObjectCardProperty
+                          key={`${definition['@language']}-${index}`}
+                          label={getLanguageTag(definition['@language']) ?? '-'}
+                          value={<HtmlValue value={definition['@value']} />}
+                        />
                       ))}
-                    </div>
-                  </section>
-                </ObjectCardSection>
-              )}
-              {hasExternal && (
-                <ObjectCardSection title="External" className="external">
-                  <MatchList title="Close match" matches={concept.closeMatch} />
-                  <MatchList
-                    title="Narrow match"
-                    matches={concept.narrowMatch}
+                      {sources.map((source, index) => (
+                        <ObjectCardProperty
+                          key={`source-${index}`}
+                          label="Source"
+                          value={<HtmlValue value={source['@value']} />}
+                        />
+                      ))}
+                      {references.map((reference, index) => (
+                        <ObjectCardProperty
+                          key={`reference-${index}`}
+                          label="References"
+                          value={<HtmlValue value={reference['@value']} />}
+                        />
+                      ))}
+                    </ObjectCardPropertyList>
+                  </ObjectCardSection>
+                )}
+                {hasOccurrences && (
+                  <ObjectCardSection title="Occurrences" className="occurrences">
+                    <section className="occurrence-group">
+                      <h4 className="occurrence-title">Present at</h4>
+                      <div className="node-list">
+                        {concept.present_at?.map((node) => (
+                          <RelationLink key={node.id} node={node} />
+                        ))}
+                      </div>
+                    </section>
+                  </ObjectCardSection>
+                )}
+                {hasExternal && (
+                  <ObjectCardSection title="External" className="external">
+                    <MatchList title="Close match" matches={concept.closeMatch} />
+                    <MatchList
+                      title="Narrow match"
+                      matches={concept.narrowMatch}
+                    />
+                    <MatchList title="Exact match" matches={concept.exactMatch} />
+                  </ObjectCardSection>
+                )}
+              </ObjectCardPanel>
+            )}
+            {hasGraph && (
+              <ObjectCardPanel side="right">
+                <ObjectCardSection title="Concept Graph" className="graph">
+                  <ConceptList
+                    title="Top concepts"
+                    concepts={concept.hasTopConcept}
+                    onSelect={handleSelect}
                   />
-                  <MatchList title="Exact match" matches={concept.exactMatch} />
+                  <ConceptHierarchy
+                    concept={concept}
+                    onSelect={handleSelect}
+                  />
+                  <ConceptList
+                    title="Related"
+                    concepts={concept.related}
+                    onSelect={handleSelect}
+                  />
                 </ObjectCardSection>
-              )}
-            </ObjectCardPanel>
-          )}
-          {hasGraph && (
-            <ObjectCardPanel side="right">
-              <ObjectCardSection title="Concept Graph" className="graph">
-                <ConceptList
-                  title="Top concepts"
-                  concepts={concept.hasTopConcept}
-                  onSelect={handleSelect}
-                />
-                <ConceptHierarchy
-                  concept={concept}
-                  onSelect={handleSelect}
-                />
-                <ConceptList
-                  title="Related"
-                  concepts={concept.related}
-                  onSelect={handleSelect}
-                />
-              </ObjectCardSection>
-            </ObjectCardPanel>
-          )}
-        </ObjectCardBody>
-      )}
-    </ObjectCard>
+              </ObjectCardPanel>
+            )}
+          </ObjectCardBody>
+        )}
+      </ObjectCard>
+    </div>
   );
 }
 
