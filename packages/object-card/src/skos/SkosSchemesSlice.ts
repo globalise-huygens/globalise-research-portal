@@ -1,7 +1,6 @@
-import { fetchJson, getJsonUrl } from '@globalise/common';
+import { fetchJson, getJsonUrl, getErrorMessage } from '@globalise/common';
 import { thesaurusBase } from '@globalise/common/uri';
 import { useObjectCardStore, setObjectCardState } from '../ObjectCardStore.ts';
-import { getErrorMessage } from '../LoadState.ts';
 import { emptySkosSchemesState, SchemeBundle, SkosSchemesState } from './SkosSchemesState.ts';
 
 export const schemesUri = `${thesaurusBase}schemes`;

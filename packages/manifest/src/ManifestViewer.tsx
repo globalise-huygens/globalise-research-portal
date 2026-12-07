@@ -11,12 +11,12 @@ import { ManifestTranscriptionViewer } from './transcription/ManifestTranscripti
 export type ManifestViewerProps = ManifestViewerComponents;
 
 export function ManifestViewer(
-  { topLeft, error, share }: ManifestViewerProps,
+  { topLeft, share }: ManifestViewerProps,
 ) {
 
   const components = useMemo(
-    () => ({ topLeft, error, share }),
-    [topLeft, error, share],
+    () => ({ topLeft, share }),
+    [topLeft, share],
   );
 
   return (

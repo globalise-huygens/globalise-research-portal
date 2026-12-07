@@ -15,7 +15,6 @@ import { CollapsedMetadataRail } from '../layout/CollapsedMetadataRail';
 import { ExpandedMetadataSidebar } from '../layout/ExpandedMetadataSidebar';
 import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
-import { ManifestError } from '../layout/ManifestError';
 import { ManifestEntityHighlightMenu } from '../layout/ManifestEntityHighlightMenu';
 import { ManifestEventsToggle } from '../layout/ManifestEventsToggle';
 import { ManifestLayoutElementsToggle } from '../layout/ManifestLayoutElementsToggle';
@@ -208,7 +207,6 @@ export function DesktopLayout({
           </header>
 
           <main className="body">
-            <ManifestError />
             {isScanVisible && isTextVisible ? (
               <div className="split-viewer">
                 <SplitPaneLayout>
