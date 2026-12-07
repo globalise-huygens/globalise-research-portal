@@ -77,8 +77,9 @@ packages/search/src/
   FacetSearch.tsx           the search field above the facets
   Facets.tsx                the facets of the open tab (see "The facets")
     Facet.tsx               the collapsible frame of a facet, with an error message
-    HierarchyFacet.tsx      a tree of values (archive, document type, concepts)
-    TermsFacet.tsx          a list of values (the facets of the records)
+    HierarchyFacet.tsx      a tree of values of the documents (archive, document type)
+    ListFacet.tsx           a list of values of the records, each with what is below it when
+                            the values are in a hierarchy (places, concepts)
     FacetTree.tsx           the rows of both: checkbox, count, "add to search"
     RangeFacet.tsx          a period of years with a histogram (date)
     Histogram.tsx
@@ -267,19 +268,21 @@ packages/search/src/suggestions/
   name (a `prefix` query), and more words must follow each other (`match_phrase_prefix`, with room
   for 10,000 words that start with the last one; with its usual 50 it only sees the first words of
   the alphabet). The index has no number of documents per record, so the records that the
-  reference data knows most about are counted (12 for words, 30 after a field), and the most found
-  of those are shown.
+  reference data knows most about are counted (12 for words, 30 after a field; by the levels of
+  their places in `place.tree`, and their dates), and the most found of those are shown.
 - **Counts** are real: `countDocuments` writes each candidate as a pill, compiles it with the
   compiler of the search and counts all of them in one `_msearch`. The names of a record are
   handed to it, so that they are not looked up again per pill. Counts and labels are kept for an
   hour (`elasticsearch/timedCache.ts`); a search that failed inside the `_msearch` is a failure,
   not a count of 0.
-- **The hierarchy of concepts** is read from the paths of concept ids in the documents and persons
-  indexes (`professionIdPaths.tree`, `statusIdPaths.tree`, …), with a terms aggregation that
-  includes the paths ending in a concept or one step below it. The thesaurus index has no broader
-  or narrower fields. The labels of the concepts on a path come from the thesaurus index, the Dutch
-  label from the record of the concept (the address the concept card uses), without holding up the
-  answer for it.
+- **The hierarchy of concepts** is read from the ways to concepts in the documents and in the
+  persons (`professionIdPaths.tree` of `documents`; `personOccupation.tree`, `personStatus.tree`
+  and `personIdentity.tree` of `person-objects`), with a terms aggregation that includes the ways
+  ending in a concept or one step below it. So a suggestion is a concept that a document or a
+  person has. The documents name a concept by its id alone, the persons with `thesaurus:` before
+  it; the ways are read without it. The persons of a concept are counted in `person-objects`.
+  The labels of the concepts on a way come from the thesaurus index, the Dutch label from the
+  record of the concept (the address the concept card uses), without holding up the answer for it.
 - **The editor knows nothing of this**: it gives `suggest` what is being typed and the key of what
   was opened, and gets `Suggestion`s back, each with a label, a detail, a note, a section, what
   picking it does (search, write a text, write a pill) and the keys to open what is below and
@@ -468,8 +471,8 @@ packages/search/src/
 - **Two steps.** The text holds ids and words, not the labels and names a user writes. So
   `resolveQuery` first looks up the concepts and names of the pills in the reference indexes
   (`thesaurus-objects`, `person-objects`, `ship-objects`, `organization-objects`, `polity-objects`,
-  and the id paths of `documents` and `persons` for narrower concepts), and keeps the answers
-  while the server runs. `compileQuery` then needs no requests, which makes it testable with
+  and the ways to concepts of `documents` and `person-objects` for narrower concepts), and keeps
+  the answers while the server runs. `compileQuery` then needs no requests, which makes it testable with
   snapshots.
 - **The Elasticsearch client is handed in.** `indices/documents/index.ts` is also loaded in the
   browser (the server functions validate with the list of indexes), so nothing it imports may
@@ -521,21 +524,33 @@ packages/search/src/
   `title` with every name, dates, places and the fields of the type. So the tabs with records are
   one index definition (`indices/records/index.ts`) with the tab as its argument. What differs per
   tab is data: the tab definitions and the registry.
+- **A field with a hierarchy holds ways** (`hierarchy/paths.ts`; since the indexes of 6 December
+  2026): each value is the way to a concept or place from broad to narrow, `a|b|c`, of the ids of
+  the records in their index (`thesaurus:…`, `place:…`). The field itself is text, in which an id
+  is found at any level of a way (`namesRecordQuery`); next to it the index has every start of a
+  way as a whole value (`place.tree`), which is what is counted and filtered. The index has no
+  field with the whole ways as values.
 - **The registry says how a tab searches a field** (`RecordsSearch`): `record` (the names of the
   records of the tab; a picked record by its id), `name`, `names` (the records with a name of
   records in another index, in their own names or as a whole value of a field), `link` (the
-  records that name a record of another index in a field of ids: the ships with a place),
+  records that name a record of another index: the ships with a place, or with an owner),
   `concept` (the records with the concept or a narrower one), `conceptRecord` (the concepts
   themselves) and `years`. A field without a search for a tab can't be searched there.
+- **A concept or a place is found by the ways to it.** The ways of a record have every level
+  above its own value. So a search for a concept finds the records with it or with a concept
+  below it, and `place:` finds the records of a place and of the places within it, without a
+  lookup of what is below (`compileRecordsQuery.ts`: `paths` of a `concept` or `link` search).
 - **A field of ids does not always name a record by the address of the record itself**: an owner
   is `…/actor:Person_1` for `person:Person_1`, a ruler a placeholder label, a place of a person a
   GeoNames address. So `resolveQuery` looks up the identifiers of the record that a `link` asks
-  for, and the compiler matches the identifier at the end of a value, or an address elsewhere.
+  for, and the compiler matches the identifier at the end of a whole value (`fields`), or the id
+  or an address elsewhere at a level of a way (`paths`).
 - **A tab searches a query only when every part of it applies** (`whyNotSearched`). That function
   runs in the browser for the dash and its reason, and on the server so that the tab is not
   counted or searched.
-- **The lookups are per tab** (`resolveQuery(elastic, query, tab)`): the narrower concepts of a
-  concept come from the path fields that the registry names for that tab.
+- **The lookups are per tab** (`resolveQuery(elastic, query, tab)`): a tab with records needs the
+  concepts with a label and the records with a name. Only the text of the documents needs the
+  concepts below a concept; those are read from the path fields that the registry names.
 - **The counts** are one server function for all tabs. It gets the selected facets of every tab
   and counts each tab with its own (`toTabFacets`). The tabs whose index has records are looked up
   once an hour; the others are not shown.
@@ -563,11 +578,10 @@ packages/search/src/
     facetItems.ts           a value as the sidebar lists it; which values a list shows; searching
                             a tree
     hierarchyFacetItems.server.ts
-                            the tree of a hierarchy facet, with counts and labels
-    conceptFacetItems.server.ts
-                            the tree of a facet of concepts, by the hierarchy of the thesaurus
-    heldConcepts.ts         the concepts that a field of an index holds: what a search asks for
-    storedFields.ts         the fields that an index has but can't search, read at search time
+                            the tree of a hierarchy facet of the documents, with counts and labels
+    recordTreeFacetItems.server.ts
+                            the tree of a facet of records in their hierarchy, from the ways of
+                            the index: counts, labels, the rows of a level itself
     resultPoints.server.ts  where the results are, for the globe
     termsFacetItems.server.ts
                             the values of a list facet, with counts and labels
@@ -577,45 +591,45 @@ packages/search/src/
                             the labels of selected values, for the chips
     describeValues.ts       how a value of a list is shown: its label, and its pill
     findLabels.ts           the records that values refer to, by id or identifier
+    findParents.ts          what records are part of: the level above them in the ways to them
     thesaurusRecord.ts      the labels of a record of the thesaurus: a concept scheme, a collection
     labels.server.ts        the labels of the archive and the document types (a file of the object store)
-  hierarchy/                the hierarchy of the thesaurus: the file, what is above and below a
-                            concept, the tree of a facet; `build/cli.ts` makes the file
+  hierarchy/                the ways of the indexes (paths.ts), the queries for a level and for
+                            a level itself (pathQueries.ts), the tree of a facet (recordTree.ts)
   places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file
-  data/                     conceptHierarchy.json, geonamesPlaces.json: made by the two scripts
-  queries/                  tree-, terms- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
+  data/                     geonamesPlaces.json: made by that script
+  queries/                  tree-, list- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
                             resultPointsQueryOptions
   utils/tabFacets.ts        the selected values of a tab among those of all tabs
 ```
 
 - **Four types** (`FacetDefinition`): `range` (a period of years over two date fields),
-  `hierarchy` (a field with paths, `a|b|c`: a tree), `concepts` (a field of concepts: a tree made
-  with the hierarchy of the thesaurus) and `terms` (a field of ids or names: a list). An index
-  has one list of them, `facets`. A new facet is a line in `tabFacets`.
-- **The hierarchy of the thesaurus** is not in the indexes. `hierarchy/build/cli.ts` reads it
-  from the records of the thesaurus into `data/conceptHierarchy.json` (per concept its broader
-  concepts and schemes); `hierarchy/conceptHierarchy.ts` answers what is below a concept and which
-  ways lead down to it; `hierarchy/conceptTree.ts` puts the values of a field under those ways.
-  `conceptFacetItems.server.ts` counts the values, and in a second request every level with the
-  values at or below it, so the number of a level is exact. A ticked level filters on the
-  concept and everything below it (`toFacetFilters`, `findConceptValues` in `elastic.server.ts`),
-  and a concept pill on a tab with records finds the same (`resolveQuery`). A concept scheme is
-  every concept in it and below those, for the count and the filter alike. The file is read as
-  text when a server function first asks for it. The build has it as a file of its own that the
-  page never asks for; its content is that of the public thesaurus.
-- **A search asks for the concepts that a field holds, not for all of the thesaurus.** A broad
-  concept has thousands of concepts below it, and a request with all of them under both their
-  addresses is larger than the search server takes (1 MB: nginx answers 413). `heldConcepts.ts`
-  asks an index once per ten minutes for every value of a field of concepts; the filters and the
-  concept pills of the tabs with records send the values that are among the wanted concepts, as
-  the field holds them. The level counts use the values of their own first request, in as many
-  requests as keep each under 4,000 values (`utils/toBatches.ts`). The client also zips its
-  requests (`compression` in `client.server.ts`), which the server takes.
+  `hierarchy` (a field of the documents with paths, `a|b|c`: a tree that the browser has whole),
+  `recordTree` (records in their hierarchy, concepts or places, from the ways of an object
+  index: a tree of which the first level is a list) and `terms` (a field of ids or names: a
+  list). An index has one list of them, `facets`. A new facet is a line in `tabFacets`.
+- **The hierarchy is in the indexes** (since 6 December 2026; before that it was read from the
+  thesaurus into a file). `recordTreeFacetItems.server.ts` asks for every value of the `.tree`
+  field of a facet: the starts of the ways, so every level with the number of results at or
+  below it, in one request. `hierarchy/recordTree.ts` puts each level under the one above it.
+  A record with two ways to it (a concept with two broader concepts, a place in an island and
+  in a government) is in the tree twice, with the same number. A ticked level filters on its
+  way (`atOrBelowQuery`), which everything at or below it has.
 - **A level that is a value itself** (a person can be a *steward*, and a *steward's mate* below
-  it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `conceptTree.ts`): the
-  filter of that row is the concept without what is below it. A level is ticked when every row
-  below it is; with this row that says what is filtered. The tree of the Concepts tab has no such
-  rows: its values are the results.
+  it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `hierarchy/paths.ts`): the
+  filter of that row is the level without what is below it. A level is ticked when every row
+  below it is; with this row that says what is filtered. The index has no field with the whole
+  ways, and the starts of the ways of a level and of what is below it are the same. But the
+  starts of one way follow each other in the index, so the level itself is its way with no
+  longer start right after it: an `intervals` query (`itselfQuery`, `hierarchy/pathQueries.ts`).
+  The tree counts it for every level with levels below it, in a second request
+  (`countItself`). The tree of the Concepts tab has no such rows: its values are the results,
+  and it shows only the levels with levels below them (`ofResults`).
+- **The first level of such a tree is a list**, as a `terms` facet is: the persons name 8,458
+  places at the first level. The server searches the whole tree for the text of the search
+  field (`listTree`), and gives the items with a selected value in them and then the hundred
+  with the most results, each with all that is below it. The browser shows ten of them and
+  more on request (`ListFacet.tsx`).
 - **The ticks are the selection of the tree.** `FacetTree` gives the tree of
   `react-aria-components` the ticked rows as its selection (`selectedKeys`) and reads a press
   from what it hands back (`onSelectionChange`): the one row that differs. So a click on a
@@ -630,16 +644,15 @@ packages/search/src/
   a row stands for all below it. A selected value that the tree does not have stays selected,
   and a concept without the way to it in the url is ticked where it is. This replaces
   `Hierarchy` of `@knaw-huc/faceted-search-react`, which keeps ticks by the place of a row.
-- **Stored fields.** A facet with `stored` is on a field that the index has with its records but
-  not in its mapping. `storedFields.ts` makes a runtime field of it, which every request to that
-  index carries (`runtimeMappings` of the index).
 - **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
   (`places/build/cli.ts`, from the files of GeoNames).
 - **The globe** (`ResultsGlobe.tsx`) is the last of the facets of a tab whose definition has
   `globe`, the key of its place facet. `resultPoints.server.ts` counts the places of the results as
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
-  `@globalise/map` draws them. A click sets the facet to that place, so the chip and the url are
-  those of the facet. The Places tab has a facet for it that is not listed (`hidden`). The globe
+  Of a tree every level is a place, so a dot is a place with the places within it, and a place
+  with two ways to it is one dot. `@globalise/map` draws them. A click sets the facet to that
+  place, so the chip and the url are those of the facet. The Places tab has a facet for it that
+  is not listed (`hidden`): the places themselves. The globe
   is loaded when a tab with one is opened. One finger or the mouse turns it, the wheel zooms
   it, and so do two fingers (`handleDrag.ts` of `@globalise/map`, DECISIONS.md decision 235):
   the drag takes the touches before the zoom behaviour sees them, so it zooms itself and tells
@@ -649,8 +662,8 @@ packages/search/src/
   of the viewer use them, filled by `getResourcePreview` of `@globalise/object-card` from the
   record at its address (`entityResourceQueryOptions`, read when the card first opens). The
   card is a portal inside the label of a checkbox, so it keeps its clicks to itself.
-  `FacetTree` gets the address of a value from its facet (`toRecordUri`): a concept or scheme of
-  a tree, a document type, a value of a list that is an address of ours. The globe gives the
+  `FacetTree` gets the address of a value from its facet (`toRecordUri`): the record at the end
+  of the way of a level, a document type, a value of a list that is an address of ours. The globe gives the
   same preview to `renderPopoverPlace` of the map, as the design of upstream PR #192 does. So
   `@globalise/search` depends on `@globalise/object-card`.
 - **Scrolling.** The facets and the results are two columns of one page that scrolls. Both are
@@ -663,28 +676,32 @@ packages/search/src/
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The
   server functions get the facets of one tab, by their own keys (`toTabFacets`).
-- **Filters.** `toFacetFilters`: one `terms` filter per facet with a selection, so the values of a
+- **Filters.** `toFacetFilters`: one filter per facet with a selection, so the values of a
   facet are alternatives and the facets narrow each other down; a period keeps what overlaps it
-  (`overlapsYears`, for the records also by one date).
+  (`overlapsYears`, for the records also by one date). No filter needs a lookup.
 - **Counts.** Each facet asks for its own values, with the query and the selected values of the
   other facets (`withoutFacet`), so ticking a value does not ask for its own list again.
 - **Labels.** The values of the records are ids. `describeValues` gives each value of a list its
   label: a name as it is, a record by `findRecords` (one request for all values of a list, kept
-  for ten minutes), a concept scheme by its record in the thesaurus (kept for a day). A value
-  without a label is not listed.
+  for ten minutes), a concept scheme by its record in the thesaurus (kept for a day). A level of
+  a tree is described the same way (`describeRecords`), by the id at the end of its way, which
+  is the id of its record in its index. A value without a label is not listed; a level without
+  one is shown by its id when something below it has a label.
 - **Lists.** `termsFacetItems` counts every value of the field (the largest has 8,768), keeps
   those whose label or another name of their record has the text of the search field, and gives
   the selected ones and the hundred with the most results (`listValues`). The browser shows ten of them and more on
   request.
 - **The search field** above the facets is state of `Layout.tsx`, per tab, debounced. The lists
-  ask the server with it; the trees, which the browser has whole, are searched there
-  (`filterTree`) and start open down to what was found (`findPathIds`).
+  and the trees of records ask the server with it; the trees of the documents, which the browser
+  has whole, are searched there (`filterTree`). A searched tree starts open down to what was
+  found (`findPathIds`).
 - **Selection.** The library keeps the selected values (`useFilterFacetSelection`) and works out a
   tree selection (`Hierarchy`) from every value it is given, so a list always includes the
   selected values, and a searched tree is given whole and shown in part.
-- **Add to search.** A value of a list comes with its pill as query text (`FacetItem.pill`), made
-  on the server from the facet definition and the record of the value. A tree makes the pills of
-  its values in the browser, from their path and label: it has thousands of values.
+- **Add to search.** A value of a list or of a tree of records comes with its pill as query text
+  (`FacetItem.pill`), made on the server from the facet definition and the record of the value.
+  A tree of the documents makes the pills of its values in the browser, from their path and
+  label: it has thousands of values.
   `useAddToSearch` writes it
   to `q` and empties the selection of the facet, in one navigation. The field
   registry has a search on the tab of the facet for every field that a facet writes
@@ -719,7 +736,8 @@ packages/router/src/params/
   searchUrlParams.ts        `page`, `size` (`searchPageSizes`: 10, 25, 50) and `sort`
 packages/search/src/
   fields/tabs.ts            per tab: `dates` (its first and last date field), `details` (the fields
-                            of the second line), `partOf` and `archiveOrder`
+                            of the second line), `partOf` (the ways that say what a result is
+                            part of) and `archiveOrder`
   indices/
     dateText.ts             the date of a document ("11 Feb 1694") and the years of a record
     sorts.ts                the orders, which a tab has, and how Elasticsearch sorts them
@@ -750,8 +768,13 @@ packages/search/src/
 - **What a tab shows is data**: `tabDefinitions` names the fields. The server asks the index for
   those fields only (`source`), and `toRecordResult` reads them for every tab alike.
 - **Labels are looked up once per page.** `getLabelledIds` of the index says which ids a hit
-  shows; `search.server.ts` collects them for the page and `findLabels` asks the object indexes
-  for their records in one request. A person among them gets the first name (`toPreferredLabel`).
+  shows: of a field with ways, the id at the end of each. `search.server.ts` collects them for
+  the page and `findLabels` asks the object indexes for their records in one request. A person
+  among them gets the first name (`toPreferredLabel`).
+- **What a place is part of** is the level above it in the ways to it. A place holds the ways
+  to the places that it names (the ones it lies in, but also the ones inside it and next to
+  it), not the way to itself. So `findParents.ts` reads the ways to the places of a page from
+  the records that name them, in every object index with `place.tree`, in one request.
 - **The page, its size and the order are url state.** `useResultPage` reads all three from the
   route and writes them to it, and starts at the first page for another order or size. The
   library's search state has a page and an order too, but it follows the url a render later and
@@ -877,7 +900,7 @@ packages/search/src/
   (`toTimeoutMessage`: a wildcard that is too broad, or a search that is too broad), which is
   in the browser before the ten seconds are over. `isSearchMessage` knows such a message from
   other errors, so that the page shows it as it is. The lookups before a search
-  (`resolveQuery`, `heldConcepts`), the counts of the suggestions and the hits for the viewer
+  (`resolveQuery`), the counts of the suggestions and the hits for the viewer
   have no such limit: they end at the ten seconds of the client and of the page.
 - **Where a failure shows.** The result list and each facet are inside a `RequestErrorBoundary`,
   which shows the message of the error when it is one for the user, and else its own ("This
@@ -1091,5 +1114,6 @@ Snippets that open in the viewer need the offset database, as for the tests:
 Tasks 1 to 12 of [TASKS.md](TASKS.md) are done; each has its section above. What is known and
 left is in [DECISIONS.md](DECISIONS.md), under "Known, and left" of each task, and for users in
 [MANUAL.md](MANUAL.md), "What the search does not do yet". What waits for the search index: the
-translations (`available` in the field registry), the document types of all documents, the dates
-of the ships, and a hierarchy in the index instead of the file `data/conceptHierarchy.json`.
+translations (`available` in the field registry), the document types of all documents, and the
+dates of the ships. The object indexes have their hierarchies since 6 December 2026 (DECISIONS.md,
+"The new object indexes"); the documents index is still the one of 5 November.
