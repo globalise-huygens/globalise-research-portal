@@ -1,5 +1,4 @@
 import type { LinkedArtNode } from '@globalise/common';
-import { createCanvasId } from '@globalise/common/uri';
 import { describe, expect, it } from 'vitest';
 import { findTranslation } from './findTranslation';
 
@@ -34,7 +33,10 @@ describe(findTranslation.name, () => {
   });
 
   it('does not match an image label in place of a canvas id', () => {
-    const oldHostCanvas = createCanvasId({ inventory: '0', page: '0' });
+    const oldHostCanvas = canvas0.replace(
+      'https://id.globalise.nl/',
+      'https://data.globalise.huygens.knaw.nl/',
+    );
     expect(findTranslation(document, oldHostCanvas)).toBeUndefined();
   });
 });
