@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLastPage, hasMoreThanShown, isWithinReach, toRangeText, toShownPages } from './pages';
+import { getLastPage, hasMoreThanShown, isWithinReach, toRangeText } from './pages';
 
 describe(getLastPage.name, () => {
   it.each([
@@ -33,25 +33,6 @@ describe(hasMoreThanShown.name, () => {
   it('says whether a search has more results than can be paged through', () => {
     expect(hasMoreThanShown(10_000)).toBe(false);
     expect(hasMoreThanShown(10_001)).toBe(true);
-  });
-});
-
-describe(toShownPages.name, () => {
-  it.each([
-    [1, 1, [1]],
-    [1, 5, [1, 2, 3, 4, 5]],
-    [1, 30, [1, 2, 3, null, 30]],
-    [4, 30, [1, 2, 3, 4, 5, 6, null, 30]],
-    [5, 30, [1, 2, 3, 4, 5, 6, 7, null, 30]],
-    [15, 30, [1, null, 13, 14, 15, 16, 17, null, 30]],
-    [27, 30, [1, null, 25, 26, 27, 28, 29, 30]],
-    [30, 30, [1, null, 28, 29, 30]],
-  ])('lists the first, the last and the pages around page %i of %i', (page, lastPage, shown) => {
-    expect(toShownPages(page, lastPage)).toEqual(shown);
-  });
-
-  it('lists the pages that exist for a page beyond the last', () => {
-    expect(toShownPages(99, 3)).toEqual([1, 2, 3]);
   });
 });
 

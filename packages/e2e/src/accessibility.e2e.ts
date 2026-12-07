@@ -41,7 +41,7 @@ describe('accessibility', () => {
     await page.goto('/search?q=batavia');
 
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Search the archives' })).toBeAttached();
-    await expect(page.getByRole('main').getByRole('region', { name: 'Filters', exact: true })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('region', { name: 'Filter documents', exact: true })).toBeVisible();
   });
 
   it('says to a screen reader how many results a search has, that it has none, and why a tab is not searched', async ({ page }) => {
@@ -117,13 +117,13 @@ describe('accessibility', () => {
     expect(faint).toEqual([]);
   });
 
-  it('names every bar of the date histogram by its years and its number of results', async ({ page }) => {
+  it('names every bar of the date histogram by its years, its number of results and what a press does', async ({ page }) => {
     await page.goto('/search?q=batavia');
 
     const bars = facet(page, 'Date').locator('svg').getByRole('button');
     await expect(bars.first()).toBeVisible();
     for (const name of await bars.evaluateAll((all) => all.map((bar) => bar.getAttribute('aria-label')))) {
-      expect(name).toMatch(/^\d{4}–\d{4}: [\d,]+ results?$/);
+      expect(name).toMatch(/^\d{4}–\d{4}: [\d,]+ results?\. Select these years$/);
     }
   });
 });

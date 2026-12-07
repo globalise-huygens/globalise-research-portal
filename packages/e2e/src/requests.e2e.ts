@@ -42,7 +42,7 @@ describe('requests', () => {
       await page.goto('/search?q=paard');
       await asked;
       const since = Date.now();
-      const ofResults = page.getByRole('tabpanel').getByRole('alert').filter({ hasText: noAnswer });
+      const ofResults = page.getByTestId('results-of-tab').getByRole('alert').filter({ hasText: noAnswer });
 
       // Not before the ten seconds are over, and not long after
       await page.waitForTimeout(8000);

@@ -27,8 +27,11 @@ export type FacetItemList = {
   total: number;
 };
 
-/** As many values as a list shows; the search field above the facets finds the others */
-export const maxListedValues = 100;
+/**
+ * As many values as a list holds: it scrolls in its own frame and draws the rows in view, so it
+ * can be long. The search field above the facets finds the values beyond these
+ */
+export const maxListedValues = 1000;
 
 type Counted = { value: string; count: number };
 

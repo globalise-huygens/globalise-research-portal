@@ -5,8 +5,9 @@
     /* Grows with a query of more than one line */
     min-height: var(--s48, 48px);
     align-items: stretch;
-    /* A white field on the dark ground, as the fields of the viewer's toolbar */
+    /* A white field on the dark ground, as the fields of the viewer's toolbar, with their corners */
     border: 1px solid var(--color-brand-white, #fff);
+    border-radius: 4px;
     background: var(--color-brand-white, #fff);
     color: var(--color-brand-black, #0c0a09);
     color-scheme: light;
@@ -14,6 +15,13 @@
     /* The cursor in the bar: a ring, as every other control of the page has when it has the focus */
     &:has(:global(.cm-focused)) {
         outline: 2px solid var(--search-link);
+        outline-offset: 1px;
+    }
+
+    /* Where a value goes that "add to search" of a filter writes: the bar lights up while the
+       pointer or the focus is on that button (utils/useAddToSearch.ts) */
+    &[data-receives] {
+        outline: 3px solid var(--search-link);
         outline-offset: 1px;
     }
 
@@ -34,7 +42,6 @@
        of the design package is white, for a dark ground: on the bar it is dark */
     > :global(.tool-button) {
         align-self: center;
-        border-radius: 0;
         color: var(--color-brand-black, #0c0a09);
 
         &[data-hovered] {
@@ -54,6 +61,8 @@
         flex: none;
         align-items: center;
         justify-content: center;
+        /* It fills the start of the bar, inside its corners */
+        border-radius: 3px 0 0 3px;
         background: transparent;
         color: var(--color-neutral-700, #4d4d4d);
         font-size: var(--text-2xl, 1.5rem);
@@ -188,12 +197,15 @@
             }
         }
 
-        /* The "and" or "near" between two terms, which is not part of the text */
+        /* The "and" or "near" between two terms, which is not part of the text: it looks as an
+           operator that is typed (AND, OR), in capitals as those are. It can't be selected */
         .implicit-operator {
             margin: 0 0.3em 0 0.05em;
-            color: var(--color-neutral-600, #666);
-            font-size: var(--text-sm, 0.875rem);
-            font-style: italic;
+            color: var(--color-parchment-700, #7e6149);
+            font-size: inherit;
+            font-style: normal;
+            font-weight: 700;
+            text-transform: uppercase;
             opacity: 1;
             user-select: none;
             pointer-events: none;
@@ -212,11 +224,13 @@
             text-underline-offset: 0.25em;
         }
 
-        /* The suggestions under what is being typed */
+        /* The suggestions under what is being typed. While the + menu is open they are under the
+           menu, so that neither covers the other (`--suggestions-offset`, Layout.tsx) */
         :global(.cm-tooltip.cm-tooltip-autocomplete) {
             z-index: 10;
             width: min(44rem, calc(100vw - var(--s32, 32px)));
             max-width: none;
+            margin-top: var(--suggestions-offset, 0px);
             border: 1px solid rgb(255 255 255 / 0.2);
             background: var(--color-neutral-800, #363636);
             box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
@@ -228,8 +242,12 @@
                 width: 100%;
                 max-width: none;
                 min-width: 0;
-                max-height: min(32rem, 60vh);
+                /* The list scrolls in the room under the bar and the open menu, to its last suggestion */
+                max-height: min(32rem, max(9rem, calc(var(--view-height, 100dvh) - var(--bar-height, 6rem) - var(--s16, 16px))));
                 padding: 0;
+                overscroll-behavior: contain;
+                scrollbar-color: var(--color-neutral-600, #666) transparent;
+                scrollbar-width: thin;
 
                 /* A suggestion: its icon, label and counts on a line, with a button to open what
                    is below it at the end, and its note on a line of its own */
@@ -331,6 +349,31 @@
             &:hover {
                 background: rgb(255 255 255 / 0.2);
             }
+
+            /* What the button does, as a tooltip of the viewer (`.tooltip` of the design package).
+               The list is drawn by the editor, which has no components: the tooltip is its own */
+            &[data-hint] {
+                position: relative;
+            }
+
+            &[data-hint]:hover::after {
+                content: attr(data-hint);
+                position: absolute;
+                z-index: 1;
+                right: 0;
+                bottom: calc(100% + var(--s4, 4px));
+                width: max-content;
+                max-width: 15rem;
+                border: 1px solid rgb(255 255 255 / 0.1);
+                padding: var(--s8, 8px) var(--s12, 12px);
+                background: var(--color-neutral-700, #4d4d4d);
+                box-shadow: 0 6px 14px rgb(0 0 0 / 0.25);
+                color: var(--color-brand-white, #fff);
+                font-size: 0.625rem;
+                font-weight: 400;
+                line-height: 0.75rem;
+                white-space: normal;
+            }
         }
 
         .autocompleteIcon {
@@ -356,6 +399,7 @@
             height: var(--s40, 40px);
             align-items: center;
             justify-content: center;
+            border-radius: 4px;
             background: transparent;
         }
 

@@ -92,8 +92,9 @@ export function results(page: Page): Locator {
   return page.getByRole('listitem').filter({ has: resultTitles(page) });
 }
 
+// The title of each result: a heading, as the heading of the filters is
 export function resultTitles(page: Page): Locator {
-  return page.getByRole('heading', { level: 2 });
+  return page.getByRole('heading', { level: 2 }).and(page.getByTestId('result-title'));
 }
 
 export function snippets(page: Page): Locator {
@@ -150,8 +151,9 @@ export function facetSearch(page: Page): Locator {
   return page.getByTestId('facet-search').getByRole('searchbox');
 }
 
+// The chips of the selected filters above the results. On a phone the panel of the filters has them too
 export function selectedFilters(page: Page): Locator {
-  return page.getByRole('region', { name: 'Selected filters' });
+  return page.getByTestId('results-of-tab').getByRole('region', { name: 'Selected filters' });
 }
 
 export async function search(page: Page, query: string) {
@@ -173,15 +175,28 @@ export function resultTabs(page: Page): Locator {
   return page.getByTestId('result-tabs');
 }
 
-// The tab with this label; its name also has its count, as in "Ships (92)"
+// The tab with this label; its name also has its count, as in "Ships (92)". The open tab shows
+// its name; on the others it is there for a screen reader
 export function resultTab(page: Page, label: string): Locator {
   return resultTabs(page).getByRole('tab', { name: new RegExp(`^${label.replace('&', '\\&')} `) });
 }
 
-// The count of a tab as it is shown, without the brackets: "92", or "–"
+// The count of a tab: the number itself, as "44,736", which the open tab shows and the tab keeps
+// for the others, or the "–" of a tab that can't search the query
 export async function tabCount(page: Page, label: string): Promise<string> {
-  const text = await resultTab(page, label).getByTestId('tab-count').innerText();
-  return text.replace(/[()]/g, '');
+  const count = resultTab(page, label).getByTestId('tab-count');
+  const exact = await count.getAttribute('data-count');
+  return exact === null ? (await count.innerText()).replace(/[()]/g, '') : Number(exact).toLocaleString('en-US');
+}
+
+// The count of a tab as the tab shows it, without the brackets: "92", "~ 45k", or "–"
+export async function shownTabCount(page: Page, label: string): Promise<string> {
+  return (await resultTab(page, label).getByTestId('tab-count').innerText()).replace(/[()]/g, '').replace('\u00a0', ' ');
+}
+
+// The tooltip that is open: one at a time
+export function tooltip(page: Page): Locator {
+  return page.getByRole('tooltip');
 }
 
 // Waits until the tabs show the counts of the search that is in the url
@@ -210,9 +225,14 @@ export function resultRange(page: Page): Locator {
   return page.getByTestId('result-range');
 }
 
-// The buttons to go to another page of the results
+// The buttons to go to another page of the results, around "Page 4 of 2298"
 export function resultPages(page: Page): Locator {
   return page.getByRole('navigation', { name: 'Pages of results' });
+}
+
+// The number of the open page, which can be typed over
+export function pageNumber(page: Page): Locator {
+  return resultPages(page).getByRole('textbox', { name: /^Current page number/ });
 }
 
 // The choice of how the results are ordered: "Relevance", "Oldest first" or "Newest first"

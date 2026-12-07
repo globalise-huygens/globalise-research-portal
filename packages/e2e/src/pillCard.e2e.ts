@@ -43,7 +43,7 @@ describe('card of a pill', () => {
     await expect(pillCard(page)).toHaveAccessibleName('Person: Hendrick Swaardecroon');
     await expect(page.getByTestId('pill-type')).toHaveText('Person');
     // The record of the pill, as the cards of records elsewhere in the portal show it
-    const title = pillCard(page).getByRole('link', { name: 'Henricus Zwaardecroon', exact: true });
+    const title = pillCard(page).getByRole('link', { name: 'Hendricus Zwaardecroon', exact: true });
     await expect(title).toHaveAttribute('href', '/hdl:20.500.14722/person:Person_26454');
     await expect(pillCard(page).getByRole('link', { name: /in a full object card$/ })).toHaveAttribute('href', '/hdl:20.500.14722/person:Person_26454');
     await expect(pillCard(page).getByRole('term')).toHaveText(['Also called']);
@@ -390,7 +390,8 @@ describe('look of a pill', () => {
     }
   });
 
-  for (const [screen, width] of [['a desktop', 1280], ['a phone', 390]] as const) {
+  // The bar is as wide as the page: on a small desktop the label is longer than the bar
+  for (const [screen, width] of [['a desktop', 800], ['a phone', 390]] as const) {
     it(`keeps a pill with a long label on one line, within the bar, on ${screen}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, `${longPill} peper ${swaardecroon}`);

@@ -118,3 +118,8 @@
         text-decoration: underline;
     }
 }
+
+/* The tooltip of "add to search" is as wide as its sentence (AddToSearchHint.module.css) */
+.add-hint {
+    max-width: none;
+}

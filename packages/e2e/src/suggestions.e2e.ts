@@ -125,7 +125,8 @@ describe('suggestions', () => {
   describe('after a field', () => {
     it('offers only the suggestions of that field', async ({ page }) => {
       await typeForSuggestions(page, 'person:batav');
-      await expect(suggestionHeadings(page)).toHaveText(['Persons']);
+      // And the line for a longer list, under its own heading
+      await expect(suggestionHeadings(page)).toHaveText(['Persons', 'More']);
 
       await searchField(page).fill('');
       await typeForSuggestions(page, 'concept:koopman');
@@ -136,6 +137,53 @@ describe('suggestions', () => {
       await typeForSuggestions(page, 'event:bet');
       await expect(suggestionHeadings(page).first()).toHaveText('Events');
       await expect(suggestions(page, 'Payment').first()).toBeVisible();
+    });
+
+    // The design colleague, 7 December: a list had ten suggestions, and no way to the others
+    it('gives a longer list with "Show more suggestions", which goes on where the shorter one ended, and scrolls', async ({ page }) => {
+      await typeForSuggestions(page, 'person:jan');
+      const persons = suggestions(page).filter({ has: page.locator('.cm-completionDetail', { hasText: /documents$/ }) });
+      const more = suggestions(page, 'Show more suggestions');
+      await expect(persons).toHaveCount(10);
+      const documents = async () => (await persons.locator('.cm-completionDetail').allInnerTexts()).map((text) => Number(text.replace(/\D/g, '')));
+      const mostBefore = (await documents())[0];
+
+      await more.click();
+
+      // Three times as many, of three times as many records that were looked at: still the ones
+      // that are found most first, and none of them fewer than before. The line where the
+      // shorter list ended is selected, and in view
+      await expect(persons).toHaveCount(30);
+      const counts = await documents();
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+      expect(counts[0]).toBeGreaterThanOrEqual(mostBefore);
+      await expect.poll(() => persons.evaluateAll((options) => options.findIndex((option) => option.getAttribute('aria-selected') === 'true'))).toBe(10);
+      await expect(persons.nth(10)).toBeInViewport();
+      // The list is longer than its frame, and scrolls in it
+      const list = suggestionList(page);
+      expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
+
+      // Once more, with the keyboard: 90, which is where it stops
+      await more.scrollIntoViewIfNeeded();
+      await more.hover();
+      await more.click();
+      await expect(persons).toHaveCount(90);
+      await expect(more).toHaveCount(0);
+
+      // Typing on is a new, short list
+      await page.keyboard.type('s');
+      await expect(persons).not.toHaveCount(90);
+      await expect.poll(() => persons.count()).toBeLessThanOrEqual(10);
+    });
+
+    it('offers more suggestions for a word too: more per group', async ({ page }) => {
+      await typeForSuggestions(page, 'batav');
+      const ofPersons = suggestions(page).filter({ has: page.locator('.cm-completionDetail', { hasText: /documents$/ }) });
+      const before = await ofPersons.count();
+
+      await suggestions(page, 'Show more suggestions').click();
+
+      await expect.poll(() => ofPersons.count()).toBeGreaterThan(before);
     });
 
     it('shows a concept with its English label, the Dutch one next to it, and its counts', async ({ page }) => {

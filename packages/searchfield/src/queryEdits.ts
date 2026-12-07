@@ -27,7 +27,10 @@ export type QueryEdit =
   | { do: 'append'; text: string; glued?: boolean }
   // An operator between the terms of the selection. After a single term, or at the cursor: the
   // operator, for the term that follows
-  | { do: 'join'; operator: string };
+  | { do: 'join'; operator: string }
+  // Takes `name:` away again where it still waits for its value, right before the cursor: for a
+  // field that was chosen and is given up. A field with a value, and any other text, is left
+  | { do: 'unfield'; name: string };
 
 // What an edit changes in the text, and the cursor or selection after it, as the editor takes them
 export type QueryChange = {
@@ -40,12 +43,17 @@ export type QueryChange = {
 type Range = { from: number; to: number };
 
 export function toQueryChange(edit: QueryEdit, text: string, selection: Range, fields?: readonly QueryField[]): QueryChange {
+  if (edit.do === 'unfield') {
+    return removeWaitingField(edit.name, text, selection.to);
+  }
   const selected = trim(text, selection);
   const waiting = selected || isValue(edit) ? null : findWaitingField(text, selection.to);
   return waiting ? replaceWaitingField(edit, text, waiting, fields) : toChange(edit, text, selected, selection.to, fields);
 }
 
-function toChange(edit: QueryEdit, text: string, selected: Range | null, position: number, fields?: readonly QueryField[]): QueryChange {
+function toChange(
+  edit: Exclude<QueryEdit, { do: 'unfield' }>, text: string, selected: Range | null, position: number, fields?: readonly QueryField[],
+): QueryChange {
   // Where the selection ends, without the spaces at its end; a cursor is where it is
   const cursor = selected?.to ?? position;
   const tree = parser.parse(text);
@@ -103,9 +111,20 @@ function findWaitingField(text: string, cursor: number): Range | null {
   return name ? { from: cursor - name.length, to: cursor } : null;
 }
 
+// The text without the field `name:` that waits for its value at the cursor; as it is without one
+function removeWaitingField(name: string, text: string, cursor: number): QueryChange {
+  const waiting = findWaitingField(text, cursor);
+  const isNamed = waiting !== null && text.slice(waiting.from, waiting.to) === `${name}:`;
+  return isNamed
+    ? { changes: [{ ...waiting, insert: '' }], selection: { anchor: waiting.from }, suggest: false }
+    : { changes: [], selection: { anchor: cursor }, suggest: false };
+}
+
 // An item that is chosen while a field waits for its value takes the place of that field: another
 // field instead of it, or an operator after all
-function replaceWaitingField(edit: QueryEdit, text: string, waiting: Range, fields?: readonly QueryField[]): QueryChange {
+function replaceWaitingField(
+  edit: Exclude<QueryEdit, { do: 'unfield' }>, text: string, waiting: Range, fields?: readonly QueryField[],
+): QueryChange {
   const without = `${text.slice(0, waiting.from)}${text.slice(waiting.to)}`;
   const { changes, ...rest } = toChange(edit, without, null, waiting.from, fields);
   const removed = waiting.to - waiting.from;

@@ -68,15 +68,19 @@
         justify-content: flex-start;
         padding-block: var(--s4, 4px);
         border-right: 1px solid rgb(255 255 255 / 0.7);
-        /* Straight corners, as the tabs and the order of the results */
-        border-radius: 0;
         text-align: left;
         white-space: normal;
         overflow-wrap: anywhere;
         cursor: pointer;
 
+        /* The round corners of the group of the viewer, for two buttons under each other */
         &:first-child {
             border-bottom: 0;
+            border-radius: 4px 4px 0 0;
+        }
+
+        &:last-child {
+            border-radius: 0 0 4px 4px;
         }
     }
 

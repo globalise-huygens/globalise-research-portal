@@ -40,8 +40,14 @@ glob-portal-infomodel#124) is made from this file.
    events and more. Pick one to add it to the query as a pill. See "Suggestions" below.
 5. Don't know how to write something? Click the **+** at the start of the bar. See "The + menu"
    below.
-6. The tabs above the results show where else the query finds something: persons, places, ships
+6. The tabs under the bar show where else the query finds something: persons, places, ships
    and more. See "Tabs" below.
+7. Under the tabs are the filters of the open tab, next to its results. See "Filters" below.
+
+The search bar is as wide as the page and **stays at the top** while you scroll through the
+results, with the line under it: how your query is read, and at its end the variants of your
+words that are searched too; the search field of the filters stays at the
+top of the filters.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, or gets
 no answer within ten seconds, the list says so, with "Try again" to send the same search again.
@@ -323,10 +329,11 @@ The bar shows how it reads your query while you type.
   so does its ✕. A pill is always one line: a name that is longer than the bar is cut off with
   "…". Point at a pill to see its type and its whole name. **Click a pill** to see what it
   refers to and to change it: see "The card of a pill" below.
-- **A faint *and*.** Terms next to each other must all be found. The bar shows this with a faint
-  *and* between them, and a faint *near* inside `( … )~N`. These words are not part of your query:
+- **An AND that you did not type.** Terms next to each other must all be found. The bar shows
+  this with **AND** between them, and **NEAR** inside `( … )~N`, in the look of the operators
+  that you type yourself. These words are not part of your query:
   you can't select or delete them, and they are not copied. They show how the bar split the query:
-  in `person:jan pietersz` the *and* stands after *jan*, so only *jan* belongs to `person:`. Write
+  in `person:jan pietersz` the AND stands after *jan*, so only *jan* belongs to `person:`. Write
   `person:"jan pietersz"` for both.
 - **The query in a sentence.** Under the bar, one line says in plain words what your query asks
   for: `(place:Batavia event:Payment)~5 year:1680-1690` reads "Documents with “Batavia” (as a
@@ -454,9 +461,19 @@ You see how a query is written while you put it together.
 - **Every click is one step of undo**: the undo button, or Ctrl+Z, takes the last item back.
 - **ⓘ Search guide**, at the top of the menu, opens the page about searching in a new tab.
 - Point at the heading of a group for what the group is for.
+- **The suggestions of the bar open under the menu** while the menu is open, so that you see
+  both: click *Person*, type a name, and pick a person from the list under the menu.
+- **The menu folds while you type a value.** After `person:`, as soon as you type a letter, the
+  groups become one line that says where you are ("Keywords · Combine · **Mentions › Person** ·
+  …"). The second level stays: the fields of the person and the ways to search. The suggestions
+  are right under it. Pick a suggestion, or take the value away, and the menu unfolds; so does
+  a click on **Build a search**. Typing plain words leaves the menu open: its items (AND, OR,
+  a phrase) are for those. While folded, the line that explains an item is not shown.
 
 **The second level.** Click a thing, such as **Person**: `person:` is written in the bar, and
-under the groups the menu shows what belongs to persons.
+under the groups the menu shows what belongs to persons. **Click the thing again to give it
+up**: its second level closes, and `person:` goes from the bar as long as it has no value. Or
+click another thing, such as *Place*, which takes its place.
 
 | Line | What it has |
 | --- | --- |
@@ -549,6 +566,14 @@ with a click: it becomes a pill, which finds that person, place or concept in ev
   another one: `batav` gives *Jakarta*, with *Batavia* next to it. Records with the same name, such
   as ships, have their id next to them.
 
+**More suggestions.** A group lists three suggestions, and the list after a field (`person:jan`)
+ten. When there can be more, the last line of the list is **Show more suggestions**: pick it, with
+a click or with Enter, for a list three times as long (30 after a field), and once more for 90.
+The list scrolls in its own frame, and goes on at the line where the shorter list ended. A
+longer list is made from three times as many records, so a name that is found in more documents
+can come in above the ones you saw. Typing more letters narrows the list down, and is the way to
+a name that is not among the first 90.
+
 **Names with spaces** work: `hendrick swaa` keeps narrowing to *Hendrick Swaardecroon*. When your
 words together are no name, the suggestions are for the last word: in `peper swaard` they are for
 *swaard*, and only that word becomes the pill. Escape closes the list and leaves your words as
@@ -626,8 +651,12 @@ Good to know:
 
 ## Tabs
 
-One query searches everything at once. The tabs above the results show what it found per type,
-with the number of results on each tab:
+One query searches everything at once. The tabs under the search bar show what it found per
+type. They are one row of buttons, as "Scan | Text" in the viewer: the open tab is white and has
+its icon, its name and its number of results ("Persons (47)"); the other tabs are grey and have
+their icon and a rounded number ("(~ 45k)" for 44,736; a number below a thousand is not
+rounded). Hold the pointer on a tab for its name and its exact number. Under the tabs is
+everything that belongs to the open one: its filters and its results.
 
 | Tab | What it lists | What the query searches there |
 | --- | --- | --- |
@@ -674,7 +703,7 @@ with the number of results on each tab:
 - **Click the title of a record** to open its object card. A document opens in the viewer, by
   its title or its snippets.
 - With the keyboard: Tab to the row of tabs, the arrow keys to move through them, Enter to open
-  one. The tabs are in one row on a wide screen, four next to each other on a narrower one, and
+  one. The tabs are in one row on a wide screen, in as many rows as they need on a narrower one, and
   two where the results have little room: on a phone, and on a small laptop screen next to the
   filters.
 
@@ -697,8 +726,9 @@ Example queries (7 December 2026):
 
 ## The result list
 
-Every tab lists its results in the same way: on the left a badge with the type and the date under
-it, then the name as the title, and one more line. Click the title to open the object card of a
+Every tab lists its results in the same way: on the left a badge with the type, as in the lists
+of the catalog, and the date under it, both from the left side; then the name as the title, and
+one more line. Click the title to open the object card of a
 record, or the viewer for a document. A period is shown as its first and last date, under each
 other.
 
@@ -741,13 +771,16 @@ other.
 - **The years of a record** are the earliest and latest year known of it, not a life span: for a
   person, the first and last year of what the archives say about that person.
 
-**Pages.** A page has ten results. Above the list it says which ("11–20 of 92 ships"); below it are
-the pages and the choice of 10, 25 or 50 results on a page. A new query, another tab or another
+**Pages.** A page has ten results. At the end of the row of the tabs it says which ("11–20 of 92
+ships"); on a screen that is too narrow for that, on a row of its own under the tabs. Below the list
+you page through the results as through the scans in the viewer: ⏮ to the first page, ‹ to the
+one before, "Page 4 of 2298", › to the next and ⏭ to the last. Type a number in place of the 4
+and press Enter to go to that page. Next to it is the choice of 10, 25 or 50 results on a page. A new query, another tab or another
 order starts at the first page; the number of results on a page stays as you set it. A search can be
 paged through up to its 10,000th result; with more results the list says so, and narrowing the
 search (a filter, another word, a year) shows the others.
 
-**Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
+**Order.** Next to that, at the end of the row of the tabs: **Relevance** (the best match first), **Oldest first** or **Newest
 first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
 the row shows. Results without a date come last. The order stays when you change the query or a
 filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
@@ -813,8 +846,11 @@ Good to know:
 
 ## Filters
 
-Next to the results are the filters of the open tab. They narrow down that tab; the query in the
-search bar says what you are looking for on all tabs.
+Under the tabs, next to the results, are the filters of the open tab, in a panel as the sidebar
+of the viewer. They narrow down that tab; the query in the search bar says what you are looking
+for on all tabs. The panel says so: its heading names the tab ("Filter persons"), and under its
+search field two lines say what the two controls of a value do: the box filters these results,
+the **+** adds the value to the search bar, for every tab (see "Add to search").
 
 | Tab | Filters |
 | --- | --- |
@@ -841,10 +877,12 @@ search bar says what you are looking for on all tabs.
   a level filters on all of them. What is in two places of a tree is ticked in both when you
   tick one: *steward's mate* is below *steward* and below *mate*. While you search the filters,
   a tree is open down to what was found.
-- **A list or a tree shows its ten values with the most results**: for a tree, the ten of its
-  first level. "Show more" adds thirty, up to a hundred. Search for the others in the field
-  above the filters, which also finds what is below the first level. What you ticked is always
-  at the top. The other filters are lists: owners, rulers, dynasties, the polity of a person,
+- **A list or a tree scrolls in its own frame.** A filter with many values is as high as about
+  eight of them; scroll in it for the others, down to the last. The values with the most
+  results come first, and what you ticked is always at the top. A list holds a thousand values;
+  a filter with more says so under its list ("The 1,000 of 6,312 with the most results"): find
+  the others with the search field above the filters, which also finds what is below the first
+  level of a tree. The other filters are lists: owners, rulers, dynasties, the polity of a person,
   countries, concept schemes, collections.
 - **Places are in a hierarchy where the reference data has one.** About 1,700 places are in a
   region, an island or a kingdom, and some in more than one. Most birthplaces of persons are
@@ -866,8 +904,10 @@ search bar says what you are looking for on all tabs.
   a result has only the place it lies in.
 - **The globe** (Map) is the last of the filters of every tab whose records have places. It has a
   dot for every place of the results. Drag to turn it,
-  scroll to zoom; the pointer on a dot shows the card of the place: its name, and its other
-  names once its record is read. **A click on a dot filters on that
+  scroll to zoom; the pointer on a dot shows the small card of the place, as a place in a text
+  of the viewer has it: its name, and its other names once its record is read. Move the pointer
+  onto the card and click its title or its arrow for the full card of the place. **A click on a
+  dot filters on that
   place**: on the Places tab the list shows that place, on the other tabs the persons, ships or
   other records with that place or a place within it, as a tick in the Place filter does. The
   filter is among the chips; remove it there.
@@ -880,8 +920,9 @@ search bar says what you are looking for on all tabs.
   birthplace outside the gazetteer) and the parts of the archive have no card. The card is for
   the pointer; with the keyboard or on a touch screen, open the object card from a result.
 - **Date** is a period of years from 1600 to 1824, set with the slider or the two fields. The
-  bars show the number of results per 25 years; hold the pointer on a bar for the number, or
-  click or tap the bar. A period without results has no bar. The
+  bars show the number of results per 25 years; hold the pointer on a bar for its years and its
+  number. **Click or tap a bar to select its years** (1725–1749). A period without results has
+  no bar. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
   have none. A link can have years outside 1600–1824: the filter and its chip then have those
@@ -893,19 +934,21 @@ search bar says what you are looking for on all tabs.
   `batavia` finds the place *Jakarta*, which then shows "Batavia" behind its label, and `soldaat`
   finds the occupation *soldier*.
 - **The chips above the results** are the selected filters of the open tab, in a row under the
-  line that reads the query back. Without a filter the row is not there. Remove one with its ×,
+  tabs. Without a filter the row is not there. Remove one with its ×,
   or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
   another tab and back, and they are still there.
-- **The filters and the results scroll together with the page.** When one of the two is shorter,
-  it stays in view once you reach its end, while the other scrolls on: next to a long list of
-  filters the results and their page numbers stay on the screen. Scroll up a little and the top
-  of the shorter one comes back, wherever you are on the page.
-- On a small screen the filters open with the filter button next to the search bar.
+- **The panel of the filters stays on the screen** while the results scroll, under the search
+  bar. Its heading and its search field stay at its top, and the filters scroll under them.
+- On a small screen the filters open with the button in front of their search field, under the
+  tabs.
 
 ### Add to search
 
-Every value has a **+** behind its number. It writes the value in the search bar as a pill, empties
-that filter, and searches again: you get as many results as the number behind the value says (a `concept:` pill can find more, see below). Use it to combine a value with the rest of the query
+Every value has a **+** behind its number. Hold the pointer on it: a tooltip shows the term that
+a click adds, as the search bar will show it ("Adds ⌖ Utrecht to the search bar, as place:", or
+"Adds year:1700-1710 to the search bar"), the + turns white, and the search bar lights up,
+because that is where the term goes. It
+writes the value in the search bar as a pill, empties that filter, and searches again: you get as many results as the number behind the value says (a `concept:` pill can find more, see below). Use it to combine a value with the rest of the query
 language (`OR`, `NOT`, `( … )~5`), or to keep it when you go to another tab: a filter is only for
 its own tab, a pill is searched on every tab.
 
@@ -957,10 +1000,11 @@ Example filters (7 December 2026):
 ## Query expansion
 
 A plain word is also searched in its spelling variants: *paard* also finds *paerd*,
-*peerd* and *paart*. A line above the results says so: "Also searching variants of **paard** +29",
+*peerd* and *paart*. The line under the search bar says so, at its end: "Also searching variants of **paard** +29",
 with for each word the number of variants that are searched.
 
-- **Show variants** opens a list of every word with its variants, per method. Untick a variant, a
+- **Show variants** opens a list of every word with its variants, per method, under the middle
+  of the search bar. Untick a variant, a
   method or a whole word to search without it; the number in the line follows, and so do the
   results and the numbers of the facets. A variant that two methods give goes off under both.
 - **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only
@@ -1012,18 +1056,25 @@ sideways.
 - **The search bar** has the **+** of the menu in front and one button behind it, the magnifying
   glass: it opens a menu with Search, Undo, Redo and Clear. The Go or Enter key of the keyboard
   searches too. Suggestions and the + menu open under the bar, over the width of the screen.
-- **The filters are behind the button next to the bar** (a panel with an arrow). It opens the
-  filters as a panel over the page, from the right: the search field of the filters, and the
-  filters of the open tab. Tick a value and the results behind the panel follow. Close the panel
-  with its ✕, or tap next to it. The filters you ticked are chips under the bar; the × of a chip
+- **The variants** ("Expand words") are under the search bar and scroll away with the page: the
+  bar that stays is the bar itself and the line that reads your query. Which results are shown
+  and their order are above the list.
+- **The filters are behind the button under the tabs** (a panel with an arrow), in front of the
+  search field of the filters. That row stays under the search bar while you scroll. The button
+  opens the filters as a panel over the page, from the left; a tap on the search field opens the
+  panel too, with the field ready to type in. The open panel has the same row at its top, and
+  its button closes the panel; a tap next to the panel closes it too. Tick a value and the
+  results behind the panel follow. The filters you ticked are chips above the results; the × of a chip
   takes a filter away without opening the panel. The same chips are in a bar at the bottom of
   the panel, with "Clear … filters": they stay there while the filters scroll, so you see what
   is filtered on while you tick.
-- **The filters scroll as one list.** A filter is as long as its values: "Show more" and an
-  opened level make the list longer, and the panel scrolls on.
-- **The date**: drag an end of the slider, or type the years in the two fields. Tap a bar for
-  its years and its number of results.
-- **The tabs** are four in a row, each the icon of its type and its count, without its name.
+- **The filters scroll as one list**, and a filter with many values scrolls in its own frame,
+  as on a large screen.
+- **The date**: drag an end of the slider, type the years in the two fields, or tap a bar to
+  select its years.
+- **The tabs** are on two rows that are both full: the open one with its name and its number,
+  twice as wide as the others, which have the icon of their type and a rounded number. The
+  numbers have no brackets here. On the narrowest phones a long name is cut short ("Perso…").
   The line under the tabs names what the open tab shows ("1–10 of 92 ships").
 - **A result** shows of its place in the archive only the volume; tap that line for all of it.
 - **The globe** of the filters turns with one finger and zooms with two (pinch).
@@ -1038,14 +1089,15 @@ inside a part the arrow keys move.
 
 | Part | Keys | For a screen reader |
 | --- | --- | --- |
-| The page | | One main part with the heading "Search the archives"; the filters are a part named "Filters" |
+| The page | | One main part with the heading "Search the archives"; the filters are a part named after the tab ("Filter persons") |
 | The search bar | See the keys under "The search bar" | The text box "Search the archives", described by the sentence under it; the messages about the query are read out when they appear |
 | The + menu | See the keys under "The + menu" | A toolbar; the line under the items is the description of the item that has the focus |
 | Suggestions | ↓ ↑, Enter or Tab, → ←, Escape | A list of options in groups; a line of a tree says its level |
-| Tabs | ← →, Enter | A list of tabs, each named with its count; a tab that can't search the query is described by the reason |
+| Tabs | ← →, Enter | A list of tabs, each named with its name and its count, also where the screen shows only an icon; a tab that can't search the query is described by the reason |
 | Results | Tab, Enter | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear |
 | Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values, and Space ticks the one that has the focus. → opens a level, and → again goes to the checkbox of the value and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a row says whether it is ticked. A bar of the date histogram is named by its years and its number of results, the two ends of the slider are "From year" and "To year", and the × of a chip says which filter it removes |
-| Pages and order | Tab, ← →, Enter. On another page the focus is at the top of the list | "Pages of results", "Order of the results", "Results per page" |
+| Pages and order | Tab, ← →, Enter; in the number of the page: type a number and Enter. On another page the focus is at the top of the list | "Pages of results" with "First page", "Previous page", "Current page number, 1 to 9", "Next page" and "Last page"; "Order of the results", "Results per page" |
+| The date | Tab to a bar, Enter or Space | Each bar is a button named by its years and its number of results; pressing it selects its years |
 
 - A message that needs your attention (an error in the query, a request that failed) is read out
   when it appears. Its "Try again" button is right behind it.

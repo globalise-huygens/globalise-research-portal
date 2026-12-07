@@ -63,7 +63,14 @@ packages/search/src/
   index.ts                  exports: Search, getSearchState, getManifestSearchState,
                             highlightDocumentQueryOptions
   Search.tsx                url ↔ search state, wraps the page in FacetedSearch
-  Layout.tsx                the page: search bar, selected filters, facets, results
+  Layout.tsx                the page: the search bar over the full width, what is said about
+                            the query, the tabs, and under them the filters next to the results
+                            (see "The frame of the page")
+  FilterPanel.tsx           the panel of the filters of the open tab: its heading, its search
+                            field and the facets; on a phone a panel that comes in from the left
+  Hint.tsx                  a tooltip in the look of the viewer for what is no control
+  Segmented.module.css      the look of a group of buttons of which one is chosen (the tabs,
+                            the order, the size of a page)
   SearchField.tsx           search bar (CodeMirror, from @knaw-huc/searchfield) with its buttons:
                             gives the bar the registry, the colours and the pill icons
   PillCard.tsx              the card of a pill that is clicked: its record, and the two ways to
@@ -88,11 +95,13 @@ packages/search/src/
     RecordPreview.tsx, recordCard.tsx
                             the card of a record, when the pointer is on a value of a facet
   ResultsHeader.tsx         query expansion
-  ResultTabs.tsx            the tabs with their counts; the results of the open tab are inside
+  ResultTabs.tsx            the tabs with their counts; the filters and the results of the open
+                            tab are inside its panel
   Results.tsx               a page of the result list of the open tab
     ResultsBar.tsx          which results are shown, and the order to pick
     Result.tsx              a row: date, title, one more line
-    Pagination.tsx          the pages, and how many results a page has
+    Pagination.tsx          the pages, with the browser of the viewer's scans
+                            (`@globalise/manifest/navigation`), and how many results a page has
     Mention.tsx             snippet, links to the viewer
   RequestErrorBoundary.tsx  shows a failed request as a message with "Try again", in place
     RequestError.tsx        the message
@@ -425,11 +434,9 @@ packages/searchfield/src/
   after the last key (`useDebounced`).
 - **A query with an error has no line** (`getQueryErrors`): it is not searched, and the tree
   leaves out what the parser could not read.
-- **Room.** On a wide screen the row under the bar is at least one line high (`--line-under-bar`
-  in `Layout.module.css`), so the page does not move when the line comes and goes. The row of
-  the selected filters under it is there when a tab has a filter: with the chips of the open
-  tab, or empty while only another tab has them (`Selection.tsx`), so that the tabs stay
-  where they are from one tab to the other.
+- **Room.** On a wide screen the row under the bar is at least one line high (`.under-bar` in
+  `Layout.module.css`), so the page does not move when the line comes and goes. The chips of
+  the selected filters are under the tabs since task 17, so they no longer move the tabs.
 - **The bar is described by the line** and by its problems (`aria-describedby`). The line is no
   live region: it changes with the typing.
 
@@ -666,14 +673,18 @@ packages/search/src/
   card is a portal inside the label of a checkbox, so it keeps its clicks to itself.
   `FacetTree` gets the address of a value from its facet (`toRecordUri`): the record at the end
   of the way of a level, a document type, a value of a list that is an address of ours. The globe gives the
-  same preview to `renderPopoverPlace` of the map, as the design of upstream PR #192 does. So
-  `@globalise/search` depends on `@globalise/object-card`.
-- **Scrolling.** The facets and the results are two columns of one page that scrolls. Both are
-  `position: sticky`, with a `top` that `utils/useStaysInView.ts` keeps: 0 for a column that
-  fits in the view; for a longer one it moves with the scrolling of the page, between 0 and as
-  far above the view as the column is longer (`toStickyTop`). So a column scrolls to its end and
-  stays there, comes back from its top when the page scrolls up, and keeps its place when it
-  grows.
+  same preview to `renderPopoverPlace` of the map. `WorldMap` shows it in the attached popover
+  card of the design package (`AttachedPopoverCard` with `usePopoverCardState` and
+  `useAttachedHover`, which the viewer uses for its tags; exported from `@globalise/design`
+  for this): anchored where the pointer came onto the place, and open while the pointer is on
+  the place or on the card, so its link to the full card can be clicked. This is the direction
+  of upstream PR #192. So `@globalise/search` depends on `@globalise/object-card`.
+- **Scrolling.** The page scrolls with its results. The panel of the filters sticks under the
+  search bar and is as high as the rest of the view at most; its list of facets scrolls in it
+  (see "The frame of the page"). The values of a facet scroll in a frame of their own: the
+  tree of `FacetTree` is at most `min(17rem, 45dvh)` high, and its `Virtualizer` draws the rows
+  in view. So a list holds every value that the server sends, 1,000 at most
+  (`maxListedValues`); there is no "Show more".
 - **Keys.** A facet has a key within its tab (`occupation`); in the url and in the search state of
   the library it is `toStateKey`: the key itself for the documents, `persons.occupation` for the
   other tabs. A range has its key on every tab alike (`date`), so the period is shared. The
@@ -713,11 +724,12 @@ packages/search/src/
   page twice on a phone: under the bar, on one line, and in a bar at the end of the panel of the
   filters (`wraps`), on as many lines as the chips need, in a room of its own that scrolls when
   they are many. At the end, so that a chip that comes or goes does not move the values.
-- **On a phone the filters are a panel over the page** (`Layout.tsx`: a modal of
-  `react-aria-components`, below 48rem). The library draws it outside the element of the search,
-  so it has the class `theme` of `Search.module.css` itself: the colours and the buttons of the
-  search. A filter in it is as high as its values, and the list of the filters scrolls
-  (`.filter-list`); a filter has no scrolling of its own, on no width.
+- **On a phone the filters are a panel over the page** (`FilterPanel.tsx`: a modal of
+  `react-aria-components`, below 48rem), which comes in from the left. Its button is in a row
+  with a button that looks as the search field of the filters; the row sticks under the search
+  bar, and the open panel has the same row at its top, with the real field. The library draws
+  the panel outside the element of the search, so it has the class `theme` of
+  `Search.module.css` itself: the colours and the buttons of the search.
 - **The date by touch** (`RangeFacet.module.css`, `Histogram.tsx`). For a coarse pointer the
   thumbs of the slider are larger and can be taken from the room around them (44 px), and the
   track takes a tap in the room around its line. The tooltip of a bar is opened by the histogram
@@ -796,21 +808,74 @@ packages/search/src/
   from the tokens of `@globalise/design`.
   - `Search.module.css` has the ground of the page (`--color-neutral-900`) and four variables
     that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
-    note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
-    an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
-    most). The three colours, with the rules for the buttons, are in its class `theme`, which
+    note, for where they are), `--search-selected` (what is selected or open: white, as the
+    selected buttons of the viewer, since task 17) and `--results-width` (how wide a result is
+    at most). The three colours, with the rules for the buttons, are in its class `theme`, which
     the page has and the panel of the filters on a phone too; the rest is in `search`, for the
     page alone. On a phone, and next to the filters on a small screen, the badge and the dates of
     a result are above its title (below 61rem) and the scan of a snippet above its text (below
     57.5rem): there the list is too narrow for them next to each other.
-  - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the
-    first column, from the top of the page to its end, each filter under a bar as the sections
-    of the viewer's sidebar have (`Facet.module.css`); the second column has the bar, what is
-    said about the query and the tabs on the dark ground. `--search-side` is the room on both
-    sides of every part of that column: `--search-pad` at least, and more on a screen where the
-    column is wider than `--results-width`, so that the parts are in the middle of it
+  - `Layout.module.css` has the frame (see "The frame of the page"): the bar over the full
+    width, on the dark ground; `ResultTabs.module.css` has the tabs and the two columns under
+    them, and `FilterPanel.module.css` the panel of the filters (`--color-neutral-800`), each
+    filter under a bar as the sections of the viewer's sidebar have (`Facet.module.css`).
+    `--search-pad` is the room on both sides of the bar and the tabs. `--search-side` is the
+    room on both sides of the results: `--search-pad` at least, and more on a screen where
+    their column is wider than `--results-width`, so that they are in the middle of it
     (decision 242). The list of results has that room as its padding, so its parchment reaches
     from the filters to the edge of the screen.
+- **The frame of the page** (task 17, decisions 275–290). From the top down:
+  - `.bar` (`Layout.tsx`): the search bar with the + menu, one line with the reading of the
+    query at its start and the query expansion at its end (`.about-query`), and the problems
+    of the query. It is `position: sticky` at the top of what the page scrolls in
+    (`.site-content` of the app). The page is a flex column, not a grid: a sticky part of a
+    grid stays inside its own cell.
+  - `ResultsHeader`: the notices about how the documents are searched. The query expansion
+    is in the bar since decision 295; its list of variants opens under the middle of the line
+    it is on (`anchorRef`). On a phone the expansion is under the bar, outside what sticks.
+  - `ResultTabs`: the tabs, with a place at the end of their row (`ResultsBarSlotContext` in `ResultsBarSlot.ts`)
+    into which `ResultsBar` draws itself with a portal: which results are shown, and their
+    order. The row wraps, so on a narrower screen those are under the tabs; on a phone
+    `ResultsBar` stays above the list. Then, in the panel of the open tab, the filters and the results. The
+    filters are inside `TabPanel` because they are of the open tab, and because only what is
+    in a panel is drawn once: `Tabs` of `react-aria-components` also draws its children out of
+    sight, to collect the tabs, and a `Tree` can't be drawn there.
+  - `utils/useStickyHeights.ts` measures the bar and the scroller and sets `--bar-height` and
+    `--view-height` on the page. The panel of the filters sticks at `--bar-height` and is
+    `--view-height` minus `--bar-height` high at most; on a phone the row with the button of
+    the filters sticks there.
+  - **Buttons** have the corners and the colours of the viewer's. A group of which one is
+    chosen is `toggle-group`/`toggle` of the design package with `Segmented.module.css`, which
+    lets the group wrap on a narrow screen and keeps its round corners (the line around it is
+    the group's border, the lines between the buttons its ground). The tabs are such a group
+    (`data-size="compact"`); a tab that is not open shows `toRoundedCountText`
+    (`utils/shownTabs.ts`). On a phone the tabs are on two full rows: a tab is one of
+    `toTabColumns` columns wide (a flex basis, set through `--tab-columns`) and the open tab
+    two, so that the rows break at the same place wherever the open tab is, and a row with
+    room left shares it.
+  - **Tooltips** are those of the design package (`Tooltip`, class `tooltip`), as in the
+    viewer; nothing has a native `title` but a pill and a problem in the text of the bar (decision 284). `Hint.tsx` is for what is no control (a heading, a
+    tab, a word): the `Tooltip` of the library needs something that takes the focus.
+  - **The pages** are `PrevNextInputBrowser` of the viewer, from the new entry
+    `@globalise/manifest/navigation` (which has no part of the viewer in it). Its look is in
+    the viewer's stylesheet, for what is inside `.manifest-viewer`; `Pagination.module.css`
+    repeats those rules for the search.
+  - **The suggestions and the + menu.** While the menu is open the list of suggestions is
+    moved down by the height of the menu (`--suggestions-offset`, set by `Layout.tsx`, read in
+    `SearchField.module.css`). "Show more suggestions" is a suggestion that picks `more`
+    (`@knaw-huc/searchfield`): the bar asks `suggest` again with `more: 1`, the server answers
+    with lists three times as long (`findSuggestions.server.ts`, twice at most), and the bar
+    selects the line where the shorter list ended. The menu folds while the value of a field
+    is typed: `Layout.tsx` tells it the text of the bar when that changes (`onTypedRef`), and
+    it asks `getTyping` of the searchfield whether a value is being typed; what the menu
+    writes itself does not fold it.
+  - **A filter and "add to search".** The heading of the panel names the tab, the legend
+    under its search field says what the box and the + do, the + has a tooltip with the term
+    that it adds (`AddToSearchHint.tsx`, which reads the pill back with `decodeEntityToken`),
+    and while the
+    pointer or the focus is on a + the search bar is marked (`showsWhereItGoes` in
+    `utils/useAddToSearch.ts` sets `data-receives` on the bar; in the DOM, so that nothing is
+    drawn again).
   - `Results.module.css` and `Result.module.css`: the list is the parchment that the viewer
     has around a scan (`--color-parchment-300`), a result a sheet of paper on it
     (`--color-parchment-50`) with black text. A result sets `--search-link` and
@@ -1022,7 +1087,8 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@globalise/router` | The `/search` route (`getRouteApi`), the url parameters (`validateSearchUrlParams`, `SearchUrlParams`), the tabs (`searchTabs`, `SearchTab`), the sizes of a page (`searchPageSizes`), which parameters have the form of a facet of a tab (`isTabFacetKey`), `toViewerHref` with the url parameters of the viewer, `toContentHref` for the search guide, `useSearch` |
 | `@knaw-huc/searchfield` (`packages/searchfield`) | The search bar (`@knaw-huc/searchfield/react`) and what the + menu writes in it (`QueryEdit`), the parser (`getQuery`), the printer (`printQuery`), the query tree (`TreeQuery`) and `QueryField` |
 | `@knaw-huc/faceted-search-react` | `FacetedSearch` and its hooks: the search state, the facet selections, the page (`usePagination`) |
-| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page, the two ways of the card of a pill), `ToolButton` (the pages), `IconInfo` (the search guide), `EntityPreviewCard` and `WrappingPopoverCard` (the card of a record) and more. The tabs, the order, the pages and the page sizes have straight corners in the styles of the search page; the shared buttons are not changed |
+| `@globalise/design` | Styles, icons, `Checkbox`, `Spinner`, `EntityBadge`, `EntityTag`, `MarkedText`, `useIsMobile`, the classes of the toggle group (the tabs), `ToggleGroup` and `Toggle` (the order, the size of a page, the two ways of the card of a pill), `ToolButton` (the pages), `IconInfo` (the search guide), `EntityPreviewCard` and `WrappingPopoverCard` (the card of a record) and more. `Tooltip`, `AttachedPopoverCard` (the card on the globe, through `@globalise/map`). Since task 17 the buttons have the corners of the design package, as in the viewer |
+| `@globalise/manifest` | Only its entry `./navigation`: `PrevNextInputBrowser`, `TooltipIconButton` and `BOTTOM_BAR_BUTTON`, for the pages of the results |
 | `@globalise/object-card` | `entityResourceQueryOptions` (reads a record), `getResourcePreview` (what its card shows), `RelationLink` and `RelationValue` (what a record names: with a card of its own, or the name only) |
 | `@globalise/map` | `WorldMap`, the globe under the facets of the Places tab |
 | `@globalise/common` | `asArray`, `getValue` (a label in the preferred language), `isLanguageValue`, `parseDocumentName`, `getPresentationFamily`, `getSVGElement`, `thesaurusBase` (the address of a concept's record), `createObjectCardPath` (the object card of a record), `idBase`, `handle`, `parseCanvasId` and `parseCanvasName` (the scan of a canvas), and `fetchJson`, `findByPath`, `isClassifiedAs`, `getContent` and `label` to read the record of a document |

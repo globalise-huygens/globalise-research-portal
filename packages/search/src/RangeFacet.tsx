@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useDeferredValue, type CSSProperties } fr
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { Slider, SliderTrack, SliderThumb, Group, Button, NumberField, Input, Label } from 'react-aria-components';
 import { useFacet } from '@knaw-huc/faceted-search-react';
-import { cn, IconExpandSection } from '@globalise/design';
+import { cn, IconExpandSection, Tooltip } from '@globalise/design';
 import { toYears } from './elasticsearch/facetFilters';
 import type { RangeFacet as RangeFacetDefinition } from './fields/facets';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
@@ -12,7 +12,8 @@ import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
-import { useAddToSearch } from './utils/useAddToSearch';
+import { showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
+import AddToSearchHint from './AddToSearchHint';
 
 type RangeFacetProps = {
   facet: RangeFacetDefinition;
@@ -78,17 +79,19 @@ function RangeOfSearch({ facet, stateKey, searchState }: RangeFacetProps & { sea
         // A year, not a number: 1605, not 1,605
         formatOptions={{ useGrouping: false }}
         onChange={setCurMinMax} onChangeEnd={([from, to]) => select(from, to)}>
-        <Histogram terms={terms} curMinMax={curMinMax}/>
+        <Histogram terms={terms} curMinMax={curMinMax} onSelect={select}/>
         <RangeSliderTrack/>
         <RangeInputs min={min} max={max} curMinMax={curMinMax} onRangeChange={select}/>
       </Slider>
 
       {/* The years of the filter itself, not the part of them that the slider shows */}
       {facet.pill && period && period[0] <= period[1] && (
-        <Button className={classes.add} data-test="add-to-search"
-          onPress={() => addToSearch(`${facet.pill}:${period[0]}-${period[1]}`)}>
-          <span aria-hidden="true">+</span> Add {period[0]}–{period[1]} to the search
-        </Button>
+        <Tooltip label={<AddToSearchHint term={`${facet.pill}:${period[0]}-${period[1]}`}/>} placement="top" className={classes.addHint}>
+          <Button className={classes.add} data-test="add-to-search" {...showsWhereItGoes}
+            onPress={() => addToSearch(`${facet.pill}:${period[0]}-${period[1]}`)}>
+            <span aria-hidden="true">+</span> Add {period[0]}–{period[1]} to the search
+          </Button>
+        </Tooltip>
       )}
     </>
   );

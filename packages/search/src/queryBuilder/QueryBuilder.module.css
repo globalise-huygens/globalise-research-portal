@@ -38,6 +38,70 @@
         font: 500 var(--text-base, 1rem) / 1.25 var(--font-sans, "Noto Sans", sans-serif);
     }
 
+    /* Folded, while the user types in the bar: one line with the button that unfolds the menu,
+       where one is in it, and the link to the guide */
+    header.folded {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: var(--s12, 12px);
+
+        h2 {
+            flex: none;
+            font-size: var(--text-sm, 0.875rem);
+        }
+
+        .guide {
+            margin-left: auto;
+        }
+    }
+
+    /* The selector is as strong as the one that takes the look of buttons away (Search.module.css) */
+    button.unfold {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s4, 4px);
+        background: transparent;
+        color: var(--color-brand-white, #fff);
+        font: inherit;
+
+        svg {
+            width: var(--s16, 16px);
+            height: var(--s16, 16px);
+            fill: currentColor;
+        }
+
+        &[data-hovered] {
+            text-decoration: underline;
+        }
+
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring, #29bfcc);
+            outline-offset: 2px;
+        }
+    }
+
+    .trail {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--color-neutral-300, #b3b3b3);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        strong {
+            color: var(--color-brand-white, #fff);
+            font-weight: 500;
+        }
+    }
+
+    /* Folded, the second level is right under that line */
+    header.folded + .rows {
+        margin-top: var(--s8, 8px);
+
+        &:empty {
+            display: none;
+        }
+    }
+
     .guide {
         display: inline-flex;
         align-items: center;
@@ -105,6 +169,8 @@
         align-items: center;
         gap: var(--s4, 4px);
         border: 1px solid var(--color-neutral-600, #666);
+        /* The corners of the buttons of the viewer */
+        border-radius: 4px;
         padding: 2px var(--s6, 6px);
         background: var(--color-neutral-900, #262626);
         color: var(--color-brand-white, #fff);
@@ -128,6 +194,7 @@
         /* The thing or field whose second level is open, and a value of the tree that is opened:
            as a selected button of the portal */
         &[data-open],
+        &[aria-pressed="true"],
         &[aria-expanded="true"] {
             border-color: var(--search-selected);
             background: var(--search-selected);
@@ -207,7 +274,7 @@
         font-size: var(--text-xs, 0.75rem);
         cursor: help;
 
-        &[data-divided] {
+        &.divided {
             margin-left: var(--s4, 4px);
             border-left: 1px solid var(--color-neutral-500, #737373);
             padding-left: var(--s12, 12px);
@@ -263,10 +330,13 @@
         text-align: start;
     }
 
-    /* On a phone the results keep some room under the menu */
+    /* The menu sticks to the top of the page with the bar: on a low screen it scrolls in the room
+       under the bar, and on a phone the results keep some room under it */
+    max-height: calc(var(--view-height, 100dvh) - 7rem);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+
     @media (width < 48rem) {
         max-height: 50dvh;
-        overflow: auto;
-        overscroll-behavior: contain;
     }
 }

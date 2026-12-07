@@ -13,13 +13,20 @@ const height = 150;
 const marginTop = 16;
 const marginBottom = 8;
 
+type HistogramProps = {
+  terms: Term[];
+  curMinMax: [number, number];
+  // Selects the years of a bar: a click on it, or Enter with the focus on it
+  onSelect: (from: number, to: number) => void;
+};
+
 /**
  * The number of results per period as bars, above the slider of the date filter. The bars of the
  * periods inside the selected years (`curMinMax`) are lit. A bar says its years and its number
- * of results in a tooltip: under the pointer, with the focus of the keyboard, and when it is
- * pressed, which is how a finger asks for it.
+ * of results in a tooltip as those of the viewer: under the pointer, and with the focus of the
+ * keyboard. A click on a bar selects its years.
  */
-export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinMax: [number, number] }) {
+export default function Histogram({ terms, curMinMax, onSelect }: HistogramProps) {
   // The first year of the bar whose tooltip is open: one at a time
   const [shown, setShown] = useState<number>();
   // A bar that closes its tooltip leaves that of another bar, which opened in the meantime
@@ -32,21 +39,23 @@ export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinM
   const y = scaleLinear(extent(dataAmounts) as [number, number], [height - marginBottom, marginTop]);
 
   return (
-    <svg className={classes.histogram} viewBox={`0 0 ${width} ${height}`}>
+    <svg className={classes.histogram} viewBox={`0 0 ${width} ${height}`} data-test="histogram">
       {terms.map((term) =>
         <Term key={`${term.start}-${term.count}`} term={term} x={x} y={y} curMinMax={curMinMax}
-          isShown={shown === term.start} onShow={(isShown) => show(term.start, isShown)}/>)}
+          isShown={shown === term.start} onShow={(isShown) => show(term.start, isShown)}
+          onSelect={() => onSelect(term.start, term.end)}/>)}
     </svg>
   );
 }
 
-function Term({ term, x, y, curMinMax, isShown, onShow }: {
+function Term({ term, x, y, curMinMax, isShown, onShow, onSelect }: {
   term: Term,
   x: ScaleBand<number>,
   y: ScaleLinear<number, number>,
   curMinMax: [number, number],
   isShown: boolean,
   onShow: (isShown: boolean) => void,
+  onSelect: () => void,
 }) {
   const start = x(term.start)!;
   const end = y(term.count);
@@ -56,11 +65,16 @@ function Term({ term, x, y, curMinMax, isShown, onShow }: {
   return (
     <TooltipTrigger delay={0} closeDelay={0} isOpen={isShown} onOpenChange={onShow}>
       <Focusable>
-        {/* Named for a screen reader by what its tooltip says. The trigger closes the tooltip
-            when a press starts; the click at the end of the press opens it, and it stays until
-            another bar is pressed or the focus leaves this one */}
-        <g className={cn(classes.barchartBar, isActive && classes.active)} role="button"
-          aria-label={`${term.start}–${term.end}: ${results}`} onClick={() => onShow(true)}>
+        {/* Named for a screen reader by what its tooltip says, and by what a press does */}
+        <g className={cn(classes.barchartBar, isActive && classes.active)} role="button" tabIndex={0}
+          aria-label={`${term.start}–${term.end}: ${results}. Select these years`} data-test="histogram-bar"
+          onClick={onSelect}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              onSelect();
+            }
+          }}>
           <rect className={classes.background}
             x={Math.floor(start)} y={marginTop}
             width={Math.ceil(x.bandwidth())} height={height - marginTop - marginBottom}/>
@@ -74,9 +88,11 @@ function Term({ term, x, y, curMinMax, isShown, onShow }: {
         </g>
       </Focusable>
 
-      <Tooltip className={classes.tooltip} offset={50 - end}>
-        <div className={classes.years}>{term.start} - {term.end}</div>
-        {results}
+      {/* The tooltip of the design package (`.tooltip`), which the viewer has on its buttons */}
+      <Tooltip className={cn('tooltip', classes.tooltip)} placement="top" offset={4} data-test="histogram-tooltip">
+        <div className={classes.years}>{term.start}–{term.end}</div>
+        <div>{results}</div>
+        <div className={classes.action}>Click to select these years</div>
       </Tooltip>
     </TooltipTrigger>
   );

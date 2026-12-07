@@ -11,46 +11,33 @@
     background: var(--paper, #f8f5f2);
     color: var(--color-brand-black, #0c0a09);
 
-    /* The badge of the type with the dates under it, centred. As wide for every result, so that
-       the titles of a list are in line */
+    /* The badge of the type with the dates under it, all from the left side. As wide for every
+       result, so that the titles of a list are in line */
     .aside {
         display: flex;
         flex: none;
         flex-direction: column;
-        align-items: center;
+        align-items: flex-start;
         gap: 0.5rem;
         width: 7.5rem;
         font-family: var(--font-sans, "Noto Sans", sans-serif);
 
-        /* In the full colour of its type, as the design has it (glob-portal-infomodel#158); the
-           design package tints the badge, for the object card */
+        /* The badge is that of the catalog, as the design package draws it */
         .badge {
-            background: var(--annotation-family-color, var(--color-neutral-300, #d4d4d4));
-            color: var(--color-brand-black, #0c0a09);
-            outline-color: transparent;
-
-            span {
-                display: flex;
-                align-items: center;
-                gap: 0.2rem;
-            }
-
-            :global(.entity-tag .icon) {
-                color: inherit;
-            }
+            display: flex;
         }
 
         /* "13 Feb 1750", "–" and "25 Nov 1750" under each other */
         .period {
             display: flex;
             flex-direction: column;
-            align-items: center;
+            align-items: flex-start;
             font-size: var(--text-sm, 0.875rem);
             font-variant-numeric: tabular-nums;
             font-weight: 400;
             letter-spacing: -0.02em;
             line-height: 1.25rem;
-            text-align: center;
+            text-align: start;
         }
 
         /* The badge, the word above the dates and three lines of dates, for dates that come
@@ -309,4 +296,12 @@
             }
         }
     }
+}
+
+/* The whole place of a document in the archive, in a tooltip: wider than the tooltips of the
+   buttons, for a path of some lines */
+.archiveTooltip {
+    max-width: min(28rem, calc(100vw - var(--s32, 32px)));
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
 }

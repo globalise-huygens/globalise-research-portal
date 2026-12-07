@@ -175,12 +175,12 @@ export default function SearchField({
     return queryClient.query(options);
   }
 
-  async function suggest({ typing, open }: SuggestionRequest, signal: AbortSignal): Promise<Suggestions> {
+  async function suggest({ typing, open, more }: SuggestionRequest, signal: AbortSignal): Promise<Suggestions> {
     if (open) {
       const { hierarchy } = await lookUp({ text: '', open: fromOpenKey(open) }, signal);
       return toOpenedSuggestions(hierarchy);
     }
-    const request = toSuggestRequest(typing);
+    const request = toSuggestRequest(typing, more);
     return toSuggestions(typing, request && await lookUp(request, signal));
   }
 

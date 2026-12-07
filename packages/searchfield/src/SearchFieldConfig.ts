@@ -106,6 +106,8 @@ export type SuggestionRequest = {
   // The key of the suggestion that was opened with → or its button (`Suggestion.opens`), or with ←
   // (`Suggestion.parent`)
   open?: string;
+  // How many times a longer list was asked for, with a suggestion that picks `more`; 0 at first
+  more: number;
 };
 
 export type Suggestions = {
@@ -125,11 +127,13 @@ export type Suggestion = {
   // For its icon
   type?: string;
   // What picking it does: search the query as it is; write a text in place of what is typed, and
-  // maybe go on with the suggestions for what follows; or write a pill
+  // maybe go on with the suggestions for what follows; write a pill; or ask for a longer list
+  // for what is typed, which takes the place of this one
   pick:
     | { do: 'search' }
     | { do: 'write'; text: string; thenSuggest?: boolean }
-    | { do: 'pill' } & EntityToken;
+    | { do: 'pill' } & EntityToken
+    | { do: 'more' };
   // A suggestion in a hierarchy: the key to ask for what is below it (→), and for what is above
   // it (←). An empty `parent` goes back to the list for what is typed
   opens?: string;

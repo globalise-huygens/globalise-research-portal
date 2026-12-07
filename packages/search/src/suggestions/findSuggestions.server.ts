@@ -6,12 +6,14 @@ import { findTitles, findValues } from './documentSuggestions.server';
 import { findEvents, getEventHierarchy } from './eventSuggestions';
 import { toFieldText } from './pillText';
 import findRecords from './recordSuggestions.server';
-import { minimumLength, noSuggestions } from './suggestionTypes';
+import { maxMore, minimumLength, noSuggestions } from './suggestionTypes';
 import type { FoundSuggestion, Hierarchy, SuggestRequest, SuggestResponse, SuggestionGroup } from './suggestionTypes';
 
-// Per group when every kind of suggestion is shown, and when a field is given
+// Per group when every kind of suggestion is shown, and when a field is given. A longer list,
+// which is asked for at the end of a list, is three times as long, and can be asked for again
 const sizeAmongOthers = 3;
 const sizeForField = 10;
+const toSize = (size: number, more = 0) => size * 3 ** Math.min(more, maxMore);
 
 // The fields that are suggested for words without a field: the records, the thesaurus as a whole,
 // the events and the titles. The other concept fields (occupation, status, …) show the same
@@ -38,36 +40,46 @@ export default async function findSuggestions(elastic: Client, request: SuggestR
     const field = findField(request.open.field);
     return { text, groups: [], hierarchy: field && await getHierarchy(elastic, field, request.open.id) };
   }
+  const canHaveMore = (request.more ?? 0) < maxMore;
   if (request.field) {
     const field = findField(request.field);
-    return field ? suggestForField(elastic, field, text) : noSuggestions(text);
+    return field ? suggestForField(elastic, field, text, { size: toSize(sizeForField, request.more), canHaveMore }) : noSuggestions(text);
   }
-  return suggestForWords(elastic, text);
+  return suggestForWords(elastic, text, { size: toSize(sizeAmongOthers, request.more), canHaveMore });
 }
 
-async function suggestForField(elastic: Client, field: FieldDefinition, text: string): Promise<SuggestResponse> {
+// How long the list of a group is, and whether a longer one can be asked for
+type Length = { size: number; canHaveMore: boolean };
+
+// A group that is as long as was asked for can have more
+const hasMore = (groups: SuggestionGroup[], { size, canHaveMore }: Length) =>
+  (canHaveMore && groups.some(({ suggestions }) => suggestions.length >= size)) || undefined;
+
+async function suggestForField(elastic: Client, field: FieldDefinition, text: string, length: Length): Promise<SuggestResponse> {
   // Without a text only what has a hierarchy has something to show: the way in from the top
   const startsAtTop = !text && (field.suggest?.from === 'concepts' || field.suggest?.from === 'events');
   if (text.length < minimumLength && !startsAtTop) {
     return noSuggestions(text);
   }
-  const suggestions = await findForField(elastic, field, text, { size: sizeForField, keepUnused: field.kind === 'concept' });
+  const suggestions = await findForField(elastic, field, text, { size: length.size, keepUnused: field.kind === 'concept' });
   // Around the best match that a search finds something for
   const best = text ? suggestions.find(({ thesaurusOnly }) => !thesaurusOnly) : undefined;
   const hierarchy = best && (best.paths?.length || best.hasNarrower) ? await getHierarchy(elastic, field, best.id) : undefined;
-  return { text, groups: toGroups(field, suggestions), hierarchy };
+  const groups = toGroups(field, suggestions);
+  // The top of a hierarchy, which is listed without a text, is all of it
+  return { text, groups, hierarchy, hasMore: text ? hasMore(groups, length) : undefined };
 }
 
 // For the words as they are typed, and when nothing has a name with all of them, for the last word
-async function suggestForWords(elastic: Client, text: string): Promise<SuggestResponse> {
+async function suggestForWords(elastic: Client, text: string, length: Length): Promise<SuggestResponse> {
   const lastWord = text.split(/\s+/).pop() ?? '';
   for (const tried of new Set([text, lastWord])) {
     if (tried.length >= minimumLength) {
       const found = await Promise.allSettled(fieldsForWords.map(async (field) =>
-        toGroups(field, await findForField(elastic, field, tried, { size: sizeAmongOthers, keepUnused: false }))));
+        toGroups(field, await findForField(elastic, field, tried, { size: length.size, keepUnused: false }))));
       const groups = found.flatMap((group) => (group.status === 'fulfilled' ? group.value : []));
       if (groups.length > 0) {
-        return { text: tried, groups };
+        return { text: tried, groups, hasMore: hasMore(groups, length) };
       }
     }
   }

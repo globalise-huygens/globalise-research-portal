@@ -1,6 +1,12 @@
-/* One line above the tabs: the switch, what is searched, and the button for the list */
+/* At the end of the line under the search bar: the switch, what is searched, and the button for the list */
 .queryExpansion {
     display: flex;
+    min-width: 0;
+    padding-top: var(--s8, 8px);
+
+    @media (width < 48rem) {
+        padding-top: 0;
+    }
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s4, 4px) var(--s16, 16px);

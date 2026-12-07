@@ -89,6 +89,16 @@ describe(toQueryChange.name, () => {
     expect(edit(place, 'peper title:missive|')).toBe('peper title:missive place:|');
   });
 
+  it('takes a field away again that still waits for its value', () => {
+    const unplace: QueryEdit = { do: 'unfield', name: 'place' };
+    expect(edit(unplace, 'place:|')).toBe('|');
+    expect(edit(unplace, 'peper place:| zadel')).toBe('peper | zadel');
+    // Another field, a field with a value, and a cursor elsewhere are left as they are
+    expect(edit(unplace, 'peper event:|')).toBe('peper event:|');
+    expect(edit(unplace, 'peper place:batavia|')).toBe('peper place:batavia|');
+    expect(edit(unplace, 'place: peper|')).toBe('place: peper|');
+  });
+
   it('writes a field that is about the whole document after the ( … )~N that the cursor is in', () => {
     expect(edit(year, '(place:Batavia event:Payment |)~5')).toBe('(place:Batavia event:Payment )~5 year:|');
     expect(edit(year, '((peper zadel|)~5 mast)~9 zeil')).toBe('((peper zadel)~5 mast)~9 year:| zeil');

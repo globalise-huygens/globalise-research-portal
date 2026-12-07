@@ -18,10 +18,9 @@ type SelectedFacet = {
 
 /**
  * The chips of the selected filters. Only those of the open tab: every tab remembers its own, and
- * the date is shared by the tabs that have dates. A tab without filters keeps the room of the
- * chips while another tab has them, so that the tabs stay under the pointer that goes from one
- * to the other. Above the results the chips are on one line; with `wraps`, in the panel of the
- * filters on a phone, they go on as many lines as they need.
+ * the date is shared by the tabs that have dates. They are under the tabs, above the results of
+ * the open one, on one line; with `wraps`, in the panel of the filters on a phone, they go on as
+ * many lines as they need.
  */
 export default function Selection({ wraps = false }: { wraps?: boolean }) {
   const activeIndex = useActiveIndex();
@@ -38,8 +37,7 @@ export default function Selection({ wraps = false }: { wraps?: boolean }) {
     values.forEach((value) => removeFacetValue(stateKey, value)));
 
   if (!filterCount) {
-    const hasFiltersElsewhere = Object.values(facetValues).some((values) => values.length > 0);
-    return hasFiltersElsewhere ? <div className={classes.room}/> : null;
+    return null;
   }
 
   return (

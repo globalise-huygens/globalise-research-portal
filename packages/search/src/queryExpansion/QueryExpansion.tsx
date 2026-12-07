@@ -1,20 +1,24 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment, type RefObject, useId, useState } from 'react';
 import { Button, Dialog } from 'react-aria-components';
 import { DialogTrigger, Popover } from 'react-aria-components/Popover';
 import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
 import type { QueryExpansion, SourceExpansion } from './getQueryExpansionQueryOptions';
 import { useTermSelection } from './TermSelectionProvider';
+import Hint from '../Hint';
 import classes from './QueryExpansion.module.css';
 
 const explanation = 'Spelling variants and synonyms from kweepeer.globalise.nl, for the words you typed. '
   + 'Fields, wildcards and fuzzy words are not expanded.';
 
 /**
- * Above the results: whether the words of the query are also searched in their variants, of which
+ * At the end of the line under the search bar: whether the words of the query are also searched in their variants, of which
  * words and how many, and a list to untick variants in. The wording and what the list shows are
  * those of the prototype (`globalise-search-prototype/unified/proposal3`).
  */
-export default function QueryExpansion() {
+export default function QueryExpansion({ anchorRef }: {
+  // What the list of variants opens under, in the middle: the line under the search bar
+  anchorRef: RefObject<HTMLElement | null>;
+}) {
   const { queryExpansion, expandableTerms, variantsFailed, isExpanding, setIsExpanding, countSelected } = useTermSelection();
   const [isOpen, setIsOpen] = useState(false);
   const explanationId = useId();
@@ -31,13 +35,13 @@ export default function QueryExpansion() {
   return (
     <div className={classes.queryExpansion} data-test="query-expansion">
       {/* The explanation is the tooltip for a pointer, and the description for a screen reader */}
-      <span title={explanation}>
+      <Hint label={explanation} placement="bottom start">
         <Checkbox className={classes.checkbox} isSelected={isExpanding} onChange={setIsExpanding}
           aria-describedby={explanationId}>
           Expand words
         </Checkbox>
         <span id={explanationId} hidden>{explanation}</span>
-      </span>
+      </Hint>
 
       <p role="status" className={classes.summary}>
         {!isExpanding && 'Off: only the words as typed are searched.'}
@@ -65,7 +69,7 @@ export default function QueryExpansion() {
             <ExpandCollapseIcon isExpanded={isOpen} className={classes.icon}/>
           </Button>
 
-          <Popover placement="bottom start" className={classes.popover}>
+          <Popover triggerRef={anchorRef} placement="bottom" offset={8} className={classes.popover}>
             <Dialog aria-label="Variants of the words" className={classes.variants}>
               {terms.map((term) => <TermVariants key={term} term={term} sources={queryExpansion.terms[term]}/>)}
             </Dialog>

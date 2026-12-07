@@ -18,7 +18,32 @@ const route = getRouteApi('/search');
 export function useAddToSearch(stateKey: string) {
   const navigate = route.useNavigate();
 
-  return useCallback((part: string) => void navigate({
-    search: (params) => ({ ...params, q: addToQuery(params.q, part), [stateKey]: undefined, page: undefined }),
-  }), [navigate, stateKey]);
+  return useCallback((part: string) => {
+    markSearchBar(false);
+    void navigate({
+      search: (params) => ({ ...params, q: addToQuery(params.q, part), [stateKey]: undefined, page: undefined }),
+    });
+  }, [navigate, stateKey]);
 }
+
+// The id of the search bar on the page (SearchField.tsx), and the attribute that lights it up
+// (SearchField.module.css)
+const searchBarId = 'archive-search';
+const receivesAttribute = 'data-receives';
+
+// The bar is marked on the page itself, not through the state of the page: nothing else changes
+// with it, and the pointer passes many of these buttons on its way down a list
+function markSearchBar(isMarked: boolean) {
+  document.getElementById(searchBarId)?.toggleAttribute(receivesAttribute, isMarked);
+}
+
+/**
+ * For a button that adds something to the search: while the pointer or the focus is on it, the
+ * search bar lights up, to show where the value goes and that this is not a filter.
+ */
+export const showsWhereItGoes = {
+  onHoverStart: () => markSearchBar(true),
+  onHoverEnd: () => markSearchBar(false),
+  onFocus: () => markSearchBar(true),
+  onBlur: () => markSearchBar(false),
+};

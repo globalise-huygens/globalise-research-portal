@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "outDir": "dist" },
   "include": ["src", "src/mock/*.json"],
-  "references": [{ "path": "../searchfield" }, { "path": "../map" }, { "path": "../object-card" }]
+  "references": [{ "path": "../searchfield" }, { "path": "../manifest" }, { "path": "../map" }, { "path": "../object-card" }]
 }

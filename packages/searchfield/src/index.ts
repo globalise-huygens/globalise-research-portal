@@ -8,6 +8,7 @@ export type { QueryEdit } from './queryEdits';
 
 export { default } from './SearchField';
 export { default as getQuery } from './getQuery';
-export { encodeEntityToken } from './entityToken';
+export { getTyping } from './typing';
+export { decodeEntityToken, encodeEntityToken } from './entityToken';
 export { default as printQuery } from './lucene/ast/printQuery';
 export { escapePattern, isBareRegex, isBareWildcard } from './lucene/ast/parseQuery';

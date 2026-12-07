@@ -78,10 +78,22 @@ describe('search bar', () => {
   describe('the default operator', () => {
     const query = 'peper nagelen (paard zadel)~5';
 
-    it('shows a faint "and" between terms and "near" inside ( … )~N', async ({ page }) => {
+    it('shows an "and" between terms and "near" inside ( … )~N', async ({ page }) => {
       await page.goto(searchUrl(query));
 
-      await expect(implicitOperators(page)).toHaveText(['and', 'and', 'near']);
+      await expect(implicitOperators(page)).toHaveText(['and', 'and', 'near'], { useInnerText: false });
+    });
+
+    // The design colleague, 7 December: styled as OR and the other operators that are typed
+    it('shows them as the operators that are typed: in capitals, bold, and in their colour', async ({ page }) => {
+      await page.goto(searchUrl(`${query} OR ezel`));
+      const typed = searchField(page).getByText('OR', { exact: true });
+      const implicit = implicitOperators(page).first();
+
+      await expect(implicit).toHaveCSS('text-transform', 'uppercase');
+      for (const property of ['color', 'font-weight', 'font-style', 'font-size']) {
+        await expect(implicit, property).toHaveCSS(property, await typed.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property));
+      }
     });
 
     it('keeps them out of the text: not selected, not copied, not deleted, not searched', async ({ page }) => {

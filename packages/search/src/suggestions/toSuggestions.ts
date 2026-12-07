@@ -12,14 +12,26 @@ const maxPaths = 2;
 
 const fieldsSection = 'Search fields';
 
-/** What to ask the server for what is typed; undefined when there is nothing to look up */
-export function toSuggestRequest(typing: Typing): SuggestRequest | undefined {
+// The last line of a list that can be longer: picking it asks for the longer list
+const moreOption: Suggestion = {
+  label: 'Show more suggestions',
+  detail: 'or type more letters to narrow them down',
+  section: 'More',
+  pick: { do: 'more' },
+};
+
+/**
+ * What to ask the server for what is typed; undefined when there is nothing to look up. `more`:
+ * how many times a longer list was asked for.
+ */
+export function toSuggestRequest(typing: Typing, more = 0): SuggestRequest | undefined {
   const text = typing.text.trim();
+  const longer = more > 0 ? { more } : {};
   switch (typing.kind) {
     case 'value':
-      return text.length >= minimumLength || text === '' ? { text, field: typing.field } : undefined;
+      return text.length >= minimumLength || text === '' ? { text, field: typing.field, ...longer } : undefined;
     case 'words':
-      return text.length >= minimumLength ? { text } : undefined;
+      return text.length >= minimumLength ? { text, ...longer } : undefined;
     case 'container':
       // The fields are in the registry
       return undefined;
@@ -64,6 +76,7 @@ function forWords(typing: Extract<Typing, { kind: 'words' }>, response?: Suggest
         ...(definition?.suggest?.from === 'records' ? [toNameContainsOption(definition, matched, section)] : []),
       ];
     }),
+    ...(response?.hasMore ? [moreOption] : []),
   ];
   // Without anything to pick the list is of no use: the words are searched with Enter as they are
   return options.length > 1 ? { from: typing.from + typing.text.lastIndexOf(matched), options } : { options: [] };
@@ -92,6 +105,8 @@ function forValue(typing: Extract<Typing, { kind: 'value' }>, response?: Suggest
     asTyped,
     ...(text ? [] : toFieldOptions(field, { isWritten: true })),
     ...(response?.groups ?? []).flatMap(({ suggestions }) => suggestions.map((suggestion) => ({ ...toOption(suggestion), section }))),
+    // Before the tree, which is about the first of these and not a part of their list
+    ...(response?.hasMore ? [moreOption] : []),
     ...(hierarchy ? toTreeOptions(hierarchy) : []),
   ];
   return options.some(({ pick }) => pick.do !== 'search') ? { options } : { options: [] };
