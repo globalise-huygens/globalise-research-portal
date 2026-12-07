@@ -2,7 +2,6 @@ import type { Client } from '@elastic/elasticsearch';
 import { getValue } from '@globalise/common';
 import { byRecordType, pillOfRecordType, type TermsFacet } from '../fields/facets';
 import { toRecordId } from '../indices/pills';
-import { toConceptUris } from '../indices/records/recordUris';
 import { getGeonamesPlaces } from '../places/geonamesPlaces.server';
 import { toFieldText, toPill } from '../suggestions/pillText';
 import type { FacetItem } from './facetItems';
@@ -34,19 +33,8 @@ export default async function describeValues(
   switch (facet.values) {
     case 'names':
       return (value) => (value ? { label: value, pill: facet.pill && toFieldText(facet.pill, value) } : undefined);
-    case 'records': {
-      const [records, toGeonamesPlace] = await Promise.all([lookUpRecords(elastic, values, asked), getGeonamesPlaces()]);
-      return (value) => {
-        const record = records.get(value);
-        if (record) {
-          return { label: record.label, pill: toRecordPill(facet, record), names: record.names };
-        }
-        // A place that the gazetteer does not have, by its name at GeoNames. It is no record, so
-        // it can be ticked and not added to the search
-        const [name] = toGeonamesPlace(value) ?? [];
-        return name ? { label: name } : undefined;
-      };
-    }
+    case 'records':
+      return describeRecords(elastic, facet.pill, values, asked);
     case 'schemes': {
       const labels = await findSchemeLabels([...values, ...asked.filter(isThesaurusAddress)]);
       return (value) => (labels.has(value) ? { label: labels.get(value)! } : undefined);
@@ -55,27 +43,30 @@ export default async function describeValues(
 }
 
 /**
- * The label and the other names of concepts, by their id in the thesaurus: for the levels of a
- * tree, which are not all values of the index. A concept that the index does not have is not in
- * the answer. `ids` are concepts of the thesaurus; `asked` are ids that a request came with, which
- * can be anything.
+ * How values that name a record are shown: by the label of the record, with what "add to search"
+ * writes for it as a pill of `pill`. A place that the gazetteer does not have is shown by its name
+ * at GeoNames: it is no record, so it can be ticked and not added to the search. `values` and
+ * `asked` are as for `describeValues`.
  */
-export async function describeConcepts(
+export async function describeRecords(
   elastic: Client,
-  ids: readonly string[],
+  pill: string | undefined,
+  values: readonly string[],
   asked: readonly string[] = [],
-): Promise<Map<string, Pick<FacetItem, 'label' | 'names'>>> {
-  // The index has a concept under either of its addresses; the lookup takes any
-  const toAddress = (id: string) => toConceptUris(id)[0];
-  const records = await lookUpRecords(elastic, ids.map(toAddress), asked.map(toAddress));
-  return new Map([...ids, ...asked].flatMap((id) => {
-    const record = records.get(toAddress(id));
-    return record ? [[id, { label: record.label, ...(record.names && { names: record.names }) }] as const] : [];
-  }));
+): Promise<(value: string) => ShownValue | undefined> {
+  const [records, toGeonamesPlace] = await Promise.all([lookUpRecords(elastic, values, asked), getGeonamesPlaces()]);
+  return (value) => {
+    const record = records.get(value);
+    if (record) {
+      return { label: record.label, pill: toRecordPill(pill, record), names: record.names };
+    }
+    const [name] = toGeonamesPlace(value) ?? [];
+    return name ? { label: name } : undefined;
+  };
 }
 
-/** A value of a field of places on the globe: its name, and where it is */
-export type LocatedValue = { label: string; point: [longitude: number, latitude: number] };
+/** A value of a field of places on the globe: its name, where it is, and the address of its record when it has one */
+export type LocatedValue = { label: string; point: [longitude: number, latitude: number]; uri?: string };
 
 /**
  * Where the places are that the values of a field name: by the coordinates of their record, or
@@ -87,7 +78,7 @@ export async function locateValues(elastic: Client, values: readonly string[]): 
   return new Map(values.flatMap((value): [string, LocatedValue][] => {
     const record = records.get(value);
     if (record) {
-      return record.point ? [[value, { label: record.label, point: record.point }]] : [];
+      return record.point ? [[value, { label: record.label, point: record.point, uri: record.id }]] : [];
     }
     const [name, ...point] = toGeonamesPlace(value) ?? [];
     return name ? [[value, { label: name, point: point as [number, number] }]] : [];
@@ -95,7 +86,7 @@ export async function locateValues(elastic: Client, values: readonly string[]): 
 }
 
 // A record as a pill of the field of the facet, or of the field of its own type
-function toRecordPill({ pill }: TermsFacet, record: FoundRecord): string | undefined {
+function toRecordPill(pill: string | undefined, record: FoundRecord): string | undefined {
   const field = pill === byRecordType ? pillOfRecordType[record.type ?? ''] : pill;
   return field ? toPill(field, record.id, record.label) : undefined;
 }
@@ -142,8 +133,9 @@ const keptSchemes = createTimedCache({ maxAge: 24 * oneHour, maxEntries: 1000, m
 // The thesaurus has some twenty schemes and collections; more than this is not asked at once
 const maxSchemes = 100;
 
-// The address of a record of the thesaurus, which is what a value of these facets is
-const isThesaurusAddress = (value: string) => /^https:\/\/[\w.-]+\/hdl:[\d.]+\/thesaurus:[\da-f-]{36}$/.test(value);
+// A record of the thesaurus, which is what a value of these facets is: by its address, or by its
+// id as the ways of the indexes have it
+const isThesaurusAddress = (value: string) => /^(https:\/\/[\w.-]+\/hdl:[\d.]+\/)?thesaurus:[\da-f-]{36}$/.test(value);
 
 /**
  * The English label of each concept scheme or collection, or its Dutch one. A record that can't be

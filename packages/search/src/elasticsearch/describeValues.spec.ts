@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { findFacet, type TermsFacet } from '../fields/facets';
 import type { Tab } from '../fields/tabs';
-import describeValues, { locateValues } from './describeValues';
+import describeValues, { describeRecords, locateValues } from './describeValues';
 
 const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
 const facetOf = (tab: Tab, key: string) => findFacet(tab, key) as TermsFacet;
@@ -30,11 +30,11 @@ describe(describeValues.name, () => {
     const jakarta = { _id: 'place:GLOB_90', _source: { id: uri('place:GLOB_90'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
     const { elastic } = elasticWith([jakarta]);
 
-    const describe = await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_90'), uri('place:gone-1')]);
+    const describe = await describeValues(elastic, facetOf('places', 'place'), [uri('place:GLOB_90'), uri('place:gone-1')]);
 
     expect(describe(uri('place:GLOB_90'))).toEqual({
       label: 'Jakarta',
-      pill: `@{place|${encodeURIComponent(uri('place:GLOB_90'))}|Jakarta}`,
+      pill: undefined,
       // By which the search field above the facets finds it too
       names: ['Batavia'],
     });
@@ -42,8 +42,20 @@ describe(describeValues.name, () => {
     expect(describe(uri('place:gone-1'))).toBeUndefined();
   });
 
+  it('shows a level of a tree, the id of a record in its index, by the label of its record, as a pill of the facet', async () => {
+    const jakarta = { _id: 'place:GLOB_190', _source: { id: uri('place:GLOB_190'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
+
+    const describe = await describeRecords(elasticWith([jakarta]).elastic, 'place', ['place:GLOB_190']);
+
+    expect(describe('place:GLOB_190')).toEqual({
+      label: 'Jakarta',
+      pill: `@{place|${encodeURIComponent(uri('place:GLOB_190'))}|Jakarta}`,
+      names: ['Batavia'],
+    });
+  });
+
   it('shows a place that the gazetteer does not have by its name at GeoNames, without a pill: it is no record', async () => {
-    const describe = await describeValues(elasticWith([]).elastic, facetOf('persons', 'place'), ['http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
+    const describe = await describeRecords(elasticWith([]).elastic, 'place', ['http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
 
     expect(describe('http://sws.geonames.org/2673730/')).toEqual({ label: 'Stockholm' });
     expect(describe('http://sws.geonames.org/1/')).toBeUndefined();
@@ -66,16 +78,16 @@ describe(describeValues.name, () => {
   it('has no pill for a facet whose values are nothing to search for', async () => {
     const island = { _id: 'place:GLOB_91', _source: { id: uri('place:GLOB_91'), label: 'Ambon', type: 'Place' } };
 
-    const describe = await describeValues(elasticWith([island]).elastic, facetOf('places', 'part_of'), [uri('place:GLOB_91')]);
+    const describe = await describeRecords(elasticWith([island]).elastic, undefined, ['place:GLOB_91']);
 
-    expect(describe(uri('place:GLOB_91'))).toEqual({ label: 'Ambon', pill: undefined, names: undefined });
+    expect(describe('place:GLOB_91')).toEqual({ label: 'Ambon', pill: undefined, names: undefined });
   });
 
   it('asks once for the record of a value, also when it has none', async () => {
     const { elastic, search } = elasticWith([]);
 
-    await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_92')]);
-    await describeValues(elastic, facetOf('ships', 'place'), [uri('place:GLOB_92')]);
+    await describeValues(elastic, facetOf('ships', 'owner'), [uri('place:GLOB_92')]);
+    await describeValues(elastic, facetOf('ships', 'owner'), [uri('place:GLOB_92')]);
 
     expect(search).toHaveBeenCalledTimes(1);
   });
@@ -83,8 +95,8 @@ describe(describeValues.name, () => {
   it('does not keep that a value of a request has no record: a request can come with any text', async () => {
     const { elastic, search } = elasticWith([]);
 
-    await describeValues(elastic, facetOf('ships', 'place'), [], ['anything-93']);
-    const describe = await describeValues(elastic, facetOf('ships', 'place'), [], ['anything-93']);
+    await describeValues(elastic, facetOf('ships', 'owner'), [], ['anything-93']);
+    const describe = await describeValues(elastic, facetOf('ships', 'owner'), [], ['anything-93']);
 
     expect(describe('anything-93')).toBeUndefined();
     expect(search).toHaveBeenCalledTimes(2);
@@ -129,7 +141,7 @@ describe(locateValues.name, () => {
 
     const located = await locateValues(elastic, [uri('place:GLOB_96'), uri('place:GLOB_97'), 'http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
 
-    expect(located.get(uri('place:GLOB_96'))).toEqual({ label: 'Ambon', point: [128.2, -3.7] });
+    expect(located.get(uri('place:GLOB_96'))).toEqual({ label: 'Ambon', point: [128.2, -3.7], uri: uri('place:GLOB_96') });
     expect(located.get('http://sws.geonames.org/2673730/')).toEqual({ label: 'Stockholm', point: [18.06871, 59.32938] });
     // A record without coordinates, and a place that nothing knows, are not on the globe
     expect([...located.keys()]).toHaveLength(2);

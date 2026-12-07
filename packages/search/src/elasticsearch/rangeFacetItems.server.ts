@@ -46,7 +46,6 @@ async function countPeriods(data: RangeFacetItemsRequest): Promise<Term[]> {
     index: index.esIndex,
     size: 0,
     timeout: searchTimeout,
-    runtime_mappings: index.runtimeMappings,
     query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
     aggs: {
       periods: {

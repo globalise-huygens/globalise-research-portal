@@ -1,8 +1,6 @@
 import type { EntityTagType } from '@globalise/design';
 import type { TreeQuery } from '@knaw-huc/searchfield';
-import type {
-  MappingRuntimeFields, QueryDslQueryContainer, SearchHighlight, SearchHit,
-} from '@elastic/elasticsearch/lib/api/types';
+import type { QueryDslQueryContainer, SearchHighlight, SearchHit } from '@elastic/elasticsearch/lib/api/types';
 import type { Client } from '@elastic/elasticsearch';
 import type { FacetDefinition } from '../fields/facets';
 import type { Period } from './dateText';
@@ -16,14 +14,15 @@ export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = 
   compile(query: TreeQuery, context: CompileContext): Promise<QueryDslQueryContainer | null>;
   // The facets of its tab, by which its results can be filtered (fields/facets.ts)
   facets: readonly FacetDefinition[];
-  // The fields that the index can't search and that a search reads from the records (storedFields.ts)
-  runtimeMappings?: MappingRuntimeFields;
   source: string[];
   highlight?: SearchHighlight;
   // The ids in a hit that its result shows by their labels
   getLabelledIds?(hit: SearchHit<Hit>): string[];
-  // `labels` has the labels of those ids, of all the hits of a page of results
-  toResult(hit: SearchHit<Hit>, labels: Labels): Result;
+  // The field with ways to the records of the index: a result shows what it is part of (fields/tabs.ts)
+  partOf?: string;
+  // `labels` has the labels of those ids, of all the hits of a page of results; `parents` the
+  // ids of what the hit is part of, which have their labels there too
+  toResult(hit: SearchHit<Hit>, labels: Labels, parents?: readonly string[]): Result;
 };
 
 /** The labels of records, by the id of the record */

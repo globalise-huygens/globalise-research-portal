@@ -24,18 +24,17 @@ const resolved: ResolvedQuery = {
     [`concept|record|thesaurus:${soldier}`]: { ids: [soldier], withNarrower: [soldier, sergeant] },
     'concept|text|eenhoorn': { ids: [], withNarrower: [] },
     'concept|text|fluit': { ids: [fluit], withNarrower: [fluit] },
-    // Looked up with what the fields of the conversions hold of it: one unit, and no commodity
-    'concept|text|maat': { ids: [soldier], withNarrower: [soldier, sergeant], held: { conversionUnit: ['unit:el'], conversionCommodity: [] } },
-    'concept|text|leeg': { ids: [soldier], withNarrower: [soldier], held: { conversionUnit: [], conversionCommodity: [] } },
+    // Two concepts with the text in a label
+    'concept|text|militair': { ids: [soldier, sergeant], withNarrower: [soldier, sergeant] },
   },
   names: {
     'polity|text|siam': ['Ayutthaya', 'Siam'],
     [`polity|record|${siam}`]: ['Ayutthaya', 'Siam', 'Thonburi'],
   },
   records: {
-    [`place|record|${amsterdam}`]: [{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }],
-    'place|text|batavia': [{ localId: 'GLOB2_894', identifiers: [] }, { localId: 'GLOB_12', identifiers: [] }],
-    [`person|record|${swaardecroon}`]: [{ localId: 'Person_26454', identifiers: [] }],
+    [`place|record|${amsterdam}`]: [{ id: 'place:GLOB2_937', localId: 'GLOB2_937', identifiers: ['GLOB2_937-old', 'http://sws.geonames.org/2759794'] }],
+    'place|text|batavia': [{ id: 'place:GLOB2_894', localId: 'GLOB2_894', identifiers: [] }, { id: 'place:GLOB_12', localId: 'GLOB_12', identifiers: [] }],
+    [`person|record|${swaardecroon}`]: [{ id: 'person:Person_26454', localId: 'Person_26454', identifiers: [] }],
     'place|text|nergens': [],
   },
 };
@@ -46,10 +45,9 @@ function compile(source: string, tab: RecordsTab, expansions?: Record<string, st
   return compileRecordsQuery(query!, { tab, resolved, expansions });
 }
 
-const uris = (id: string) => [
-  `https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:${id}`,
-  `https://id.globalise.nl/hdl:20.500.14722/thesaurus:${id}`,
-];
+// A record or concept anywhere in a way of a field: itself, or what is below it
+const inWays = (field: string, id: string) => ({ match_phrase: { [field]: id } });
+const anyOf = (queries: object[]) => ({ bool: { should: queries, minimum_should_match: 1 } });
 
 describe('plain words', () => {
   it('searches a word in the names of the records', () => {
@@ -103,7 +101,7 @@ describe('plain words', () => {
       bool: {
         should: [
           { match_phrase: { title: { query: 'Arung Palakka' } } },
-          { regexp: { related: { value: '(.*[ ,.;:()\\-])?Arung Palakka([ ,.;:()\\-].*)?', case_insensitive: true } } },
+          { match_phrase: { related: { query: 'Arung Palakka' } } },
         ],
         minimum_should_match: 1,
       },
@@ -138,69 +136,50 @@ describe('fields', () => {
   it('finds the persons with a name of a polity as a whole value, whatever its capitals', () => {
     expect(compile('polity:Siam', 'persons')).toEqual({
       bool: {
-        should: ['Ayutthaya', 'Siam'].map((name) => ({ term: { personPolity: { value: name, case_insensitive: true } } })),
+        should: ['Ayutthaya', 'Siam'].map((name) => ({ term: { 'personPolity.tree': { value: name, case_insensitive: true } } })),
         minimum_should_match: 1,
       },
     });
   });
 
-  it('finds the records that name a picked record: by its identifier at the end, and by its addresses elsewhere', () => {
-    expect(compile(`@{place|${amsterdam}|Amsterdam}`, 'persons')).toEqual({
-      bool: {
-        should: [
-          { regexp: { place: { value: '.*[: ]GLOB2_937' } } },
-          { terms: { place: ['http://sws.geonames.org/2759794', 'http://sws.geonames.org/2759794/'] } },
-        ],
-        minimum_should_match: 1,
-      },
-    });
+  it('finds the records with a picked place in a way to their places: the place, or a place within it, also by its address elsewhere', () => {
+    expect(compile(`@{place|${amsterdam}|Amsterdam}`, 'persons')).toEqual(anyOf([
+      inWays('place', 'place:GLOB2_937'),
+      inWays('place', 'http://sws.geonames.org/2759794'),
+    ]));
+  });
+
+  it('finds the records that name a picked record as a whole value: by its identifier at the end', () => {
     // The owners of a ship are named as `actor:Person_…`, the rulers of a polity by a placeholder label
     expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'ships')).toEqual({ regexp: { shipOwner: { value: '.*[: ]Person_26454' } } });
     expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'polities')).toEqual({ regexp: { polityRuler: { value: '.*[: ]Person_26454' } } });
   });
 
   it('finds the records that name a record with a name, in every field that names such records', () => {
-    expect(compile('place:batavia', 'ships')).toEqual({
-      bool: {
-        should: ['GLOB2_894', 'GLOB_12'].flatMap((id) => ['place', 'shipDeparture', 'shipArrival']
-          .map((field) => ({ regexp: { [field]: { value: `.*[: ]${id}` } } }))),
-        minimum_should_match: 1,
-      },
-    });
+    expect(compile('place:batavia', 'ships')).toEqual(anyOf(['place:GLOB2_894', 'place:GLOB_12']
+      .flatMap((id) => ['place', 'shipDeparture', 'shipArrival'].map((field) => inWays(field, id)))));
     expect(compile('place:nergens', 'ships')).toEqual({ match_none: {} });
     expect(compile('place:*', 'conversions')).toEqual({ exists: { field: 'place' } });
   });
 
-  it('finds the records of the other types with a concept as their type', () => {
-    expect(compile('concept:fluit', 'ships')).toEqual({ terms: { shipClassification: uris(fluit) } });
-    expect(compile('concept:fluit', 'polities')).toEqual({
-      bool: {
-        should: ['polityType', 'polityDynastyClassification'].map((field) => ({ terms: { [field]: uris(fluit) } })),
-        minimum_should_match: 1,
-      },
-    });
+  it('finds the records of the other types with a concept as their type, or a concept below it', () => {
+    expect(compile('concept:fluit', 'ships')).toEqual(inWays('shipClassification', `thesaurus:${fluit}`));
+    expect(compile('concept:fluit', 'polities')).toEqual(anyOf(['polityType', 'polityDynastyClassification']
+      .map((field) => inWays(field, `thesaurus:${fluit}`))));
   });
 
-  it('finds the persons with a concept or a narrower one, by either address of the concept', () => {
-    expect(compile('profession:soldaat', 'persons')).toEqual({
-      terms: { 'personOccupation.tree': [...uris(soldier), ...uris(sergeant)] },
-    });
-    expect(compile('concept:soldaat', 'persons')).toEqual({
-      bool: {
-        should: ['personOccupation.tree', 'personStatus', 'personIdentity', 'personRelation']
-          .map((field) => ({ terms: { [field]: [...uris(soldier), ...uris(sergeant)] } })),
-        minimum_should_match: 1,
-      },
-    });
+  it('finds the persons with a concept in a way to their concepts: the narrower ones have it there too', () => {
+    expect(compile('profession:soldaat', 'persons')).toEqual(inWays('personOccupation', `thesaurus:${soldier}`));
+    expect(compile('concept:soldaat', 'persons')).toEqual(anyOf(['personOccupation', 'personStatus', 'personIdentity', 'personRelation']
+      .map((field) => inWays(field, `thesaurus:${soldier}`))));
   });
 
-  it('searches a field by what it holds of the concepts, when that was looked up: not by every concept of the thesaurus', () => {
-    expect(compile('concept:maat', 'conversions')).toEqual({ terms: { conversionUnit: ['unit:el'] } });
-    expect(compile('concept:leeg', 'conversions')).toEqual({ match_none: {} });
+  it('finds the records with any of the concepts that a text is a label of', () => {
+    expect(compile('concept:militair', 'ships')).toEqual(anyOf([soldier, sergeant].map((id) => inWays('shipClassification', `thesaurus:${id}`))));
   });
 
-  it('finds the concept itself and its narrower concepts on the Concepts tab', () => {
-    const concepts = { ids: { values: [`thesaurus:${soldier}`, `thesaurus:${sergeant}`] } };
+  it('finds the concept itself and its narrower concepts on the Concepts tab, by the ways to them', () => {
+    const concepts = inWays('conceptPath', `thesaurus:${soldier}`);
     expect(compile('concept:soldaat', 'concepts')).toEqual(concepts);
     expect(compile('profession:soldaat', 'concepts')).toEqual(concepts);
     expect(compile(`@{concept|thesaurus:${soldier}|soldier}`, 'concepts')).toEqual(concepts);
@@ -218,7 +197,7 @@ describe('fields', () => {
 
   it('searches "any" of a field: every record of the tab, or every record with a value', () => {
     expect(compile('ship:*', 'ships')).toEqual({ match_all: {} });
-    expect(compile('profession:*', 'persons')).toEqual({ exists: { field: 'personOccupation.tree' } });
+    expect(compile('profession:*', 'persons')).toEqual({ exists: { field: 'personOccupation' } });
     expect(compile('year:*', 'ships')).toEqual({
       bool: { should: [{ exists: { field: 'dateBegin' } }, { exists: { field: 'dateEnd' } }], minimum_should_match: 1 },
     });

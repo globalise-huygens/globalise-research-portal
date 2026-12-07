@@ -9,7 +9,10 @@ export type FacetItem = {
   // The number of results with the value, for the query and the other facets
   count: number;
   children?: FacetItem[];
-  // The other names of the value, for a tree that is searched in the browser
+  // Of what is below it only the part that was searched for is here (`filterTree`): the item is
+  // more than its rows
+  partial?: boolean;
+  // The other names of the value, by which a tree is searched
   names?: string[];
   // The value as a part of a query, which "add to search" writes in the search bar. A list gets it
   // from the server, which knows the record of the value; a tree makes it itself (FacetTree)
@@ -77,8 +80,8 @@ export function listValues(
 
 /**
  * The items of a tree that have every word of `text` in their label or in another of their names,
- * with everything below them, and the items above them. An item that was found by another name
- * says which.
+ * with everything below them, and the items above them: those are `partial`, with only what was
+ * found below them. An item that was found by another name says which.
  */
 export function filterTree(items: readonly FacetItem[], text: string): FacetItem[] {
   const words = toWords(text);
@@ -94,7 +97,7 @@ export function filterTree(items: readonly FacetItem[], text: string): FacetItem
       return [{ ...item, also }];
     }
     const children = filterTree(item.children ?? [], text);
-    return children.length > 0 ? [{ ...item, children }] : [];
+    return children.length > 0 ? [{ ...item, children, partial: true }] : [];
   });
 }
 
@@ -102,13 +105,8 @@ export function filterTree(items: readonly FacetItem[], text: string): FacetItem
  * The items of a searched tree (`filterTree`) that are there for an item below them: the path to
  * what was found, which a tree opens. An item that has the text itself stays closed.
  */
-export function findPathIds(shown: readonly FacetItem[], text: string): string[] {
-  const words = toWords(text);
-  if (words.length === 0) {
-    return [];
-  }
-  const isFound = (item: FacetItem) => hasWords(item.label, words) || item.also !== undefined;
-  return shown.flatMap((item) => (isFound(item) ? [] : [item.id, ...findPathIds(item.children ?? [], text)]));
+export function findPathIds(shown: readonly FacetItem[]): string[] {
+  return shown.flatMap((item) => (item.partial ? [item.id, ...findPathIds(item.children ?? [])] : []));
 }
 
 /** A tree with at most this many items is open at first: it fits on the screen as it is */

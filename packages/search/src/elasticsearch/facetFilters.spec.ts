@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tabFacets } from '../fields/facets';
-import { toConceptUris } from '../indices/records/recordUris';
+import { atOrBelowQuery, itselfQuery, toTreeQuery } from '../hierarchy/pathQueries';
 import { toFacetFilters, toYears, withoutFacet } from './facetFilters';
 import { overlapsYears } from './yearRange';
 
@@ -10,39 +10,26 @@ describe(toFacetFilters.name, () => {
   });
 
   it('has a filter per facet with a selection: every one of them has to fit', () => {
-    expect(toFacetFilters(tabFacets.ships, { owner: ['voc'], departure: ['texel'], arrival: [] })).toEqual([
+    expect(toFacetFilters(tabFacets.ships, { owner: ['voc'], departure: ['place:texel'], arrival: [] })).toEqual([
       { terms: { shipOwner: ['voc'] } },
-      { terms: { shipDeparture: ['texel'] } },
+      { terms: { 'shipDeparture.tree': ['place:texel'] } },
     ]);
   });
 
-  it('filters a tree of concepts by the level at the end of a way: by the values that it stands for', () => {
-    const below: Record<string, string[]> = { military: ['uri:military', 'uri:soldier'], sailor: ['uri:sailor'] };
-    const filters = toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military', 'sailor'] },
-      (facet, { id }) => (facet.key === 'occupation' ? below[id] : []));
-
-    expect(filters).toEqual([{ terms: { 'personOccupation.tree': ['uri:military', 'uri:soldier', 'uri:sailor'] } }]);
+  it('filters a tree of records by the ways to the ticked levels, which everything at or below a level has', () => {
+    expect(toFacetFilters(tabFacets.persons, { occupation: ['thesaurus:by-activity|thesaurus:military', 'thesaurus:sailor'] }))
+      .toEqual([toTreeQuery('personOccupation.tree', ['thesaurus:by-activity|thesaurus:military', 'thesaurus:sailor'])]);
   });
 
   it('tells the row of a level itself, whose way ends where the levels below it would start, from the level', () => {
-    const asked: unknown[] = [];
-    toFacetFilters(tabFacets.persons, { occupation: ['by-activity|military|', 'by-activity|military'] }, (_facet, level) => {
-      asked.push(level);
-      return [];
+    const [filter] = toFacetFilters(tabFacets.persons, { occupation: ['thesaurus:military|', 'thesaurus:sailor'] });
+
+    expect(filter).toEqual({
+      bool: {
+        should: [atOrBelowQuery('personOccupation.tree', ['thesaurus:sailor']), itselfQuery('personOccupation.tree', 'thesaurus:military')],
+        minimum_should_match: 1,
+      },
     });
-
-    expect(asked).toEqual([{ id: 'military', itself: true }, { id: 'military', itself: false }]);
-  });
-
-  it('finds nothing for a level that stands for no value of the field', () => {
-    expect(toFacetFilters(tabFacets.persons, { occupation: ['a|b'] }, () => [])).toEqual([{ terms: { 'personOccupation.tree': [] } }]);
-  });
-
-  it('filters by the concept itself when nothing says what is below it, also for a value that is an address', () => {
-    const address = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:soldier';
-    expect(toFacetFilters(tabFacets.persons, { occupation: [address] })).toEqual([
-      { terms: { 'personOccupation.tree': toConceptUris('soldier') } },
-    ]);
   });
 
   it('filters a hierarchy by the path of a value, which every document below it has', () => {

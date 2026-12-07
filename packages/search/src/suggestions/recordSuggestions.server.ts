@@ -16,8 +16,9 @@ const candidatesPerShown = 3;
 
 // The index does not say how often a record is found in the documents, and counting takes a
 // search per record. So of all records with the name, the ones that the reference data knows the
-// most about are counted: a person with many places and dates is found more often than one without
-const mostKnown = "doc['place'].size() + (doc.containsKey('dateBegin') ? doc['dateBegin'].size() : 0)";
+// most about are counted: a person with many places and dates is found more often than one without.
+// The places are counted by the levels of the ways to them, which the index has in `place.tree`
+const mostKnown = "doc['place.tree'].size() + (doc.containsKey('dateBegin') ? doc['dateBegin'].size() : 0)";
 // As many names of a record as the search uses (resolveQuery)
 const maxNames = 200;
 

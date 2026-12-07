@@ -3,11 +3,9 @@ import { isBareRegex, isBareWildcard, type TreeQuery } from '@knaw-huc/searchfie
 import type { Client } from '@elastic/elasticsearch';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { QueryExpansions, SearchIndexQuery } from '../indices/indexTypes';
-import { type ConceptsFacet, findFacet } from '../fields/facets';
-import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
+import { findFacet } from '../fields/facets';
 import type { IndexKey } from '../indices';
-import { type SelectedFacets, type ToConceptValues, toFacetFilters, toYears } from './facetFilters';
-import { findHeldConcepts, toHeldValues } from './heldConcepts';
+import { type SelectedFacets, toFacetFilters, toYears } from './facetFilters';
 import { maxExpandedTerms } from '../queryExpansion/getExpandableTerms';
 
 // More than a query and its variants ever are; a request with more is not a search. A query tree
@@ -114,7 +112,7 @@ export async function getSearchQuery(
   { selected, documentName, expansions }: SearchQueryOptions = {},
 ): Promise<QueryDslQueryContainer | null> {
   const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
-  const filters = [...toFacetFilters(index.facets, selected, await findConceptValues(elastic, index, selected)), ...documentFilters];
+  const filters = [...toFacetFilters(index.facets, selected), ...documentFilters];
   if (!query && filters.length === 0) {
     return null;
   }
@@ -130,21 +128,4 @@ export async function getSearchQuery(
       filter: filters.length > 0 ? filters : undefined,
     },
   };
-}
-
-// What the ticked levels of the trees of concepts stand for: the concepts at and below a level,
-// from the hierarchy of the thesaurus, as far as the field of the tree holds them. Only a tree
-// with a selection needs the two
-async function findConceptValues(
-  elastic: Client,
-  index: SearchIndexQuery,
-  selected: SelectedFacets = {},
-): Promise<ToConceptValues | undefined> {
-  const trees = index.facets.filter((facet): facet is ConceptsFacet => facet.type === 'concepts' && selected[facet.key]?.length > 0);
-  if (trees.length === 0) {
-    return undefined;
-  }
-  const hierarchy = await getConceptHierarchy();
-  const held = new Map(await Promise.all(trees.map(async ({ field }) => [field, await findHeldConcepts(elastic, index, field)] as const)));
-  return ({ field }, { id, itself }) => toHeldValues(held.get(field)!, itself ? [id] : hierarchy.withNarrower(id));
 }

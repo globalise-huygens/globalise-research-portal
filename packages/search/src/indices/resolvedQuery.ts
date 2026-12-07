@@ -1,10 +1,10 @@
-/** The concepts of a concept pill: those that match its value, and those with their narrower concepts */
+/**
+ * The concepts of a concept pill, by their id in the thesaurus: those that match its value, and
+ * those with the concepts below them as far as they were looked up (for the text of the documents)
+ */
 export type ResolvedConcepts = {
   ids: string[];
   withNarrower: string[];
-  // For a tab with records: what each field of the tab that is searched holds of these concepts,
-  // as it holds them. A broad concept has thousands of concepts below it, a field a few of them
-  held?: Record<string, string[]>;
 };
 
 /**
@@ -21,7 +21,9 @@ export type ResolvedQuery = {
 
 /** How other records name a record: by its own identifier, or by an address of it elsewhere */
 export type RecordReference = {
-  // `GLOB2_894` of `place:GLOB2_894`
+  // The id of the record in its index, as a way to it names it: `place:GLOB2_894`
+  id: string;
+  // `GLOB2_894` of it
   localId: string;
   // The other identifiers of the record, such as `http://sws.geonames.org/1642911`
   identifiers: string[];

@@ -14,7 +14,7 @@ export type TabDefinition = {
   icon: EntityTagType;
   // The Elasticsearch index or alias with its results
   index: string;
-  // A field with other names by which a record is found, held as whole values
+  // A field with other names by which a record is found, as text
   alsoNamed?: string;
   // The fields with its first and its last dates, when it has dates: shown, and to sort by
   dates?: { begin: string; end: string };
@@ -22,9 +22,11 @@ export type TabDefinition = {
   datesLabel?: string;
   // The years of a result are read from its record, in place of the dates of the index
   yearsFromRecords?: true;
-  // What a result says under its name (glob-portal-infomodel#159): the fields with its types, as ids
+  // What a result says under its name (glob-portal-infomodel#159): the fields with its types, as
+  // the ways to them (hierarchy/paths.ts)
   details?: readonly string[];
-  // The field with the places that a place is part of, as ids
+  // The field with ways to the records of the tab, in the indexes that name them: a result says
+  // what it is part of, the level above it in the ways to it (elasticsearch/findParents.ts)
   partOf?: string;
   // A result says its other names under its name: the other labels of a concept
   otherNames?: boolean;
@@ -63,7 +65,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   places: {
     label: 'Places', results: 'places', icon: 'place', index: 'place-objects',
     details: ['placeClassification'],
-    partOf: 'placeHierarchy',
+    partOf: 'place.tree',
     globe: 'place',
   },
   ships: {
@@ -82,7 +84,6 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     dates: recordDates,
     datesLabel: 'active',
     globe: 'place',
-    // Stored with the record, but not searchable yet
     details: ['organizationClassification'],
   },
   polities: {

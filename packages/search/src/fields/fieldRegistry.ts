@@ -5,9 +5,12 @@ import type { RecordsTab, Tab } from './tabs';
 /** The reference indexes with the records of persons, places, ships, organisations and polities */
 export type RecordIndex = 'person-objects' | 'place-objects' | 'ship-objects' | 'organization-objects' | 'polity-objects';
 
-/** A field with the paths of concept ids from broad to narrow, as `a|b|c` */
+/**
+ * A field with the ways to concepts, from broad to narrow, as `a|b|c` (hierarchy/paths.ts). The
+ * documents name a concept by its id alone, the records with `thesaurus:` before it
+ */
 export type ConceptPaths = {
-  index: 'documents' | 'persons';
+  index: 'documents' | 'person-objects';
   field: string;
 };
 
@@ -58,15 +61,16 @@ export type RecordsSearch =
   // The records with a name of the records of another index: the places with a name of a polity.
   // With `field`: the records that have such a name as a whole value in that field
   | { by: 'names'; records: RecordIndex; field?: string }
-  // The records that name a record of another index in one of these fields: the ships with a place.
-  // The fields hold ids. A value is a name of such records; a picked record is the record itself
-  | { by: 'link'; records: RecordIndex; fields: readonly string[] }
-  // The records with the concept or a narrower one in one of these fields, which hold the concept
-  // itself. So the narrower concepts are looked up: in the hierarchy of the thesaurus, and in `narrower`
-  | { by: 'concept'; fields: readonly string[]; narrower: readonly ConceptPaths[] }
-  // On the Concepts tab: the concept itself with its narrower concepts, from the hierarchy of the
-  // thesaurus and from `narrower`
-  | { by: 'conceptRecord'; narrower: readonly ConceptPaths[] }
+  // The records that name a record of another index: the ships with a place, or with an owner. A
+  // value is a name of such records; a picked record is the record itself. `fields` hold the id of
+  // the record as a whole value. `paths` hold the way to it (hierarchy/paths.ts): they also find
+  // what names a record below it, the persons of the places within a place
+  | { by: 'link'; records: RecordIndex; fields?: readonly string[]; paths?: readonly string[] }
+  // The records with the concept or a narrower one in one of these fields, which hold the ways to
+  // their concepts
+  | { by: 'concept'; paths: readonly string[] }
+  // On the Concepts tab: the concept itself with its narrower concepts, by the ways to it in `path`
+  | { by: 'conceptRecord'; path: string }
   // The records whose dates overlap the years
   | { by: 'years'; start: string; end: string };
 
@@ -110,17 +114,20 @@ export type FieldDefinition = QueryField & {
 };
 
 const occupationsOfDocuments: ConceptPaths = { index: 'documents', field: 'professionIdPaths.tree' };
-const occupationsOfPersons: ConceptPaths = { index: 'persons', field: 'occupationIdPaths.tree' };
+const occupationsOfPersons: ConceptPaths = { index: 'person-objects', field: 'personOccupation.tree' };
 const typesOfDocuments: ConceptPaths = { index: 'documents', field: 'documentTypeIdPaths.tree' };
-const statusesOfPersons: ConceptPaths = { index: 'persons', field: 'statusIdPaths.tree' };
-const identitiesOfPersons: ConceptPaths = { index: 'persons', field: 'identityIdPaths.tree' };
+const statusesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personStatus.tree' };
+const identitiesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personIdentity.tree' };
 
 // The object indexes hold the dates of a record in the same two fields
 const recordYears: RecordsSearch = { by: 'years', start: 'dateBegin', end: 'dateEnd' };
 const recordName: RecordsSearch = { by: 'name' };
 const ownRecord: RecordsSearch = { by: 'record' };
-// The records of every object type but the places and the concepts name the places they have to do with
-const recordPlace: RecordsSearch = { by: 'link', records: 'place-objects', fields: ['place'] };
+// The records of every object type but the places and the concepts name the places they have to do
+// with, by the way to each: a place is also the places within it
+const recordPlace: RecordsSearch = { by: 'link', records: 'place-objects', paths: ['place.tree'] };
+// A concept is found by the ways to it, with every concept below it
+const conceptItself: RecordsSearch = { by: 'conceptRecord', path: 'conceptPath.tree' };
 
 /**
  * Every field of the query language (glob-portal-infomodel#122, section 1.3): its name, the other
@@ -153,8 +160,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
         by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
         anyAnnotationType: 'Person',
       },
-      persons: { by: 'concept', fields: ['personOccupation.tree'], narrower: [occupationsOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [occupationsOfDocuments, occupationsOfPersons] },
+      persons: { by: 'concept', paths: ['personOccupation.tree'] },
+      concepts: conceptItself,
     },
     suggest: { heading: 'Occupations', from: 'concepts', paths: [occupationsOfDocuments, occupationsOfPersons] },
   },
@@ -165,8 +172,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [statusesOfPersons], anyAnnotationType: 'Person' },
       // Every occupation of a person is also in the statuses of the index
-      persons: { by: 'concept', fields: ['personStatus'], narrower: [statusesOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [statusesOfPersons] },
+      persons: { by: 'concept', paths: ['personStatus.tree'] },
+      concepts: conceptItself,
     },
     suggest: { heading: 'Statuses', from: 'concepts', paths: [statusesOfPersons] },
   },
@@ -177,8 +184,8 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     example: 'identity:Chinees',
     search: {
       documents: { by: 'concept', token: 'personId', narrower: [identitiesOfPersons], anyAnnotationType: 'Person' },
-      persons: { by: 'concept', fields: ['personIdentity'], narrower: [identitiesOfPersons] },
-      concepts: { by: 'conceptRecord', narrower: [identitiesOfPersons] },
+      persons: { by: 'concept', paths: ['personIdentity.tree'] },
+      concepts: conceptItself,
     },
     suggest: { heading: 'Ethno-religious appellations', from: 'concepts', paths: [identitiesOfPersons] },
   },
@@ -198,7 +205,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
       places: ownRecord,
       persons: recordPlace,
       // The places of a ship include those of its voyages
-      ships: { by: 'link', records: 'place-objects', fields: ['place', 'shipDeparture', 'shipArrival'] },
+      ships: { by: 'link', records: 'place-objects', paths: ['place.tree', 'shipDeparture.tree', 'shipArrival.tree'] },
       organisations: recordPlace,
       polities: recordPlace,
       conversions: recordPlace,
@@ -255,8 +262,9 @@ export const fieldRegistry: readonly FieldDefinition[] = [
       polities: ownRecord,
       // The places with a name of the polity, as in the documents
       places: { by: 'names', records: 'polity-objects' },
-      // The persons who ruled the polity or were its subjects: their records name it by a name
-      persons: { by: 'names', records: 'polity-objects', field: 'personPolity' },
+      // The persons who ruled the polity or were its subjects: their records name it by a name,
+      // which the index has as a way of one level
+      persons: { by: 'names', records: 'polity-objects', field: 'personPolity.tree' },
     },
     suggest: { heading: 'Polities', from: 'records', index: 'polity-objects' },
   },
@@ -286,22 +294,14 @@ export const fieldRegistry: readonly FieldDefinition[] = [
         by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
         narrower: [occupationsOfDocuments, statusesOfPersons, identitiesOfPersons],
       },
-      persons: {
-        by: 'concept',
-        fields: ['personOccupation.tree', 'personStatus', 'personIdentity', 'personRelation'],
-        narrower: [occupationsOfPersons, statusesOfPersons, identitiesOfPersons],
-      },
-      concepts: {
-        by: 'conceptRecord',
-        narrower: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons, typesOfDocuments],
-      },
-      // The types of the other records, and the units and commodities of a conversion. The
-      // concepts below them come from the hierarchy of the thesaurus, as on every tab with records
-      places: { by: 'concept', fields: ['placeClassification'], narrower: [] },
-      ships: { by: 'concept', fields: ['shipClassification'], narrower: [] },
-      organisations: { by: 'concept', fields: ['organizationClassification'], narrower: [] },
-      polities: { by: 'concept', fields: ['polityType', 'polityDynastyClassification'], narrower: [] },
-      conversions: { by: 'concept', fields: ['conversionUnit', 'conversionCommodity'], narrower: [] },
+      persons: { by: 'concept', paths: ['personOccupation.tree', 'personStatus.tree', 'personIdentity.tree', 'personRelation.tree'] },
+      concepts: conceptItself,
+      // The types of the other records, and the units and commodities of a conversion
+      places: { by: 'concept', paths: ['placeClassification.tree'] },
+      ships: { by: 'concept', paths: ['shipClassification.tree'] },
+      organisations: { by: 'concept', paths: ['organizationClassification.tree'] },
+      polities: { by: 'concept', paths: ['polityType.tree', 'polityDynastyClassification.tree'] },
+      conversions: { by: 'concept', paths: ['conversionUnit.tree', 'conversionCommodity.tree'] },
     },
     suggest: {
       heading: 'Concepts',
@@ -347,7 +347,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     example: 'doctype:letter',
     search: {
       documents: { by: 'concept', paths: ['documentTypeIdPaths'] },
-      concepts: { by: 'conceptRecord', narrower: [typesOfDocuments] },
+      concepts: conceptItself,
     },
     suggest: { heading: 'Document types', from: 'concepts', paths: [typesOfDocuments] },
   },

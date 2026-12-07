@@ -68,9 +68,9 @@ async function findTabsWithRecords(elastic: Client): Promise<Tab[]> {
   return tabs.filter((_tab, at) => toTotal(responses[at]) !== 0);
 }
 
-function toCount({ esIndex, runtimeMappings }: SearchIndexQuery, query: object): [MsearchRequestItem, MsearchRequestItem] {
+function toCount({ esIndex }: SearchIndexQuery, query: object): [MsearchRequestItem, MsearchRequestItem] {
   // Elasticsearch stops a count that takes too long, as it does for the results
-  return [{ index: esIndex }, { size: 0, track_total_hits: true, timeout: searchTimeout, runtime_mappings: runtimeMappings, query }];
+  return [{ index: esIndex }, { size: 0, track_total_hits: true, timeout: searchTimeout, query }];
 }
 
 // The number of hits of one search of the request, or null when that search failed or was stopped

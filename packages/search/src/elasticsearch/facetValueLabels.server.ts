@@ -1,12 +1,11 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
-import describeValues, { describeConcepts } from './describeValues';
+import describeValues, { describeRecords } from './describeValues';
 import { maxFacetValueLength, maxFacetValues } from './elastic.server';
 import { getPathLabel } from './labels.server';
 import { findFacet } from '../fields/facets';
-import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
-import { toOwnLabel, toTreeLevel } from '../hierarchy/conceptTree';
+import { toLastLevel, toOwnLabel, toTreeLevel } from '../hierarchy/paths';
 import { indexKeys } from '../indices';
 
 const FacetValueLabelsRequestSchema = z.object({
@@ -29,14 +28,13 @@ const facetValueLabels = createServerFn({ method: 'POST' })
     if (facet.type === 'hierarchy') {
       return Object.fromEntries(data.values.map((value) => [value, getPathLabel(value)]));
     }
-    if (facet.type === 'concepts') {
-      // A value is the way to a level of the tree: a concept scheme, or a concept. Or to the
-      // row of a concept itself, without what is below it
-      const hierarchy = await getConceptHierarchy();
+    if (facet.type === 'recordTree') {
+      // A value is the way to a level of the tree, or to the row of a level itself, without what
+      // is below it: both are shown by the record at the end of the way
       const levels = data.values.map((value) => [value, toTreeLevel(value)] as const);
-      const concepts = await describeConcepts(elastic, [], levels.map(([, { id }]) => id).filter((id) => !hierarchy.hasScheme(id)));
-      return Object.fromEntries(levels.flatMap(([value, { id, itself }]) => {
-        const label = hierarchy.schemeLabel(id) ?? concepts.get(id)?.label;
+      const describe = await describeRecords(elastic, undefined, [], levels.map(([, { path }]) => toLastLevel(path)));
+      return Object.fromEntries(levels.flatMap(([value, { path, itself }]) => {
+        const label = describe(toLastLevel(path))?.label;
         return label ? [[value, itself ? toOwnLabel(label) : label]] : [];
       }));
     }

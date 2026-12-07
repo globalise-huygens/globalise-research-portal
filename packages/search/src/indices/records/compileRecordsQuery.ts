@@ -4,10 +4,11 @@ import { escapeRegex } from '../../elasticsearch/escapeRegex';
 import { overlapsYears } from '../../elasticsearch/yearRange';
 import { findSearch, type RecordsSearch } from '../../fields/fieldRegistry';
 import { tabDefinitions, type RecordsTab } from '../../fields/tabs';
+import { namesRecordQuery } from '../../hierarchy/pathQueries';
+import { toTextField } from '../../hierarchy/paths';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
 import { nothingResolved, type RecordReference, type ResolvedQuery } from '../resolvedQuery';
-import { toConceptUris } from './recordUris';
 import whyNotSearched from './whyNotSearched';
 
 export type CompileRecordsOptions = {
@@ -22,8 +23,6 @@ type Query = QueryDslQueryContainer;
 
 // Every name and spelling of a record, as text
 const names = 'title';
-// What separates the words of a name, in a regular expression of Elasticsearch
-const wordBreak = '[ ,.;:()\\-]';
 
 /**
  * Turns a query tree into an Elasticsearch query on the records of a tab: persons, places, ships
@@ -110,12 +109,11 @@ class RecordsCompiler {
     return expand ? this.query(query) : this.inNames(query, false);
   }
 
-  // The names that a record is also found by, which the index holds as whole values: the rulers of
-  // a polity. The value has to be whole words of such a name: `jan` is not in "Panjang"
+  // The names that a record is also found by, which the index holds in a field of their own: the
+  // rulers of a polity. As a phrase, so by whole words of such a name: `jan` is not in "Panjang"
   private otherNames(value: string): Query[] {
     const { alsoNamed } = tabDefinitions[this.tab];
-    const words = `(.*${wordBreak})?${escapeRegex(value.trim())}(${wordBreak}.*)?`;
-    return alsoNamed ? [{ regexp: { [alsoNamed]: { value: words, case_insensitive: true } } }] : [];
+    return alsoNamed ? [{ match_phrase: { [alsoNamed]: { query: value } } }] : [];
   }
 
   private fieldQuery({ field, clause }: FieldQuery): Query {
@@ -172,24 +170,21 @@ class RecordsCompiler {
           : { match_phrase: { [names]: { query: name } } })));
       }
       case 'link':
-        return oneOf((this.resolved.records[key] ?? []).flatMap((record) =>
-          search.fields.flatMap((linked) => toReferenceQueries(linked, record))));
-      case 'concept': {
-        const concepts = this.resolved.concepts[key];
-        // By what each field holds of the concepts, when that was looked up; or else by the
-        // concepts themselves, under either address
-        const uris = (concepts?.withNarrower ?? []).flatMap(toConceptUris);
-        const queries = search.fields.flatMap((path): Query[] => {
-          const values = concepts?.held?.[path] ?? uris;
-          return values.length > 0 ? [{ terms: { [path]: values } }] : [];
-        });
-        return queries.length > 0 ? oneOf(queries) : noMatch;
-      }
-      case 'conceptRecord': {
-        const ids = this.resolved.concepts[key]?.withNarrower ?? [];
-        return ids.length > 0 ? { ids: { values: ids.map((id) => `thesaurus:${id}`) } } : noMatch;
-      }
+        return oneOf((this.resolved.records[key] ?? []).flatMap((record) => [
+          ...(search.fields ?? []).flatMap((linked) => toReferenceQueries(linked, record)),
+          ...(search.paths ?? []).flatMap((path) => toWayQueries(path, record)),
+        ]));
+      // The ways of a record have every concept above its own: the concept is found with those below it
+      case 'concept':
+        return oneOf(search.paths.flatMap((path) => this.conceptIds(key).map((id) => namesRecordQuery(path, id))));
+      case 'conceptRecord':
+        return oneOf(this.conceptIds(key).map((id) => namesRecordQuery(search.path, id)));
     }
+  }
+
+  // The concepts of a pill, as the ways of the records name them
+  private conceptIds(key: string): string[] {
+    return (this.resolved.concepts[key]?.ids ?? []).map((id) => `thesaurus:${id}`);
   }
 
   // `ship:*` on the ships is every ship; `profession:*` on the persons is every person with an occupation
@@ -200,10 +195,10 @@ class RecordsCompiler {
       case 'name':
         return { match_all: {} };
       case 'concept':
-        return oneOf(search.fields.map((path) => ({ exists: { field: path } })));
+        return oneOf(search.paths.map((path) => ({ exists: { field: toTextField(path) } })));
       // `place:*` on the ships is every ship with a place
       case 'link':
-        return oneOf(search.fields.map((linked) => ({ exists: { field: linked } })));
+        return oneOf([...(search.fields ?? []), ...(search.paths ?? []).map(toTextField)].map((linked) => ({ exists: { field: linked } })));
       case 'years':
         return oneOf([{ exists: { field: search.start } }, { exists: { field: search.end } }]);
       default:
@@ -222,9 +217,19 @@ class RecordsCompiler {
  * Identified by Person_1". Or by an address of it elsewhere, with or without a slash at the end.
  */
 function toReferenceQueries(field: string, { localId, identifiers }: RecordReference): Query[] {
-  const addresses = identifiers.filter((identifier) => identifier.includes('://'));
+  const addresses = identifiers.filter(isAddress);
   return [
     { regexp: { [field]: { value: `.*[: ]${escapeRegex(localId)}` } } },
     ...(addresses.length > 0 ? [{ terms: { [field]: addresses.flatMap((address) => [address, `${address}/`]) } }] : []),
   ];
 }
+
+/**
+ * A record as the ways of another record name it: by its id in its index, or by an address of it
+ * elsewhere, at any level of a way. So the record is found, and what is below it.
+ */
+function toWayQueries(path: string, { id, identifiers }: RecordReference): Query[] {
+  return [id, ...identifiers.filter(isAddress)].map((name) => namesRecordQuery(path, name));
+}
+
+const isAddress = (identifier: string) => identifier.includes('://');
