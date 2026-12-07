@@ -64,11 +64,18 @@ describe('the facets of the tabs', () => {
   it('have a facet of places for the globe of every tab that has one', () => {
     const withGlobe = tabs.filter((tab) => tabDefinitions[tab].globe);
     expect(withGlobe).toEqual(['persons', 'places', 'ships', 'organisations', 'polities', 'conversions']);
-    for (const tab of withGlobe) {
-      expect(findFacet(tab, tabDefinitions[tab].globe!), tab).toMatchObject({ type: 'terms', values: 'records' });
+    // The places that a record has to do with, in their hierarchy
+    for (const tab of withGlobe.filter((other) => other !== 'places')) {
+      expect(findFacet(tab, tabDefinitions[tab].globe!), tab).toMatchObject({ type: 'recordTree', field: 'place.tree' });
     }
     // The places themselves are too many for a list: only the globe sets their facet
-    expect(findFacet('places', 'place')).toMatchObject({ field: 'id', hidden: true });
+    expect(findFacet('places', 'place')).toMatchObject({ type: 'terms', values: 'records', field: 'id', hidden: true });
+  });
+
+  it('read a tree of records from the field with every start of a way, which is what the index counts and filters by', () => {
+    const trees = everyFacet.flatMap(({ facet }) => (facet.type === 'recordTree' ? [facet.field] : []));
+    expect(trees.length).toBeGreaterThan(15);
+    expect(trees.filter((field) => !field.endsWith('.tree'))).toEqual([]);
   });
 
   it('leave out the facets that the list of Lodewijk does not have for the documents', () => {

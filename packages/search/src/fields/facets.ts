@@ -41,7 +41,7 @@ export const pathSeparator = '|';
  * - `schemes`: the id of a concept scheme or collection, which are not in an index: shown by the
  *   label of its record in the thesaurus.
  */
-export type TermsFacet = FacetBase & StoredField & {
+export type TermsFacet = FacetBase & {
   type: 'terms';
   field: string;
   values: 'records' | 'names' | 'schemes';
@@ -49,29 +49,22 @@ export type TermsFacet = FacetBase & StoredField & {
   hidden?: boolean;
 };
 
-type StoredField = {
-  // The index has the field with its records but can't search it: a search reads it from the
-  // records (elasticsearch/storedFields.ts). To take away when the mapping of the index has the field
-  stored?: boolean;
-};
-
 /**
- * Concepts of the thesaurus in their hierarchy: a tree with the number of results per level.
- * `field` holds the concept itself, as its address. The index does not have the concepts above it;
- * those come from the hierarchy of the thesaurus (hierarchy/), so a ticked level is also every
- * concept below it.
+ * Records in their hierarchy: concepts of the thesaurus, places. A tree with the number of results
+ * per level, of which the first level is a list as that of a `terms` facet. `field` has the ways
+ * to the records (hierarchy/paths.ts): each from broad to narrow, as the ids of the records in
+ * their index (`thesaurus:…|thesaurus:…`, `place:…`). A ticked level is also everything below it.
+ * A value that is no record, a place outside the gazetteer, is a level of its own.
  */
-export type ConceptsFacet = FacetBase & StoredField & {
-  type: 'concepts';
+export type RecordTreeFacet = FacetBase & {
+  type: 'recordTree';
   field: string;
-  // The concept schemes are the first level of the tree
-  fromSchemes?: boolean;
   // The values are the results themselves (the concepts of the Concepts tab): the tree has the
-  // levels above them only, and a level counts the concepts below it
+  // levels above them only, and a level has no row for itself
   ofResults?: boolean;
 };
 
-export type FacetDefinition = RangeFacet | HierarchyFacet | TermsFacet | ConceptsFacet;
+export type FacetDefinition = RangeFacet | HierarchyFacet | TermsFacet | RecordTreeFacet;
 
 /** `pill` of a facet whose values are written as a pill of the type of their record: a person as `person:` */
 export const byRecordType = 'byRecordType';
@@ -95,7 +88,8 @@ export const dateRange = { from: 1600, to: 1824, step: 25 } as const;
 const recordDate: RangeFacet = {
   type: 'range', key: 'date', label: 'Date', start: 'dateBegin', end: 'dateEnd', orOneDate: true, pill: 'year',
 };
-const recordPlace: TermsFacet = { type: 'terms', key: 'place', label: 'Place', field: 'place', values: 'records', pill: 'place' };
+// The places that a record has to do with, each under the places that it is part of
+const recordPlace: RecordTreeFacet = { type: 'recordTree', key: 'place', label: 'Place', field: 'place.tree', pill: 'place' };
 
 /**
  * The facets of each tab, in the order they are shown (glob-portal-infomodel#148 and
@@ -112,57 +106,62 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
   persons: [
     recordDate,
     recordPlace,
-    { type: 'concepts', key: 'occupation', label: 'Occupation', field: 'personOccupation.tree', pill: 'profession' },
-    // Every occupation of a person is among the statuses of the index too: the facet shows the
-    // index as it is. So its concepts are of more than one scheme, and the schemes are its first level
-    { type: 'concepts', key: 'status', label: 'Status', field: 'personStatus', pill: 'status', fromSchemes: true },
-    { type: 'concepts', key: 'identity', label: 'Identity', field: 'personIdentity', pill: 'identity' },
-    { type: 'concepts', key: 'relation', label: 'Relation', field: 'personRelation', pill: 'concept' },
-    { type: 'terms', key: 'polity', label: 'Polity', field: 'personPolity', values: 'names', pill: 'polity' },
+    { type: 'recordTree', key: 'occupation', label: 'Occupation', field: 'personOccupation.tree', pill: 'profession' },
+    // Every occupation of a person is among the statuses of the index too: the facet shows the index as it is
+    { type: 'recordTree', key: 'status', label: 'Status', field: 'personStatus.tree', pill: 'status' },
+    { type: 'recordTree', key: 'identity', label: 'Identity', field: 'personIdentity.tree', pill: 'identity' },
+    { type: 'recordTree', key: 'relation', label: 'Relation', field: 'personRelation.tree', pill: 'concept' },
+    // The names of polities, which the index has as ways of one level
+    { type: 'terms', key: 'polity', label: 'Polity', field: 'personPolity.tree', values: 'names', pill: 'polity' },
   ],
   places: [
-    { type: 'concepts', key: 'type', label: 'Place type', field: 'placeClassification', pill: 'concept' },
-    // `place:` on this tab is the place itself, not the places within it
-    { type: 'terms', key: 'part_of', label: 'Part of', field: 'placeHierarchy.tree', values: 'records' },
+    { type: 'recordTree', key: 'type', label: 'Place type', field: 'placeClassification.tree', pill: 'concept' },
+    // The places that a place has to do with, mostly the ones it is part of, each under the places
+    // that it is part of itself. Called "Place", as on the other tabs (Lodewijk, 7 December); its
+    // key is from when it was "Part of". `place:` on this tab is the place itself, so this has no pill
+    { type: 'recordTree', key: 'part_of', label: 'Place', field: 'place.tree' },
     // The name of the country of today that the place is in. No field of the query language asks for it
-    { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names', stored: true },
-    // The place itself: a dot of the globe. `id` is the address of a record
+    { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names' },
+    // The place itself: a dot of the globe. `id` is the address of a record. Its chip reads as
+    // that of the filter above: both say which places
     { type: 'terms', key: 'place', label: 'Place', field: 'id', values: 'records', hidden: true },
   ],
   ships: [
     recordDate,
     recordPlace,
-    { type: 'concepts', key: 'type', label: 'Ship type', field: 'shipClassification', pill: 'concept' },
+    { type: 'recordTree', key: 'type', label: 'Ship type', field: 'shipClassification.tree', pill: 'concept' },
     // A ship is owned by a person or by an organisation
     { type: 'terms', key: 'owner', label: 'Owner', field: 'shipOwner', values: 'records', pill: byRecordType },
-    { type: 'terms', key: 'departure', label: 'Voyage departure place', field: 'shipDeparture', values: 'records', pill: 'place' },
-    { type: 'terms', key: 'arrival', label: 'Voyage arrival place', field: 'shipArrival', values: 'records', pill: 'place' },
+    { type: 'recordTree', key: 'departure', label: 'Voyage departure place', field: 'shipDeparture.tree', pill: 'place' },
+    { type: 'recordTree', key: 'arrival', label: 'Voyage arrival place', field: 'shipArrival.tree', pill: 'place' },
   ],
   organisations: [
     recordDate,
     recordPlace,
-    { type: 'concepts', key: 'type', label: 'Organisation type', field: 'organizationClassification', pill: 'concept', stored: true },
+    { type: 'recordTree', key: 'type', label: 'Organisation type', field: 'organizationClassification.tree', pill: 'concept' },
   ],
   polities: [
     recordDate,
     recordPlace,
-    { type: 'concepts', key: 'type', label: 'Polity type', field: 'polityType', pill: 'concept' },
-    { type: 'concepts', key: 'dynasty_type', label: 'Dynasty type', field: 'polityDynastyClassification', pill: 'concept' },
+    { type: 'recordTree', key: 'type', label: 'Polity type', field: 'polityType.tree', pill: 'concept' },
+    { type: 'recordTree', key: 'dynasty_type', label: 'Dynasty type', field: 'polityDynastyClassification.tree', pill: 'concept' },
     { type: 'terms', key: 'dynasty', label: 'Dynasty', field: 'polityDynasty', values: 'names', pill: 'polity' },
     { type: 'terms', key: 'ruler', label: 'Ruler', field: 'polityRuler', values: 'records', pill: 'person' },
   ],
   concepts: [
-    // The thesaurus itself: the schemes, and below them the concepts that have concepts below them.
-    // `id` is the concept of a record. A scheme is no concept, so it is no pill; the levels below it are
-    { type: 'concepts', key: 'scheme', label: 'Concept scheme', field: 'id', pill: 'concept', fromSchemes: true, ofResults: true },
+    // A scheme is no concept, so it is no pill. The ways of the index start at a top concept, not
+    // at its scheme, and a concept is in schemes of its own: so the schemes are a list
+    { type: 'terms', key: 'scheme', label: 'Concept scheme', field: 'conceptScheme.tree', values: 'schemes' },
+    // The thesaurus itself: the concepts that have concepts below them
+    { type: 'recordTree', key: 'broader', label: 'Broader concept', field: 'conceptPath.tree', pill: 'concept', ofResults: true },
     // A collection is no concept either
     { type: 'terms', key: 'collection', label: 'Collection', field: 'conceptCollection', values: 'schemes' },
   ],
   conversions: [
     recordDate,
     recordPlace,
-    { type: 'concepts', key: 'unit', label: 'Unit', field: 'conversionUnit', pill: 'concept' },
-    { type: 'concepts', key: 'commodity', label: 'Commodity', field: 'conversionCommodity', pill: 'concept' },
+    { type: 'recordTree', key: 'unit', label: 'Unit', field: 'conversionUnit.tree', pill: 'concept' },
+    { type: 'recordTree', key: 'commodity', label: 'Commodity', field: 'conversionCommodity.tree', pill: 'concept' },
   ],
 };
 

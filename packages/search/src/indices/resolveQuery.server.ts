@@ -4,15 +4,12 @@ import type {
   AggregationsStringTermsAggregate, AggregationsStringTermsBucket, QueryDslQueryContainer,
 } from '@elastic/elasticsearch/lib/api/types';
 import { escapeRegex } from '../elasticsearch/escapeRegex';
-import { findHeldConcepts, toHeldValues } from '../elasticsearch/heldConcepts';
-import { toRuntimeMappings } from '../elasticsearch/storedFields';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import {
   type ConceptPaths, type DocumentsSearch, findField, findSearch, type RecordIndex, type RecordsSearch,
 } from '../fields/fieldRegistry';
-import { pathSeparator, tabFacets } from '../fields/facets';
-import { getConceptHierarchy } from '../hierarchy/conceptHierarchy.server';
-import { defaultTab, isRecordsTab, type RecordsTab, tabDefinitions, type Tab } from '../fields/tabs';
+import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
+import { toLevels, toThesaurusId } from '../hierarchy/paths';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
 
@@ -27,8 +24,8 @@ const thesaurus = 'thesaurus-objects';
 
 /**
  * Looks up what the pills of a query refer to in the reference data, for the search of a tab: the
- * concepts with a label, with their narrower concepts, and the spellings of records. The indexes
- * hold concept ids and names, not the labels that a user writes.
+ * concepts with a label, the spellings of records, and for the documents the concepts below a
+ * concept. The indexes hold concept ids and names, not the labels that a user writes.
  */
 export default async function resolveQuery(elastic: Client, query: TreeQuery, tab: Tab = defaultTab): Promise<ResolvedQuery> {
   const lookups = collectLookups(query, tab);
@@ -36,10 +33,8 @@ export default async function resolveQuery(elastic: Client, query: TreeQuery, ta
     throw new Error(`A query can have at most ${maxLookups} pills that are looked up`);
   }
   const [concepts, names, records] = await Promise.all([
-    Promise.all(lookups.concepts.map(async ({ key, narrower, fields, value }) => [
-      key,
-      await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value, isRecordsTab(tab) ? { tab, fields } : undefined)),
-    ] as const)),
+    Promise.all(lookups.concepts.map(async ({ key, narrower, value }) =>
+      [key, await cached(`concept|${tab}|${key}`, () => findConcepts(elastic, narrower, value))] as const)),
     Promise.all(lookups.names.map(async ({ key, records, value }) =>
       [key, await cached(`names|${key}`, () => findNames(elastic, records, value))] as const)),
     Promise.all(lookups.records.map(async ({ key, records, value }) =>
@@ -49,9 +44,8 @@ export default async function resolveQuery(elastic: Client, query: TreeQuery, ta
 }
 
 type Lookups = {
-  // `narrower`: where the concepts below a concept are read. `fields`: the fields of the records
-  // of the tab that hold the concept
-  concepts: { key: string; narrower: readonly ConceptPaths[]; fields?: readonly string[]; value: PillValue }[];
+  // `narrower`: where the concepts below a concept are read
+  concepts: { key: string; narrower: readonly ConceptPaths[]; value: PillValue }[];
   names: { key: string; records: RecordIndex; value: PillValue }[];
   // The records themselves, for the records that name them
   records: { key: string; records: RecordIndex; value: PillValue }[];
@@ -59,7 +53,7 @@ type Lookups = {
 
 // What a tab needs to know of a pill before it can search it
 type Lookup =
-  | { narrower: readonly ConceptPaths[]; fields?: readonly string[] }
+  | { narrower: readonly ConceptPaths[] }
   | { records: RecordIndex; as: 'names' | 'records' }
   | undefined;
 
@@ -85,10 +79,10 @@ function toDocumentsLookup(search: DocumentsSearch | undefined, value: PillValue
 
 function toRecordsLookup(search: RecordsSearch | undefined): Lookup {
   switch (search?.by) {
+    // The ways of a record have every concept above its own: only the concepts themselves are looked up
     case 'concept':
-      return { narrower: search.narrower, fields: search.fields };
     case 'conceptRecord':
-      return { narrower: search.narrower };
+      return { narrower: [] };
     case 'names':
       return { records: search.records, as: 'names' };
     case 'link':
@@ -106,7 +100,7 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
     }
     const key = toLookupKey(field, value);
     if ('narrower' in lookup) {
-      lookups.concepts.push({ key, narrower: lookup.narrower, fields: lookup.fields, value });
+      lookups.concepts.push({ key, narrower: lookup.narrower, value });
     } else {
       lookups[lookup.as].push({ key, records: lookup.records, value });
     }
@@ -152,36 +146,19 @@ function collectLookups(query: TreeQuery, tab: Tab, lookups: Lookups = { concept
 }
 
 /**
- * The concepts of a pill, with the concepts below them. Those are read from the paths that the
- * indexes hold (`narrowerIn`), and for a tab with records (`records`) also from the hierarchy of
- * the thesaurus, which knows every concept. The documents are searched by the paths of the index
- * only: their text holds a token per concept, and a broad concept has thousands of concepts below it.
- *
- * For the fields of the records that hold the concept, the answer also has what each of them holds
- * of these concepts: that is what the tab is searched by.
+ * The concepts of a pill, with the concepts below them, read from the ways that the indexes hold
+ * (`narrowerIn`). Only the text of the documents needs those: it holds a token per concept. The
+ * ways of a document or record have every concept above its own, so they are searched by the
+ * concept alone.
  */
-async function findConcepts(
-  elastic: Client,
-  narrowerIn: readonly ConceptPaths[],
-  value: PillValue,
-  records?: { tab: RecordsTab; fields?: readonly string[] },
-): Promise<ResolvedConcepts> {
+async function findConcepts(elastic: Client, narrowerIn: readonly ConceptPaths[], value: PillValue): Promise<ResolvedConcepts> {
   const ids = value.kind === 'record'
     ? [toRecordId(value.id).localId]
     : await cached(`conceptIds|${toLookupKey('', value)}`, () => findConceptIds(elastic, value));
   const narrower = ids.length > 0
     ? await Promise.all(narrowerIn.map((paths) => findNarrower(elastic, paths, ids)))
     : [];
-  const hierarchy = records && ids.length > 0 ? await getConceptHierarchy() : undefined;
-  const below = hierarchy ? ids.flatMap((id) => [...hierarchy.withNarrower(id)]) : [];
-  const withNarrower = [...new Set([...ids, ...narrower.flat(), ...below])];
-  if (!records?.fields || withNarrower.length === 0) {
-    return { ids, withNarrower };
-  }
-  const index = { esIndex: tabDefinitions[records.tab].index, runtimeMappings: toRuntimeMappings(tabFacets[records.tab]) };
-  const held = await Promise.all(records.fields.map(async (field) =>
-    [field, toHeldValues(await findHeldConcepts(elastic, index, field), withNarrower)] as const));
-  return { ids, withNarrower, held: Object.fromEntries(held) };
+  return { ids, withNarrower: [...new Set([...ids, ...narrower.flat()])] };
 }
 
 // The concepts with this label. A concept whose label is exactly the text goes before concepts that
@@ -201,7 +178,8 @@ async function findConceptIds(elastic: Client, value: Extract<PillValue, { kind:
   return (exact.length > 0 && !value.pattern ? exact : concepts).slice(0, maxConcepts).map(({ id }) => id);
 }
 
-// The concepts below the given ones, read from the paths of concept ids that the index holds
+// The concepts below the given ones, read from the ways to concepts that the index holds. A way
+// names a concept by its id, with or without `thesaurus:` before it
 async function findNarrower(elastic: Client, { index, field }: ConceptPaths, ids: string[]): Promise<string[]> {
   const result = await elastic.search({
     index,
@@ -210,7 +188,7 @@ async function findNarrower(elastic: Client, { index, field }: ConceptPaths, ids
   });
   const buckets = (result.aggregations?.paths as AggregationsStringTermsAggregate | undefined)?.buckets as AggregationsStringTermsBucket[] | undefined;
   return (buckets ?? []).flatMap((bucket) => {
-    const path = (bucket.key as string).split(pathSeparator);
+    const path = toLevels(bucket.key as string).map(toThesaurusId);
     const from = path.findIndex((id) => ids.includes(id));
     return from < 0 ? [] : path.slice(from + 1);
   });
@@ -243,13 +221,15 @@ async function findReferences(elastic: Client, index: RecordIndex, value: PillVa
       : toTitleQuery(value),
   });
   const references = result.hits.hits.map((hit): RecordReference => {
-    const { localId } = toRecordId(hit._id!);
-    return { localId, identifiers: (hit._source?.identifier ?? []).filter((identifier) => identifier !== localId) };
+    const { documentId, localId } = toRecordId(hit._id!);
+    return { id: documentId, localId, identifiers: (hit._source?.identifier ?? []).filter((identifier) => identifier !== localId) };
   });
   // A picked record that is not in the index is still named by its id
-  return references.length === 0 && value.kind === 'record'
-    ? [{ localId: toRecordId(value.id).localId, identifiers: [] }]
-    : references;
+  if (references.length === 0 && value.kind === 'record') {
+    const { documentId, localId } = toRecordId(value.id);
+    return [{ id: documentId, localId, identifiers: [] }];
+  }
+  return references;
 }
 
 // The records or concepts with the text in a label, or with a label that fits the wildcard pattern

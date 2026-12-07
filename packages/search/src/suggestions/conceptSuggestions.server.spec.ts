@@ -3,7 +3,7 @@ import type { Client } from '@elastic/elasticsearch';
 import { findConcepts, getConceptHierarchy, type ConceptField } from './conceptSuggestions.server';
 import type { FoundSuggestion } from './suggestionTypes';
 
-// A small thesaurus. The documents know the occupations by their paths; nothing has "binna"
+// A small thesaurus. The documents and the persons know the occupations by their paths; nothing has "binna"
 const concepts: Record<string, { label: string; title: string[] }> = {
   top: { label: 'occupations', title: ['beroepen', 'occupations'] },
   trade: { label: 'commerce', title: ['commerce', 'handel'] },
@@ -13,6 +13,8 @@ const concepts: Record<string, { label: string; title: string[] }> = {
   binna: { label: 'binna', title: ['binna', 'koopbinna'] },
 };
 const pathsOfDocuments = ['top', 'top|trade', 'top|trade|merchant', 'top|trade|merchant|chief', 'rank', 'rank|chief'];
+// The persons have the same paths, with `thesaurus:` before every id
+const pathsOfPersons = pathsOfDocuments.map((path) => path.split('|').map((id) => `thesaurus:${id}`).join('|'));
 const documentCounts: Record<string, number> = { top: 900, trade: 500, merchant: 300, chief: 40, rank: 700, binna: 0 };
 const personCounts: Record<string, number> = { top: 90, trade: 50, merchant: 30, chief: 4, rank: 70, binna: 0 };
 const dutchLabels = new Map([['merchant', 'koopman'], ['trade', 'handel']]);
@@ -45,11 +47,14 @@ function fakeElastic({ failPaths = false } = {}) {
           return { error: { reason: 'too many requests' }, status: 429 };
         }
         const include = new RegExp(`^(?:${body.aggs.paths.terms.include})$`);
-        const paths = index === 'documents' ? pathsOfDocuments : [];
-        return { aggregations: { paths: { buckets: paths.filter((path) => include.test(path)).map((key) => ({ key, doc_count: documentCounts[key.split('|').pop()!] })) } } };
+        const paths = index === 'documents' ? pathsOfDocuments : pathsOfPersons;
+        const toCount = (path: string) => documentCounts[path.split('|').pop()!.replace('thesaurus:', '')];
+        return { aggregations: { paths: { buckets: paths.filter((path) => include.test(path)).map((key) => ({ key, doc_count: toCount(key) })) } } };
       }
-      const [uuid] = Object.values((body as PersonCount).query.bool.should[0].match_phrase);
-      return { hits: { total: { value: personCounts[uuid] ?? 0 } } };
+      // The persons are counted by the concept as their paths name it, anywhere in a path
+      const [[field, id]] = Object.entries((body as PersonCount).query.bool.should[0].match_phrase);
+      const isOfPersons = index === 'person-objects' && field === 'personOccupation' && id.startsWith('thesaurus:');
+      return { hits: { total: { value: isOfPersons ? personCounts[id.replace('thesaurus:', '')] ?? 0 : 0 } } };
     }),
   }));
   return { search, msearch } as unknown as Client;
@@ -57,7 +62,7 @@ function fakeElastic({ failPaths = false } = {}) {
 
 const profession: ConceptField = {
   name: 'profession',
-  paths: [{ index: 'documents', field: 'professionIdPaths.tree' }, { index: 'persons', field: 'occupationIdPaths.tree' }],
+  paths: [{ index: 'documents', field: 'professionIdPaths.tree' }, { index: 'person-objects', field: 'personOccupation.tree' }],
 };
 
 const pathsOf = ({ paths = [] }: FoundSuggestion) => paths.map((path) => path.map(({ label }) => label).join(' › '));

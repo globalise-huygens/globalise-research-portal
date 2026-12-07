@@ -86,11 +86,11 @@ describe(resolveQuery.name, () => {
     const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
 
     const picked = await resolveQuery(elastic, query('@{place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937|Amsterdam}'), 'persons');
-    expect(Object.values(picked.records)).toEqual([[{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]]);
+    expect(Object.values(picked.records)).toEqual([[{ id: 'place:GLOB2_937', localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]]);
     expect(search.mock.calls[0][0]).toMatchObject({ index: 'place-objects', query: { ids: { values: ['place:GLOB2_937'] } } });
 
     const typed = await resolveQuery(elastic, query('place:amsterdam'), 'ships');
-    expect(typed.records['place|text|amsterdam']).toEqual([{ localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]);
+    expect(typed.records['place|text|amsterdam']).toEqual([{ id: 'place:GLOB2_937', localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]);
   });
 
   it('names a picked record that is not in the index by its id, and has no record for a name that none has', async () => {
@@ -98,7 +98,7 @@ describe(resolveQuery.name, () => {
     const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
 
     const picked = await resolveQuery(elastic, query('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_404|Gone}'), 'ships');
-    expect(Object.values(picked.records)).toEqual([[{ localId: 'Person_404', identifiers: [] }]]);
+    expect(Object.values(picked.records)).toEqual([[{ id: 'person:Person_404', localId: 'Person_404', identifiers: [] }]]);
     expect((await resolveQuery(elastic, query('place:nergensland'), 'ships')).records['place|text|nergensland']).toEqual([]);
   });
 
@@ -143,55 +143,27 @@ describe(resolveQuery.name, () => {
     await expect(resolve(elastic, pills)).rejects.toThrow('at most 50 pills');
   });
 
-  it('reads the narrower concepts for the persons from the paths of the persons', async () => {
+  it('reads the narrower concepts from the ways of the persons too, which name a concept with `thesaurus:` before its id', async () => {
     const { elastic, search } = elasticWith(({ index }) => (index === 'thesaurus-objects'
-      ? { hits: [concept('gunner', 'konstabel')] }
-      : { paths: ['military|gunner|master-gunner'] }));
+      ? { hits: [concept('widow', 'weduwe')] }
+      : { paths: ['thesaurus:status|thesaurus:widow', 'thesaurus:status|thesaurus:widow|thesaurus:rich-widow'] }));
+
+    const { concepts } = await resolve(elastic, 'status:weduwe');
+
+    expect(concepts['status|text|weduwe']).toEqual({ ids: ['widow'], withNarrower: ['widow', 'rich-widow'] });
+    expect(search.mock.calls[1][0]).toMatchObject({ index: 'person-objects', aggs: { paths: { terms: { field: 'personStatus.tree' } } } });
+  });
+
+  it('looks up only the concepts themselves for a tab with records: the ways of a record have every concept above its own', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [concept('gunner', 'konstabel')] }));
     const query = getQuery('profession:konstabel', { fields: fieldRegistry }).query!;
 
-    const { concepts } = await resolveQuery(elastic, query, 'persons');
+    const forPersons = await resolveQuery(elastic, query, 'persons');
+    const forConcepts = await resolveQuery(elastic, query, 'concepts');
 
-    expect(concepts['profession|text|konstabel']).toMatchObject({ ids: ['gunner'], withNarrower: ['gunner', 'master-gunner'] });
-    expect(search.mock.calls[1][0]).toMatchObject({ index: 'persons', aggs: { paths: { terms: { field: 'occupationIdPaths.tree' } } } });
-  });
-
-  it('gives, for a tab with records, what each field of the tab holds of the concepts: the tab is searched by that', async () => {
-    const address = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/thesaurus:${id}`;
-    const { elastic, search } = elasticWith(({ index, aggs }) => {
-      if (index === 'thesaurus-objects') {
-        return { hits: [concept('vessel', 'vaartuig')] };
-      }
-      // The ships have this concept, and one that was not asked for
-      return aggs && 'values' in aggs ? { values: [address('vessel'), address('anchor')] } : {};
-    });
-    const query = getQuery('concept:vaartuig', { fields: fieldRegistry }).query!;
-
-    const { concepts } = await resolveQuery(elastic, query, 'ships');
-
-    expect(concepts['concept|text|vaartuig']).toEqual({
-      ids: ['vessel'], withNarrower: ['vessel'], held: { shipClassification: [address('vessel')] },
-    });
-    expect(search.mock.calls.at(-1)![0]).toMatchObject({
-      index: 'ship-objects', aggs: { values: { terms: { field: 'shipClassification' } } },
-    });
-    // The Concepts tab is searched by the concepts themselves, and the documents by their paths
-    expect((await resolveQuery(elastic, query, 'concepts')).concepts['concept|text|vaartuig'].held).toBeUndefined();
-    expect((await resolveQuery(elastic, query)).concepts['concept|text|vaartuig'].held).toBeUndefined();
-  });
-
-  it('reads the narrower concepts of a document type for the Concepts tab, which the documents do not need', async () => {
-    const answer = ({ index }: Request) => (index === 'thesaurus-objects'
-      ? { hits: [concept('letter', 'brief')] }
-      : { paths: ['letter|missive'] });
-    const query = getQuery('doctype:brief', { fields: fieldRegistry }).query!;
-
-    const forConcepts = elasticWith(answer);
-    expect((await resolveQuery(forConcepts.elastic, query, 'concepts')).concepts['doctype|text|brief'].withNarrower)
-      .toEqual(['letter', 'missive']);
-
-    const forDocuments = elasticWith(answer);
-    expect((await resolveQuery(forDocuments.elastic, query, 'documents')).concepts['doctype|text|brief'].withNarrower)
-      .toEqual(['letter']);
+    expect(forPersons.concepts['profession|text|konstabel']).toEqual({ ids: ['gunner'], withNarrower: ['gunner'] });
+    expect(forConcepts.concepts['profession|text|konstabel']).toEqual({ ids: ['gunner'], withNarrower: ['gunner'] });
+    expect(search.mock.calls.map(([request]) => request.index)).toEqual(['thesaurus-objects']);
   });
 
   it('looks up the names of a polity for the places, and nothing for a field that a tab searches in its own names', async () => {

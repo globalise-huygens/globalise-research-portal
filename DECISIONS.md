@@ -5066,3 +5066,374 @@ search-vibe".
     sync after #352 is merged will likely conflict there. To check then whether our version has
     the same offset problem, and to keep their fix.
   - #328 (approved) still changes `searchToViewer.e2e.ts`, as noted in decision 257.
+
+
+## The new object indexes (7 December 2026)
+
+Branch `search-vibe-16-new-indexes`, from `search-vibe` at 47b8a50d (pull request #33 merged).
+Lodewijk: "make the search and the facets work with the new indices. Note that the places now
+have a hierarchy of their own, use this to create the hierarchical facet. Also use the other
+hierarchies in the indices. Report to me when you don't see a hierarchy in the concepts index.
+Note that the documents index is still old."
+
+### 259. Live indexes: the object indexes were built again, with hierarchies
+
+Checked `/_cat/indices`, `/_cat/aliases` and the mappings on 7 December (Elasticsearch 9.5.7).
+Against the snapshot of 2 December:
+
+| Index | Built | Records | What changed |
+| --- | --- | --- | --- |
+| `documents` → `annotated-documents.2026.11.05` | 5 November | 337,817 | Nothing: the same 15 fields, no translation, 24 documents with a type |
+| `person-objects` | 6 December | 728,921 → 729,248 | `place`, `personOccupation`, `personStatus`, `personIdentity`, `personRelation` and `personPolity` are `text` with `.tree` |
+| `place-objects` | 6 December | 7,206 → 7,365 | `placeHierarchy` is gone; `place` and `placeClassification` are `text` with `.tree`; `placeCountry` is in the mapping (keyword, 7,021 places) |
+| `ship-objects` | 6 December | 23,388 → 23,395 | `place`, `shipClassification`, `shipDeparture`, `shipArrival` are `text` with `.tree` |
+| `organization-objects` | 6 December | 270 | `place` and `organizationClassification` (now in the mapping) are `text` with `.tree` |
+| `polity-objects` | 6 December | 277 | `place`, `polityType`, `polityPolityClassification`, `polityDynastyClassification` are `text` with `.tree` |
+| `conversion-objects` | 6 December | 2,068 | `place`, `conversionUnit`, `conversionCommodity` are `text` with `.tree` |
+| `thesaurus-objects` | 7 December, 11:38 | 9,336 | New `conceptPath` (`text` with `.tree`); `conceptScheme` is `text` with `.tree` and filled |
+| `persons` → `persons.2026.11.04` | 4 November | 729,245 | Nothing. The dev team calls it deprecated: `person-objects` replaces it (reference-data-pipeline#5) |
+
+Not built again: `autocomplete` (not used since decision 56), `organisation-objects`, the empty
+`voyage-objects` and `occurrence-objects`.
+
+**What a field with a hierarchy holds now.** Each value is the way to a concept or place, from
+broad to narrow, with `|` between the ids of the records in their index:
+`thesaurus:a46f…|thesaurus:bac9…|thesaurus:165a…`, `place:NEW_ADMIN_1161|place:GLOB_479`. Before
+it was the address of the concept or place alone. A record with a concept has every way to it:
+*steward's mate* is below *steward* and below *mate*, and a person with it has both ways. The
+field is `text`; its subfield `.tree` has every start of a way as a whole value (tokenizer
+`path_hierarchy`, with fielddata). So a terms aggregation on `.tree` is every level with the
+number of records at or below it, and a `term` on `.tree` is a level with all below it. An
+aggregation on the field itself fails ("Fielddata is disabled"), which is what broke the
+filters (decision 255).
+
+| Field | Records | Levels | Top levels | Depth |
+| --- | --- | --- | --- | --- |
+| `place` of persons | 631,288 of 729,248 | 8,838 | 8,628 | 4 |
+| `personOccupation` | 692,076 | 1,493 | 8 | 7 |
+| `personStatus` | 710,813 | 1,583 | 14 | 7 |
+| `personIdentity` | 5,989 | 109 | 9 | 7 |
+| `personRelation` | 19,161 | 27 | 1 | 4 |
+| `place` of places | 2,292 of 7,365 | 2,392 | 572 | 4 |
+| `placeClassification` | 6,627 | 136 | 8 | 5 |
+| `place` of ships | 22,182 of 23,395 | 499 | 290 | 3 |
+| `shipClassification` | 9,502 | 79 | 1 | 4 |
+| `conversionUnit` | 2,068 of 2,068 | 607 | 11 | 9 |
+| `conceptPath` | 9,336 of 9,336 | 13,550 | 98 | 9 |
+
+`personPolity` has names as ways of one level; `shipOwner`, `polityRuler`, `polityDynasty`,
+`conceptCollection` and `placeCountry` are keywords as before.
+
+**The concepts index has a hierarchy**: `conceptPath`, the ways to the concept itself, added on
+7 December after the request in reference-data-pipeline#5. It starts at a top concept, not at a
+concept scheme (decision 264).
+
+### 260. Upstream pull requests that touch what this changes
+
+Checked on 7 December. Upstream main is at #348, which `search-vibe` has. No open pull request
+is about the object indexes or their facets: upstream searches the documents only.
+
+- #289 (query expansion, of 26 November) changes `HierarchyFacet.tsx`, `elastic.server.ts`,
+  `hierarchyFacetItems.server.ts` and `search.server.ts`, as noted in decision 253. This branch
+  changes the first two as well: lines of the trees of concepts, which upstream does not have.
+- #340 (configurable addresses) changes `client.server.ts`; #352 `highlightDocument.server.ts`.
+  Neither is touched here.
+- #350 sets `idBase` to `https://id.globalise.nl/…`. The cards of the values of the trees are
+  read at `parseObjectCardSplat` of `@globalise/common`, which uses `idBase`: they follow it.
+- `labels.server.ts` has the dev team's note that the labels of facet values are to come from
+  the table `facet_value_titles` of `globalise.db` (decision 267).
+
+### 261. The trees read the hierarchy from the index; the hierarchy file is gone
+
+What decision 128 foresaw. A new facet type `recordTree` (records in their hierarchy: concepts,
+places) replaces `concepts`:
+
+- **One request** gives every level of a tree with its number: a terms aggregation on `.tree`.
+  Before: the values, then the hierarchy of the thesaurus from a file, then a second request
+  with every level as a filter on thousands of values.
+- **A ticked level filters on its way** (`term` on `.tree`): one value. Before: every concept
+  below the level that the field held, looked up first.
+- **Gone**: `data/conceptHierarchy.json` (1.5 MB) and its script `hierarchy:build`,
+  `conceptHierarchy.ts`, `conceptTree.ts`, `thesaurusRecords.ts`, `heldConcepts.ts` (what a
+  field holds of the concepts, kept ten minutes), `storedFields.ts` (the runtime fields for
+  `placeCountry` and `organizationClassification`, which are in the mapping now),
+  `recordUris.ts`, `conceptFacetItems.server.ts`. 14 files, 986 lines with their tests.
+- **New**: `hierarchy/paths.ts` (a way, its levels, the row of a level itself),
+  `hierarchy/pathQueries.ts` (the queries), `hierarchy/recordTree.ts` (the tree of a facet),
+  `elasticsearch/recordTreeFacetItems.server.ts`, `elasticsearch/findParents.ts`.
+- **Every hierarchy of the indexes is a tree**: the places of the persons, ships, organisations,
+  polities and conversions; the voyage places of a ship; "Part of" of the places; the types,
+  occupations, statuses, identities, relations, units and commodities; and the concepts
+  themselves. Lists stay: Owner, Ruler, Dynasty, Polity of a person, Country, Collection, and
+  the concept schemes (decision 264).
+- **The filters of the documents are as they were**: their index did not change. When it does,
+  its ids will likely get `thesaurus:` too; the code that reads ways takes both forms
+  (`toThesaurusId`).
+- **A link with a filter of a tree from before 6 December no longer filters**: the values are
+  other ways. The search is not public yet.
+
+### 262. "Only this concept, not what is below it": the two queries of the dev team, and what works
+
+The dev team answered the request for a keyword next to `.tree` (decision 134) with two
+queries, and Lodewijk passed them on. Tried on *steward*
+(`thesaurus:165a8310-c23a-4265-bb1b-0c661a62c09a`) in `personOccupation` of `person-objects`:
+5,555 persons are a steward or something below it, 2,866 a steward's mate, and 2,877 are
+recorded as steward itself.
+
+| Query | Persons | What it is |
+| --- | --- | --- |
+| `term` on `.tree`, the way to steward | 5,555 | Steward and all below |
+| `wildcard` on `.tree`, `*thesaurus:165a…` (theirs, "as the leaf of the tree") | 5,555 | The same: the way to steward is a start of the way to a steward's mate, and `.tree` has every start |
+| `match` on the field (theirs, "anywhere in the tree") | 528,580 | Wrong: the id is split into its parts at the hyphens, and one part is enough for a match |
+| `match_phrase` on the field | 5,555 | Anywhere in a way: this is the right form of the second query |
+| `intervals` on `.tree`: the way to steward, not followed by a longer start | 2,877 | Steward itself |
+
+So their query for the leaf does not find the leaf, and their `match` needs to be a phrase.
+But no extra field is needed. The starts of one way are at consecutive positions in `.tree`
+(`a`, `a|b`, `a|b|c` at 0, 1, 2), and the next value of a record starts a hundred further. A
+level itself is its way with no longer start right after it:
+
+```json
+{ "intervals": { "personOccupation.tree": { "match": {
+  "query": "<way>", "analyzer": "keyword",
+  "filter": { "not_contained_by": { "all_of": { "ordered": true, "max_gaps": 0, "intervals": [
+    { "match": { "query": "<way>", "analyzer": "keyword" } },
+    { "prefix": { "prefix": "<way>|" } } ] } } } } } } }
+```
+
+- It is the filter of the row "… itself" (`itselfQuery`), and its number: a `filters`
+  aggregation with one such query per level with levels below it. For all 729,248 persons and
+  the 354 such levels of their occupations that takes 0.4 seconds; 233 of them are a value
+  themselves.
+- The prefix takes the 4,514 starts below the largest level of the thesaurus without an error.
+- **A keyword with the whole ways would still be simpler and cheaper**: a `term` and a terms
+  aggregation, in place of an interval per level. Not needed for launch.
+- `match_phrase` on the field is how a `concept:` or `place:` pill finds the records of a tab
+  (decision 266).
+
+### 263. The first level of a tree is a list
+
+The trees of concepts start at 1 to 14 levels. The trees of places do not: the persons name
+8,628 places at the first level (8,275 of them are addresses at GeoNames, without a
+hierarchy), the places 572, the ships 290. Whole, the tree of the persons would be about 1 MB
+for every search of that tab (8,838 levels with their ways and labels; estimated, not built).
+
+- **A tree of records is listed as a `terms` facet is**: ten rows of the first level, "Show
+  more" for thirty more, the hundred with the most results at most, and the search field above
+  the filters finds the others. Each row comes with all that is below it.
+- **The server searches the tree**, as it does a list, also below the first level: `soldaat`
+  finds *soldier* in the tree of occupations and opens the tree down to it.
+- **A searched tree is a part of the tree, and the ticks know it.** The first version gave the
+  page the found part as if it were all. The test of the row "… itself" found what that does:
+  with `steward` searched, a tick on both rows below *steward* ticked every row that the page
+  had of *ship's officers*, so the filter became that level (74,322 persons, not 5,555). An
+  item with only a part of what is below it now says so (`partial`), and counts as more than
+  its rows: it is ticked when it is selected itself.
+- One component for a list and for such a tree (`ListFacet.tsx`, before `TermsFacet.tsx`); the
+  trees of the documents keep their own (`HierarchyFacet.tsx`), with the whole tree in the
+  browser.
+
+### 264. The Concepts tab: the schemes are a list, the tree starts at the top concepts
+
+The tree of the Concepts tab started at the concept schemes. `conceptPath` starts at a top
+concept, and `conceptScheme` says which schemes a concept is in. The two do not make one tree:
+
+- 1,266 of 9,336 concepts are in more than one scheme.
+- A concept is often below the top concept of another scheme than its own: of the concepts of
+  the scheme *Occupations*, 216 are below *form of address*, a top concept of *Person related
+  concepts*. 15 of the 17 schemes have such concepts, under 1 to 23 top concepts of other schemes.
+
+So a tree "scheme, then way" would show a scheme with parts of other schemes in it, and a tick
+of a scheme would not be the sum of the rows below it. The tab has two filters now:
+
+- **Concept scheme**: the 17 schemes as a list, each with the number of concepts that are in it,
+  which is what the index says and what a tick filters on.
+- **Broader concept**: the tree of `conceptPath`, with only the levels that have levels below
+  them (the concepts themselves are the results): 90 top concepts, ten shown. A level has no
+  row "… itself".
+
+They narrow each other down: with a scheme ticked the tree has the levels of its concepts.
+*To ask the dev team if wanted*: the way with its scheme in front (`scheme|top concept|…`), as
+asked in reference-data-pipeline#5. It needs a rule for the concepts above.
+
+### 265. Places: "Part of" is every related place; the row reads what a place is part of from other records
+
+`place` of `place-objects` is, by `place.yaml`, every place that a place has a topographical
+relation with (`$.is_topographical_subject_of[*].ascribes_place[*].id`), each as the way to
+that place. The field that had only "falls within" (`place_hierarchy`) went out on 3 December
+(decision 132). In 60 records, read from `id.globalise.nl`, the relations were: overlaps with
+80, contains 48, falls within 46.
+
+- **The filter "Part of" is the tree of `place.tree`**, as asked. It is mostly right: *Maluku ›
+  Hila* has the three settlements of Hila. But a place is also listed under the places that it
+  contains or overlaps: Hila itself is under its settlements, an island under its villages. 280
+  of the 2,292 places with a value have a way through themselves to a place inside them.
+- **The row of a place can't say "part of" from this field**: for Hila it read "part of Hila,
+  Hila, Fort Amsterdam (Ambon), Maluku". A guess by the ids (a place is no part of
+  `…_HUM_1` of itself) was right for 47 of the 60.
+- **What a place is part of is the level above it in the ways to it**, and other records hold
+  those ways: the settlements of Hila have `Maluku|Hila`. `findParents.ts` asks every object
+  index with `place.tree` for the ways that end in the places of a page, in one request. For
+  the 60 records the answer was the "falls within" of the record in all 60 (45 with a parent,
+  15 without). 1,721 of the 7,365 places have such a way; the first hierarchy file of the dev
+  team had 1,723 places (reference-data-pipeline#5).
+- *For the dev team* (Lodewijk owns `place.yaml`): a hierarchy facet on the place itself
+  (`$.id`), as `conceptPath` is for a concept. With it "Part of" is exact and the lookup can go.
+
+### 266. Pills on the tabs with records: by the ways, without a lookup of what is below
+
+- **A concept** (`concept:`, `profession:`, `status:`, `identity:`) is searched as a phrase in
+  the fields with ways of the tab: `thesaurus:<id>` at any level, so the records with the
+  concept or one below it. Before: every narrower concept from the hierarchy file, as far as
+  the field held it. The Concepts tab is searched the same way, in `conceptPath`.
+- **A place** (`place:`) is searched the same way in `place`, and for the ships also in
+  `shipDeparture` and `shipArrival`: `place:GLOB2_894` or an address elsewhere of the place at
+  any level. So `place:` now finds the records of the places **within** a place too, which it
+  did not before. The field with the text has no capitals, so a place whose id is written in
+  small letters (decision 268) is found as well.
+- **Owners and rulers** are whole values, as before (`shipOwner`, `polityRuler`).
+- **The polity of a person** is a name: a `term` on `personPolity.tree`, which has it whole.
+- **The documents still need the concepts below a concept**: their text has a token per
+  concept. They are read from `professionIdPaths` of the documents, and from `personStatus`
+  and `personIdentity` of `person-objects`, where the index `persons` was used before.
+- **The suggestions** read the hierarchy of the concepts from the same fields, and count the
+  persons of a concept in `person-objects`. Their order of records counted the places of a
+  record with `doc['place']`, which fails on a text field: that was why the bar suggested
+  document titles only (decision 256). It counts `place.tree` now.
+
+### 267. The labels come from the object indexes, not from `facet_value_titles`
+
+The dev team made a table for the labels of the ids in the ways: `facet_value_titles` in
+`globalise.db` (781,287 rows; the copy in `data/` has it). Not used:
+
+- A level is the id of a record in its index (`place:GLOB2_894` is the document `place:GLOB2_894`
+  of `place-objects`), so `findRecords`, which the lists use, finds it as it is. It also gives
+  the other names of a record, by which the search field above the filters finds it, its
+  coordinates for the globe, and its type for the pill. The table has one title.
+- The search would need the database for its filters, where it now needs it for the snippets
+  only. A deployment with an older database would have filters without labels.
+- The table has no label that the indexes lack: of the levels without a record (decision 268)
+  it knows one.
+
+### 268. What the data has, for the dev team
+
+Seen while building; nothing here is worked around.
+
+- **Place ids in small letters**: 4,318 persons have a place as `place:glob_77`, where the record
+  is `place:GLOB_77` (52 such ids). They are not in the hierarchy, and have no label, so they
+  are not listed in the Place filter. A `place:` pill finds them (decision 266).
+- **Levels without a record**: 7 of the ships (`place:GLOB2_1852`, `GLOB2_E_15`, `GLOB_BN_100`,
+  …), 3 of the polities, 1 type of place (`thesaurus:851d29fa-…`, 12 places). A level without a
+  label is left out, or shown by its id when a level below it has a label.
+- **109 places of persons are addresses at Wikidata**, without a label anywhere: not listed.
+- `polityType` and `polityPolityClassification` hold the same ways (16 polities).
+- `place-objects` has 7,365 records, 7,364 with a label; `ship-objects` 23,395, 23,388 with one.
+
+### 269. What else the new indexes changed: the names of rulers, the dates of the ships, regions without names
+
+Found by the end-to-end tests and by looking at the tabs.
+
+- **`related` is `text` now**, in every object index. The Polities tab finds a polity by the
+  names of its rulers there: with a regular expression on whole values before, which finds
+  nothing in a text field (`polity:"Arung Palakka"` found no polity). It is a phrase now, which
+  is whole words as well.
+- **The index has the dates of the voyages of a ship** (`ship.yaml`, decision 218): 22,545 of the
+  23,395 ships have a date, where 1,425 had one. So the Date filter, `year:` and the orders by
+  date of the Ships tab find most ships now: 2,413 ships for 1700–1710, where 124 before.
+  Compared for 260 ships of six pages, with the lookup of the records (`activeYears`) held back
+  and let through: 248 have the same years, 12 a later last year in their records (the
+  *Naaldwijk*: 1680–1681 in the index, 1680–1688 by its record). So the lookup stays. The first
+  comparison blocked nothing, by a mistake in the script, and found no difference; the tests
+  that expected the *Meerhuizen* with 1714 from the index showed that.
+- **The regions of the place hierarchy have no names in the index.** The 157 records
+  `place:NEW_ADMIN_…` (*Central Java*, *Maluku*, *Western Cape*) have a label and an empty
+  `title`, which is the field that names are searched in. So `place:"Central Java"` finds
+  nothing, and the bar does not suggest a region. Their filter works, and so does its +: a pill
+  finds a place by its id. `place.yaml` got the label in `title` on 6 December at 17:38
+  (reference-data-pipeline `a85935f`), an hour after `place-objects` was built: the next build
+  has it. Not worked around.
+- **The lookups of `globalise.db`** are not touched: the snippets read it as before.
+
+### 270. Tests, and what was checked
+
+- **Unit tests**: 1,097 pass in `packages/search` (1,095 before: the tests of the removed files
+  went, and those of `hierarchy/`, of `findParents` and of the ticks of a searched tree came).
+- **Build**: `pnpm build` passes: 1,470 unit tests in the repository, the type check, lint (16
+  warnings, none new), the build of the app.
+- **Checks on the live indexes**, with scripts that are not in the repository: every hierarchy
+  field of every object index (records, levels, depth, the form of the ids; the table of
+  decision 259); whether every level has a record; the queries of decision 262; the schemes
+  against the top concepts (decision 264); the relations of 60 place records (decision 265).
+- **End-to-end**, against the dev server on the live indexes. The complete run: 426 tests, 380
+  passed, 46 failed.
+  - 41 are the viewer: after a click on a snippet it shows "No htr transcription", so no hit is
+    marked (`snippets` 39, `searchToViewer` 2). The same 41 as in decision 256, with the cause
+    of decision 257 (`idBase`, upstream #350, not merged yet). Not of this branch.
+  - 5 were of this branch, and pass now: the order of what a place is part of, the two tests of
+    the years of a ship (decision 269), a polity by the name of a ruler (decision 269), and one
+    in the suggestions that ran while a source file was saved. The five files with those tests
+    and with the filters were run again after the last change: 217 passed, 0 failed.
+  - The filters: 70 tests, of which 8 are new or rewritten for the trees of the index (the
+    places of the ships as a tree, a searched tree, "Part of", the two filters of the Concepts
+    tab, a region added to the search).
+- **Found by the tests, in this branch**: the ticks of a searched tree (decision 263), the chips
+  of the concept schemes, which read "unknown" (the label lookup knew a scheme by its address
+  only), a ticked level that left its list while the filters were searched, the card of a
+  concept scheme.
+- **Not done**: a run of the complete suite after the last fixes (the five files were run, the
+  others were not touched by them); the content page "Searching" of the portal, which follows
+  MANUAL.md.
+
+
+## After Lodewijk's first look at the new filters (7 December 2026)
+
+### 271. "Part of" is called "Place"
+
+Lodewijk: "rename the Part of facet to simply 'Place'".
+
+- The label of the tree of places on the Places tab is "Place", as the filter of places is called
+  on every other tab. Its key in the url stays `places.part_of`: `places.place` is the place of
+  a dot of the globe, the filter that is not listed.
+- So the Places tab has two filters with this label, of which one is listed. A chip of either
+  reads "Place: …": the places within Maluku, or the one place of a dot.
+- It has no +, as before: `place:` on the Places tab is the place itself, and would find one
+  record where the row says 141.
+- What decision 265 says of the field still holds: it has every related place, not only the
+  ones a place lies in.
+
+### 272. The row "… itself": a question, with five mock-ups
+
+Lodewijk finds the label "steward itself" a bit ugly: "Could we leave out the 'itself', or
+replace it with an invisible character? Or would that be strange for users?"
+
+Five wordings, drawn on the real page (`docs/screenshots/task-16/itself-row-options.png`):
+A "steward itself" (now); B "steward", without a word; C "only steward"; D "steward" with a
+quiet, slanted "only"; E a quiet "not further specified".
+
+- **Without a word (B) is strange**, and an invisible character is the same to the eye: the tree
+  has "steward 5,555" with "steward 2,877" right below it, which reads as a mistake; the chip
+  above the results says "Occupation: steward" for two different filters; and a screen reader
+  says the same name twice. An invisible character also can't be typed in the search field
+  above the filters.
+- **What is clumsy is the name twice in the same weight.** D and E keep the row told apart and
+  make it quiet. "only" suggests persons with no other occupation, which is not what the row
+  is: 188 persons are recorded as a steward and as a steward's mate, and are in both rows. "not
+  further specified" says what it is, in the words that classifications use for it.
+- **Advice**: E, with the chip "steward, not further specified". Not built: it waits for
+  Lodewijk's choice.
+
+### 273. The row of a level itself reads "not further specified" (answers decision 272)
+
+Lodewijk, 7 December: "Go with E".
+
+- **The row** under a level that is a value itself reads "not further specified", in the grey of
+  a note and slanted (`ownLabel`; `FacetItem.itself`, `.itself` in `FacetTree.module.css`). It
+  was "steward itself".
+- **The chip** of the selected row is not under its level, so it has the name: "Occupation:
+  steward, not further specified" (`toOwnLabel`).
+- **The value in the url is as it was** (`…|`), and so are the filter and the number.
+- **The search field above the filters** finds the row by its level, as before: a level with the
+  text is kept with everything below it. "specified" finds every such row.
+- **Not changed**: the row "Hila" of a place under "Hila" in the Place filter of the Places tab
+  is no such row. Those are other records with the same name (decision 265).
+

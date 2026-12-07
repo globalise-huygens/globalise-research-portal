@@ -23,6 +23,10 @@ const sameId = (id: string) => id;
  *
  * `selected` is what the url holds: as few items as say the same, where an item stands for all
  * that is below it. A selected value that the tree does not have stays selected.
+ *
+ * A tree that was searched on the server has of some items only a part of what is below them
+ * (`partial`). Such an item is more than its rows: it is ticked when it is selected itself, or
+ * an item above it, and not when all its rows are.
  */
 export function createTreeSelection(
   items: readonly FacetItem[],
@@ -32,13 +36,16 @@ export function createTreeSelection(
   const byId = new Map<string, FacetItem>();
   const byKey = new Map<string, FacetItem[]>();
   const ends = new Map<FacetItem, string[]>();
+  // What is below a partial item and not in the tree: an end of its own, that no row is
+  const toRestKey = (item: FacetItem) => `${toKey(item.id)}\u0000rest`;
   // The keys of the items at the ends of the tree below an item, or its own
   const toEnds = (item: FacetItem): string[] => {
     const known = ends.get(item);
     if (known) {
       return known;
     }
-    const found = item.children?.length ? [...new Set(item.children.flatMap(toEnds))] : [toKey(item.id)];
+    const below = item.children?.length ? [...new Set(item.children.flatMap(toEnds))] : [toKey(item.id)];
+    const found = item.partial ? [...below, toRestKey(item)] : below;
     ends.set(item, found);
     return found;
   };
@@ -62,7 +69,8 @@ export function createTreeSelection(
 
   const states = new Map<string, TickState>();
   const setState = (item: FacetItem): TickState => {
-    const below = (item.children ?? []).map(setState);
+    const rows = (item.children ?? []).map(setState);
+    const below = item.partial ? [...rows, toEndState(ticked.has(toRestKey(item)))] : rows;
     const state = below.length === 0 ? toEndState(ticked.has(toKey(item.id))) : combine(below);
     states.set(item.id, state);
     return state;

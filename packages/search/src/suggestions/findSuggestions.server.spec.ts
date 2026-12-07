@@ -139,7 +139,7 @@ describe(findSuggestions.name, () => {
     it('asks the hierarchy of a concept by the paths of its field, and has none for a field without one', async () => {
       await findSuggestions(elastic, { text: '', open: { field: 'status', id: 'thesaurus:free' } });
 
-      expect(concepts.getConceptHierarchy.mock.calls[0][1]).toMatchObject({ name: 'status', paths: [{ index: 'persons', field: 'statusIdPaths.tree' }] });
+      expect(concepts.getConceptHierarchy.mock.calls[0][1]).toMatchObject({ name: 'status', paths: [{ index: 'person-objects', field: 'personStatus.tree' }] });
       expect((await findSuggestions(elastic, { text: '', open: { field: 'person', id: 'thesaurus:free' } })).hierarchy).toBeUndefined();
       expect((await findSuggestions(elastic, { text: '', open: { field: 'nofield', id: 'thesaurus:free' } })).hierarchy).toBeUndefined();
     });

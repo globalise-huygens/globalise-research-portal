@@ -4,6 +4,7 @@ import { defaultSearchPageSize, searchPageSizes } from '@globalise/router';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import findLabels from './findLabels';
+import findParents from './findParents';
 import { maxResultWindow } from './resultWindow';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 
@@ -45,7 +46,6 @@ const search = createServerFn({ method: 'POST' })
       _source: index.source,
       // Elasticsearch stops and answers with what it has, rather than letting the user wait
       timeout: searchTimeout,
-      runtime_mappings: index.runtimeMappings,
       query: await getSearchQuery(elastic, index, data.query, { selected: data.facets, expansions: data.queryExpansions }) ?? undefined,
     });
     if (result.timed_out) {
@@ -53,10 +53,12 @@ const search = createServerFn({ method: 'POST' })
     }
 
     const { hits, total = 0 } = result.hits;
-    // What a result names by an id, such as its types, is shown by the label: looked up once for the page
-    const labels = await findLabels(elastic, hits.flatMap((hit) => index.getLabelledIds?.(hit) ?? []));
+    // What a result is part of, and what it names by an id, such as its types, are shown by their
+    // label: looked up once for the page
+    const parents = index.partOf ? await findParents(elastic, index.partOf, hits.map((hit) => hit._id!)) : new Map<string, string[]>();
+    const labels = await findLabels(elastic, [...hits.flatMap((hit) => index.getLabelledIds?.(hit) ?? []), ...[...parents.values()].flat()]);
     return {
-      results: hits.map((hit) => index.toResult(hit, labels)),
+      results: hits.map((hit) => index.toResult(hit, labels, parents.get(hit._id!))),
       offset,
       total: typeof total === 'number' ? total : total.value,
     };

@@ -61,18 +61,17 @@ describe('countTabs', () => {
     expect(msearch).toHaveBeenCalledTimes(3);
   });
 
-  it('counts a tab with the fields that its index can\u2019t search: a filter on one of them needs it', async () => {
+  it('counts a tab with the selected values of its own filters', async () => {
     const countTabs = await loadCountTabs();
     const { elastic, msearch } = fakeElastic(() => total(1));
 
     await countTabs(elastic, { facets: { 'places.country': ['Japan'] } });
 
-    const searches = msearch.mock.calls[1][0].searches as { runtime_mappings?: object; query?: object }[];
+    const searches = msearch.mock.calls[1][0].searches as { query?: object }[];
     const places = searches[allIndexes.indexOf('place-objects') * 2 + 1];
-    expect(places.runtime_mappings).toHaveProperty('placeCountry');
     expect(places.query).toEqual({ bool: { filter: [{ terms: { placeCountry: ['Japan'] } }] } });
-    // The documents have no such fields
-    expect(searches[1].runtime_mappings).toBeUndefined();
+    // The documents have no such filter
+    expect(searches[1].query).toEqual({ match_all: {} });
   });
 
   it('has no count for a tab that can’t search the query, and does not ask for one', async () => {

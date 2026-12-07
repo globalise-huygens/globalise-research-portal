@@ -632,9 +632,9 @@ with the number of results on each tab:
 | Tab | What it lists | What the query searches there |
 | --- | --- | --- |
 | Documents | The documents of the archives, with snippets | The text and its annotations, as described under "Query language" |
-| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `place:` (the persons with that place), `polity:` (its rulers and subjects), `year:` |
+| Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `place:` (the persons with that place or a place within it), `polity:` (its rulers and subjects), `year:` |
 | Places | The places | Their names; `place:`, `polity:` (the places with a name of the polity), `concept:` (the places of that type) |
-| Ships | The ships | Their names; `ship:`, `place:` (the ships with that place, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
+| Ships | The ships | Their names; `ship:`, `place:` (the ships with that place or a place within it, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
 | Organisations | The organisations | Their names; `organisation:`, `place:`, `concept:` (the organisations of that type), `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
 | Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
@@ -656,6 +656,14 @@ with the number of results on each tab:
   the persons, ships, organisations and conversions that have Batavia among their places.
   `organisation:"Dutch East India Company"` finds the ships that it owned; `concept:fluyt` the
   ships of that type.
+- **On the tabs with records a place is also the places within it, and a concept the concepts
+  below it.** The reference data knows that the island Onrust (*Pulau Onrust*) is in Jakarta:
+  `place:Batavia` finds the ships of Onrust too, and `concept:watercraft` the ships of every
+  type. In the documents a place is the place itself, as it is tagged in the text.
+- **A region is found by its filter, not by its name yet.** The regions that the hierarchy of
+  places adds (*Central Java*, *Maluku*, *Western Cape*) have no names to search in the index
+  of 6 December, so `place:"Central Java"` finds nothing and the bar does not suggest them.
+  Tick the region in the Place filter, or press its + there: the pill it writes does find it.
 - **A dash instead of a number** means that the tab can't search this query: `doctype:letter` says
   nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
   to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
@@ -670,21 +678,22 @@ with the number of results on each tab:
   two where the results have little room: on a phone, and on a small laptop screen next to the
   filters.
 
-Example queries (3 December 2026):
+Example queries (7 December 2026):
 
 | Query | Documents | Other tabs |
 | --- | --- | --- |
 | `batavia` | 188,154 | Persons 300, Places 25, Ships 92, Organisations 17, Concepts 10 |
 | `person:"Hendrick Swaardecroon"` | 131 | Persons 1, Polities & rulers 1, Ships 0; the others a dash |
-| `place:Batavia` | 184,373 | Persons 311, Places 25, Ships 12,767, Organisations 20, Conversions 71; Concepts a dash |
+| `place:Batavia` | 184,373 | Persons 359, Places 25, Ships 12,830, Organisations 22, Conversions 71; Concepts a dash |
 | `polity:Siam` | 11,170 | Persons 45, Places 7, Polities & rulers 2; the others a dash |
 | `organisation:"Dutch East India Company"` | 17 | Ships 198, Organisations 2; the others a dash |
 | `concept:fluyt` | 0 | Ships 368, Concepts 1 |
-| `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 146 |
+| `concept:watercraft` | 0 | Ships 9,502 (every ship with a type), Concepts 143 |
+| `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 308 |
 | `concept:binna` | 0 | Concepts 1 |
 | `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
-| `doctype:letter` | 18 | Concepts 1; the others a dash |
-| `jan year:1700-1710` | 9,961 | Persons 13,467, Ships 1; Places and Concepts a dash |
+| `doctype:letter` | 18 | Concepts 3 (*letter* and the two concepts below it); the others a dash |
+| `jan year:1700-1710` | 9,961 | Persons 13,532, Ships 3, Polities & rulers 1; Places and Concepts a dash |
 
 ## The result list
 
@@ -697,7 +706,7 @@ other.
 | --- | --- | --- | --- |
 | Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
-| Places | – | Its name | The type of place, and every place it is part of |
+| Places | – | Its name | The type of place, and the place it is part of: the one above it in the hierarchy of the places |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
 | Organisations | "active", and the years in which the sources say what kind of organisation it was, or what it was for | Its name | The type of organisation |
 | Polities & rulers | Years | Its name | The type of polity |
@@ -710,11 +719,12 @@ other.
   They are read from the records of the ships on the page, so they appear a moment after the
   list; until then, and when the records can't be read, a ship shows the years of the index.
   A ship without any date has no years.
-- **The order and the Date filter of the Ships tab go by fewer dates.** "Oldest first", "Newest
-  first", the Date filter and `year:` use the dates of the index, which has only some of the
-  dates of a ship: no wreck, no voyages, and a date at all for 1,425 of the 23,388 ships. So a
-  list in the order of the years can show years that are out of order, and a ship that sailed
-  in 1725 can be missing from 1720–1730. The years in the list are right; the index is behind.
+- **The order and the Date filter of the Ships tab go by the dates of the index.** "Oldest
+  first", "Newest first", the Date filter and `year:` use those. Since 6 December the index has
+  the dates of the voyages too, and a date for 22,545 of the 23,395 ships (before: 1,425). For
+  about one ship in twenty it still lacks the last years that the record has: the *Naaldwijk*
+  is 1680–1681 in the index and 1680–1688 by its record. Such a ship can be a little out of
+  order, or missing from a period at its end. The years in the list are right.
 - **Empty stays empty.** A record without dates or types shows none; places and concepts have no
   dates at all. In the reference data 6% of the polities have a type.
 - **Three values at most** on the line, then "+2" for how many more there are. The object card
@@ -810,41 +820,57 @@ search bar says what you are looking for on all tabs.
 | --- | --- |
 | Documents | Date, Archive, Document type |
 | Persons | Date, Place, Map, Occupation, Status, Identity, Relation, Polity |
-| Places | Place type, Part of, Country, Map |
+| Places | Place type, Place, Country, Map |
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
 | Organisations | Date, Place, Map, Organisation type |
 | Polities & rulers | Date, Place, Map, Polity type, Dynasty type, Dynasty, Ruler |
 | Conversions | Date, Place, Map, Unit, Commodity |
-| Concepts | Concept scheme, Collection |
+| Concepts | Concept scheme, Broader concept, Collection |
 
 - **Tick a value** to keep only the results with that value. The number behind a value is how
   many results it has, for the query and the other filters.
 - **Two values of one filter are alternatives**: place *Semarang* and *Sumbawa* finds the ships
   with either. **Two filters narrow each other down**: place *Makassar* and an owner finds the
   ships of that owner with Makassar among their places.
-- **The other filters are lists** (places, owners, rulers, countries). **A list shows its ten values with the most results.** "Show more" adds thirty, up to a hundred.
-  Search for the others in the field above the filters. What you ticked is always at the top of
-  its list.
 - **Most filters are trees.** Archive and Document type, and every filter whose values are
-  concepts of the thesaurus: occupation, status, identity, the types of places, ships and
-  organisations, unit, commodity. Open a level with its arrow to see what is below it. The number
-  of a level is the results with that concept or any concept below it, and ticking a level
-  filters on all of them. A concept with two broader concepts is in the tree under both, and
-  ticked in both when you tick one: *steward's mate* is below *steward* and below *mate*. Status
-  starts at the concept schemes. While you search the filters, a tree is open down to what was
-  found.
-- **"… itself"** is the first row below a level that is a value too. *steward* has the persons
-  who are a steward's mate, and the persons whose record says just "steward": those are *steward
-  itself*. Tick it to get them without the levels below. When every row below a level is ticked,
-  the level is ticked, and the other way round. A level with only some rows ticked shows a dash.
-- **Concept scheme**, on the Concepts tab, is the thesaurus itself: the schemes, and below them
-  the concepts that have concepts below them.
+  places or concepts of the thesaurus: place, the voyage places of a ship, what a place is part
+  of, occupation, status, identity, relation, the types of places, ships, organisations and
+  polities, unit, commodity, and the concepts themselves. Open a level with its arrow to see
+  what is below it: *Central Java* has *Semarang*, *watercraft* has *sailing vessels*. The
+  number of a level is the results with that place or concept or anything below it, and ticking
+  a level filters on all of them. What is in two places of a tree is ticked in both when you
+  tick one: *steward's mate* is below *steward* and below *mate*. While you search the filters,
+  a tree is open down to what was found.
+- **A list or a tree shows its ten values with the most results**: for a tree, the ten of its
+  first level. "Show more" adds thirty, up to a hundred. Search for the others in the field
+  above the filters, which also finds what is below the first level. What you ticked is always
+  at the top. The other filters are lists: owners, rulers, dynasties, the polity of a person,
+  countries, concept schemes, collections.
+- **Places are in a hierarchy where the reference data has one.** About 1,700 places are in a
+  region, an island or a kingdom, and some in more than one. Most birthplaces of persons are
+  places outside the gazetteer: they are at the first level, by themselves.
+- **"not further specified"** is the first row below a level that is a value too, in slanted
+  grey letters. *steward* has the persons who are a steward's mate, and the persons whose record
+  says just "steward": those are *not further specified*. Tick it to get them without the levels
+  below; its chip above the results reads "steward, not further specified". When every row below
+  a level is ticked, the level is ticked, and the other way round. A level with only some rows
+  ticked shows a dash.
+- **On the Concepts tab** the thesaurus itself is two filters. *Concept scheme* lists the
+  schemes, each with the concepts that are in it. *Broader concept* is the tree of the thesaurus:
+  the concepts that have concepts below them, from the top concepts down. A concept can be in
+  more than one scheme, and below a top concept of another scheme than its own; tick a scheme to
+  see the tree of its concepts.
+- **Place, on the Places tab**, has the places that a place has to do with in the reference
+  data. Mostly those are the places it lies in: tick *Maluku* for the places of Maluku. An
+  island is also listed under its villages, and a town under its forts. The line "part of …" of
+  a result has only the place it lies in.
 - **The globe** (Map) is the last of the filters of every tab whose records have places. It has a
   dot for every place of the results. Drag to turn it,
   scroll to zoom; the pointer on a dot shows the card of the place: its name, and its other
   names once its record is read. **A click on a dot filters on that
   place**: on the Places tab the list shows that place, on the other tabs the persons, ships or
-  other records with that place. The filter is among the chips; remove it there.
+  other records with that place or a place within it, as a tick in the Place filter does. The
+  filter is among the chips; remove it there.
 - **A small tree is open**: one with at most fifteen items, as after a narrow search. A large
   tree is closed until you open it.
 - **Hold the pointer on a value to see its card**, next to the filters: what the data says about
@@ -889,7 +915,7 @@ its own tab, a pill is searched on every tab.
 | Archive | A pill for that part of the archive |
 | Document type | A `doctype:` pill |
 | Occupation, Status, Identity | A `profession:`, `status:` or `identity:` pill |
-| Relation; the types of places, ships and polities; Unit and Commodity | A `concept:` pill |
+| Relation; the types of places, ships, organisations and polities; Unit and Commodity; Broader concept | A `concept:` pill |
 | Place, Voyage departure place, Voyage arrival place | A `place:` pill |
 | Owner | A `person:` or an `organisation:` pill |
 | Ruler | A `person:` pill |
@@ -902,9 +928,10 @@ its own tab, a pill is searched on every tab.
   conversions with that concept as the other of the two, and from Relation the persons with it as
   an occupation, status or identity: for a broad level that can be many more (*commodities*: 699
   conversions as a commodity, 1,210 with the pill).
-- "… itself" has no +: a pill of a concept is always the concept with everything below it.
-- "Part of", "Country", "Collection", a concept scheme, and a place outside the gazetteer have no
-  +: the query language has no field for them.
+- "not further specified" has no +: a pill of a concept is always the concept with everything below it.
+- "Country", "Collection", "Concept scheme", "Place" on the Places tab, and a place outside the
+  gazetteer have no +: the query language has no field for them. `place:` on the Places tab is
+  the place itself, not the places within it.
 - The back button returns to the search before the +.
 - The + adds to the query as it was last searched. Text that you typed in the bar after that and
   did not search is replaced; undo brings it back.
@@ -915,14 +942,16 @@ Good to know:
   Stockholm, has its name from GeoNames.
 - Document type has few values, because only 24 documents have a document type in the index.
 
-Example filters (3 December 2026):
+Example filters (7 December 2026):
 
 | Url | Finds |
 | --- | --- |
 | `/search?tab=ships` with Place *Makassar* ticked | 6,297 ships |
-| `/search?tab=persons` with Occupation *rank* ticked | 329,742 persons: every rank below it |
+| `/search?tab=persons` with Occupation *rank* ticked | 329,744 persons: every rank below it |
+| `/search?tab=persons`, *steward* searched in the filters, with *not further specified* below it ticked | 2,877 persons recorded as a steward; *steward* with what is below it has 5,555 |
+| `/search?tab=ships` with Place *Central Java* opened and *Semarang* ticked | 2,097 ships; *Central Java* itself has 3,398 |
 | `/search?tab=places` with Country *Japan* ticked | 374 places |
-| `/search?date=1700:1710` | 23,883 documents, 56,986 persons, 124 ships, 117 organisations, 95 polities, 24 conversions |
+| `/search?date=1700:1710` | 23,883 documents, 56,986 persons, 2,413 ships, 117 organisations, 157 polities, 24 conversions |
 | `/search?tab=concepts` with Concept scheme *Occupations* ticked | 2,402 concepts |
 
 ## Query expansion
@@ -1070,6 +1099,7 @@ Collected from the sections above, with what causes it.
 
 | What | Why | See |
 | --- | --- | --- |
+| Find a region of the place hierarchy by its name (`place:"Central Java"`) | The regions have no names to search in the index yet; their filter and its + do find them | Tabs |
 | Search the English translations | The search index does not have them yet; `translation:( … )` is ready for when it does | Snippets |
 | Search the headers or the margins of a page separately | Not part of the search: `header:` and `margin:` are not fields, and are searched as text with a note | Mistakes in a query |
 | Find most documents by their type | 24 of 337,817 documents have a document type in the index | Fields |
@@ -1081,6 +1111,6 @@ Collected from the sections above, with what causes it.
 | Suggest words of the text itself | The suggestions are the names of the reference data; `perzie` does not find *Perzië* | Suggestions |
 | Sort by name | The index does not hold the names in a way that can be sorted | The result list |
 | Page beyond the 10,000th result | As far as the search server pages; narrow the search down | The result list |
-| Order or filter the ships by all their dates | The index has a date for 1,425 of 23,388 ships; the years in the list are read from the records | The result list |
+| Order or filter the ships by all their dates | The index has the dates of the voyages since 6 December, but not every last year of a ship (about one ship in twenty); the years in the list are read from the records | The result list |
 | Open every snippet on the right scan | For some documents of inventory numbers 1584 to 2041 the data that places a text on its scans is wrong | Snippets |
 | Show the card of a filter value without a pointer | The card opens under the pointer | Filters |

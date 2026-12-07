@@ -14,8 +14,8 @@ import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './ResultsGlobe.module.css';
 
-// A place on the globe: the value of the place facet that it is, and its label
-type Place = { value: string; label: string };
+// A place on the globe: the value of the place facet that it is, its label, and the address of its record
+type Place = { value: string; label: string; uri?: string };
 
 // What the globe of `@globalise/map` can be asked to do
 type Globe = { rotateTo: (coordinates: [number, number]) => void };
@@ -74,7 +74,7 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
     <div data-test="results-globe" data-places={points.length}>
       <WorldMap ref={globe} className={classes.globe} places={places} placeRadius={toDotRadius(points.length)}
         // A card of its own for every place: each waits its own moment before it reads its record
-        renderPopoverPlace={({ properties }) => <PlaceCard key={properties.value} uri={properties.value} label={properties.label}/>}
+        renderPopoverPlace={({ properties }) => <PlaceCard key={properties.value} uri={properties.uri} label={properties.label}/>}
         onClickPlace={({ properties }) => onSelect(new Set([properties.value]))}/>
     </div>
   );
@@ -90,14 +90,15 @@ const readAfter = 150;
  * place outside the gazetteer has no record, and is its name. The card can't be entered with the
  * pointer, so it has no link: a click on the dot is the filter.
  */
-function PlaceCard({ uri, label }: { uri: string; label: string }) {
+function PlaceCard({ uri, label }: { uri?: string; label: string }) {
   const [hasStayed, setHasStayed] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setHasStayed(true), readAfter);
     return () => clearTimeout(timer);
   }, []);
-  const { data: record } = useQuery({ ...entityResourceQueryOptions(uri), enabled: isInternalUri(uri) && hasStayed });
-  const card = record
+  const hasRecord = uri !== undefined && isInternalUri(uri);
+  const { data: record } = useQuery({ ...entityResourceQueryOptions(uri ?? ''), enabled: hasRecord && hasStayed });
+  const card = record && uri
     ? { ...getResourcePreview(record, uri), openFullCardHref: undefined }
     : { type: 'place' as const, title: label, icon: <EntityIcon type="place"/> };
 
@@ -107,10 +108,10 @@ function PlaceCard({ uri, label }: { uri: string; label: string }) {
 function toFeatures(points: readonly ResultPoint[]): FeatureCollection<Point, Place> {
   return {
     type: 'FeatureCollection',
-    features: points.map(([value, label, longitude, latitude]): Feature<Point, Place> => ({
+    features: points.map(([value, label, longitude, latitude, uri]): Feature<Point, Place> => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [longitude, latitude] },
-      properties: { value, label },
+      properties: { value, label, uri },
     })),
   };
 }

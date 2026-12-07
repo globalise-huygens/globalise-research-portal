@@ -72,8 +72,10 @@ describe(filterTree.name, () => {
   });
 
   it('keeps the path to an item with the text, without the items next to it', () => {
+    // An item that is there for what is below it has only a part of that, and says so
+    const partly = (label: string, children: FacetItem[]): FacetItem => ({ ...item(label, children), partial: true });
     expect(filterTree(tree, 'batavia')).toEqual([
-      item('Heren Zeventien', [item('Ingekomen stukken', [item('Batavia 1684')])]),
+      partly('Heren Zeventien', [partly('Ingekomen stukken', [item('Batavia 1684')])]),
     ]);
   });
 
@@ -84,7 +86,7 @@ describe(filterTree.name, () => {
 
     expect(found[0].children).toEqual([{ id: 'a|b', label: 'soldier', count: 2, names: ['soldaat', 'zoldaat'], also: 'soldaat' }]);
     // The level that was found by another name is where the open levels end
-    expect(findPathIds(found, 'soldaat')).toEqual(['a']);
+    expect(findPathIds(found)).toEqual(['a']);
   });
 
   it('keeps nothing when no item has the text, and everything without a text', () => {
@@ -101,15 +103,15 @@ describe(findPathIds.name, () => {
   ];
 
   it('gives the path to what was found, which a searched tree opens', () => {
-    expect(findPathIds(filterTree(tree, 'batavia'), 'batavia')).toEqual(['Heren Zeventien', 'Ingekomen stukken']);
+    expect(findPathIds(filterTree(tree, 'batavia'))).toEqual(['Heren Zeventien', 'Ingekomen stukken']);
   });
 
   it('leaves an item that has the text itself closed, with what is below it', () => {
-    expect(findPathIds(filterTree(tree, 'zeeland'), 'zeeland')).toEqual([]);
+    expect(findPathIds(filterTree(tree, 'zeeland'))).toEqual([]);
   });
 
-  it('opens nothing without a text', () => {
-    expect(findPathIds(tree, ' ')).toEqual([]);
+  it('opens nothing in a tree that was not searched', () => {
+    expect(findPathIds(filterTree(tree, ' '))).toEqual([]);
   });
 });
 

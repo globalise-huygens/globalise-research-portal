@@ -145,7 +145,8 @@ describe('result list', () => {
     it('names every place that a place is part of', async ({ page }) => {
       await page.goto('/search?q=Lacij&tab=places');
 
-      await expect(resultSubline(results(page).first()).last()).toHaveText('part of Pulau Banda Besar, Banda (VOC area)');
+      // An island and a government, in the order of their names
+      await expect(resultSubline(results(page).first()).last()).toHaveText('part of Banda (VOC area), Pulau Banda Besar');
     });
 
     it('shows a ship, an organisation and a polity with their years and their type', async ({ page }) => {
@@ -165,12 +166,16 @@ describe('result list', () => {
       }
     });
 
-    // Lodewijk, 4 December: the index has few of the dates of a ship, its record and its voyages have them
+    // Lodewijk, 4 December: the index has few of the dates of a ship, its record and its voyages have
+    // them. Since 6 December the index has the dates of the voyages; some last years it still lacks
     describe('the years of a ship', () => {
-      const meerhuizen = (page: Page) => results(page).filter({ has: page.getByRole('link', { name: 'Meerhuizen', exact: true }) }).first();
+      const ship = (page: Page, name: string) => results(page).filter({ has: page.getByRole('link', { name, exact: true }) }).first();
+      const meerhuizen = (page: Page) => ship(page, 'Meerhuizen');
+      // The index has 1680–1681 of it, its record and voyages 1680–1688
+      const naaldwijk = (page: Page) => ship(page, 'Naaldwijk');
 
       it('are the first and the last year of its record and its voyages, under "active"', async ({ page }) => {
-        // Built in 1714 and wrecked in 1730: the index only has 1714
+        // Built in 1714 and wrecked in 1730
         await page.goto('/search?q=Meerhuizen&tab=ships');
         await expect(meerhuizen(page).getByTestId('result-date-label')).toHaveText('active');
         await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714–1730');
@@ -194,10 +199,10 @@ describe('result list', () => {
       it('are those of the index when the records can’t be read', async ({ page }) => {
         await page.route('**/_serverFn/**', (route) => (isServerFunction(route.request().url(), 'activeYears') ? route.abort() : route.continue()));
 
-        await page.goto('/search?q=Meerhuizen&tab=ships');
+        await page.goto('/search?q=Naaldwijk&tab=ships');
 
-        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714');
-        await expect(meerhuizen(page).getByTestId('result-date-label')).toHaveText('active');
+        await expect(naaldwijk(page).getByTestId('result-date')).toHaveText('1680–1681');
+        await expect(naaldwijk(page).getByTestId('result-date-label')).toHaveText('active');
       });
 
       it('are those of the index until the records are read, and the rows stay where they are', async ({ page }) => {
@@ -209,15 +214,15 @@ describe('result list', () => {
           }
           await route.continue();
         });
-        await page.goto('/search?q=Meerhuizen&tab=ships');
+        await page.goto('/search?q=Naaldwijk&tab=ships');
         await expectResultsLoaded(page);
         const tops = () => results(page).evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().top)));
 
-        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714');
+        await expect(naaldwijk(page).getByTestId('result-date')).toHaveText('1680–1681');
         const before = await tops();
         answer?.();
 
-        await expect(meerhuizen(page).getByTestId('result-date')).toHaveText('1714–1730');
+        await expect(naaldwijk(page).getByTestId('result-date')).toHaveText('1680–1688');
         expect(await tops()).toEqual(before);
       });
 

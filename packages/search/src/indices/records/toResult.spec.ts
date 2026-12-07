@@ -70,19 +70,34 @@ describe(toRecordResult.name, () => {
     expect(toRecordResult('persons', hit, labels).subline).toEqual(['label 1', 'label 2', 'label 3', '+2']);
   });
 
-  it('names the types of a place and every place that it is part of', () => {
+  it('names a type by the record at the end of the way to it, once for all the ways to it', () => {
+    const hit = {
+      _index: 'person-objects',
+      _id: 'person:1',
+      _source: {
+        personOccupation: ['thesaurus:trade|thesaurus:merchant', 'thesaurus:rank|thesaurus:officer|thesaurus:merchant', 'thesaurus:trade'],
+        personStatus: ['thesaurus:trade|thesaurus:merchant'],
+      },
+    };
+    const labels = new Map([['thesaurus:merchant', 'merchant'], ['thesaurus:trade', 'trade'], ['thesaurus:officer', 'officer']]);
+
+    expect(toRecordResult('persons', hit, labels).subline).toEqual(['merchant', 'trade']);
+    expect(getLabelledIds('persons', hit)).toEqual(['thesaurus:merchant', 'thesaurus:trade']);
+  });
+
+  it('names the types of a place and the places that it is part of, which the search looked up', () => {
     const hit = {
       _index: 'place-objects',
       _id: 'place:GLOB2_1851',
-      _source: {
-        label: 'Batavia Castle',
-        placeClassification: [concept('fort')],
-        placeHierarchy: [uri('place:unknown'), uri('place:GLOB2_894_HUM_1'), uri('place:GLOB2_894')],
-      },
+      // The places that a place names are not what it is part of: a fort names the town around it, a town its forts
+      _source: { label: 'Batavia Castle', placeClassification: ['thesaurus:built|thesaurus:fort'], place: ['place:GLOB2_1365'] },
     };
-    const labels = new Map([[concept('fort'), 'fortifications'], [uri('place:GLOB2_894_HUM_1'), 'Jakarta'], [uri('place:GLOB2_894'), 'Java']]);
+    const labels = new Map([['thesaurus:fort', 'fortifications'], ['place:GLOB2_894_HUM_1', 'Jakarta'], ['place:GLOB2_894', 'Java'], ['place:GLOB2_1365', 'Waterpoort']]);
 
-    expect(toRecordResult('places', hit, labels).subline).toEqual(['fortifications', 'part of Jakarta, Java']);
+    // In the order of their names, whatever the order they were found in
+    expect(toRecordResult('places', hit, labels, ['place:unknown', 'place:GLOB2_894', 'place:GLOB2_894_HUM_1']).subline)
+      .toEqual(['fortifications', 'part of Jakarta, Java']);
+    expect(toRecordResult('places', hit, labels).subline).toEqual(['fortifications']);
   });
 
   it('reads a field with one value, which the index holds without a list', () => {
@@ -123,10 +138,10 @@ describe(getLabelledIds.name, () => {
     expect(getLabelledIds('persons', hit)).toEqual(ids.slice(0, 3));
   });
 
-  it('asks for the labels of the types of a place and of the places that it is part of', () => {
-    const hit = { _index: 'place-objects', _id: 'place:1', _source: { placeClassification: [concept('fort')], placeHierarchy: [uri('place:2')] } };
+  it('asks for the labels of the types of a place, not of the places that it names', () => {
+    const hit = { _index: 'place-objects', _id: 'place:1', _source: { placeClassification: [concept('fort')], place: ['place:2'] } };
 
-    expect(getLabelledIds('places', hit)).toEqual([concept('fort'), uri('place:2')]);
+    expect(getLabelledIds('places', hit)).toEqual([concept('fort')]);
   });
 
   it('asks for nothing for a tab without a second line', () => {

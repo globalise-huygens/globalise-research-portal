@@ -2,8 +2,8 @@ import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import { escapeRegex } from '../elasticsearch/escapeRegex';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
-import { pathSeparator } from '../fields/facets';
 import type { ConceptPaths } from '../fields/fieldRegistry';
+import { toLevels, toTextField } from '../hierarchy/paths';
 import countDocuments, { toTotal } from './countDocuments.server';
 import { findDutchLabels } from './dutchLabels.server';
 import { findMatchingName, matchScore } from './matchScore';
@@ -12,6 +12,8 @@ import { toPill } from './pillText';
 import type { FoundSuggestion, Hierarchy, HierarchyNode } from './suggestionTypes';
 
 const thesaurus = 'thesaurus-objects';
+// The index with the persons, whose ways to concepts say how many persons a concept has
+const personsIndex = 'person-objects';
 const idPrefix = 'thesaurus:';
 
 // The thesaurus is asked for more concepts than are counted, and more are counted than are shown.
@@ -28,7 +30,8 @@ const patienceForDutch = 200;
 const maxUnused = 3;
 const maxNarrower = 8;
 
-// A concept by its id in the paths of the documents and persons: the last part of its record id
+// A concept by its id in the thesaurus: the last part of its record id. The ways of the documents
+// name a concept by it, those of the persons with `thesaurus:` before it
 type Concept = {
   uuid: string;
   label: string;
@@ -151,7 +154,7 @@ export async function getConceptHierarchy(elastic: Client, field: ConceptField, 
 async function findTopConcepts(elastic: Client, field: ConceptField, size: number): Promise<FoundSuggestion[]> {
   const buckets = await aggregatePaths(elastic, field, '[^|/]+');
   const weights = new Map<string, number>();
-  buckets.forEach(({ key, count }) => weights.set(key, Math.max(weights.get(key) ?? 0, count)));
+  buckets.forEach(({ key, count }) => weights.set(toUuid(key), Math.max(weights.get(toUuid(key)) ?? 0, count)));
   const top = [...weights].sort(([, a], [, b]) => b - a).slice(0, size).map(([uuid]) => uuid);
 
   const labels = await findLabels(elastic, top);
@@ -198,7 +201,7 @@ function toOtherLabel({ label, names }: Concept, text: string, dutchLabel: strin
 
 // How many documents and persons a search for each concept finds, in this field
 async function countConcepts(elastic: Client, field: ConceptField, concepts: Concept[]): Promise<Counts[]> {
-  const personFields = field.paths.filter(({ index }) => index === 'persons').map((paths) => toTextField(paths.field));
+  const personFields = field.paths.filter(({ index }) => index === personsIndex).map((paths) => toTextField(paths.field));
   const [documents, persons] = await Promise.all([
     countDocuments(elastic, concepts.map(({ uuid, label }) => toPill(field.name, toId(uuid), label))),
     personFields.length > 0 ? countPersons(elastic, personFields, concepts) : undefined,
@@ -213,10 +216,11 @@ async function countPersons(elastic: Client, fields: string[], concepts: Concept
   let counted: Promise<number[]> | undefined;
   const countAll = async () => {
     const { responses } = await elastic.msearch({
-      searches: uncounted.flatMap((uuid) => [{ index: 'persons' }, {
+      searches: uncounted.flatMap((uuid) => [{ index: personsIndex }, {
         size: 0,
         track_total_hits: true,
-        query: { bool: { should: fields.map((name) => ({ match_phrase: { [name]: uuid } })), minimum_should_match: 1 } },
+        // Anywhere in a way: the persons with the concept, or with a concept below it
+        query: { bool: { should: fields.map((name) => ({ match_phrase: { [name]: toId(uuid) } })), minimum_should_match: 1 } },
       }]),
     });
     return responses.map(toTotal);
@@ -239,10 +243,10 @@ async function findPlaces(elastic: Client, field: ConceptField, uuids: string[])
   }
   // A path that ends in one of the concepts, or one step below it
   const patterns = toChunks(uuids, conceptsPerPattern)
-    .map((chunk) => `(.*\\|)?(${chunk.map(escapeRegex).join('|')})(\\|[^|/]+)?`);
+    .map((chunk) => `(.*[|:])?(${chunk.map(escapeRegex).join('|')})(\\|[^|/]+)?`);
   const buckets = (await Promise.all(patterns.map((pattern) => aggregatePaths(elastic, field, pattern)))).flat();
   buckets.forEach(({ key, count }) => {
-    const path = key.split(pathSeparator);
+    const path = toLevels(key).map(toUuid);
     const last = path[path.length - 1];
     const above = path.slice(0, -1);
     const place = places.get(last);
@@ -312,9 +316,6 @@ function toConcept(id: string, { title = [], label }: { title?: string[]; label?
 
 const toUuid = (id: string) => id.slice(id.lastIndexOf(':') + 1);
 const toId = (uuid: string) => `${idPrefix}${uuid}`;
-
-// `professionIdPaths.tree` holds the starts of the paths; `professionIdPaths` their text, in which a concept is found anywhere
-const toTextField = (treeField: string) => treeField.replace(/\.tree$/, '');
 
 const total = ({ documents, persons = 0 }: Counts) => documents + persons;
 

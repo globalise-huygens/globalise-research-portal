@@ -2,8 +2,8 @@ import { lazy, Suspense } from 'react';
 import { type FacetDefinition, findFacet, tabFacets, toStateKey } from './fields/facets';
 import { tabDefinitions } from './fields/tabs';
 import HierarchyFacet from './HierarchyFacet';
+import ListFacet from './ListFacet';
 import RangeFacet from './RangeFacet';
-import TermsFacet from './TermsFacet';
 import { useActiveIndex } from './utils/useActiveIndex';
 
 // The globe comes with the outlines of the land, and not every tab has it
@@ -34,10 +34,10 @@ export default function Facets({ filter }: { filter: string }) {
 function FacetRendering({ facet, stateKey, filter }: { facet: FacetDefinition; stateKey: string; filter: string }) {
   switch (facet.type) {
     case 'hierarchy':
-    case 'concepts':
       return <HierarchyFacet facet={facet} stateKey={stateKey} filter={filter}/>;
     case 'terms':
-      return <TermsFacet facet={facet} stateKey={stateKey} filter={filter}/>;
+    case 'recordTree':
+      return <ListFacet facet={facet} stateKey={stateKey} filter={filter}/>;
     case 'range':
       return <RangeFacet facet={facet} stateKey={stateKey}/>;
   }

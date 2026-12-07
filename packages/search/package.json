@@ -8,7 +8,6 @@
     "./url": "./src/url/searchSearch.ts"
   },
   "scripts": {
-    "hierarchy:build": "node src/hierarchy/build/cli.ts",
     "places:build": "node src/places/build/cli.ts"
   },
   "dependencies": {

@@ -80,6 +80,28 @@ describe(createTreeSelection.name, () => {
     expect(sorted(select('elsewhere|sailor', 'officers|gunner').toggle('officers|gunner'))).toEqual(['elsewhere|sailor']);
   });
 
+  // A tree that the server searched: "officers" is there for the steward below it, without its gunner
+  describe('with items of which only a part is listed', () => {
+    const found = [{ ...item('officers', item('officers|steward', item('officers|steward|'), item('officers|steward|stewards-mate'))), partial: true }];
+    const selectFound = (...selected: string[]) => createTreeSelection(found, new Set(selected), toKey);
+
+    it('does not tick such an item when all its rows are ticked: it is more than its rows', () => {
+      const selection = selectFound('officers|steward');
+
+      expect(selection.stateOf('officers|steward')).toBe('ticked');
+      expect(selection.stateOf('officers')).toBe('partly');
+      // The filter stays what was ticked, not the level above it
+      expect(sorted(selectFound('officers|steward|').toggle('officers|steward|stewards-mate'))).toEqual(['officers|steward']);
+    });
+
+    it('ticks it when it is selected itself, and selects all of it with a tick', () => {
+      expect(selectFound('officers').stateOf('officers')).toBe('ticked');
+      expect(selectFound('officers').stateOf('officers|steward|')).toBe('ticked');
+      expect(sorted(selectFound('officers|steward').toggle('officers'))).toEqual(['officers']);
+      expect(sorted(selectFound('officers').toggle('officers'))).toEqual([]);
+    });
+  });
+
   it('keeps the ticks by the id of an item when nothing says which items are the same: a list, the archive', () => {
     const selection = createTreeSelection(tree, new Set(['officers|steward|stewards-mate']));
 
