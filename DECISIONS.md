@@ -5437,3 +5437,48 @@ Lodewijk, 7 December: "Go with E".
 - **Not changed**: the row "Hila" of a place under "Hila" in the Place filter of the Places tab
   is no such row. Those are other records with the same name (decision 265).
 
+
+## Upstream into `main` and `search-vibe` (7 December 2026, evening)
+
+### 274. Upstream #346, #347, #350 and #352 into `main` and `search-vibe`
+
+Lodewijk, 7 December: "Now bring recent changes into search-vibe", and during the work: "Nothing
+should point to data.globalise.etc anymore. Use id.globalise.nl instead".
+
+- **What upstream had** since decision 258: #346 (concepts keep all their sources), #347 (a link
+  in the viewer's content warning), and #352 (hit offsets in the viewer when a document starts
+  with whitespace), with #350 in it: `idBase` is now `https://id.globalise.nl/hdl:20.500.14722`.
+  So the search too reads the records of the documents (`documentSnippets.server.ts`) and the
+  texts of the inventories (`textOffsets.server.ts`) from `id.globalise.nl`; both answer there
+  (tried: document `NL-HaNA_1.04.02_1968_0347-0350`, `inventory:1968.txt`).
+- **Two pull requests**, as in decision 258: #35 merges upstream main into `main`, and a second
+  one merges the branch of #35 into `search-vibe`. #35 is to be merged first.
+- **A test that fails on upstream main**: `findTranslation.spec.ts` ("does not match an image
+  label in place of a canvas id", from #348) built its "old host" canvas id with
+  `createCanvasId`, which since #350 gives the new host. #35 removes the test rather than writing
+  the old host out (Lodewijk: nothing points to `data.globalise` any more); "finds nothing when no
+  page shows the canvas" covers an id that is not on the page. Upstream's CI only builds the
+  image, so it does not catch failing tests.
+- **The conflict in `highlightDocument.server.ts`: our version is kept, #352's fix is not taken
+  over** (decision 258 meant to keep it). `search-vibe` already does what #352 does, in its own
+  way: it asks the index for the text itself too, and `findHitsInText` moves the hits by the
+  white space that the text starts with (since 3 December, with unit tests in
+  `findHitsInText.spec.ts`). #352's script field would only add a second request for the same
+  thing. The end-to-end tests `searchToViewer` and `snippets` pass (52).
+- **`data.globalise.huygens.knaw.nl` in our code**: no code makes such an address any more. Two
+  of our tests used it only as an example (`recordCard.spec.ts`, `activeYears.spec.ts`); they now
+  use `id.globalise.nl`. `findLabels.spec.ts` keeps an old-host id on purpose: the `documents`
+  index still gives its records ids on the old host (e.g. `id` of
+  `NL-HaNA_1.04.02_1968_0347-0350`), and `findLabels` finds a record under either address.
+  Outside `packages/search` the old host is still in upstream's files: tests in `common`,
+  `manifest` and `object-card` (including the same tolerance in `referenceHit.spec.ts`), and the
+  demo data of `diplomatic` and `map` (about 2,400 lines). Not changed here: they are the dev
+  team's files, and every change there is a possible conflict at the next sync.
+- **Checks**: `pnpm build` passes (1,469 unit tests on `search-vibe`, 407 on `main`); 16 lint
+  warnings, none new.
+- **Open upstream pull requests** that touch what we use:
+  - #356 (BasLee): failed requests are no longer cached in `hierarchyFacetItems.server.ts`.
+    `search-vibe` does this already with `cachePromise` (task 1). The sync after it is merged
+    will conflict there; keep our version.
+  - #340 (approved): configurable addresses of Elasticsearch and kweepeer, in
+    `client.server.ts`, `selectTextRangeMappings.server.ts` and the query expansion.

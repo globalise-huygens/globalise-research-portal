@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toRecordCard } from './recordCard';
 
-const uri = 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:16c0ecc0-2b8c-454c-850f-e494d3ca0587';
+const uri = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:16c0ecc0-2b8c-454c-850f-e494d3ca0587';
 
 describe(toRecordCard.name, () => {
   it('shows the name of a value while its record is read, and says so', () => {
