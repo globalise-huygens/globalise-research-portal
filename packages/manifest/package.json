@@ -9,7 +9,8 @@
     "preview": "vite preview"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./navigation": "./src/navigation.ts"
   },
   "dependencies": {
     "@globalise/common": "workspace:*",

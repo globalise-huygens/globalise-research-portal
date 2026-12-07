@@ -1,0 +1,60 @@
+/* A group of buttons of which one is chosen, as "Scan | Text" of the viewer (`toggle-group` and
+   `toggle` of the design package): rounded at its four corners, a thin white line around it and
+   between its buttons, the chosen one white and the others grey. The viewer's group is one line.
+   This one can go on more lines, on a narrow screen: the line around it is the group's own and
+   the lines between the buttons are its ground, which shows through the gaps, so that every row
+   is closed and the corners stay round */
+.segmented {
+    --segmented-line: color-mix(in srgb, var(--color-brand-white, #fff) 70%, var(--color-neutral-900, #262626));
+
+    display: inline-flex;
+    width: fit-content;
+    max-width: 100%;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 1px;
+    box-sizing: border-box;
+    border: 1px solid var(--segmented-line);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--segmented-line);
+
+    /* The buttons of a row fill it, so that a row with fewer buttons is as wide as the others */
+    > :global(.toggle) {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 0;
+        border-radius: 0;
+        /* The grey of the viewer's button (white at 12% on its dark bar), as a colour of its own:
+           the ground of the group is the line */
+        background: color-mix(in srgb, var(--color-brand-white, #fff) 12%, var(--color-neutral-900, #262626));
+        cursor: pointer;
+        letter-spacing: 0;
+
+        &[data-hovered]:not([data-selected]) {
+            background: color-mix(in srgb, var(--color-brand-white, #fff) 18%, var(--color-neutral-900, #262626));
+        }
+
+        &[data-selected] {
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
+        }
+    }
+}
+
+/* Forced colours take every background away: the chosen button gets the colours of the system */
+@media (forced-colors: active) {
+    .segmented {
+        background: CanvasText;
+
+        > :global(.toggle) {
+            background: Canvas;
+        }
+
+        > :global(.toggle)[data-selected] {
+            background: Highlight;
+            color: HighlightText;
+            forced-color-adjust: none;
+        }
+    }
+}

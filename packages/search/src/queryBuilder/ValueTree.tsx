@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Button, Group } from 'react-aria-components';
+import { cn, Tooltip } from '@globalise/design';
 import { useQuery } from '@tanstack/react-query';
 import type { QueryEdit } from '@knaw-huc/searchfield';
 import suggestQueryOptions from '../queries/suggestQueryOptions';
 import { toFieldText, toPill } from '../suggestions/pillText';
 import type { FoundSuggestion } from '../suggestions/suggestionTypes';
 import { toNumberText } from '../utils/pages';
+import Hint from '../Hint';
 import classes from './QueryBuilder.module.css';
 
 /**
@@ -49,18 +51,23 @@ function TreeLevel({ field, parent, opened, onPick, onToggle }: {
   // situations that they lead to
   const hasKinds = values?.some(({ isState }) => isState !== undefined) ?? false;
   const states = values?.filter(({ isState }) => isState) ?? [];
-  const toButton = (value: FoundSuggestion) => (
-    <Button key={value.id} className={classes.item} excludeFromTabOrder
-      aria-expanded={value.hasNarrower ? value.id === opened?.id : undefined}
-      onPress={() => (value.hasNarrower ? onToggle(value) : onPick(value))}>
-      <span title={toCountText(value)}>{value.label}</span>
-      {value.hasNarrower && <span className={classes.opens} aria-hidden="true">›</span>}
-    </Button>
-  );
+  const toButton = (value: FoundSuggestion) => {
+    const button = (
+      <Button key={value.id} className={classes.item} excludeFromTabOrder
+        aria-expanded={value.hasNarrower ? value.id === opened?.id : undefined}
+        onPress={() => (value.hasNarrower ? onToggle(value) : onPick(value))}>
+        {value.label}
+        {value.hasNarrower && <span className={classes.opens} aria-hidden="true">›</span>}
+      </Button>
+    );
+    // How much a search for the value finds, in a tooltip as those of the viewer
+    const counts = toCountText(value);
+    return counts ? <Tooltip key={value.id} label={counts} placement="top">{button}</Tooltip> : button;
+  };
 
   return (
     <Group className={classes.row} aria-label={parent ? `Below ${parent.label}` : 'Values to pick'} data-test="query-builder-tree">
-      <div className={classes.label} title={parent?.label}>{parent ? parent.label : 'Pick one'}</div>
+      <div className={classes.label}>{parent ? <Hint label={parent.label}>{parent.label}</Hint> : 'Pick one'}</div>
       <div className={classes.items}>
         {isPending && <span className={classes.note} role="status">Loading…</span>}
         {isError && <span className={classes.note} role="status">These could not be loaded. Type a value in the search bar instead.</span>}
@@ -68,9 +75,9 @@ function TreeLevel({ field, parent, opened, onPick, onToggle }: {
         {parent && values && values.length > 0 && (
           <Button className={classes.item} excludeFromTabOrder onPress={() => onPick(parent)}>All of “{parent.label}”</Button>
         )}
-        {hasKinds && <span className={classes.kind} title={kinds.dynamic}>dynamic</span>}
+        {hasKinds && <Hint className={classes.kind} label={kinds.dynamic}>dynamic</Hint>}
         {values?.filter(({ isState }) => !isState).map(toButton)}
-        {states.length > 0 && <span className={classes.kind} title={kinds.static} data-divided>static</span>}
+        {states.length > 0 && <Hint className={cn(classes.kind, classes.divided)} label={kinds.static}>static</Hint>}
         {states.map(toButton)}
       </div>
     </Group>

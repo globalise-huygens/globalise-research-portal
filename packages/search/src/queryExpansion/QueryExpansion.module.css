@@ -1,6 +1,7 @@
 /* One line above the tabs: the switch, what is searched, and the button for the list */
 .queryExpansion {
     display: flex;
+    width: 100%;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s4, 4px) var(--s16, 16px);

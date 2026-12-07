@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FacetItem } from '../elasticsearch/facetItems';
+import { type FacetItem, maxListedValues } from '../elasticsearch/facetItems';
 import { buildRecordTree, listTree, withSelected } from './recordTree';
 
 const labels: Record<string, string> = {
@@ -113,12 +113,14 @@ describe(listTree.name, () => {
     expect(JSON.stringify(listTree(tree))).not.toContain('opperkoopman');
   });
 
-  it('lists a hundred items at most, and every item with a selected value', () => {
-    const many = new Map(Array.from({ length: 150 }, (_, at) => [`c:${at}`, 200 - at]));
-    const { items, total } = listTree(buildRecordTree(many, { describe: (id) => ({ label: id }) }), { selected: ['c:149|c:x'] });
+  it('lists as many items as a list holds at most, and every item with a selected value', () => {
+    const count = maxListedValues + 50;
+    const many = new Map(Array.from({ length: count }, (_, at) => [`c:${at}`, count + 50 - at]));
+    const last = `c:${count - 1}`;
+    const { items, total } = listTree(buildRecordTree(many, { describe: (id) => ({ label: id }) }), { selected: [`${last}|c:x`] });
 
-    expect(total).toBe(150);
-    expect(items).toHaveLength(100);
-    expect(items[0].id).toBe('c:149');
+    expect(total).toBe(count);
+    expect(items).toHaveLength(maxListedValues);
+    expect(items[0].id).toBe(last);
   });
 });

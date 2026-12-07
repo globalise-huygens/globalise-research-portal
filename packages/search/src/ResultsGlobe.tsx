@@ -33,7 +33,7 @@ type ResultsGlobeProps = {
  * The places of the results of the open tab on a globe (the design of glob-portal-infomodel#158):
  * every place with coordinates is a dot. It is a filter: a click on a dot keeps the results of
  * that place, and its chip above the results takes the filter away. The pointer on a dot shows
- * the card of the place. Drag to turn the globe, scroll to zoom.
+ * the small card of the place, which leads to its full card. Drag to turn the globe, scroll to zoom.
  */
 export default function ResultsGlobe(props: ResultsGlobeProps) {
   const activeIndex = useActiveIndex();
@@ -85,10 +85,10 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
 const readAfter = 150;
 
 /**
- * The small card of a place under the pointer, as the globe of a person's places shows it in the
- * design of upstream PR #192: its name at once, and what its record says once that is read. A
- * place outside the gazetteer has no record, and is its name. The card can't be entered with the
- * pointer, so it has no link: a click on the dot is the filter.
+ * The small card of a place under the pointer, as a place that is tagged in the viewer has it:
+ * its name at once, and what its record says once that is read, with the link to its full card.
+ * The card stays while the pointer goes onto it (`WorldMap`). A place outside the gazetteer has
+ * no record, and is its name. A click on the dot itself is the filter.
  */
 function PlaceCard({ uri, label }: { uri?: string; label: string }) {
   const [hasStayed, setHasStayed] = useState(false);
@@ -99,7 +99,7 @@ function PlaceCard({ uri, label }: { uri?: string; label: string }) {
   const hasRecord = uri !== undefined && isInternalUri(uri);
   const { data: record } = useQuery({ ...entityResourceQueryOptions(uri ?? ''), enabled: hasRecord && hasStayed });
   const card = record && uri
-    ? { ...getResourcePreview(record, uri), openFullCardHref: undefined }
+    ? getResourcePreview(record, uri)
     : { type: 'place' as const, title: label, icon: <EntityIcon type="place"/> };
 
   return <div data-test="place-card"><EntityPreviewCard data={card}/></div>;

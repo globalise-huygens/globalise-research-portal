@@ -5,6 +5,8 @@ export type SuggestRequest = {
   field?: string;
   // The concept or event to show the hierarchy around, in place of what matches the text
   open?: { field: string; id: string };
+  // How many times a longer list was asked for: each is three times as long as the one before
+  more?: number;
 };
 
 // A concept or event above another one
@@ -56,7 +58,12 @@ export type SuggestResponse = {
   groups: SuggestionGroup[];
   // Around the best match of a concept or event field, or around what was opened
   hierarchy?: Hierarchy;
+  // A group is as long as was asked for, so there can be more: a longer list can be asked for
+  hasMore?: boolean;
 };
+
+/** How many times a longer list can be asked for: a list is 9 times as long as the first then */
+export const maxMore = 2;
 
 export const noSuggestions = (text: string): SuggestResponse => ({ text, groups: [] });
 

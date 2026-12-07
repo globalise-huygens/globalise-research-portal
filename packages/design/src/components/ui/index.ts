@@ -1,4 +1,8 @@
 export { AttachedPreviewCard } from './AttachedPreviewCard';
+export { AttachedPopoverCard } from './AttachedPopoverCard';
+export type { AttachedPopoverCardProps } from './AttachedPopoverCard';
+export { useAttachedHover } from './useAttachedHover';
+export { usePopoverCardState } from './usePopoverCardState';
 export { WrappingPreviewCard } from './WrappingPreviewCard';
 export { WrappingPopoverCard } from './WrappingPopoverCard';
 export type { WrappingPopoverCardProps } from './WrappingPopoverCard';

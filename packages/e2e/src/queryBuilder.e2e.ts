@@ -83,6 +83,55 @@ describe('query builder', () => {
     expect(await textOf(page)).toBe('paard settlement:');
   });
 
+  // The design colleague, 7 December: a thing that is chosen could not be given up
+  it('closes a thing that is clicked again, and takes its field out of the bar where it has no value', async ({ page }) => {
+    await openMenu(page, 'paard');
+
+    await menuItem(page, 'Person').click();
+    await expect(menuItem(page, 'Person')).toHaveAttribute('aria-expanded', 'true');
+    await expect(secondLevel(page)).toBeVisible();
+    expect(await textOf(page)).toBe('paard person:');
+
+    await menuItem(page, 'Person').click();
+
+    await expect(menuItem(page, 'Person')).toHaveAttribute('aria-expanded', 'false');
+    await expect(secondLevel(page)).toHaveCount(0);
+    await expect(searchField(page)).toHaveText(/^paard\s*$/);
+    await expect(suggestionList(page)).toBeHidden();
+
+    // A field that has a value is a query already: it stays, and the second level closes
+    await menuItem(page, 'Place').click();
+    await page.keyboard.type('batav');
+    await menuItem(page, 'Place').click();
+    await expect(secondLevel(page)).toHaveCount(0);
+    expect((await textOf(page)).trim()).toBe('paard place:batav');
+  });
+
+  // The design colleague, 7 December: the autocomplete was in the way of the menu
+  it('opens the suggestions under the menu while the menu is open, so that neither covers the other', async ({ page }) => {
+    await openMenu(page, 'paard');
+    await menuItem(page, 'Person').click();
+    await page.keyboard.type('jan');
+    await expect(suggestions(page).nth(2)).toBeVisible();
+
+    const builder = (await menu(page).boundingBox())!;
+    const list = (await suggestionList(page).boundingBox())!;
+    expect(list.y).toBeGreaterThanOrEqual(builder.y + builder.height);
+    await expect(menuItem(page, 'Place')).toBeInViewport();
+    // The list ends on the screen: it scrolls in the room that is left
+    expect(list.y + list.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+    // Without the menu the list is under the line that is typed in, as before
+    await menuButton(page).click();
+    await expect(menu(page)).toHaveCount(0);
+    await searchField(page).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('s');
+    await expect(suggestions(page).nth(1)).toBeVisible();
+    const bar = (await page.getByTestId('search-field').boundingBox())!;
+    expect((await suggestionList(page).boundingBox())!.y).toBeLessThanOrEqual(bar.y + bar.height + 4);
+  });
+
   describe('the second level', () => {
     it('opens for a thing that is clicked, with its own field and the fields that belong to it', async ({ page }) => {
       await openMenu(page);
@@ -150,7 +199,10 @@ describe('query builder', () => {
       ]);
       // The dynamic events of the category, and after a line the static events that they lead to
       await expect(tree(page).nth(1)).toHaveText(/dynamic\s*Acquisition.*Purchase\s*Production\s*static\s*Possession\s*Obligation$/);
-      await expect(tree(page).nth(1).getByText('static', { exact: true })).toHaveAttribute('title', /situations that hold for some time/);
+      // What the two kinds are, in a tooltip as those of the viewer
+      await tree(page).nth(1).getByText('static', { exact: true }).hover();
+      await expect(page.getByRole('tooltip')).toHaveText(/situations that hold for some time/);
+      await expect(page.getByRole('tooltip')).toHaveClass(/tooltip/);
 
       await treeValue(page, 'Payment').click();
       expect(await textOf(page)).toBe('event:Payment ');

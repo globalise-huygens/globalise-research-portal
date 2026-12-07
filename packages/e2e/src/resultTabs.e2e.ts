@@ -10,9 +10,11 @@ import {
   resultTitles,
   search,
   searchField,
+  shownTabCount,
   snippets,
   tabCount,
   tabLabels,
+  tooltip,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -31,6 +33,42 @@ describe('result tabs', () => {
       expect(toNumber(await tabCount(page, 'Places'))).toBeGreaterThan(5);
       expect(toNumber(await tabCount(page, 'Ships'))).toBeGreaterThan(50);
       expect(toNumber(await tabCount(page, 'Organisations'))).toBeGreaterThan(5);
+    });
+
+    // The design colleague, 7 December: the open tab with its name and its number, the others an
+    // icon and a rounded number
+    it('shows the open tab with its icon, its name and its number, and the others with an icon and a rounded number', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expectTabsCounted(page);
+      const documents = resultTab(page, 'Documents');
+      const persons = resultTab(page, 'Persons');
+      const places = resultTab(page, 'Places');
+      const width = async (name: string) => (await resultTabs(page).getByRole('tab').getByText(name, { exact: true }).boundingBox())!.width;
+
+      // The open tab: all of it
+      await expect(documents.locator('svg')).toBeVisible();
+      expect(await width('Documents')).toBeGreaterThan(40);
+      expect(await shownTabCount(page, 'Documents')).toMatch(/^\d{3},\d{3}$/);
+      // Another tab: its icon and a number of a few signs; its name is for a screen reader
+      await expect(persons.locator('svg')).toBeVisible();
+      expect(await width('Persons')).toBeLessThanOrEqual(1);
+      expect(await shownTabCount(page, 'Persons')).toMatch(/^(\d{1,3}|~ \d{1,3}k)$/);
+      // A number below a thousand is not rounded
+      expect(await shownTabCount(page, 'Places')).toBe(await tabCount(page, 'Places'));
+      expect(toNumber(await tabCount(page, 'Places'))).toBeLessThan(1000);
+
+      // The pointer on a tab shows its name and its number itself, in a tooltip as those of the viewer
+      await page.mouse.move(0, 0);
+      await persons.hover();
+      await expect(tooltip(page)).toHaveText(`Persons: ${await tabCount(page, 'Persons')}`);
+      await expect(tooltip(page)).toHaveClass(/tooltip/);
+
+      // Another tab that is opened gets its name and its number, and the documents a rounded one
+      await places.click();
+      await expect(places).toHaveAttribute('aria-selected', 'true');
+      expect(await width('Places')).toBeGreaterThan(20);
+      expect(await shownTabCount(page, 'Documents')).toMatch(/^~ \d{3}k$/);
+      expect(await width('Documents')).toBeLessThanOrEqual(1);
     });
 
     it('counts all tabs with one request, so the counts appear together', async ({ page }) => {
@@ -86,7 +124,9 @@ describe('result tabs', () => {
       expect(toNumber(await tabCount(page, 'Concepts'))).toBeGreaterThan(0);
 
       const reason = '“doctype:” is about documents and concepts, so this query is not searched in the ships.';
-      await expect(resultTab(page, 'Ships').getByTitle(reason)).toBeVisible();
+      await page.mouse.move(0, 0);
+      await resultTab(page, 'Ships').hover();
+      await expect(tooltip(page)).toHaveText(reason);
       await expect(resultTab(page, 'Ships')).toHaveAccessibleDescription(reason);
     });
 
@@ -274,9 +314,12 @@ describe('result tabs', () => {
       const kamerZeeland = '05a67eb9-c02d-58de-9bd7-e39fea577b4c';
       await page.goto(`/search?q=batavia&ead=${kamerZeeland}`);
       await expect(page.getByRole('region', { name: 'Selected filters' })).toBeVisible();
+      await expect(page.getByTestId('filters-heading')).toHaveText('Filter documents');
 
       await resultTab(page, 'Ships').click();
 
+      // The panel of the filters names the tab that its filters are of
+      await expect(page.getByTestId('filters-heading')).toHaveText('Filter ships');
       await expect(page.getByRole('region', { name: 'Selected filters' })).toHaveCount(0);
       // The filter is kept for the documents
       await expectUrlParams(page, { ead: kamerZeeland, tab: 'ships' });
@@ -303,7 +346,7 @@ describe('result tabs', () => {
   describe('on a phone', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('shows every tab without scrolling sideways: four in a row, each its icon and its count', async ({ page }) => {
+    it('shows every tab without scrolling sideways, on two rows that are one group', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expectTabsCounted(page);
 
@@ -314,13 +357,16 @@ describe('result tabs', () => {
         expect(box.x, label).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, label).toBeLessThanOrEqual(390);
       }
-      const [documents, ships, organisations] = await Promise.all(['Documents', 'Ships', 'Organisations'].map((label) => resultTab(page, label).boundingBox()));
-      expect(ships!.y).toBe(documents!.y);
-      expect(organisations!.y).toBeGreaterThan(documents!.y);
-      // The name of a tab is for a screen reader (`resultTab` finds the tab by it); the count has no brackets
-      expect((await resultTab(page, 'Documents').getByText('Documents').boundingBox())!.width).toBeLessThanOrEqual(1);
-      expect(await resultTab(page, 'Documents').getByTestId('tab-count').innerText()).toMatch(/^[\d,]+$/);
-      await expect(resultTab(page, 'Documents').locator('svg')).toBeVisible();
+      const [documents, persons, concepts] = await Promise.all(['Documents', 'Persons', 'Concepts'].map((label) => resultTab(page, label).boundingBox()));
+      expect(persons!.y).toBe(documents!.y);
+      expect(concepts!.y).toBeGreaterThan(documents!.y);
+      // The group is as wide as the screen has room for, and both rows fill it
+      const group = (await resultTabs(page).getByRole('tablist').boundingBox())!;
+      expect(Math.abs(concepts!.x + concepts!.width - (group.x + group.width))).toBeLessThanOrEqual(2);
+      // The open tab has its name, the others have it for a screen reader (`resultTab` finds a tab by it)
+      expect((await resultTab(page, 'Documents').getByText('Documents').boundingBox())!.width).toBeGreaterThan(40);
+      expect((await resultTab(page, 'Ships').getByText('Ships').boundingBox())!.width).toBeLessThanOrEqual(1);
+      await expect(resultTab(page, 'Ships').locator('svg')).toBeVisible();
 
       await resultTab(page, 'Ships').click();
 

@@ -4,6 +4,7 @@ import { EntityIcon, IconInfo } from '@globalise/design';
 import { toContentHref } from '@globalise/router';
 import type { QueryEdit } from '@knaw-huc/searchfield';
 import { getPillColor, toEntityType } from '../fields/pillPresentation';
+import Hint from '../Hint';
 import { findInNextLine } from './lines';
 import { getMenu, type MenuItem } from './menu';
 import ValueTree from './ValueTree';
@@ -33,7 +34,8 @@ type SecondLevel = {
  * The mentions are listed per thing: a person, a place, an event. A click on a thing writes its
  * field and opens the second level, under the groups: the fields that belong to the thing, the
  * ways to search with a field (a known person, any person, a word in person mentions), and for a
- * field with a hierarchy its values as a tree to pick from.
+ * field with a hierarchy its values as a tree to pick from. A click on the open thing closes its
+ * second level again, and takes its field out of the bar where that has no value yet.
  *
  * What it does started from the prototype (`globalise-search-prototype/unified/proposal3`); how it
  * looks is that of the search page and of the query guide of upstream #281: a panel with a
@@ -83,11 +85,23 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
     hoverTimer.current = window.setTimeout(() => setShown(item), hoverDelay);
   }
 
+  // Whether an item of the groups is the one whose second level is open: a thing, or a field by itself
+  const isOpened = (item: MenuItem) => (open?.thing ? item === open.thing : item === open?.field);
+
   // Writes an item in the bar, and opens the second level for what has one: a thing, or a field
   // with ways to search or values to pick. `thing` is the thing whose second level the item is in
   function choose(item: MenuItem, thing = item.fields && item) {
     show(item);
     if (item.unavailable) {
+      return;
+    }
+    // The thing that is open, chosen again, is given up: its second level closes, and its field
+    // goes from the bar where it still waits for a value
+    if (open && thing === open.thing && isOpened(item)) {
+      if (open.field.field) {
+        onEdit({ do: 'unfield', name: open.field.field });
+      }
+      setOpen(undefined);
       return;
     }
     onEdit(item.edit);
@@ -113,6 +127,7 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
     <Button key={item.label} className={classes.item}
       aria-disabled={item.unavailable ? true : undefined}
       aria-expanded={item.fields ? item === open?.thing : undefined}
+      aria-pressed={!thing && !item.fields && (item.ways || item.hasTree) ? item === open?.field : undefined}
       data-shown={item === shown || undefined}
       data-open={item === open?.thing || (thing !== undefined && item === open?.field) || undefined}
       excludeFromTabOrder={item !== tabStop}
@@ -142,8 +157,8 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onEdit, onRun
         {menu.map((row, at) => (
           <Group key={row.label} className={classes.row} aria-labelledby={`${headingId}-${at}`}>
             {/* The hint is the tooltip for a pointer, and read after the heading by a screen reader */}
-            <div title={row.hint}>
-              <h3 id={`${headingId}-${at}`}>{row.label}</h3>
+            <div>
+              <h3 id={`${headingId}-${at}`}><Hint label={row.hint}>{row.label}</Hint></h3>
               <p className={classes.hint}>{row.hint}</p>
             </div>
             <div className={classes.items}>{row.items.map((item) => toButton(item))}</div>

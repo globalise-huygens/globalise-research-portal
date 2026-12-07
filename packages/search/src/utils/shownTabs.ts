@@ -17,3 +17,20 @@ export function toCountText({ count, failed }: TabCount): string {
   }
   return toNumberText(count);
 }
+
+/**
+ * The count of a tab that is not open, which has room for a few signs: the number itself below a
+ * thousand, and rounded above it, with "~" for a number that is not exactly that: "~ 3k",
+ * "~ 45k", "~ 1.2M". The open tab, and the tooltip of every tab, have the number itself.
+ */
+export function toRoundedCountText(counted: TabCount): string {
+  const { count } = counted;
+  if (count === null || count < 1000) {
+    return toCountText(counted);
+  }
+  const thousands = Math.round(count / 1000);
+  const [rounded, unit, size] = thousands < 1000
+    ? [thousands, 'k', 1000]
+    : [Math.round(count / 100_000) / 10, 'M', 1_000_000];
+  return `${rounded * size === count ? '' : '~\u00a0'}${rounded}${unit}`;
+}

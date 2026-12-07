@@ -30,6 +30,34 @@ describe(toSuggestRequest.name, () => {
   it('asks for a field without a value: the top of its hierarchy', () => {
     expect(toSuggestRequest(value('profession', ''))).toEqual({ text: '', field: 'profession' });
   });
+
+  it('asks for a longer list when one was asked for', () => {
+    expect(toSuggestRequest(words('swaard'), 1)).toEqual({ text: 'swaard', more: 1 });
+    expect(toSuggestRequest(value('person', 'swaa'), 2)).toEqual({ text: 'swaa', field: 'person', more: 2 });
+    expect(toSuggestRequest(value('person', 'swaa'), 0)).toEqual({ text: 'swaa', field: 'person' });
+  });
+});
+
+describe('a list that can be longer', () => {
+  const found: SuggestResponse = { text: 'swaard', groups: [{ field: 'person', suggestions: [swaardecroon] }] };
+  const more = 'Show more suggestions';
+
+  it('ends with a line that asks for the longer list, under a heading of its own', () => {
+    const { options } = toSuggestions(words('swaard'), { ...found, hasMore: true });
+
+    expect(options.at(-1)).toMatchObject({ label: more, section: 'More', pick: { do: 'more' } });
+    expect(labels(words('swaard'), found)).not.toContain(more);
+  });
+
+  it('has that line after the suggestions of a field, before the tree around the best match', () => {
+    const hierarchy: Hierarchy = { of: merchant, broader: [], narrower: [] };
+    const response: SuggestResponse = { text: 'koop', groups: [{ field: 'profession', suggestions: [merchant] }], hierarchy, hasMore: true };
+
+    const listed = labels(value('profession', 'koop'), response);
+
+    expect(listed.indexOf(more)).toBe(listed.indexOf('merchant (voc)') + 1);
+    expect(listed.lastIndexOf('merchant (voc)')).toBeGreaterThan(listed.indexOf(more));
+  });
 });
 
 describe(toSuggestions.name, () => {

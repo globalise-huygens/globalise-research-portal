@@ -1,0 +1,203 @@
+/* The panel of the filters, as the sidebar of the viewer: grey, against the left side. It sticks
+   under the search bar and is as high as the rest of the view at most: its heading and its search
+   field stay, and the filters scroll under them */
+.panel {
+    position: sticky;
+    z-index: 1;
+    top: var(--bar-height, 6rem);
+    display: flex;
+    min-width: 0;
+    max-height: calc(var(--view-height, 100dvh) - var(--bar-height, 6rem));
+    flex-direction: column;
+    background: var(--color-neutral-800, #363636);
+}
+
+.head {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--s8, 8px);
+    padding: var(--s12, 12px) var(--s16, 16px);
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+/* "Filter persons", with the icon of the tab: a filter is of the open tab */
+.heading {
+    display: flex;
+    align-items: center;
+    gap: var(--s8, 8px);
+    margin: 0;
+    color: var(--color-brand-white, #fff);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-base, 1rem);
+    font-weight: 500;
+    letter-spacing: normal;
+    line-height: var(--s20, 20px);
+
+    .icon {
+        opacity: 1;
+    }
+}
+
+/* What the box and the + of a value do, each in its own look (FacetTree.module.css) */
+.legend {
+    margin: 0;
+    color: var(--search-muted);
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
+
+    > span {
+        display: block;
+    }
+
+    .box,
+    .plus {
+        display: inline-flex;
+        width: var(--s12, 12px);
+        height: var(--s12, 12px);
+        align-items: center;
+        justify-content: center;
+        margin-right: var(--s4, 4px);
+        vertical-align: -1px;
+    }
+
+    .box {
+        background: var(--color-neutral-600, #666);
+    }
+
+    .plus {
+        border-radius: 2px;
+        background: var(--color-brand-white, #fff);
+        color: var(--color-brand-black, #0c0a09);
+        font-weight: 700;
+        line-height: 1;
+    }
+}
+
+.list {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--color-neutral-600, #666) transparent;
+    scrollbar-width: thin;
+}
+
+/* On a phone: the button of the panel and the search field of the filters, in a row that sticks
+   under the search bar. The open panel has the same row at its top */
+.row {
+    position: sticky;
+    z-index: 2;
+    top: var(--bar-height, 4rem);
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--s4, 4px);
+    padding: var(--s4, 4px) var(--s8, 8px) var(--s4, 4px) var(--s4, 4px);
+    background: var(--color-neutral-900, #262626);
+
+    :global(.tool-button) {
+        width: var(--s44, 44px);
+        flex: 0 0 var(--s44, 44px);
+        padding-inline: 0;
+
+        > svg {
+            width: var(--s20, 20px);
+            height: var(--s20, 20px);
+            flex-shrink: 0;
+        }
+    }
+}
+
+/* The search field of the filters as it looks in the panel (FacetSearch.module.css); the selector
+   is as strong as the one that takes the look of buttons away (Search.module.css) */
+.row button.opens-search {
+    display: flex;
+    min-width: 0;
+    height: var(--s32, 32px);
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--s8, 8px);
+    border: 1px solid var(--color-neutral-500, #808080);
+    border-radius: 4px;
+    padding: 0 var(--s12, 12px);
+    background: var(--color-neutral-900, #262626);
+    color: var(--color-brand-white, #fff);
+    font-size: var(--text-sm, 0.875rem);
+    text-align: start;
+
+    > svg {
+        width: var(--s16, 16px);
+        height: var(--s16, 16px);
+        flex-shrink: 0;
+        fill: currentColor;
+        color: var(--search-muted);
+    }
+
+    > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .placeholder {
+        color: var(--search-muted);
+    }
+}
+
+.overlay {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    background: rgb(0 0 0 / 55%);
+}
+
+/* The filters come in from the left, where their button is */
+.drawer {
+    width: min(22rem, calc(100% - var(--s32, 32px)));
+    height: 100%;
+    margin-right: auto;
+    background: var(--color-neutral-800, #363636);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+
+    @media (prefers-reduced-motion: no-preference) {
+        &[data-entering] {
+            animation: slide-in 180ms ease-out;
+        }
+
+        &[data-exiting] {
+            animation: slide-in 140ms ease-in reverse;
+        }
+    }
+
+    .row {
+        position: static;
+    }
+}
+
+@keyframes slide-in {
+    from {
+        translate: -100% 0;
+    }
+}
+
+.dialog {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    outline: none;
+}
+
+/* The chips of the selected filters (Selection.module.css), in a bar at the end of the panel, on
+   the ground of its first row. They stay there while the filters scroll */
+.selection {
+    flex-shrink: 0;
+    min-width: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding: var(--s12, 12px) var(--s16, 16px);
+    background: var(--color-neutral-900, #262626);
+
+    &:empty {
+        display: none;
+    }
+}

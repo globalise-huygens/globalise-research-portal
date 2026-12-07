@@ -1,6 +1,14 @@
+/* The values of a facet are in a frame of their own, as the lists in the sidebar of the viewer:
+   as high as its values, and no higher than a part of the panel. A longer list scrolls in the
+   frame, with all of its values, and draws the rows that are in view */
 .tree {
     flex: 1 1 auto;
     min-height: 0;
+    max-height: min(17rem, 45dvh);
+    overflow: hidden auto;
+    overscroll-behavior: auto;
+    scrollbar-color: var(--color-neutral-600, #666) transparent;
+    scrollbar-width: thin;
 }
 
 .item {
@@ -60,7 +68,9 @@
         }
     }
 
-    /* "Add to search": in front of the button that opens a level, or in its place in a list */
+    /* "Add to search": in front of the button that opens a level, or in its place in a list. It
+       is no part of the filter: under the pointer it is white, as the search bar that it writes
+       in is, and as the legend above the filters shows it (FilterPanel.module.css) */
     .add {
         display: inline-flex;
         position: absolute;
@@ -80,17 +90,29 @@
         line-height: 1;
         cursor: pointer;
 
-        &:hover,
-        &[data-hovered] {
-            background: rgb(255 255 255 / 0.12);
-            color: var(--color-brand-white, #fff);
+        /* The sign itself is a small square, which is what turns white */
+        > span {
+            display: inline-flex;
+            width: var(--s16, 16px);
+            height: var(--s16, 16px);
+            align-items: center;
+            justify-content: center;
+            border-radius: 2px;
+            transition: background-color 75ms ease-out, color 75ms ease-out;
+        }
+
+        &:hover > span,
+        &[data-hovered] > span,
+        &[data-focus-visible] > span {
+            background: var(--color-brand-white, #fff);
+            color: var(--color-brand-black, #0c0a09);
+            font-weight: 700;
         }
 
         &:focus-visible,
         &[data-focus-visible] {
             outline: 2px solid var(--color-ring);
             outline-offset: -2px;
-            color: var(--color-brand-white, #fff);
         }
     }
 
@@ -224,6 +246,13 @@
     &:hover .checkbox > span:last-child {
         background: rgb(255 255 255 / 0.05);
     }
+}
+
+/* What the + does: a sentence, so wider than the tooltip of a button */
+.add-hint {
+    max-width: 16rem;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
 }
 
 /* Forced colours take the background of the box away: it gets a line around it, so that there

@@ -1,10 +1,12 @@
 .histogram {
     margin-inline: var(--s8);
-    /* In the parchment of the viewer */
-    fill: var(--color-parchment-300, #d2c1b1);
+    /* A grey of the panel, light enough to be seen on it */
+    fill: var(--color-neutral-300, #b3b3b3);
 
     .barchart-bar {
-         pointer-events: all;
+        pointer-events: all;
+        cursor: pointer;
+        outline: none;
 
         .background {
             fill: none;
@@ -21,24 +23,36 @@
             opacity: .8
         }
 
-        &:hover .fill {
+        &:hover .fill,
+        &:focus-visible .fill {
             opacity: 1;
+        }
+
+        /* The focus of the keyboard: a line around the room of the bar */
+        &:focus-visible .background {
+            stroke: var(--color-ring, #29bfcc);
+            stroke-width: 2px;
         }
     }
 }
 
+/* As the tooltips of the viewer (`.tooltip` of the design package: grey, straight corners), a
+   size larger: it is read while the pointer moves over the bars. The pointer goes through it */
 .tooltip {
     pointer-events: none;
-    background-color: var(--color-neutral-800);
-    box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
-    transition: all 0.15s ease-in-out;
-    font-family: var(--font-sans, "Noto Sans", sans-serif);
-    font-size: .6em;
-    padding: .25em .5em;
-    border-radius: .5em;
+    padding: var(--s8, 8px) var(--s12, 12px);
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
+    white-space: nowrap;
 
     .years {
+        font-size: var(--text-sm, 0.875rem);
         font-weight: 700;
+    }
+
+    .action {
+        margin-top: var(--s4, 4px);
+        color: var(--color-neutral-300, #b3b3b3);
     }
 }
 

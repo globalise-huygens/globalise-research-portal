@@ -5,7 +5,7 @@
     justify-content: space-between;
     gap: var(--s12, 12px) var(--s24, 24px);
     /* On the dark ground under the parchment of the results, as the bar under a scan in the
-       viewer. The size of a page ends where the tabs and the order above the list end */
+       viewer. The size of a page ends where the results and the order above them end */
     padding: var(--s12, 12px) var(--search-side) var(--s24, 24px);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: 0.75rem;
@@ -13,24 +13,96 @@
     letter-spacing: 0;
     line-height: 1rem;
 
+    /* The browser of the viewer's bar under a scan (`PrevNextInputBrowser` of the manifest
+       package). Its look is in the stylesheet of the viewer, for what is inside the viewer
+       (`ManifestLayout.css`: `.bar-group`, `.bottom-button`, `.scan-position`); the same look is
+       given here, with the same sizes and colours */
     .pages {
         display: flex;
-        flex-wrap: wrap;
+        min-width: 0;
         align-items: center;
-        gap: var(--s4, 4px);
-        font-variant-numeric: tabular-nums;
-    }
+        gap: var(--s8, 8px);
 
-    /* Straight corners, as the tabs and the order above the list */
-    .pages button,
-    .page-size > div,
-    .page-size button {
-        border-radius: 0;
-    }
+        :global(.bottom-button) {
+            min-width: var(--s24, 24px);
+            height: var(--s24, 24px);
+            border-radius: 3px;
+            padding-inline: var(--s4, 4px);
+            color: var(--color-neutral-300, #b3b3b3);
+            transition-duration: 100ms;
+            transition-timing-function: ease-out;
 
-    .gap {
-        padding-inline: var(--s4, 4px);
-        color: var(--search-muted);
+            &[data-hovered] {
+                background: rgb(255 255 255 / 0.08);
+            }
+
+            &[data-pressed] {
+                background: rgb(255 255 255 / 0.12);
+            }
+
+            &[data-focus-visible] {
+                box-shadow: inset 0 0 0 1px var(--color-ring, #29bfcc);
+            }
+
+            &[data-disabled] {
+                opacity: 0.4;
+            }
+
+            > svg {
+                width: var(--s16, 16px);
+                height: var(--s16, 16px);
+            }
+        }
+
+        :global(.scan-position) {
+            display: inline-flex;
+            min-width: 0;
+            align-items: baseline;
+            gap: var(--s8, 8px);
+            color: var(--color-neutral-300, #b3b3b3);
+            font-size: var(--text-xs, 0.75rem);
+            line-height: 1rem;
+            white-space: nowrap;
+        }
+
+        :global(.scan-position-input) {
+            min-width: 2ch;
+            border: 0;
+            border-radius: 0;
+            padding: 0;
+            background: transparent;
+            color: var(--color-brand-parchment, #b99b7f);
+            font: inherit;
+            font-variant-numeric: tabular-nums;
+            line-height: inherit;
+            text-align: center;
+            appearance: textfield;
+
+            &:focus {
+                outline: 1px solid var(--color-brand-parchment, #b99b7f);
+                outline-offset: 2px;
+            }
+        }
+
+        /* A finger needs more to press, as in the viewer on a phone (`responsive.css`) */
+        @media (width < 48rem) {
+            gap: var(--s4, 4px);
+
+            :global(.bottom-button) {
+                min-width: var(--s44, 44px);
+                min-height: var(--s44, 44px);
+            }
+
+            :global(.scan-position) {
+                gap: var(--s4, 4px);
+                align-items: center;
+            }
+
+            :global(.scan-position-input) {
+                min-width: var(--s44, 44px);
+                min-height: var(--s44, 44px);
+            }
+        }
     }
 
     .page-size {

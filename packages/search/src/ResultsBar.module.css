@@ -4,17 +4,16 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--s8, 8px) var(--s16, 16px);
-    /* As wide as the tabs above it: the order ends where they end. Room under it, before the results */
-    padding: 0 var(--search-side) var(--s16, 16px);
+    /* As wide as the results under it: the order ends where they end */
+    padding: var(--s16, 16px) var(--search-side);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.25rem;
 
-    /* On a phone the tabs, this line and the list are under each other without a gap of their own */
     @media (width < 48rem) {
-        padding-block: var(--s24, 24px) var(--s12, 12px);
+        padding-block: var(--s12, 12px);
     }
 
     .range {
@@ -26,31 +25,9 @@
         color: var(--search-muted);
     }
 
-    /* Straight corners, as the tabs above it */
+    /* One group of buttons (Segmented.module.css). On the narrowest screens, or a page that is
+       zoomed in far, the orders go on two lines */
     .sort {
-        /* On the narrowest screens, or a page that is zoomed in far, the orders go on two lines:
-           the group is as high as they are (the design package gives it the height of one line) */
-        max-width: 100%;
-        height: auto;
-        flex-wrap: wrap;
-        overflow: visible;
-        box-sizing: border-box;
-        /* The borders of the orders lie over each other, as those of the tabs do */
-        padding: 0 1px 1px 0;
-        border-radius: 0;
-        letter-spacing: 0;
-
-        /* A border on every side: the design package leaves the right one to the last button,
-           which on two lines is not the last of the first line */
-        > button {
-            margin: 0 -1px -1px 0;
-            border: 1px solid rgb(255 255 255 / 0.7);
-            border-radius: 0;
-
-            &[data-selected],
-            &[data-focus-visible] {
-                z-index: 1;
-            }
-        }
+        flex-shrink: 1;
     }
 }

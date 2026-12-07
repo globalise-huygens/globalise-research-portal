@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
-import { cn, ExpandCollapseIcon, IconExpandSection } from '@globalise/design';
+import { cn, ExpandCollapseIcon, IconExpandSection, Tooltip } from '@globalise/design';
 import Mention from '../../Mention';
 import mentionClasses from '../../Mention.module.css';
 import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
@@ -26,9 +26,9 @@ export function DocumentResultContent({ result }: { result: DocumentSearchResult
 
 /**
  * Where a document is in the archive, on one line: the archive and the volume, which say the
- * most, with "…" for the levels between them. The pointer on it shows all of it in a tooltip; a
- * press shows all of it too, on as many lines as it takes, as a finger and the keyboard have no
- * tooltip. Every level is in the button, the ones that are not seen too: its name is what is read
+ * most, with "…" for the levels between them. The pointer on it shows all of it in a tooltip as
+ * those of the viewer; a press shows all of it too, on as many lines as it takes, as a finger has
+ * no tooltip. Every level is in the button, the ones that are not seen too: its name is what is read
  * on it, with the levels between, so that it is found by what it shows (speech control).
  */
 function ArchivePath({ levels }: { levels: string[] }) {
@@ -36,22 +36,24 @@ function ArchivePath({ levels }: { levels: string[] }) {
   const path = levels.join(' › ');
   const volume = levels.length - 1;
   return (
-    <Button className={cn(classes.archive, isOpen && classes.open)} aria-expanded={isOpen}
-      onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
-      <VisuallyHidden elementType="span">Place in the archive: </VisuallyHidden>
-      {levels.map((level, idx) => {
-        const isBetween = idx > 0 && idx < volume;
-        return (
-          <Fragment key={idx}>
-            {isBetween && idx === 1 && <span className={classes.leftOut} aria-hidden="true" title={path}>…</span>}
-            <span className={cn(classes.level, isBetween && classes.between)} title={isOpen ? undefined : path}
-              data-test="archive-level">
-              {level}
-            </span>
-          </Fragment>
-        );
-      })}
-    </Button>
+    // An open path shows all of it itself: the tooltip stays closed
+    <Tooltip label={path} placement="top start" className={classes.archiveTooltip} isOpen={isOpen ? false : undefined}>
+      <Button className={cn(classes.archive, isOpen && classes.open)} aria-expanded={isOpen}
+        onPress={() => setIsOpen(!isOpen)} data-test="result-archive">
+        <VisuallyHidden elementType="span">Place in the archive: </VisuallyHidden>
+        {levels.map((level, idx) => {
+          const isBetween = idx > 0 && idx < volume;
+          return (
+            <Fragment key={idx}>
+              {isBetween && idx === 1 && <span className={classes.leftOut} aria-hidden="true">…</span>}
+              <span className={cn(classes.level, isBetween && classes.between)} data-test="archive-level">
+                {level}
+              </span>
+            </Fragment>
+          );
+        })}
+      </Button>
+    </Tooltip>
   );
 }
 

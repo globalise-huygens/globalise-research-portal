@@ -60,7 +60,7 @@ describe('on a phone', () => {
     await expect(page.getByTestId('facet')).toHaveCount(0);
     await page.getByRole('button', { name: 'Open filters' }).tap();
     const filters = page.getByRole('dialog');
-    await expect(filters.getByRole('heading', { name: 'Filters' })).toBeVisible();
+    await expect(filters.getByRole('heading', { name: /^Filter / })).toBeVisible();
     await tick(filters.locator('[data-test="facet"][data-facet="Place"]').getByRole('row', { name: 'Jakarta' }));
     await filters.getByRole('button', { name: 'Close filters' }).tap();
     await expect(filters).toHaveCount(0);
@@ -168,7 +168,7 @@ describe('the filters on a phone', () => {
     await expectTabsCounted(page);
     await page.getByRole('button', { name: 'Open filters' }).tap();
     const filters = page.getByRole('dialog');
-    await expect(filters.getByRole('heading', { name: 'Filters' })).toBeVisible();
+    await expect(filters.getByRole('heading', { name: /^Filter / })).toBeVisible();
     return filters;
   }
 
@@ -189,21 +189,26 @@ describe('the filters on a phone', () => {
   // How far the list of the filters is scrolled
   const scrolled = (filters: Locator) => filters.getByTestId('facet').first().evaluate((first) => first.parentElement!.scrollTop);
 
-  it('has "Show more" under the list of a filter, where a tap adds values', async ({ page }) => {
-    await openFilters(page, '/search?tab=ships');
-    const more = facet(page, 'Owner').getByTestId('facet-more');
-    const button = more.getByRole('button', { name: 'Show more' });
-    await more.scrollIntoViewIfNeeded();
-    await expect(more).toContainText(/^10 of \d+/);
+  // The design colleague, 7 December: a filter scrolls in a frame of its own; no "Show more"
+  it('scrolls a long filter in its own frame with a finger, and the panel with a finger next to it', async ({ page }) => {
+    const filters = await openFilters(page, '/search?tab=ships');
+    const list = facet(page, 'Place').getByRole('treegrid');
+    await expect(facetValues(page, 'Place').first()).toBeVisible();
+    await expect(filters.getByRole('button', { name: /^Show more/ })).toHaveCount(0);
+    expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(200);
 
-    // Under the last of the ten values, and itself what is there for a finger
-    const last = (await facetValues(page, 'Owner').last().boundingBox())!;
-    expect(await top(button)).toBeGreaterThanOrEqual(last.y + last.height);
-    const { x, y } = await centre(button);
-    expect(await button.evaluate((element, [left, down]) => element.contains(document.elementFromPoint(left, down)), [x, y])).toBe(true);
+    // On the list: the list scrolls, the panel stays
+    await list.scrollIntoViewIfNeeded();
+    const panelAt = await scrolled(filters);
+    const onList = await centre(list);
+    await drag(page, { x: onList.x, y: onList.y + 60 }, { x: onList.x + 4, y: onList.y - 90 });
+    await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(50);
+    expect(await scrolled(filters)).toBe(panelAt);
 
-    await button.tap();
-    await expect(more).toContainText(/^(?!10 )\d+ of \d+/);
+    // On the heading of a filter: the panel scrolls
+    const heading = await centre(facet(page, 'Place').locator('> button[slot="trigger"]'));
+    await drag(page, { x: heading.x, y: heading.y }, { x: heading.x + 4, y: heading.y - 200 });
+    await expect.poll(() => scrolled(filters)).toBeGreaterThan(panelAt + 100);
   });
 
   it('scrolls on with a finger on a filter whose levels are open', async ({ page }) => {
@@ -249,7 +254,7 @@ describe('the filters on a phone', () => {
     await expect(second.getByRole('checkbox')).not.toBeChecked();
   });
 
-  it('moves an end of the date slider with a finger that is next to it, and shows the number of a bar that is tapped', async ({ page }) => {
+  it('moves an end of the date slider with a finger that is next to it, and selects the years of a bar that is tapped', async ({ page }) => {
     const filters = await openFilters(page, '/search?q=batavia');
     const date = facet(page, 'Date');
     const from = date.getByRole('textbox', { name: 'From' });
@@ -266,14 +271,10 @@ describe('the filters on a phone', () => {
     // "Add … to the search" is a line of text, without the border of a button of the browser
     await expect(date.getByTestId('add-to-search')).toHaveCSS('border-top-width', '0px');
 
-    const bar = date.locator('svg g[role="button"]').nth(4);
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await bar.tap();
-    await expect(page.getByRole('tooltip')).toContainText('1700 - 1724');
-    await expect(page.getByRole('tooltip')).toContainText(/[\d,]+ results?/);
-    // Another bar: its tooltip, and that one only
-    await date.locator('svg g[role="button"]').nth(5).tap();
-    await expect(page.getByRole('tooltip')).toHaveCount(1);
-    await expect(page.getByRole('tooltip')).toContainText('1725 - 1749');
+    // A tap on a bar selects its years: the chip and the two fields say which
+    await date.locator('svg g[role="button"]').nth(4).tap();
+    await expect(filters.getByRole('region', { name: 'Selected filters' })).toContainText('Date: 1700–1724');
+    await expect(from).toHaveValue('1700');
+    await expect(date.getByRole('textbox', { name: 'To' })).toHaveValue('1724');
   });
 });

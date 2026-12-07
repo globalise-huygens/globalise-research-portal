@@ -1,282 +1,54 @@
-/* The page of the search has the frame of the viewer: the filters are a grey panel on the left,
-   from the top of the page down; the bar, the tabs and what is said about the query are on the
-   dark ground of the viewer's toolbars; the results are sheets of paper on the parchment that the
-   viewer has around a scan (Results.module.css, Result.module.css) */
+/* The page of the search has the frame of the viewer: the search bar over the full width, on the
+   dark ground of the viewer's toolbars, as are the tabs and what is said about the query; under
+   the tabs the filters, a grey panel on the left, next to the results, which are sheets of paper
+   on the parchment that the viewer has around a scan (Results.module.css, Result.module.css) */
 .search {
-    /* The room on both sides of every part of the column of the results: `--search-pad` at
-       least, and more where the column is wider than the parts are (`--results-width`), so that
-       on a large screen the bar, the tabs and the results are in the middle of it. The parchment
-       under the results has the room inside it: it reaches from the filters to the edge of the
-       screen. The 100% is the width of the column, for every part that uses it */
-    --search-pad: var(--s16, 16px);
+    /* The room on both sides of the bar and the tabs */
+    --search-pad: var(--s12, 12px);
+    /* The room on both sides of the results: `--search-pad` at least, and more where their column
+       is wider than they are (`--results-width`), so that on a large screen they are in the middle
+       of it. The 100% is the width of the column, for every part that uses it */
     --search-side: max(var(--search-pad), calc((100% - var(--results-width)) / 2));
+    /* The panel of the filters, as wide as the sidebar of the viewer */
+    --filters-width: clamp(17rem, var(--sidebar-width, 22rem), 22rem);
 
-    display: grid;
+    display: flex;
     width: 100%;
-    max-width: none;
     min-height: 100%;
-    align-content: start;
-    align-items: start;
-
-    .search-header,
-    .under-bar,
-    .results-intro,
-    .facets,
-    .selection-slot,
-    .result-list {
-        min-width: 0;
-    }
-
-    .search-header,
-    .under-bar,
-    .selection-slot {
-        padding-inline: var(--search-side);
-    }
-
-    .search-header {
-        width: 100%;
-    }
-
-    .search-controls {
-        display: contents;
-    }
-
-    /* The search field of the filters, at the top of their panel */
-    .facet-search {
-        padding: var(--s16, 16px);
-    }
-
-    .facets {
-        width: 100%;
-        overflow: hidden;
-        background: var(--color-neutral-800, #363636);
-    }
-
-    .selection-slot {
-        display: flex;
-        align-items: center;
-        overflow: hidden;
-    }
-
-    .selection-slot > :first-child {
-        width: 100%;
-        margin-bottom: 0;
-    }
-
-    /* The row of the selected filters takes room when a tab has one (Selection.tsx) */
-    .selection-slot:empty {
-        display: none;
-    }
-
-    .result-list {
-        display: flex;
-        flex-direction: column;
-        min-height: 18rem;
-    }
-
-    @media (width < 48rem) {
-        height: 100%;
-        min-height: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--s12, 12px);
-
-        .search-controls {
-            display: flow-root;
-            position: relative;
-            z-index: 1;
-            flex: none;
-            background: var(--color-neutral-900, #262626);
-        }
-
-        .search-header {
-            display: flex;
-            align-items: center;
-            gap: var(--s4);
-            padding-block: var(--s8);
-
-            :global(.tool-button) {
-                width: var(--s44);
-                flex: 0 0 var(--s44);
-                padding-inline: 0;
-
-                > svg {
-                    width: var(--s20);
-                    height: var(--s20);
-                    flex-shrink: 0;
-                }
-            }
-        }
-
-        .facets {
-            display: none;
-        }
-
-        .result-list {
-            display: block;
-            flex: 1 1 0;
-            min-height: 0;
-            position: relative;
-            contain: paint;
-            overflow: auto;
-        }
-    }
+    flex-direction: column;
 
     @media (width >= 48rem) {
         --search-pad: var(--s24, 24px);
-        --filters-width: clamp(17rem, var(--sidebar-width, 22rem), 22rem);
-
-        /* The panel of the filters, as wide as the sidebar of the viewer, and the results in the
-           rest of the width */
-        grid-template-columns: var(--filters-width) minmax(0, 1fr);
-
-        /* A large screen has room for a wider panel, with the names of the filters on one line */
-        @media (width >= 120rem) {
-            --filters-width: 26rem;
-        }
-
-        /* The row under the bar has room for one line, so that the page stays where it is when
-           the reading of the query comes and goes, or another tab is opened */
-        --line-under-bar: var(--s28, 28px);
-
-        grid-template-rows: auto auto auto auto minmax(0, 1fr);
-
-        /* The search bar is above the results */
-        .search-header {
-            grid-column: 2;
-            grid-row: 1;
-            box-sizing: border-box;
-            padding-top: var(--s24, 24px);
-        }
-
-        .under-bar {
-            grid-column: 2;
-            grid-row: 2;
-            min-height: var(--line-under-bar);
-        }
-
-        /* The chips of the selected filters, right under the line of the query */
-        .selection-slot {
-            grid-column: 2;
-            grid-row: 3;
-            padding-top: var(--s8, 8px);
-        }
-
-        .results-intro {
-            grid-column: 2;
-            grid-row: 4;
-            padding-top: var(--s12, 12px);
-        }
-
-        /* The filters and the results scroll with the page. Each stays in view once its end is
-           reached (utils/useStaysInView.ts), so next to a long list of filters the results do not
-           scroll away, and the other way round */
-        .facets,
-        .result-list {
-            position: sticky;
-            top: var(--sticky-top, 0);
-            align-self: start;
-        }
-
-        /* Next to everything else, from the top of the page */
-        .facets {
-            display: flex;
-            flex-direction: column;
-            grid-column: 1;
-            grid-row: 1 / -1;
-            min-height: 0;
-            contain: layout paint;
-        }
-
-        /* The grey of the panel under the last filter, down to the end of the page */
-        &::before {
-            content: "";
-            grid-column: 1;
-            grid-row: 1 / -1;
-            align-self: stretch;
-            background: var(--color-neutral-800, #363636);
-        }
-
-        .result-list {
-            grid-column: 2;
-            grid-row: 5;
-            min-height: 0;
-        }
-    }
-}
-
-.filter-overlay {
-    position: fixed;
-    z-index: 100;
-    inset: 0;
-    background: rgb(0 0 0 / 55%);
-}
-
-/* The icon of the button shows a panel on the left; the filters are on the right */
-.opens-on-the-right {
-    transform: scaleX(-1);
-}
-
-/* The filters come in from the right, where their button is */
-.filter-drawer {
-    width: min(22rem, calc(100% - var(--s32)));
-    height: 100%;
-    margin-left: auto;
-    background: var(--color-neutral-800);
-    font-family: var(--font-sans);
-}
-
-.filter-dialog {
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-}
-
-.filter-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-shrink: 0;
-    min-height: var(--s48);
-    padding-inline: var(--s16) var(--s8);
-    background: var(--color-neutral-900);
-
-    h2 {
-        margin: 0;
-        font-size: var(--text-sm);
-        font-weight: 500;
     }
 
-    :global(.tool-button) > svg {
-        width: var(--s20);
-        height: var(--s20);
-        flex-shrink: 0;
+    /* A large screen has room for a wider panel, with the names of the filters on one line */
+    @media (width >= 120rem) {
+        --filters-width: 26rem;
     }
-}
 
-.filter-search {
-    flex-shrink: 0;
-    padding: var(--s16);
-}
+    /* The search bar with what is about the text in it: the + menu, the line that reads the
+       query, its problems. It stays at the top of the page while the results scroll */
+    .bar {
+        position: sticky;
+        z-index: 20;
+        top: 0;
+        flex: none;
+        min-width: 0;
+        padding: var(--s12, 12px) var(--search-pad) var(--s8, 8px);
+        background: var(--color-neutral-900, #262626);
 
-.filter-list {
-    min-height: 0;
-    flex: 1 1 auto;
-    overflow: auto;
-    overscroll-behavior: contain;
-}
+        @media (width < 48rem) {
+            padding-block: var(--s8, 8px) var(--s4, 4px);
+        }
+    }
 
-/* The chips of the selected filters (Selection.module.css), in a bar at the end of the panel, on
-   the ground of its heading. They stay there while the filters scroll */
-.filter-selection {
-    flex-shrink: 0;
-    min-width: 0;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
-    padding: var(--s12) var(--s16);
-    background: var(--color-neutral-900);
+    /* The row under the bar has room for one line, so that the page stays where it is when the
+       reading of the query comes and goes, or another tab is opened. A phone keeps no room */
+    .under-bar {
+        min-width: 0;
 
-    &:empty {
-        display: none;
+        @media (width >= 48rem) {
+            min-height: var(--s28, 28px);
+        }
     }
 }

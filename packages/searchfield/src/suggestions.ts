@@ -3,7 +3,9 @@ import {
   autocompletion,
   closeCompletion,
   completionStatus,
+  currentCompletions,
   selectedCompletion,
+  setSelectedCompletion,
   startCompletion,
 } from '@codemirror/autocomplete';
 import { Prec, StateEffect, StateField } from '@codemirror/state';
@@ -28,6 +30,12 @@ type SuggestionCompletion = Completion & { suggestion: Suggestion; from: number 
 
 // The suggestion that was opened, by its key, and the start of the text that its list was for
 type Opened = { key: string; from: number };
+
+// A longer list that was asked for: how many times, and the line that is selected in it, which
+// is where the list before it ended
+type Longer = { times: number; select: number };
+
+const notLonger: Longer = { times: 0, select: 0 };
 
 const defaultDebounceMs = 150;
 // How deep a suggestion sits in a tree, for the styles of its indent and its note
@@ -55,6 +63,19 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     },
   });
 
+  // Typing on, and a list that closes, go back to the short list, as they leave what was opened
+  const askMore = StateEffect.define<Longer>();
+  const longer = StateField.define<Longer>({
+    create: () => notLonger,
+    update(value, transaction) {
+      const effect = transaction.effects.find((candidate) => candidate.is(askMore));
+      if (effect) {
+        return effect.value;
+      }
+      return transaction.docChanged || completionStatus(transaction.state) === null ? notLonger : value;
+    },
+  });
+
   // An empty key goes back to the list for what is typed
   const openSuggestion = (view: EditorView, key: string, from: number) => {
     view.dispatch({ effects: open.of(key ? { key, from } : null) });
@@ -75,17 +96,22 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
       const wasOpened = state.field(opened);
       if (wasOpened) {
         // What was opened is asked for at once, and replaces what the list it was opened from replaced
-        const suggestions = await autocomplete.suggest({ typing, open: wasOpened.key }, controller.signal);
+        const suggestions = await autocomplete.suggest({ typing, open: wasOpened.key, more: 0 }, controller.signal);
         return toCompletionResult(context, suggestions, wasOpened.from, typing.to);
       }
-      // What is typed is asked for when the typing stops
-      if (!(await pause(autocomplete.debounceMs ?? defaultDebounceMs, context))) {
+      // What is typed is asked for when the typing stops; a longer list for it at once
+      const { times, select } = state.field(longer);
+      if (times === 0 && !(await pause(autocomplete.debounceMs ?? defaultDebounceMs, context))) {
         return null;
       }
       for (const attempt of [typing, getWordsAfterValue(typing)]) {
-        const suggestions = attempt && await autocomplete.suggest({ typing: attempt }, controller.signal);
+        const suggestions = attempt && await autocomplete.suggest({ typing: attempt, more: times }, controller.signal);
         const result = attempt && toCompletionResult(context, suggestions, suggestions?.from ?? attempt.from, attempt.to);
         if (result || context.aborted) {
+          if (result && times > 0) {
+            // Once the longer list is shown: on at the line where the list before it ended
+            setTimeout(() => !context.aborted && context.view?.dispatch({ effects: setSelectedCompletion(select) }));
+          }
           return result;
         }
       }
@@ -110,15 +136,22 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
         label: suggestion.label,
         detail: suggestion.detail,
         section: suggestion.section ? { name: suggestion.section, rank: sections.indexOf(suggestion.section) } : undefined,
-        apply: (view, _completion, start, end) => pick(view, suggestion, start, end),
+        apply: (view, completion, start, end) => pick(view, suggestion, start, end, completion),
         suggestion,
         from,
       })),
     };
   };
 
-  const pick = (view: EditorView, { pick: action }: Suggestion, from: number, to: number) => {
+  const pick = (view: EditorView, { pick: action }: Suggestion, from: number, to: number, completion: Completion) => {
     switch (action.do) {
+      case 'more': {
+        // The longer list takes the place of this one, and goes on where this line was
+        const select = Math.max(currentCompletions(view.state).indexOf(completion), 0);
+        view.dispatch({ effects: askMore.of({ times: view.state.field(longer).times + 1, select }) });
+        startCompletion(view);
+        break;
+      }
       case 'search':
         closeCompletion(view);
         search();
@@ -205,7 +238,8 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
     const button = document.createElement('span');
     button.className = 'cm-suggestion-open';
     button.textContent = '›';
-    button.title = `Show what is below ${suggestion.label}`;
+    // For a tooltip in the look of the page: the styles of the page show it
+    button.dataset.hint = `Show what is below ${suggestion.label}`;
     button.setAttribute('aria-hidden', 'true');
     button.addEventListener('mousedown', (event) => {
       event.preventDefault();
@@ -221,6 +255,7 @@ export default function createSuggestions({ autocomplete, fields, search, iconCl
 
   return [
     opened,
+    longer,
     keys,
     autocompletion({
       icons: false,

@@ -4,6 +4,7 @@ import {
   expectUrlParams,
   isSearchOfTab,
   isServerFunction,
+  pageNumber,
   pageSize,
   resultDates,
   resultOrder,
@@ -13,6 +14,7 @@ import {
   resultSubline,
   resultTab,
   resultTitles,
+  tooltip,
 } from './searchPage.ts';
 
 const describe = it.describe;
@@ -65,7 +67,12 @@ describe('result list', () => {
       // button holds: a label next to it would not have what is read on it (speech control)
       await expect(archive).toHaveAccessibleName(/^Place in the archive: NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
       await expect(archive).not.toHaveAttribute('aria-label');
-      await expect(leftOut).toHaveAttribute('title', /^NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
+      // The pointer on the line shows all of it, in a tooltip as those of the viewer
+      await page.mouse.move(0, 0);
+      await archive.hover();
+      await expect(tooltip(page)).toHaveText(/^NL-HaNA 1\.04\.02 › Deel I.* › \d+[A-Z]? /);
+      await expect(archive).not.toHaveAttribute('title');
+      await expect(leftOut).not.toHaveAttribute('title');
 
       await archive.press('Enter');
 
@@ -85,8 +92,12 @@ describe('result list', () => {
       const [first, dash, last] = await Promise.all([0, 1, 2].map((at) => parts.nth(at).boundingBox()));
       expect(dash!.y).toBeGreaterThan(first!.y);
       expect(last!.y).toBeGreaterThan(dash!.y);
-      // Centred under each other
-      expect(Math.abs((first!.x + first!.width / 2) - (dash!.x + dash!.width / 2))).toBeLessThan(2);
+      // From the left side, as the badge above them and "active" (the design colleague, 7 December)
+      const badge = (await results(page).first().getByTestId('result-type').boundingBox())!;
+      const label = (await results(page).first().getByTestId('result-date-label').boundingBox())!;
+      for (const part of [first!, dash!, last!, label]) {
+        expect(Math.abs(part.x - badge.x)).toBeLessThan(1);
+      }
     });
 
     it('shows the type of every result as a badge', async ({ page }) => {
@@ -96,6 +107,22 @@ describe('result list', () => {
 
         await expect(results(page).first().getByTestId('result-type'), tab).toHaveText(new RegExp(`^${type}$`, 'i'));
       }
+    });
+
+    // The design colleague, 7 December: as the lists of the catalog have it
+    it('has the badge of the catalog: the tint of the type on dark, with the icon of the type', async ({ page }) => {
+      await page.goto('/search?tab=persons');
+      const badge = results(page).first().getByTestId('result-type').locator('.entity-badge');
+
+      await expect(badge).toHaveAttribute('data-type', 'person');
+      await expect(badge.locator('.icon svg')).toBeVisible();
+      // Light letters on the dark tint of the type, not black on its full colour
+      await expect(badge).toHaveCSS('color', 'rgb(230, 230, 230)');
+      expect(await badge.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe('rgb(230, 161, 162)');
+
+      // A document, which the catalog has no badge for, has the same badge with its own icon
+      await page.goto('/search?q=batavia');
+      await expect(results(page).first().getByTestId('result-type').locator('.entity-badge .icon svg')).toBeVisible();
     });
 
     it('sets a result in the sans, its title too', async ({ page }) => {
@@ -423,13 +450,41 @@ describe('result list', () => {
   });
 
   describe('pages', () => {
-    it('shows ten results, says which, and lists the pages', async ({ page }) => {
+    // The browser of the scans in the viewer, for the pages (the design colleague, 7 December)
+    it('shows ten results, says which, and pages through them as the viewer does through its scans', async ({ page }) => {
       await page.goto('/search?q=batavia&tab=ships');
 
       await expect(results(page)).toHaveCount(10);
       await expect(resultRange(page)).toHaveText(/^1–10 of \d+ ships$/);
-      await expect(resultPages(page).getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page');
+      // "Page 1 of 9", between the buttons for the first, the one before, the next and the last
+      await expect(resultPages(page)).toHaveText(/^Page\s*of \d+$/);
+      await expect(pageNumber(page)).toHaveValue('1');
+      expect(await resultPages(page).getByRole('button').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))))
+        .toEqual(['First page', 'Previous page', 'Next page', 'Last page']);
+      await expect(resultPages(page).getByRole('button', { name: 'First page' })).toBeDisabled();
       await expect(resultPages(page).getByRole('button', { name: /Previous/ })).toBeDisabled();
+      await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeEnabled();
+      // A button says what it does in a tooltip, as in the viewer
+      await page.mouse.move(0, 0);
+      await resultPages(page).getByRole('button', { name: /Next/ }).hover();
+      await expect(tooltip(page)).toHaveText('Go to next page');
+    });
+
+    it('goes to the last page and to the first with their buttons', async ({ page }) => {
+      await page.goto('/search?q=batavia&tab=ships');
+      await expect(results(page)).toHaveCount(10);
+      const last = /of (\d+)$/.exec(await resultPages(page).innerText())![1];
+
+      await resultPages(page).getByRole('button', { name: 'Last page' }).click();
+
+      await expectUrlParams(page, { page: last });
+      await expect(pageNumber(page)).toHaveValue(last);
+      await expect(resultPages(page).getByRole('button', { name: /Next/ })).toBeDisabled();
+
+      await resultPages(page).getByRole('button', { name: 'First page' }).click();
+
+      await expectUrlParams(page, { page: null });
+      await expect(resultRange(page)).toHaveText(/^1–10 of /);
     });
 
     it('moves the focus to the top of the list on another page, where the view goes', async ({ page }) => {
@@ -479,9 +534,11 @@ describe('result list', () => {
       await page.goto('/search?q=batavia&tab=persons&page=3');
 
       await expect(resultRange(page)).toHaveText(/^21–30 of /);
-      await expect(resultPages(page).getByRole('button', { name: 'Page 3', exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(pageNumber(page)).toHaveValue('3');
 
-      await resultPages(page).getByRole('button', { name: 'Page 5', exact: true }).click();
+      // The number of the page is a field: another number and Enter open that page
+      await pageNumber(page).fill('5');
+      await pageNumber(page).press('Enter');
 
       await expectUrlParams(page, { page: '5' });
       await expect(resultRange(page)).toHaveText(/^41–50 of /);
@@ -572,7 +629,7 @@ describe('result list', () => {
       await page.goto('/search?q=batavia');
 
       await expect(page.getByTestId('result-window')).toContainText('the first 10,000 can be paged through');
-      await expect(resultPages(page).getByRole('button', { name: 'Page 1000', exact: true })).toBeVisible();
+      await expect(resultPages(page)).toContainText('of 1000');
 
       await page.goto('/search?q=batavia&page=1000');
       await expect(resultRange(page)).toHaveText(/^9,991–10,000 of /);

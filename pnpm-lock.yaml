@@ -862,6 +862,9 @@ importers:
       '@globalise/design':
         specifier: workspace:*
         version: link:../design
+      '@globalise/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@globalise/map':
         specifier: workspace:*
         version: link:../map

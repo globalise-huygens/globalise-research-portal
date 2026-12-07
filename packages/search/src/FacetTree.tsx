@@ -1,5 +1,5 @@
 import { createContext, CSSProperties, useContext, useMemo, useState } from 'react';
-import { Checkbox, ExpandCollapseIcon } from '@globalise/design';
+import { Checkbox, ExpandCollapseIcon, Tooltip } from '@globalise/design';
 import { useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
 import {
   Tree,
@@ -16,7 +16,7 @@ import {
 import type { FacetItem } from './elasticsearch/facetItems';
 import { toNumberText } from './utils/pages';
 import { createTreeSelection, type TickState } from './utils/treeSelection';
-import { useAddToSearch } from './utils/useAddToSearch';
+import { addToSearchHint, showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
 import RecordPreview from './RecordPreview';
 import classes from './FacetTree.module.css';
 
@@ -178,11 +178,15 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
           : name}
       </Checkbox>
 
+      {/* What the + does is said when the pointer or the focus is on it, and the search bar,
+          where the value goes, lights up */}
       {add && (
-        <Button className={classes.add} aria-label={`Add ${item.label} to the search`} data-test="add-to-search"
-          onPress={add}>
-          <span aria-hidden="true">+</span>
-        </Button>
+        <Tooltip label={addToSearchHint} placement="top" className={classes.addHint}>
+          <Button className={classes.add} aria-label={`Add ${item.label} to the search`} data-test="add-to-search"
+            onPress={add} {...showsWhereItGoes}>
+            <span aria-hidden="true">+</span>
+          </Button>
+        </Tooltip>
       )}
 
       {hasChildren && <Button slot="chevron" className={classes.toggle}>

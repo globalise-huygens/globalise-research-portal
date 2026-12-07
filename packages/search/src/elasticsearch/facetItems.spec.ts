@@ -47,12 +47,13 @@ describe(listValues.name, () => {
     expect(listValues(places, describe).items).toEqual([{ id: 'a', label: 'Jakarta', count: 9 }, { id: 'b', label: 'Banten', count: 3 }]);
   });
 
-  it('lists a hundred values at most, and says how many there are', () => {
-    const many = Array.from({ length: 250 }, (_, at) => ({ value: `v${at}`, count: 250 - at }));
+  it('lists as many values as a list holds at most, and says how many there are', () => {
+    const count = maxListedValues + 150;
+    const many = Array.from({ length: count }, (_, at) => ({ value: `v${at}`, count: count - at }));
     const { items, total } = listValues(many, (value) => ({ label: value }));
     expect(items).toHaveLength(maxListedValues);
     expect(items[0].id).toBe('v0');
-    expect(total).toBe(250);
+    expect(total).toBe(count);
   });
 
   it('gives a value what "add to search" writes for it', () => {

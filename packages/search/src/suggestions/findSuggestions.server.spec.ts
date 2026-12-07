@@ -46,6 +46,35 @@ describe(findSuggestions.name, () => {
         .toEqual([['concept', { size: 3, keepUnused: false }]]);
     });
 
+    it('asks for three times as many when a longer list is asked for, twice at most, and says whether there can be more', async () => {
+      const three = ['Jan', 'Jan Jansz', 'Jan Pietersz'].map((label) => suggestion('person', label));
+      records.mockImplementation((_elastic, field: string) => Promise.resolve(field === 'person' ? three : []));
+      const sizes = () => [...new Set(recordCalls().map(([, , , , size]) => size))];
+
+      // A group that is as long as was asked for can have more
+      expect((await findSuggestions(elastic, { text: 'jan' })).hasMore).toBe(true);
+      expect(sizes()).toEqual([3]);
+
+      records.mockClear();
+      expect((await findSuggestions(elastic, { text: 'jan', more: 1 })).hasMore).toBeUndefined();
+      expect(sizes()).toEqual([9]);
+
+      records.mockClear();
+      await findSuggestions(elastic, { text: 'jan', more: 2 });
+      expect(sizes()).toEqual([27]);
+    });
+
+    it('offers no longer list than the longest', async () => {
+      const many = Array.from({ length: 90 }, (_, at) => suggestion('person', `Jan ${at}`));
+      records.mockResolvedValue(many);
+
+      expect((await findSuggestions(elastic, { text: 'jan', field: 'person' })).hasMore).toBe(true);
+      expect((await findSuggestions(elastic, { text: 'jan', field: 'person', more: 1 })).hasMore).toBe(true);
+      expect(recordCalls().at(-1)?.[4]).toBe(30);
+      expect((await findSuggestions(elastic, { text: 'jan', field: 'person', more: 2 })).hasMore).toBeUndefined();
+      expect(recordCalls().at(-1)?.[4]).toBe(90);
+    });
+
     it('finds an event by its Dutch name, with the number of its documents', async () => {
       const { groups } = await findSuggestions(elastic, { text: 'betaling' });
 

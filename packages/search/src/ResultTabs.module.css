@@ -1,134 +1,68 @@
-/* The column of the results: the tabs, the line above the list, the list and the pages. The tabs
-   are no wider than they need for one row, and so are the results under them */
+/* The tabs, and under them what belongs to the open tab: its filters next to its results */
 .result-tabs {
     display: flex;
-    container-type: inline-size;
     width: 100%;
     min-width: 0;
-    min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: var(--s24, 24px);
-
-    @media (width < 48rem) {
-        display: block;
-    }
 
     .tabs-row {
         width: 100%;
         flex: none;
-        padding-inline: var(--search-side);
+        padding: 0 var(--search-pad) var(--s16, 16px);
     }
 
     /* The message that the tabs could not be counted */
     > p {
-        padding-inline: var(--search-side);
+        padding-inline: var(--search-pad);
     }
 
-    /* The segmented buttons of the viewer (`toggle-group` of the design package), as tabs, with
-       straight corners on every width. They fill the width of the column: two next to each other
-       in a narrow column, four where the longest name with its count fits in a quarter of it, and
-       all in one row when that fits. On a phone a tab is its icon and its count, four in a row */
-    .tabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 100%;
-        height: auto;
-        box-sizing: border-box;
-        /* The borders of the tabs lie over each other */
-        padding: 0 1px 1px 0;
-        border-radius: 0;
-        overflow: visible;
-
-        @container (width >= 43rem) {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-
-        @media (width < 48rem) {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-
-            /* The narrowest phones (320 px, which is a column of 18rem and the room around it): a
-               count of six digits does not fit in a quarter of the column */
-            @container (width < 21rem) {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        /* The widths are those of the column, which has the room on both sides of the tabs in it */
-        @container (width >= 73rem) {
-            display: flex;
-            padding: 0;
-        }
-    }
-
+    /* One group of buttons (Segmented.module.css), in the small size of the viewer's buttons. In
+       one row where that fits; on a narrow screen in as many rows as it takes */
     .tab {
+        height: var(--s32, 32px);
         min-width: 0;
-        margin: 0 -1px -1px 0;
-        border: 1px solid rgb(255 255 255 / 0.7);
-        border-radius: 0;
-        cursor: pointer;
-        letter-spacing: 0;
+        padding: 0;
 
-        /* A name with a count that is too long for its tab is cut short */
-        > span {
-            overflow: hidden;
-            text-overflow: ellipsis;
+        /* The light colours of some types can't be told from white: the icon is as dark as the count */
+        &[data-selected] :global(.entity-tag .icon) {
+            color: inherit;
         }
 
         &[data-selected],
         &[data-focus-visible] {
             z-index: 1;
         }
+    }
 
-        @container (width >= 73rem) {
-            flex: 1 1 auto;
-            margin: 0;
-            border-right-width: 0;
-
-            &:last-child {
-                border-right-width: 1px;
-            }
-        }
-
-        &[data-hovered] {
-            background: rgb(255 255 255 / 0.2);
-        }
-
-        &[data-selected] {
-            background: var(--search-selected);
-            color: var(--color-brand-black, #0c0a09);
-
-            /* The light colours of some types can't be told from the parchment: the icon is as dark as the count */
-            :global(.entity-tag .icon) {
-                color: inherit;
-            }
-        }
+    /* What is in a tab reaches to its sides: the pointer on any of it shows the tooltip */
+    .content {
+        display: inline-flex;
+        height: 100%;
+        min-width: 0;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s4, 4px);
+        padding-inline: var(--s8, 8px);
     }
 
     .icon {
         opacity: 1;
     }
 
-    /* On a phone the name of a tab is not shown, and so its count has no brackets. A screen
-       reader still reads the name */
-    @media (width < 48rem) {
-        .tab {
-            gap: var(--s4, 4px);
-            padding-inline: var(--s4, 4px);
-        }
+    /* The name of a tab is shown on the open one. A screen reader reads it on every tab */
+    .tab:not([data-selected]) .label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 
-        .label {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-
-        .bracket {
-            display: none;
-        }
+    .tab[data-selected] .label {
+        font-weight: 500;
     }
 
     .count {
@@ -142,20 +76,32 @@
         opacity: 0.5;
     }
 
-    .panel {
+    /* The filters and the results of the open tab. The filters are a grey panel against the left
+       side, as the sidebar of the viewer, down to the end of the page */
+    .of-tab {
         display: flex;
-        min-height: 0;
+        min-height: 18rem;
         flex: 1 1 auto;
         flex-direction: column;
         outline: none;
-
-        @media (width < 48rem) {
-            display: block;
-        }
 
         &[data-focus-visible] {
             outline: 2px solid var(--color-ring, #29bfcc);
             outline-offset: -2px;
         }
+
+        @media (width >= 48rem) {
+            display: grid;
+            grid-template-columns: var(--filters-width) minmax(0, 1fr);
+            align-items: start;
+            border-top: 1px solid rgb(255 255 255 / 0.1);
+            background: linear-gradient(to right, var(--color-neutral-800, #363636) var(--filters-width), transparent 0);
+        }
+    }
+
+    .results {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
     }
 }

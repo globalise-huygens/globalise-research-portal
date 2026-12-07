@@ -1,6 +1,6 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
-  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, queryReading, resultOrder, results, resultTab, resultTabs,
+  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, resultOrder, resultRange, results, resultTab, resultTabs,
   selectedFilters, tabLabels,
 } from './searchPage.ts';
 
@@ -8,6 +8,7 @@ const describe = it.describe;
 
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 const right = async (locator: Locator) => { const { x, width } = await box(locator); return Math.round(x + width); };
+const bottom = async (locator: Locator) => { const { y, height } = await box(locator); return y + height; };
 
 async function open(page: Page, path: string) {
   await page.goto(path);
@@ -18,92 +19,94 @@ async function open(page: Page, path: string) {
 // The row of tabs itself, without the room on both sides of it
 const tabList = (page: Page) => resultTabs(page).getByRole('tablist');
 
-// How the parts of the page line up (Lodewijk, 3 and 5 December; DECISIONS.md 116 and 241)
+// The panel of the filters, and the list of the filters that scrolls in it
+const filters = (page: Page) => page.getByTestId('filters');
+const filterList = (page: Page) => filters(page).getByTestId('facet').first().locator('..');
+
+const scrollToEnd = (page: Page) => page.evaluate(() => {
+  const scroller = document.querySelector('.site-content')!;
+  scroller.scrollTop = scroller.scrollHeight;
+});
+
+// How the parts of the page line up (the feedback of the design colleague, 7 December;
+// DECISIONS.md 276 to 281)
 describe('search layout', () => {
   for (const width of [1920, 1440, 1100]) {
     describe(`at ${width} px`, () => {
       it.use({ viewport: { width, height: 900 } });
 
-      it('shows every tab without scrolling, and ends the order, the results and the page sizes where the tabs end', async ({ page }) => {
-        await open(page, '/search?tab=ships');
-        const tabsRight = await right(tabList(page));
+      it('has the search bar over the full width, then the tabs, and under the tabs the filters next to the results', async ({ page }) => {
+        await open(page, '/search?q=batavia');
+        const bar = await box(page.getByTestId('search-field'));
+        const expansion = await box(page.getByTestId('query-expansion'));
+        const tabs = await box(tabList(page));
+        const panel = await box(filters(page));
 
+        // The bar, and the line about the variants under it, from one side of the page to the other
+        expect(bar.x).toBeLessThanOrEqual(24);
+        expect(bar.x + bar.width).toBeGreaterThanOrEqual(width - 40);
+        expect(expansion.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+        expect(expansion.x).toBeLessThanOrEqual(24);
+        expect(expansion.width).toBeGreaterThanOrEqual(bar.width - 1);
+
+        // The tabs under those, in one row
+        expect(tabs.y).toBeGreaterThanOrEqual(expansion.y + expansion.height);
         for (const label of tabLabels) {
-          const tab = await box(resultTab(page, label));
-          expect(tab.x + tab.width, label).toBeLessThanOrEqual(tabsRight + 1);
+          expect((await box(resultTab(page, label))).y, label).toBe((await box(resultTab(page, 'Documents'))).y);
           await expect(resultTab(page, label), label).toBeInViewport();
         }
-        expect(await right(resultTab(page, width >= 1920 ? 'Concepts' : 'Ships'))).toBeCloseTo(tabsRight, -1);
-        expect(await right(page.getByRole('radiogroup', { name: 'Order of the results' }))).toBeCloseTo(tabsRight, -1);
-        expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(tabsRight, -1);
-        expect(await right(results(page).first())).toBeCloseTo(tabsRight, -1);
+
+        // Under the tabs: the filters against the left side, and the results next to them
+        expect(panel.x).toBe(0);
+        expect(panel.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+        expect((await box(resultRange(page))).y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+        expect((await box(results(page).first())).x).toBeGreaterThanOrEqual(panel.x + panel.width);
+        await expect(facetSearch(page)).toHaveAttribute('placeholder', 'Search the filters');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       });
 
-      it('has the filters as a panel against the left side, from the site header to the end of the page', async ({ page }) => {
-        await open(page, '/search?q=batavia');
+      it('ends the order, the results and the page sizes at the same place', async ({ page }) => {
+        await open(page, '/search?tab=ships');
+        const resultsRight = await right(results(page).first());
 
-        // The search field of the filters is the first thing in the panel, above the search bar
-        const field = await box(page.getByTestId('facet-search'));
-        const bar = await box(page.getByTestId('search-field'));
-        const header = await box(page.locator('.site-header'));
-        expect(field.x).toBeLessThanOrEqual(24);
-        expect(field.y - (header.y + header.height)).toBeLessThanOrEqual(24);
-        expect(field.y).toBeLessThan(bar.y);
-        expect(field.x + field.width).toBeLessThan(bar.x);
-        await expect(facetSearch(page)).toHaveAttribute('placeholder', 'Search the filters');
+        expect(await right(page.getByRole('radiogroup', { name: 'Order of the results' }))).toBeCloseTo(resultsRight, -1);
+        expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(resultsRight, -1);
+      });
 
-        // With few filters too, the grey of the panel goes down to the end of the screen: the
-        // frame of the page is that high, and the grey behind the filters fills its first column
+      it('has the grey of the filters down to the end of the page, with few results too', async ({ page }) => {
         await page.goto('/search?q=qqqxyzzy');
         await expectTabsCounted(page);
-        const frame = await page.getByRole('region', { name: 'Filters' }).evaluate((filters) => {
-          const page = filters.parentElement!;
-          return { bottom: Math.round(page.getBoundingClientRect().bottom), ground: getComputedStyle(page, '::before').backgroundColor };
-        });
+
+        const frame = await page.getByRole('tabpanel').evaluate((panel) => ({
+          bottom: Math.round(panel.getBoundingClientRect().bottom), ground: getComputedStyle(panel).backgroundImage,
+        }));
         expect(frame.bottom).toBe(900);
-        expect(frame.ground).toBe('rgb(54, 54, 54)');
+        expect(frame.ground).toContain('rgb(54, 54, 54)');
       });
     });
   }
 
-  it('has the bar, the tabs and the results in the middle of the room next to the filters on a large screen', async ({ page }) => {
+  it('has the results in the middle of the room next to the filters on a large screen, and the bar over all of it', async ({ page }) => {
     await page.setViewportSize({ width: 2200, height: 900 });
     await open(page, '/search?q=batavia');
-    const tabs = await box(tabList(page));
-    const filters = await box(page.getByTestId('facet').first());
+    const panel = await box(filters(page));
     const bar = await box(page.getByTestId('search-field'));
     const result = await box(results(page).first());
 
     // As much room between the filters and the results as right of the results
-    const roomLeft = tabs.x - (filters.x + filters.width);
-    const roomRight = 2200 - (tabs.x + tabs.width);
+    const roomLeft = result.x - (panel.x + panel.width);
+    const roomRight = 2200 - (result.x + result.width);
     expect(roomLeft).toBeGreaterThan(100);
     expect(Math.abs(roomLeft - roomRight)).toBeLessThanOrEqual(2);
-    // The bar and a result start and end where the tabs do
-    for (const part of [bar, result]) {
-      expect(Math.abs(part.x - tabs.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(part.x + part.width - (tabs.x + tabs.width))).toBeLessThanOrEqual(1);
-    }
+    expect(bar.width).toBeGreaterThanOrEqual(2200 - 50);
     // The parchment under the results is wider than they are: it reaches from the filters to the edge of the screen
     const parchment = await box(results(page).first().locator('..'));
-    expect(Math.abs(parchment.x - (filters.x + filters.width))).toBeLessThanOrEqual(1);
+    expect(Math.abs(parchment.x - (panel.x + panel.width))).toBeLessThanOrEqual(1);
     expect(Math.round(parchment.x + parchment.width)).toBe(2200);
   });
 
-  it('puts the tabs in one row on a wide screen, and four next to each other on a narrower one', async ({ page }) => {
-    await page.setViewportSize({ width: 1920, height: 900 });
-    await open(page, '/search');
-    expect((await box(resultTab(page, 'Conversions'))).y).toBe((await box(resultTab(page, 'Documents'))).y);
-
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await expect.poll(async () => (await box(resultTab(page, 'Organisations'))).y).toBeGreaterThan((await box(resultTab(page, 'Documents'))).y);
-    expect((await box(resultTab(page, 'Ships'))).y).toBe((await box(resultTab(page, 'Documents'))).y);
-    expect((await box(resultTab(page, 'Organisations'))).x).toBe((await box(resultTab(page, 'Documents'))).x);
-  });
-
-  // The largest counts are those of a search for everything. Below 768 px a tab shows its count
-  // without its name, which is there for a screen reader, one pixel wide
+  // The largest counts are those of a search for everything. A tab that is not open shows its
+  // count without its name, which is there for a screen reader, one pixel wide
   it('shows what a tab shows whole, its name and its count or its count alone, at every width between a phone and a wide screen', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '/search');
@@ -118,25 +121,31 @@ describe('search layout', () => {
     }
   });
 
-  // Lodewijk, 4 December: straight edges, as most of the viewer has, on every width
+  // The feedback of the design colleague, 7 December: round after all, as "Scan | Text" of the
+  // viewer, which was measured: corners of 4px, the chosen button white, the others grey
   for (const width of [1920, 1100, 390]) {
-    it(`has straight corners on the tabs, the order, the pages and the page sizes at ${width} px`, async ({ page }) => {
+    it(`has the round corners and the colours of the viewer's buttons on the tabs, the order and the page sizes at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await open(page, '/search?q=batavia');
 
-      const buttons = [
-        resultTabs(page).getByRole('tab'),
-        page.getByRole('radiogroup', { name: 'Order of the results' }),
-        page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio'),
-        page.getByRole('radiogroup', { name: 'Results per page' }),
-        page.getByRole('radiogroup', { name: 'Results per page' }).getByRole('radio'),
-        page.getByRole('navigation', { name: 'Pages of results' }).getByRole('button'),
-      ];
-      for (const kind of buttons) {
-        const corners = await kind.evaluateAll((elements) => elements.map((element) => getComputedStyle(element).borderRadius));
-        expect(corners.length).toBeGreaterThan(0);
-        expect(new Set(corners)).toEqual(new Set(['0px']));
+      const groups = [
+        [tabList(page), 'tab'],
+        [page.getByRole('radiogroup', { name: 'Order of the results' }), 'radio'],
+        [page.getByRole('radiogroup', { name: 'Results per page' }), 'radio'],
+      ] as const;
+      for (const [group, role] of groups) {
+        await expect(group).toHaveCSS('border-radius', '4px');
+        await expect(group).toHaveCSS('border-top-width', '1px');
+        const chosen = group.locator('[data-selected]');
+        await expect(chosen).toHaveCount(1);
+        await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+        await expect(chosen).toHaveCSS('color', 'rgb(12, 10, 9)');
+        const other = group.getByRole(role).and(page.locator(':not([data-selected])')).first();
+        await expect(other).toHaveCSS('color', 'rgba(255, 255, 255, 0.65)');
+        // A button fills its place in the group: the corners are those of the group
+        expect((await box(other)).height).toBe(32);
       }
+      await expect(page.getByTestId('search-field')).toHaveCSS('border-radius', '4px');
     });
   }
 
@@ -163,120 +172,71 @@ describe('search layout', () => {
     await expect(page.getByRole('tooltip')).toContainText('0 results');
   });
 
-  it('keeps no room for the selected filters when there are none, and shows them right under the line of the query', async ({ page }) => {
+  it('shows the chips of the selected filters under the tabs, above the results, and leaves the tabs where they are', async ({ page }) => {
     await open(page, '/search?q=batavia');
-    const bottomOf = async (locator: Locator) => { const { y, height } = await box(locator); return y + height; };
-    const underLine = async () => (await box(tabList(page))).y - await bottomOf(queryReading(page));
-
     await expect(selectedFilters(page)).toBeHidden();
-    const withoutFilters = await underLine();
-    // "Expand words" and the room around it, and nothing else: no empty row, no line
-    expect(withoutFilters).toBeLessThan(64);
+    const { y } = await box(tabList(page));
 
     await open(page, '/search?q=batavia&date=1700:1750');
     const chip = selectedFilters(page).getByTestId('selected-filter');
 
     await expect(chip).toHaveText(/Date: 1700–1750/);
-    const fromLine = (await box(chip)).y - await bottomOf(queryReading(page));
-    expect(fromLine).toBeGreaterThanOrEqual(4);
-    expect(fromLine).toBeLessThanOrEqual(12);
-    // The tabs are lower by the chip and the room above it
-    expect(await underLine() - withoutFilters).toBe((await box(chip)).height + fromLine);
-    expect(await selectedFilters(page).evaluate((filters) => getComputedStyle(filters.parentElement!).borderBottomWidth)).toBe('0px');
-  });
-
-  it('keeps the room of the selected filters on a tab without them while another tab has them: the tabs stay where they are', async ({ page }) => {
-    await open(page, '/search?q=batavia&places.country=Japan');
-    await expect(selectedFilters(page)).toBeHidden();
-    const { y } = await box(tabList(page));
-
-    await resultTab(page, 'Places').click();
-
-    await expect(selectedFilters(page).getByTestId('selected-filter')).toHaveText(/Country: Japan/);
     expect((await box(tabList(page))).y).toBe(y);
-
-    await open(page, '/search?q=batavia');
-    expect((await box(tabList(page))).y).toBeLessThan(y);
+    expect((await box(chip)).y).toBeGreaterThanOrEqual(await bottom(tabList(page)));
+    expect(await bottom(chip)).toBeLessThanOrEqual((await box(resultRange(page))).y);
+    expect((await box(chip)).x).toBeGreaterThanOrEqual(await right(filters(page)));
   });
 
-  // The facets and the results scroll with the page; the shorter of the two stays (DECISIONS.md 138)
+  // The search bar and the search field of the filters stay in view (DECISIONS.md 279)
   describe('scrolling', () => {
-    const scrollToEnd = (page: Page) => page.evaluate(() => {
-      const scroller = document.querySelector('.site-content')!;
-      scroller.scrollTop = scroller.scrollHeight;
-    });
+    it.use({ viewport: { width: 1440, height: 800 } });
 
-    it('keeps the end of the results in view while a longer list of facets scrolls on', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 800 });
-      await open(page, '/search?tab=places&q=ambon');
-      const pages = page.getByRole('navigation', { name: 'Pages of results' });
-      await expect(facet(page, 'Map').locator('canvas')).toBeAttached();
-
-      await scrollToEnd(page);
-
-      // The end of both columns is at the end of the page
-      await expect(pages).toBeInViewport();
-      await expect(facet(page, 'Map').locator('canvas')).toBeInViewport();
-      const lastResult = await box(results(page).last());
-      expect(lastResult.y + lastResult.height).toBeLessThanOrEqual(800);
-    });
-
-    it('keeps the facets in view while a longer list of results scrolls on', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 800 });
-      // The concepts have two short facets; fifty results are longer
-      await open(page, '/search?tab=concepts');
-      await pageSize(page, 50).click();
-      await expect(results(page)).toHaveCount(50);
-
-      await scrollToEnd(page);
-
-      // The last facet has not scrolled away with the results
-      await expect(results(page).last()).toBeInViewport();
-      await expect(facet(page, 'Collection')).toBeInViewport();
-    });
-
-    const scrollBy = (page: Page, distance: number) => page.evaluate((by) => {
-      document.querySelector('.site-content')!.scrollTop += by;
-    }, distance);
-
-    it('brings the top of a long list of facets back when the page scrolls up a little', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 600 });
+    it('keeps the search bar at the top, and the panel of the filters under it, while the results scroll', async ({ page }) => {
       await open(page, '/search?tab=persons');
       await pageSize(page, 50).click();
       await expect(results(page)).toHaveCount(50);
-      const facets = page.getByTestId('facet').first().locator('..');
-      const view = await page.evaluate(() => document.querySelector('.site-content')!.clientHeight);
-      // The facets are longer than the screen, and the results longer than the facets
-      const longer = (await box(facets)).height - view;
-      expect(longer).toBeGreaterThan(200);
+      const header = await bottom(page.locator('.site-header'));
 
-      // Far down the results the end of the facets is in view, and their search field is not
-      await scrollBy(page, longer + 1500);
-      await expect(facetSearch(page)).not.toBeInViewport();
+      await scrollToEnd(page);
 
-      // Scrolling up by what was out of view brings their top back, not the top of the page
-      await scrollBy(page, -(longer + 50));
+      await expect(page.getByRole('navigation', { name: 'Pages of results' })).toBeInViewport();
+      // The bar is right under the header of the site, and the filters right under the bar
+      const bar = await box(page.getByTestId('search-bar'));
+      expect(Math.round(bar.y)).toBe(Math.round(header));
+      await expect(page.getByTestId('search-field')).toBeInViewport();
+      expect(Math.round((await box(filters(page))).y)).toBe(Math.round(bar.y + bar.height));
+      await expect(page.getByTestId('filters-heading')).toBeInViewport();
       await expect(facetSearch(page)).toBeInViewport();
-      expect(await page.evaluate(() => document.querySelector('.site-content')!.scrollTop)).toBeGreaterThan(1000);
+      // The panel ends at the end of the screen
+      expect(Math.round(await bottom(filters(page)))).toBeLessThanOrEqual(800);
     });
 
-    it('keeps a level where it is when it is opened and the facets become longer than the screen', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      // Three short facets, which fit on the screen, next to fifty results
-      await open(page, '/search?tab=concepts');
+    it('scrolls the filters in their panel, under their search field, which stays', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      const list = filterList(page);
+      const field = await box(page.getByTestId('facet-search'));
+      await expect(facet(page, 'Map').locator('canvas')).toBeAttached();
+      expect(await list.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(200);
+
+      await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+
+      await expect(facet(page, 'Map').locator('canvas')).toBeInViewport();
+      await expect(facet(page, 'Date').getByTestId('histogram')).not.toBeInViewport();
+      expect((await box(page.getByTestId('facet-search'))).y).toBe(field.y);
+      // The page itself has not moved
+      expect(await page.evaluate(() => document.querySelector('.site-content')!.scrollTop)).toBe(0);
+    });
+
+    it('keeps the + menu with the bar, where it can be used, when the page is scrolled', async ({ page }) => {
+      await open(page, '/search?tab=persons');
       await pageSize(page, 50).click();
       await expect(results(page)).toHaveCount(50);
-      await scrollBy(page, 900);
-      const commodities = facet(page, 'Broader concept').getByRole('row', { name: 'commodities', exact: true });
-      await expect(commodities).toBeInViewport();
-      const before = (await box(commodities)).y;
+      await scrollToEnd(page);
 
-      // Its first level and the levels below that: far more than fits
-      await commodities.locator('button[slot="chevron"]').click();
-      await expect(commodities).toHaveAttribute('aria-expanded', 'true');
+      await page.getByTestId('query-builder-toggle').click();
 
-      await expect.poll(async () => Math.abs((await box(commodities)).y - before)).toBeLessThanOrEqual(2);
-      await expect(commodities).toBeInViewport();
+      await expect(page.getByTestId('query-builder')).toBeInViewport();
+      await expect(page.getByTestId('query-builder').getByRole('button', { name: 'Person', exact: true })).toBeInViewport();
     });
   });
 
@@ -289,19 +249,29 @@ describe('search layout', () => {
       const { x, y, width: wide, height } = await box(order);
 
       expect(x + wide).toBeLessThanOrEqual(width);
+      expect(y).toBeGreaterThan((await box(resultOrder(page, 'Relevance'))).y);
       // The button itself is what is there, not the list under it
       expect(await order.evaluate((button, [left, top]) => button.contains(document.elementFromPoint(left, top)),
         [x + wide / 2, y + height / 2])).toBe(true);
       await order.click();
       await expect(order).toHaveAttribute('aria-checked', 'true');
 
-      // Every order has a border on its four sides: the last of the first line too, which is
-      // not the last of the group (Lodewijk, 7 December; DECISIONS.md 255)
-      for (const side of ['top', 'right', 'bottom', 'left']) {
-        expect(await page.getByTestId('result-sort').getByRole('radio').evaluateAll((orders, name) =>
-          orders.map((button) => getComputedStyle(button).getPropertyValue(`border-${name}-width`)), side), side)
-          .toEqual(['1px', '1px', '1px', '1px']);
-      }
+      // The group is closed on its four sides and has its round corners, on two lines too: the
+      // line around it is its own, and the orders of a line fill the line (DECISIONS.md 276)
+      const group = page.getByTestId('result-sort');
+      await expect(group).toHaveCSS('border-radius', '4px');
+      const inside = (await box(group)).width - 2;
+      const lines = await group.getByRole('radio').evaluateAll((orders) => {
+        const widths = new Map<number, number>();
+        orders.forEach((button) => {
+          const { top, width: buttonWidth } = button.getBoundingClientRect();
+          widths.set(Math.round(top), (widths.get(Math.round(top)) ?? 0) + buttonWidth);
+        });
+        return [...widths.values()];
+      });
+      expect(lines.length).toBeGreaterThan(1);
+      // The orders of a line, with the lines of 1px between them, are as wide as the group
+      lines.forEach((line) => expect(inside - line).toBeLessThanOrEqual(4));
     });
   }
 
@@ -319,16 +289,57 @@ describe('search layout', () => {
   describe('on a phone-width screen', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('opens the filters on the right, where their button is', async ({ page }) => {
+    it('has the button of the filters in front of their search field, and opens the filters from the left', async ({ page }) => {
       await open(page, '/search?tab=ships');
       const button = page.getByRole('button', { name: 'Open filters' });
-      expect((await box(button)).x).toBeGreaterThan(195);
+      const field = page.getByTestId('open-facet-search');
+
+      // Under the tabs, the button at the left and the field behind it
+      expect((await box(button)).x).toBeLessThan(20);
+      expect((await box(field)).x).toBeGreaterThanOrEqual(await right(button));
+      expect((await box(button)).y).toBeGreaterThanOrEqual(await bottom(tabList(page)));
+      await expect(field).toHaveText('Search the filters');
 
       await button.click();
 
-      const filters = await box(page.getByRole('dialog'));
-      expect(Math.round(filters.x + filters.width)).toBe(390);
-      expect(filters.x).toBeGreaterThan(0);
+      // Against the left side, once it has come in
+      await expect.poll(async () => (await box(page.getByRole('dialog'))).x).toBe(0);
+      const panel = await box(page.getByRole('dialog'));
+      expect(Math.round(panel.x + panel.width)).toBeLessThan(390);
+      await expect(page.getByRole('dialog').getByTestId('filters-heading')).toHaveText('Filter ships');
+      // The same row at the top of the panel: the button that closes it, in front of the field
+      const close = page.getByRole('button', { name: 'Close filters' });
+      expect((await box(close)).x).toBeLessThan(20);
+      expect((await box(page.getByRole('dialog').getByTestId('facet-search'))).x).toBeGreaterThanOrEqual(await right(close));
+      await expect(facetSearch(page)).not.toBeFocused();
+
+      await close.click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+    });
+
+    it('opens the filters with their search field ready to type in, from the field under the tabs', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+
+      await page.getByTestId('open-facet-search').click();
+
+      await expect(facetSearch(page)).toBeFocused();
+      await page.keyboard.type('texel');
+      await expect(facet(page, 'Place').getByRole('row', { name: 'Texel', exact: true })).toBeVisible();
+      // The field under the tabs has what was typed, when the panel is closed
+      await page.getByRole('button', { name: 'Close filters' }).click();
+      await expect(page.getByTestId('open-facet-search')).toHaveText('texel');
+    });
+
+    it('keeps the search bar and the row of the filters at the top while the results scroll', async ({ page }) => {
+      await open(page, '/search?tab=ships');
+      const header = await bottom(page.locator('.site-header'));
+
+      await scrollToEnd(page);
+
+      const bar = await box(page.getByTestId('search-bar'));
+      expect(Math.round(bar.y)).toBe(Math.round(header));
+      expect(Math.round((await box(page.getByTestId('filters-row'))).y)).toBe(Math.round(bar.y + bar.height));
+      await expect(page.getByRole('button', { name: 'Open filters' })).toBeInViewport();
     });
 
     it('shows the button for the actions of the bar on the white of the bar, with a ring that shows there', async ({ page }) => {

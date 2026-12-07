@@ -4,6 +4,8 @@
     align-items: center;
     gap: var(--s8, 8px) var(--s12, 12px);
     margin-bottom: 0;
+    /* Above the results, as wide as they are */
+    padding: var(--s12, 12px) var(--search-side) 0;
     font-size: var(--text-xs, 0.75rem);
     line-height: 1rem;
     overflow-x: auto;
@@ -84,7 +86,7 @@
     }
 
     @media (width < 48rem) {
-        padding-block: var(--s8, 8px);
+        padding-block: var(--s8, 8px) 0;
         overflow: visible;
 
         .facets {
@@ -111,20 +113,11 @@
 .selection[data-wraps] {
     flex-wrap: wrap;
     max-height: min(8.5rem, 30dvh);
-    padding-block: 0;
+    padding: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
 
     .facets {
         display: contents;
-    }
-}
-
-/* As high as a chip: the room of the chips of another tab. A phone keeps no room */
-.room {
-    height: var(--s28, 28px);
-
-    @media (width < 48rem) {
-        display: none;
     }
 }

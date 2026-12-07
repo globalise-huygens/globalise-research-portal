@@ -7,12 +7,16 @@
         width: 100%;
     }
 
+    /* What the card of a place is attached to: a line through the pointer, some way up and down.
+       The card opens under or above its end, clear of the place: the room around the card that
+       the pointer crosses on its way to it (`.popover-card::before`) is not over the place */
     .anchor {
         position: absolute;
         left: 0;
         top: 0;
         width: 1px;
-        height: 1px;
+        height: 24px;
+        margin-top: -12px;
         pointer-events: none;
     }
 }

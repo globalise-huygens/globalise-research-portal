@@ -5482,3 +5482,273 @@ should point to data.globalise.etc anymore. Use id.globalise.nl instead".
     will conflict there; keep our version.
   - #340 (approved): configurable addresses of Elasticsearch and kweepeer, in
     `client.server.ts`, `selectTextRangeMappings.server.ts` and the query expansion.
+
+## The feedback of the design colleague (7 December 2026, task 17)
+
+Lodewijk, 7 December: "My design colleague gave feedback on the search design. Let's work on
+this in one big task", with a list of points. One branch, `search-vibe-17-design-feedback`, and
+one pull request. The decisions below follow his list.
+
+### 275. Before the work: upstream pull requests and the live indexes
+
+- **Indexes** (`/_cat/indices`, 7 December, evening): as in decision 259, but for `autocomplete`
+  (771,951 documents, was 771,467). Nothing that this task uses changed.
+- **Open upstream pull requests that touch what this changes:**
+  - #192 (jonaschlegel, "Show person places on a globe"): rewrites `WorldMap.tsx` so that the
+    card of a place is the shared popover card, which stays open while the pointer goes onto
+    it. Decision 286 takes that direction, with the popover card as it is in the design
+    package now, and without the rest of #192 (the controls, the keyboard, the list of places).
+    The sync after #192 is merged will conflict in `WorldMap.tsx`: take upstream's, and keep
+    `placeRadius`.
+  - #358 (BasLee): the button of a facet's heading without `aria-label`. Our heading names what
+    a press does ("Close Date"); not touched here.
+  - #356 (BasLee): see decision 274. Not touched here.
+  - #281 and #282 (jonaschlegel, the query guide): no change since decision 174.
+- **Upstream `main`** (`f16887bd`) is in `search-vibe` already (decision 274).
+
+### 276. The buttons are round again, and what is chosen is white (overwrites the straight corners of 4 December and "what is selected is in the parchment" of decision 241)
+
+The feedback: "button should rounded after all; check the viewer for the exact specifications;
+look especially at the Scan Text button: when inactive it becomes grey with a very thin white
+outline; and this is segmented button", for the tabs, the order and the size of a page.
+
+- **Measured in the viewer** ("Scan | Text", `ToggleGroup` of `@globalise/design`): corners of
+  4px on the outside of the group; a line of 1px, white at 70%; a button that is not chosen
+  white at 12% with text white at 65%, and at 18% under the pointer; the chosen one white with
+  black text. "Scan | Text" is the regular size (40px, 14px text); the small size is 32px with
+  12px text.
+- **So**: the tabs, the order and the size of a page are that group as the design package
+  draws it, in the small size (the feedback: "make them smaller"). The overrides for straight
+  corners and for the parchment are gone. `--search-selected` is white, so the open item of the
+  + menu and its button are white too.
+- **A group that wraps.** The viewer's group is one line; the tabs and the order go on two
+  lines on a phone. `Segmented.module.css` keeps the look there: the line around the group is
+  the group's own border, with round corners, and the lines between the buttons are the ground
+  of the group, which shows through gaps of 1px. The grey of a button is mixed into a colour of
+  its own for that (`color-mix`, white 12% on `neutral-900`), which is the colour the viewer's
+  button has on its bar.
+- **Other buttons and fields**: the search bar, the search field of the filters and the items
+  of the + menu have corners of 4px, as the fields and buttons of the viewer; the two ways of
+  the card of a pill are a round group. Not round: the pills, the chips of the selected
+  filters, the checkboxes and the labels of the scans, which are no buttons, and the panels and
+  cards, which are straight in the viewer.
+- **To go back to the parchment**: one variable, `--search-selected`, and the colour of
+  `.toggle[data-selected]` in `Segmented.module.css`.
+
+### 277. A tab: the open one with its name and its number, the others an icon and a rounded number
+
+"the active tab should get an icon with text and exact count; the other ones just icon and
+rounded count '(~ 3k)'".
+
+- The open tab: icon, name, "(44,736)". Another tab: icon and "(~ 45k)". Below a thousand a
+  number is not rounded ("(47)"); from a million on it has one decimal ("~ 1.2M"); a number
+  that is exactly that has no "~" (`toRoundedCountText`, with unit tests). The dash and the
+  question mark are as they were.
+- **The name and the number itself are in a tooltip** of every tab, and the reason of a tab
+  that can't search the query. A screen reader reads the name on every tab, as before.
+- This is on every width, so it overwrites decision 236 (a phone had the icon and the exact
+  number): the tabs of a phone are two rows now.
+
+### 278. The frame: the bar over the full width, then the tabs, then the filters next to the results (overwrites the frame of decision 241)
+
+"search bar and things that are related to it (explanation, query expansion) should fit the full
+width; the filters and the entity tabs should go beneath", and "filter should go under entity
+tabs icons; it should be clear that a filter only applies to one tab".
+
+- From the top: the search bar; the line that reads the query and its problems; the notices and
+  the query expansion; the tabs; and under the tabs the panel of the filters next to the
+  results. The chips of the selected filters are under the tabs too, above the results.
+- **The filters are in the panel of the open tab** (`TabPanel`), with the results. That is what
+  they are, and it is needed: see ARCHITECTURE.md, "The frame of the page".
+- The results are still in the middle of their column on a large screen (decision 242); the
+  bar and the tabs are as wide as the page.
+
+### 279. The search bar and the search field of the filters stay in view
+
+"the search bars (the full width one and the filter one) should be sticky".
+
+- **The bar** sticks to the top of the page, with what is about the text in it: the + menu,
+  the line that reads the query, and its problems. The problems because a query with an error
+  is not searched, and the message has to be where the bar is; the menu because it writes in
+  the bar. The query expansion and the tabs scroll away.
+- **The filters** are a panel that sticks under the bar and is as high as the rest of the
+  screen at most. Its heading and its search field are at its top and stay there; the filters
+  scroll under them, as the panels in the sidebar of the viewer do.
+- This replaces `useStaysInView` (decision 138: the shorter of the filters and the results
+  stayed in view), which is removed: the panel no longer scrolls with the page.
+- A cost: on a screen that is not high, the bar with its line takes about 100px of every
+  screen of results.
+
+### 280. On a phone the filters come in from the left, and their button is in front of their search field (overwrites the place of the button in decision 224)
+
+"on mobile, the filters bar should come in from the left; I guess I'd find it logical to also
+move the button that expands it to the left (i.e. to the left of the filter search bar)".
+
+- Under the tabs is a row with the button and, behind it, the search field of the filters. The
+  row sticks under the search bar (decision 279).
+- **The field in the row opens the panel**: it looks as the search field and is a button, which
+  opens the panel with the real field ready to type in. Two fields with one text, one of them
+  under a panel, would be one too many for the keyboard of a phone and for a screen reader.
+- The open panel has the same row at its top, with the button that closes it. The panel slides
+  in (not with "reduce motion").
+- The button was next to the search bar. It is of the filters, which are of the open tab, so
+  it is under the tabs now.
+
+### 281. A filter scrolls in its own frame; "Show more" is gone (overwrites "Ten values, then Show more" of decision 102 and decision 254)
+
+"remove 'show more' from facets; instead facets should have endless scroll, but only within a
+fixed height container within the facet bar (cf the viewer sidebar)".
+
+- The values of a filter are in a frame of at most 17rem (about eight values), or 45% of a low
+  screen. A longer list scrolls in it. The list draws the rows in view (it did already), so it
+  can be long.
+- **A list holds 1,000 values** (`maxListedValues`, was 100, which "Show more" stopped at). The
+  server counted and named every value of a facet already and sent the first hundred; it sends
+  the first thousand now, about 80 kB for the longest. A facet with more values (the places of
+  the persons: 6,312) says so under its list, and that the search field finds the others.
+- On a phone too, where decision 254 made a filter as high as its values: that was for a list
+  that was cut off above its "Show more". A list in a list that scrolls is harder to scroll
+  with a finger; said in the pull request.
+
+### 282. The pages of the results: the browser of the viewer's scans
+
+"reuse component from viewer for the pagination in results", with a screenshot of the bar under
+a scan: ⏮ ‹ Scan 4 of 2298 › ⏭.
+
+- **The component itself**: `PrevNextInputBrowser` of `@globalise/manifest`, with "Page" for
+  "Scan", between a button for the first page and one for the last, as
+  `ManifestCanvasNavigation` has them. The number can be typed.
+- **A new entry of the manifest package**, `@globalise/manifest/navigation`, exports it with
+  `TooltipIconButton` and the class of its buttons. The main entry of that package is the whole
+  viewer (OpenSeadragon and the rest), which the search page should not load.
+- **Its look is repeated** in `Pagination.module.css`: the viewer's rules are for what is
+  inside `.manifest-viewer`. A question for the dev team: move the component and its styles to
+  `@globalise/design`, so that both pages use one set of rules?
+- The page numbers "1 2 3 … 9" are gone, and `toShownPages` with them.
+- The size of a page stays next to it, as a round group (decision 276).
+
+### 283. The badge of a result is that of the catalog; the dates are from the left
+
+"entity icons for in list of search results: use the exact design from catalog pages", and "dates
+in results list aligned left (date begin / date end), also the '-', also 'active'".
+
+- **Looked at** on globalise.nl/catalog: the lists of persons, places, organisations, polities,
+  ships and conversions have `EntityTypeBadge` of `@globalise/object-card` (the tint of the
+  type on dark, a line in its colour, the icon, the type in capitals). A result has that
+  component. The catalog has no badge for a document, and no list of concepts: those two have
+  the same badge of the design package (`EntityBadge`) with their own icon.
+- The badge was in the full colour of its type, from the design of glob-portal-infomodel#158
+  (decision 91). On the paper of a result the dark badge of the catalog stands out more.
+- The badge, "active", the dates and the dash between them start at the left side.
+
+### 284. Tooltips and cards are those of the viewer
+
+"all the hovers should show an info card that is styled like in the viewer, so straight edges,
+grey, etc." and "all the tooltip hovers should be correct hover style (cf viewer)".
+
+- **No native tooltip is left** (`title`) but in the text of the search bar: a pill still has
+  its type and its whole name in one, and an underlined part of a query its problem. The editor
+  draws those inside the line of the bar, which cuts off what is drawn outside it, so a tooltip
+  of our own does not fit there. A click on a pill opens its card, which has the same; the
+  problems are also under the bar. What else had one has the tooltip of the design package
+  (`Tooltip`: grey, straight corners), which the viewer has on its buttons: a tab, the
+  place of a document in the archive, the explanation of "Expand words", the headings of the +
+  menu, the values of its tree, "dynamic" and "static", and the › of a suggestion (in the list
+  of the editor, with CSS: the editor has no components).
+- `Hint.tsx` is that tooltip for what is no control. It opens for a pointer only; what it says
+  is also in the name or the description of the element, as before.
+- **The bars of the date**: the same tooltip, a size larger (the feedback: "make this also
+  slightly bigger"), with the years, the number of results and what a click does.
+- The cards of a value of a filter, of a pill and of a place on the globe were the viewer's
+  cards already (`EntityPreviewCard`).
+
+### 285. The date: grey bars, and a click on a bar selects its years
+
+"maybe also (double?) click on a bar in the date facet to select that date period" and "use grey
+color instead of parchment as the bar fill color".
+
+- The bars are `neutral-300`. They were the parchment of decision 241.
+- **One click**, not two: a double click is found by nobody, and a single click did nothing
+  but open the tooltip. Enter or Space on a bar does the same. On a phone a tap selects the
+  years; the tooltip was how a finger read a bar, and the chip and the two fields now say what
+  was tapped.
+
+### 286. The globe: the card of a place is the viewer's, and leads to the full card
+
+"map: make spacing of preview card when you hover over a place like in the viewer? also: make
+it a 'real' place small object card from where you can click to the big object card".
+
+- `WorldMap` (`@globalise/map`) showed what `renderPopoverPlace` gives in a popover that
+  followed the pointer and closed when the pointer left the dot, so nothing in it could be
+  clicked. It now shows it in the attached popover card of the design package, which the viewer
+  has on its tags: 8px under (or above) its anchor, and open while the pointer is on the dot
+  or on the card. The anchor is where the pointer came onto the place, 24px high, so that the
+  card is clear of the dot.
+- `AttachedPopoverCard`, `usePopoverCardState` and `useAttachedHover` are exported from
+  `@globalise/design` for this.
+- The card of a place has its link to the full card (decision 137 left it out, because the
+  card could not be reached).
+- A click on the dot is still the filter.
+
+### 287. The variants open under the middle of the bar; the AND that is not typed looks as one that is
+
+"query expansion modal: more centred below the search bar" and "make the default AND styled in
+the search bar (like OR etc)".
+
+- The list of variants is anchored to its line, which is as wide as the bar, and opens under
+  the middle of it. It was under its button, at the left.
+- The "and" and "near" between two terms have the colour and the weight of a typed operator,
+  in capitals. They were faint and slanted. They are still not part of the text: they can't be
+  selected or copied. That they now look the same as what is typed is what was asked; a query
+  that is copied has no AND where the bar shows one.
+
+### 288. The + menu: a thing can be given up, and the suggestions open under the menu
+
+"when you click, e.g. 'Person' … you cannot simply unselect it … add this. Also: the autocomplete
+is often in the way of the + menu; think of a way to mitigate this".
+
+- **A click on the open thing closes it**: its second level goes, and its field goes from the
+  bar when it still waits for a value (`{ do: 'unfield' }`, a new edit of
+  `@knaw-huc/searchfield`, with unit tests). A field that has a value is left: that is a query
+  already.
+- **The list of suggestions is under the menu** while the menu is open, and as high as the
+  room under it. Considered and not done: closing the menu when the typing starts (the menu is
+  for the next step too), and no suggestions while the menu is open (the menu says "pick a
+  suggestion").
+
+### 289. A filter and "add to search": four things that tell them apart
+
+"we need a better distinction between filters & add filter term to search … add a hover to the +
+signs in the filter that explains what clicking the + does … please also think of another way to
+make the distinction between filter and add to search clearer".
+
+1. **Where the filters are**: under the tabs, in a panel whose heading names the tab ("Filter
+   persons", with the icon of the tab).
+2. **A legend** under the search field of the filters, with the two controls as they look: the
+   box "Tick a value to filter these persons", the + "adds it to the search bar, for every tab".
+3. **A tooltip on every +**: "Add to the search bar. A term in the search bar searches every
+   tab; a tick filters this tab only."
+4. **The other way**: while the pointer or the focus is on a +, the + turns white, as the bar
+   is, and **the search bar lights up**. It shows where the value goes before the click.
+
+### 290. More suggestions: a longer list on demand, which scrolls
+
+"the autocomplete gives a limited number of suggestions; can we make this scrollable so that a
+user can find all suggestions?"
+
+- A list had three suggestions per group, or ten after a field. Every suggestion costs a count
+  of the documents it finds, and three times as many records are counted as are shown, so a
+  long list for every key would be a heavy one.
+- **"Show more suggestions"** is the last line of a list that can be longer. Picking it asks
+  for lists three times as long (9 per group, 30 after a field), and once more for 27 and 90.
+  The longer list takes the place of the shorter, and is selected at the line where that one
+  ended. The list scrolls in the room under the bar.
+- **A longer list is not the shorter one with more under it.** The records with the name are
+  not ordered by how often they are found (the index does not know that); the ones that the
+  reference data knows most about are counted, and of those the most found are shown
+  (decision 60). A longer list counts three times as many, so a person who is found more can
+  come in at the top: `person:jan` starts with Hendrik Jans (1,495 documents), and after "Show
+  more" with Jan Hans (3,848).
+- **Not all suggestions**: 90 after a field is where it stops (270 records counted). A name
+  like "jan" has thousands of persons; typing more of the name is the way to the others, and
+  the line says so.

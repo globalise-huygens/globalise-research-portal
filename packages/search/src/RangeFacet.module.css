@@ -118,3 +118,10 @@
         text-decoration: underline;
     }
 }
+
+/* What "add to search" does: a sentence, so wider than the tooltip of a button */
+.add-hint {
+    max-width: 16rem;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
+}
