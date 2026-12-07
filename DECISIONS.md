@@ -5038,3 +5038,31 @@ upstream commits there are", then "Open the two sync PRs".
   documents, the texts of the inventories, the object cards) were not looked at. Not changed
   here: it is upstream's code and Lodewijk takes it up with the dev team. No upstream commit
   since 1 December touches it, on any branch.
+
+### 258. Upstream #348 into `main` and `search-vibe`
+
+Lodewijk, 7 December: "Bring the newest upstream commits in please, then do a PR to merge with
+search-vibe".
+
+- **What upstream had**: 2 commits since decision 257, of pull request #348 (by the dev team):
+  `findTranslation` in `packages/metadata` now finds the page of a canvas by the id of the canvas
+  in `digitally_shown_by` (now `https://id.globalise.nl/…`), and no longer rebuilds a canvas id
+  from the label of the image. Of our code only a comment in
+  `packages/search/src/elasticsearch/pageTranslations.ts` names it; that file matches the
+  translations to snippets by their text, not by canvas, and needs no change.
+- **Two pull requests**, as in decision 257: #32 merges upstream main into `main`, and a second
+  one merges the branch of #32 into `search-vibe`. #32 is to be merged first. No conflicts.
+- **Checks**: `pnpm build` passes on both (408 unit tests on `main`); 16 lint warnings, none new.
+  End-to-end tests were not run: the change is in the viewer's translation panel, which they do
+  not cover, and the complete run waits for the data (decision 256).
+- **Open upstream pull requests** that touch what we use:
+  - #350 (BasLee, not yet reviewed): `idBase` on `https://id.globalise.nl/…`, the cause of
+    "No htr transcription" found in decision 257. Once it is merged upstream it comes in with the
+    next sync; nothing to do on our side before then.
+  - #352 (BasLee, not yet reviewed): the end of a hit in the viewer is off when a document starts
+    with whitespace; it prepends that whitespace, read with a script field, in
+    `fetchAnnotatedText` of `packages/search/src/elasticsearch/highlightDocument.server.ts`.
+    `search-vibe` rewrote much of that file (75 lines added, 23 removed against `main`), so the
+    sync after #352 is merged will likely conflict there. To check then whether our version has
+    the same offset problem, and to keep their fix.
+  - #328 (approved) still changes `searchToViewer.e2e.ts`, as noted in decision 257.
