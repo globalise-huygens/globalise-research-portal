@@ -22,7 +22,7 @@ const meerhuizen: LinkedArtNode = {
   is_appellative_subject_of: [{ type: 'AttributeAssignment', timespan: { type: 'TimeSpan' } }],
   moved_by: [
     { id: 'https://id.globalise.nl/hdl:20.500.14722/voyage:11603', type: 'Voyage' },
-    { id: 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/voyage:11674', type: 'Voyage' },
+    { id: 'https://id.globalise.nl/hdl:20.500.14722/voyage:11674', type: 'Voyage' },
     { id: 'https://id.globalise.nl/hdl:20.500.14722/voyage:11603', type: 'Voyage' },
   ],
 };
