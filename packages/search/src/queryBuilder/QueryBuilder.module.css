@@ -38,6 +38,70 @@
         font: 500 var(--text-base, 1rem) / 1.25 var(--font-sans, "Noto Sans", sans-serif);
     }
 
+    /* Folded, while the user types in the bar: one line with the button that unfolds the menu,
+       where one is in it, and the link to the guide */
+    header.folded {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: var(--s12, 12px);
+
+        h2 {
+            flex: none;
+            font-size: var(--text-sm, 0.875rem);
+        }
+
+        .guide {
+            margin-left: auto;
+        }
+    }
+
+    /* The selector is as strong as the one that takes the look of buttons away (Search.module.css) */
+    button.unfold {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s4, 4px);
+        background: transparent;
+        color: var(--color-brand-white, #fff);
+        font: inherit;
+
+        svg {
+            width: var(--s16, 16px);
+            height: var(--s16, 16px);
+            fill: currentColor;
+        }
+
+        &[data-hovered] {
+            text-decoration: underline;
+        }
+
+        &[data-focus-visible] {
+            outline: 2px solid var(--color-ring, #29bfcc);
+            outline-offset: 2px;
+        }
+    }
+
+    .trail {
+        min-width: 0;
+        overflow: hidden;
+        color: var(--color-neutral-300, #b3b3b3);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        strong {
+            color: var(--color-brand-white, #fff);
+            font-weight: 500;
+        }
+    }
+
+    /* Folded, the second level is right under that line */
+    header.folded + .rows {
+        margin-top: var(--s8, 8px);
+
+        &:empty {
+            display: none;
+        }
+    }
+
     .guide {
         display: inline-flex;
         align-items: center;

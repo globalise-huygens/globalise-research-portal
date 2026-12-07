@@ -45,7 +45,8 @@ glob-portal-infomodel#124) is made from this file.
 7. Under the tabs are the filters of the open tab, next to its results. See "Filters" below.
 
 The search bar is as wide as the page and **stays at the top** while you scroll through the
-results, with the line that reads your query back; the search field of the filters stays at the
+results, with the line under it: how your query is read, and at its end the variants of your
+words that are searched too; the search field of the filters stays at the
 top of the filters.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, or gets
@@ -462,6 +463,12 @@ You see how a query is written while you put it together.
 - Point at the heading of a group for what the group is for.
 - **The suggestions of the bar open under the menu** while the menu is open, so that you see
   both: click *Person*, type a name, and pick a person from the list under the menu.
+- **The menu folds while you type a value.** After `person:`, as soon as you type a letter, the
+  groups become one line that says where you are ("Keywords · Combine · **Mentions › Person** ·
+  …"). The second level stays: the fields of the person and the ways to search. The suggestions
+  are right under it. Pick a suggestion, or take the value away, and the menu unfolds; so does
+  a click on **Build a search**. Typing plain words leaves the menu open: its items (AND, OR,
+  a phrase) are for those. While folded, the line that explains an item is not shown.
 
 **The second level.** Click a thing, such as **Person**: `person:` is written in the bar, and
 under the groups the menu shows what belongs to persons. **Click the thing again to give it
@@ -764,7 +771,8 @@ other.
 - **The years of a record** are the earliest and latest year known of it, not a life span: for a
   person, the first and last year of what the archives say about that person.
 
-**Pages.** A page has ten results. Above the list it says which ("11–20 of 92 ships"). Below it
+**Pages.** A page has ten results. At the end of the row of the tabs it says which ("11–20 of 92
+ships"); on a screen that is too narrow for that, on a row of its own under the tabs. Below the list
 you page through the results as through the scans in the viewer: ⏮ to the first page, ‹ to the
 one before, "Page 4 of 2298", › to the next and ⏭ to the last. Type a number in place of the 4
 and press Enter to go to that page. Next to it is the choice of 10, 25 or 50 results on a page. A new query, another tab or another
@@ -772,7 +780,7 @@ order starts at the first page; the number of results on a page stays as you set
 paged through up to its 10,000th result; with more results the list says so, and narrowing the
 search (a filter, another word, a year) shows the others.
 
-**Order.** Above the list: **Relevance** (the best match first), **Oldest first** or **Newest
+**Order.** Next to that, at the end of the row of the tabs: **Relevance** (the best match first), **Oldest first** or **Newest
 first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
 the row shows. Results without a date come last. The order stays when you change the query or a
 filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
@@ -992,7 +1000,7 @@ Example filters (7 December 2026):
 ## Query expansion
 
 A plain word is also searched in its spelling variants: *paard* also finds *paerd*,
-*peerd* and *paart*. A line above the results says so: "Also searching variants of **paard** +29",
+*peerd* and *paart*. The line under the search bar says so, at its end: "Also searching variants of **paard** +29",
 with for each word the number of variants that are searched.
 
 - **Show variants** opens a list of every word with its variants, per method, under the middle
@@ -1048,6 +1056,9 @@ sideways.
 - **The search bar** has the **+** of the menu in front and one button behind it, the magnifying
   glass: it opens a menu with Search, Undo, Redo and Clear. The Go or Enter key of the keyboard
   searches too. Suggestions and the + menu open under the bar, over the width of the screen.
+- **The variants** ("Expand words") are under the search bar and scroll away with the page: the
+  bar that stays is the bar itself and the line that reads your query. Which results are shown
+  and their order are above the list.
 - **The filters are behind the button under the tabs** (a panel with an arrow), in front of the
   search field of the filters. That row stays under the search bar while you scroll. The button
   opens the filters as a panel over the page, from the left; a tap on the search field opens the

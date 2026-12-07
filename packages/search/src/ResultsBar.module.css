@@ -16,6 +16,12 @@
         padding-block: var(--s12, 12px);
     }
 
+    /* At the end of the row of the tabs: the row has the room around it */
+    &.in-row-of-tabs {
+        justify-content: flex-end;
+        padding: 0;
+    }
+
     .range {
         margin: 0;
         font-variant-numeric: tabular-nums;

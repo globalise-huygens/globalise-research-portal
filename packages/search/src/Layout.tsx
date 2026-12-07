@@ -7,6 +7,7 @@ import FilterPanel from './FilterPanel';
 import QueryProblems from './QueryProblems';
 import QueryReading, { type QueryReadingRef } from './QueryReading';
 import QueryBuilder from './queryBuilder/QueryBuilder';
+import QueryExpansion from './queryExpansion/QueryExpansion';
 import Selection from './Selection';
 import SearchField from './SearchField';
 import Results from './Results';
@@ -23,9 +24,10 @@ const suggestionsGap = 18;
 
 /**
  * The page of the search, from the top down: the search bar over the full width, with what is
- * about the query under it (the + menu, how the query is read, its problems, its spelling
- * variants); the tabs; and under the tabs what belongs to the open one, its filters next to its
- * results. The bar sticks to the top of the page while the results scroll.
+ * about the query under it (the + menu, and on one line how the query is read and its spelling
+ * variants; its problems); the tabs, with the number and the order of the results at the end of
+ * their row; and under the tabs what belongs to the open one, its filters next to its results.
+ * The bar sticks to the top of the page while the results scroll.
  */
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
@@ -36,7 +38,20 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   // is not drawn again while the user types
   const readingId = useId();
   const readingRef = useRef<QueryReadingRef>(null);
-  const readText = useCallback((text: string) => readingRef.current?.read(text), []);
+  // The + menu folds while a value is typed in the bar: it is told what is in the bar, as the
+  // line is. The bar reports with every move of the cursor too; typing is a text that is another one
+  const onTypedRef = useRef<((text: string) => void) | null>(null);
+  const barText = useRef<string>(undefined);
+  const readText = useCallback((text: string) => {
+    readingRef.current?.read(text);
+    if (barText.current !== undefined && text !== barText.current) {
+      onTypedRef.current?.(text);
+    }
+    barText.current = text;
+  }, []);
+  // The line under the bar is as wide as the bar: the list of variants opens under its middle
+  const aboutQueryRef = useRef<HTMLDivElement>(null);
+  const variantsRef = useRef<HTMLDivElement>(null);
   // The + menu of the bar writes in the editor of the bar. Opened with the keyboard, it takes the focus
   const editorRef = useRef<SearchFieldRef>(null);
   const menuId = useId();
@@ -88,15 +103,25 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
             query comes and goes */}
         <div className={classes.underBar}>
           {menu.isOpen && (
-            <QueryBuilder id={menuId} ref={menuRef} autoFocus={menu.takesFocus}
+            <QueryBuilder id={menuId} ref={menuRef} autoFocus={menu.takesFocus} onTypedRef={onTypedRef}
               onEdit={(edit) => editorRef.current?.edit(edit)} onRun={runExample} onClose={leaveMenu} />
           )}
-          <QueryReading id={readingId} ref={readingRef} />
+          {/* How the query is read, and at the end of the same line which variants of its words
+              are searched too: both are about the query, on every tab. Where the line is too
+              short for both, the variants go under the reading */}
+          <div className={classes.aboutQuery} ref={aboutQueryRef}>
+            <QueryReading id={readingId} ref={readingRef} />
+            {!isMobile && <QueryExpansion anchorRef={aboutQueryRef}/>}
+          </div>
           <QueryProblems id={problemsId} problems={problems} />
         </div>
       </div>
 
-      {/* What is said about the query: how it is searched, and its spelling variants */}
+      {/* On a phone the variants take three lines: they are under the bar, and scroll away with
+          the page, so that the bar that stays is no higher than it has to be */}
+      {isMobile && <div className={classes.variants} ref={variantsRef}><QueryExpansion anchorRef={variantsRef}/></div>}
+
+      {/* What is said about how the documents are searched */}
       <ResultsHeader/>
 
       <ResultTabs filters={<FilterPanel isMobile={isMobile}/>}>

@@ -6,10 +6,26 @@
     flex: 1 1 auto;
     flex-direction: column;
 
+    /* The tabs, and at the end of their row the number and the order of the results. Where both
+       do not fit on one row, those go under the tabs */
     .tabs-row {
+        display: flex;
         width: 100%;
         flex: none;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s12, 12px) var(--s24, 24px);
         padding: 0 var(--search-pad) var(--s16, 16px);
+    }
+
+    .of-results {
+        min-width: 0;
+        margin-left: auto;
+
+        &:empty {
+            display: none;
+        }
     }
 
     /* The message that the tabs could not be counted */

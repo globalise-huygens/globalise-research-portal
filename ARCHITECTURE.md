@@ -825,13 +825,18 @@ packages/search/src/
     (decision 242). The list of results has that room as its padding, so its parchment reaches
     from the filters to the edge of the screen.
 - **The frame of the page** (task 17, decisions 275–290). From the top down:
-  - `.bar` (`Layout.tsx`): the search bar with the + menu, the line that reads the query and
-    its problems. It is `position: sticky` at the top of what the page scrolls in
+  - `.bar` (`Layout.tsx`): the search bar with the + menu, one line with the reading of the
+    query at its start and the query expansion at its end (`.about-query`), and the problems
+    of the query. It is `position: sticky` at the top of what the page scrolls in
     (`.site-content` of the app). The page is a flex column, not a grid: a sticky part of a
     grid stays inside its own cell.
-  - `ResultsHeader`: the notices and the query expansion, over the full width. The list of
-    variants opens under the middle of that line (`triggerRef` of its popover).
-  - `ResultTabs`: the tabs, and in the panel of the open tab the filters and the results. The
+  - `ResultsHeader`: the notices about how the documents are searched. The query expansion
+    is in the bar since decision 295; its list of variants opens under the middle of the line
+    it is on (`anchorRef`). On a phone the expansion is under the bar, outside what sticks.
+  - `ResultTabs`: the tabs, with a place at the end of their row (`ResultsBarSlotContext` in `ResultsBarSlot.ts`)
+    into which `ResultsBar` draws itself with a portal: which results are shown, and their
+    order. The row wraps, so on a narrower screen those are under the tabs; on a phone
+    `ResultsBar` stays above the list. Then, in the panel of the open tab, the filters and the results. The
     filters are inside `TabPanel` because they are of the open tab, and because only what is
     in a panel is drawn once: `Tabs` of `react-aria-components` also draws its children out of
     sight, to collect the tabs, and a `Tree` can't be drawn there.
@@ -860,7 +865,10 @@ packages/search/src/
     `SearchField.module.css`). "Show more suggestions" is a suggestion that picks `more`
     (`@knaw-huc/searchfield`): the bar asks `suggest` again with `more: 1`, the server answers
     with lists three times as long (`findSuggestions.server.ts`, twice at most), and the bar
-    selects the line where the shorter list ended.
+    selects the line where the shorter list ended. The menu folds while the value of a field
+    is typed: `Layout.tsx` tells it the text of the bar when that changes (`onTypedRef`), and
+    it asks `getTyping` of the searchfield whether a value is being typed; what the menu
+    writes itself does not fold it.
   - **A filter and "add to search".** The heading of the panel names the tab, the legend
     under its search field says what the box and the + do, the + has a tooltip with the term
     that it adds (`AddToSearchHint.tsx`, which reads the pill back with `decodeEntityToken`),

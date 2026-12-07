@@ -494,8 +494,14 @@ describe('result list', () => {
       await resultPages(page).getByRole('button', { name: /Next/ }).press('Enter');
 
       await expect(resultRange(page)).toHaveText(/^11–20 of \d+ ships$/);
+      // The line that says which results these are, on the row of the tabs, and the first result:
+      // both in view, under the search bar that stays
       await expect(resultRange(page)).toBeInViewport();
-      expect(await page.evaluate(() => document.activeElement?.contains(document.querySelector('[data-test="result-range"]')))).toBe(true);
+      await expect(results(page).first()).toBeInViewport();
+      const bar = (await page.getByTestId('search-bar').boundingBox())!;
+      expect((await resultRange(page).boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+      // The focus is at the top of the list
+      expect(await page.evaluate(() => document.activeElement?.parentElement?.getAttribute('data-test'))).toBe('result-page');
       expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
     });
 

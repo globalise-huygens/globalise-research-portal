@@ -5,7 +5,11 @@
     align-items: flex-start;
     gap: var(--s8, 8px);
     width: 100%;
-    padding: var(--s4, 4px) var(--search-pad) var(--s12, 12px);
+    padding: 0 var(--search-pad) var(--s8, 8px);
+
+    &:empty {
+        padding-bottom: var(--s8, 8px);
+    }
 
     .notice {
         margin: 0;

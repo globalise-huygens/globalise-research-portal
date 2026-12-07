@@ -46,7 +46,10 @@
     line-height: 1.25rem;
 }
 
-/* Where the focus goes on another page of the results: the top of the list, which is no control */
+/* Where the focus and the view go on another page of the results: the top of the list, which is
+   no control. Under the search bar, which sticks to the top, and the row of the tabs, which has
+   the line that says which results these are */
 .top {
     outline: none;
+    scroll-margin-top: calc(var(--bar-height, 6rem) + 4rem);
 }

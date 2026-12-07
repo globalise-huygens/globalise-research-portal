@@ -51,4 +51,28 @@
             min-height: var(--s28, 28px);
         }
     }
+
+    /* The variants on a phone, under the bar */
+    .variants {
+        padding: 0 var(--search-pad) var(--s8, 8px);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    /* The reading of the query at the start of the line and the variants at its end; where both
+       do not fit on one line, the variants go under the reading */
+    .about-query {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 0 var(--s24, 24px);
+        min-width: 0;
+
+        > :last-child {
+            margin-left: auto;
+        }
+    }
 }

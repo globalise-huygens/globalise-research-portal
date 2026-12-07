@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useId } from 'react';
+import { type CSSProperties, type ReactNode, useId, useState } from 'react';
 import { Tab as AriaTab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@globalise/router';
@@ -14,6 +14,7 @@ import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useAllTabsSearchState } from './utils/useGlobaliseSearchState';
 import Hint from './Hint';
 import RequestError from './RequestError';
+import { ResultsBarSlotContext } from './ResultsBarSlot';
 import classes from './ResultTabs.module.css';
 import segmentedClasses from './Segmented.module.css';
 
@@ -46,6 +47,7 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
   });
   const counts = canBeSearched ? data : undefined;
   const reasonsId = useId();
+  const [resultsBarSlot, setResultsBarSlot] = useState<HTMLElement | null>(null);
   const isCounting = canBeSearched && !isError && (searchState === undefined || counts === undefined || isPlaceholderData);
 
   const shownTabs = toShownTabs(counts, activeTab);
@@ -80,6 +82,8 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
             );
           })}
         </TabList>
+        {/* The number and the order of the results of the open tab, which the results put here */}
+        <div className={classes.ofResults} ref={setResultsBarSlot}/>
       </div>
 
       {isError && <RequestError message="The number of results per tab could not be loaded."
@@ -90,7 +94,9 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
           sight, to be counted, which a tree of filter values can't be */}
       <TabPanel id={activeTab} className={classes.ofTab}>
         {filters}
-        <div className={classes.results} data-test="results-of-tab">{children}</div>
+        <ResultsBarSlotContext value={resultsBarSlot}>
+          <div className={classes.results} data-test="results-of-tab">{children}</div>
+        </ResultsBarSlotContext>
       </TabPanel>
     </Tabs>
   );

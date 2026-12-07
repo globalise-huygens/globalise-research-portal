@@ -1,6 +1,6 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
 import {
-  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, resultOrder, resultRange, results, resultTab, resultTabs,
+  expectResultsLoaded, expectTabsCounted, facet, facetSearch, pageSize, queryReading, resultOrder, resultRange, results, resultTab, resultTabs,
   selectedFilters, tabLabels,
 } from './searchPage.ts';
 
@@ -29,7 +29,7 @@ const scrollToEnd = (page: Page) => page.evaluate(() => {
 });
 
 // How the parts of the page line up (the feedback of the design colleague, 7 December;
-// DECISIONS.md 276 to 281)
+// DECISIONS.md 276 to 281, and 295)
 describe('search layout', () => {
   for (const width of [1920, 1440, 1100]) {
     describe(`at ${width} px`, () => {
@@ -38,39 +38,53 @@ describe('search layout', () => {
       it('has the search bar over the full width, then the tabs, and under the tabs the filters next to the results', async ({ page }) => {
         await open(page, '/search?q=batavia');
         const bar = await box(page.getByTestId('search-field'));
+        const reading = await box(queryReading(page));
         const expansion = await box(page.getByTestId('query-expansion'));
         const tabs = await box(tabList(page));
         const panel = await box(filters(page));
+        const order = await box(page.getByRole('radiogroup', { name: 'Order of the results' }));
 
-        // The bar, and the line about the variants under it, from one side of the page to the other
+        // The bar from one side of the page to the other
         expect(bar.x).toBeLessThanOrEqual(24);
         expect(bar.x + bar.width).toBeGreaterThanOrEqual(width - 40);
-        expect(expansion.y).toBeGreaterThanOrEqual(bar.y + bar.height);
-        expect(expansion.x).toBeLessThanOrEqual(24);
-        expect(expansion.width).toBeGreaterThanOrEqual(bar.width - 1);
+        // Under it one line about the query: how it is read at the start, its variants at the end
+        expect(reading.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+        expect(reading.x).toBeLessThan(40);
+        expect(Math.abs(await bottom(page.getByTestId('query-expansion')) - (reading.y + reading.height))).toBeLessThanOrEqual(4);
+        expect(Math.abs(expansion.x + expansion.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+        expect(expansion.x).toBeGreaterThan(reading.x + reading.width);
 
-        // The tabs under those, in one row
+        // The tabs under that line, in one row
         expect(tabs.y).toBeGreaterThanOrEqual(expansion.y + expansion.height);
         for (const label of tabLabels) {
           expect((await box(resultTab(page, label))).y, label).toBe((await box(resultTab(page, 'Documents'))).y);
           await expect(resultTab(page, label), label).toBeInViewport();
         }
+        // The number and the order of the results end where the bar ends: on the row of the tabs
+        // where that has the room, and else on a row of their own under the tabs
+        expect(Math.abs(order.x + order.width - (bar.x + bar.width))).toBeLessThanOrEqual(2);
+        expect((await box(resultRange(page))).x).toBeLessThan(order.x);
+        if (width >= 1440) {
+          expect(Math.abs(order.y - tabs.y)).toBeLessThanOrEqual(2);
+          expect(order.x).toBeGreaterThan(tabs.x + tabs.width);
+        } else {
+          expect(order.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+        }
 
-        // Under the tabs: the filters against the left side, and the results next to them
+        // Under those: the filters against the left side, and the results next to them
         expect(panel.x).toBe(0);
-        expect(panel.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
-        expect((await box(resultRange(page))).y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+        expect(panel.y).toBeGreaterThanOrEqual(order.y + order.height);
         expect((await box(results(page).first())).x).toBeGreaterThanOrEqual(panel.x + panel.width);
+        // The results start at the top of their column, level with the heading of the filters
+        expect((await box(results(page).first())).y - panel.y).toBeLessThan(40);
         await expect(facetSearch(page)).toHaveAttribute('placeholder', 'Search the filters');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       });
 
-      it('ends the order, the results and the page sizes at the same place', async ({ page }) => {
+      it('ends the page sizes where the results end', async ({ page }) => {
         await open(page, '/search?tab=ships');
-        const resultsRight = await right(results(page).first());
 
-        expect(await right(page.getByRole('radiogroup', { name: 'Order of the results' }))).toBeCloseTo(resultsRight, -1);
-        expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(resultsRight, -1);
+        expect(await right(page.getByRole('radiogroup', { name: 'Results per page' }))).toBeCloseTo(await right(results(page).first()), -1);
       });
 
       it('has the grey of the filters down to the end of the page, with few results too', async ({ page }) => {
@@ -184,7 +198,7 @@ describe('search layout', () => {
     await expect(chip).toHaveText(/Date: 1700–1750/);
     expect((await box(tabList(page))).y).toBe(y);
     expect((await box(chip)).y).toBeGreaterThanOrEqual(await bottom(tabList(page)));
-    expect(await bottom(chip)).toBeLessThanOrEqual((await box(resultRange(page))).y);
+    expect(await bottom(chip)).toBeLessThanOrEqual((await box(results(page).first())).y);
     expect((await box(chip)).x).toBeGreaterThanOrEqual(await right(filters(page)));
   });
 
@@ -226,6 +240,21 @@ describe('search layout', () => {
       expect((await box(page.getByTestId('facet-search'))).y).toBe(field.y);
       // The page itself has not moved
       expect(await page.evaluate(() => document.querySelector('.site-content')!.scrollTop)).toBe(0);
+    });
+
+    it('keeps the variants with the bar: their line stays, and their list opens under the middle of the bar', async ({ page }) => {
+      await open(page, '/search?q=paard');
+      await pageSize(page, 50).click();
+      await expect(results(page)).toHaveCount(50);
+      await scrollToEnd(page);
+
+      await expect(page.getByTestId('query-expansion')).toBeInViewport();
+      await page.getByRole('button', { name: 'Show variants' }).click();
+
+      const list = await box(page.getByRole('dialog', { name: 'Variants of the words' }));
+      const bar = await box(page.getByTestId('search-field'));
+      expect(Math.abs(list.x + list.width / 2 - (bar.x + bar.width / 2))).toBeLessThanOrEqual(2);
+      expect(list.y).toBeGreaterThanOrEqual(bar.y + bar.height);
     });
 
     it('keeps the + menu with the bar, where it can be used, when the page is scrolled', async ({ page }) => {
@@ -329,6 +358,18 @@ describe('search layout', () => {
       // The field under the tabs has what was typed, when the panel is closed
       await page.getByRole('button', { name: 'Close filters' }).click();
       await expect(page.getByTestId('open-facet-search')).toHaveText('texel');
+    });
+
+    it('has the variants under the bar, where they scroll away, and the number and order of the results above the list', async ({ page }) => {
+      await open(page, '/search?q=paard');
+      const bar = page.getByTestId('search-bar');
+
+      // Not in the bar that stays: on a phone the variants take three lines
+      expect(await bar.getByTestId('query-expansion').count()).toBe(0);
+      expect((await box(page.getByTestId('query-expansion'))).y).toBeGreaterThanOrEqual(await bottom(bar));
+      expect(await bottom(page.getByTestId('query-expansion'))).toBeLessThanOrEqual((await box(tabList(page))).y);
+      // Under the row of the filters, as before
+      expect((await box(resultRange(page))).y).toBeGreaterThanOrEqual(await bottom(page.getByTestId('filters-row')));
     });
 
     it('keeps the search bar and the row of the filters at the top while the results scroll', async ({ page }) => {

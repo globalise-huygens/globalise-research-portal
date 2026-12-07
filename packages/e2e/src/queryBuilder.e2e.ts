@@ -99,37 +99,76 @@ describe('query builder', () => {
     await expect(searchField(page)).toHaveText(/^paard\s*$/);
     await expect(suggestionList(page)).toBeHidden();
 
-    // A field that has a value is a query already: it stays, and the second level closes
+    // A field that has a value is a query already: it stays, and the second level closes.
+    // Typing folded the menu: its groups come back with "Build a search"
     await menuItem(page, 'Place').click();
     await page.keyboard.type('batav');
+    await page.getByTestId('query-builder-unfold').click();
     await menuItem(page, 'Place').click();
     await expect(secondLevel(page)).toHaveCount(0);
     expect((await textOf(page)).trim()).toBe('paard place:batav');
   });
 
-  // The design colleague, 7 December: the autocomplete was in the way of the menu
-  it('opens the suggestions under the menu while the menu is open, so that neither covers the other', async ({ page }) => {
+  // The design colleague, 7 December: the autocomplete was in the way of the menu. And Lodewijk,
+  // the same day: the open menu with the list under it was a bit much
+  it('folds while something is typed in the bar, with the suggestions right under it, and unfolds with "Build a search"', async ({ page }) => {
     await openMenu(page, 'paard');
+    const open = (await menu(page).boundingBox())!;
     await menuItem(page, 'Person').click();
+    // What the menu writes itself is no typing
+    await expect(page.getByTestId('query-builder-unfold')).toHaveCount(0);
+    await expect(menuItem(page, 'Place')).toBeVisible();
+
     await page.keyboard.type('jan');
     await expect(suggestions(page).nth(2)).toBeVisible();
 
-    const builder = (await menu(page).boundingBox())!;
+    // One line that says where one is, and the second level of the person
+    await expect(page.getByTestId('query-builder-trail')).toHaveText('Keywords · Combine · Mentions › Person · Document metadata · Translation');
+    await expect(menuItem(page, 'Place')).toHaveCount(0);
+    await expect(detail(page)).toHaveCount(0);
+    await expect(secondLevel(page).getByRole('button', { name: /A word in person mentions/ })).toBeVisible();
+    const folded = (await menu(page).boundingBox())!;
+    expect(folded.height).toBeLessThan(open.height / 2);
+    // The list is under the menu, not over it, and ends on the screen
     const list = (await suggestionList(page).boundingBox())!;
-    expect(list.y).toBeGreaterThanOrEqual(builder.y + builder.height);
-    await expect(menuItem(page, 'Place')).toBeInViewport();
-    // The list ends on the screen: it scrolls in the room that is left
+    expect(list.y).toBeGreaterThanOrEqual(folded.y + folded.height);
+    expect(list.y - (folded.y + folded.height)).toBeLessThan(24);
     expect(list.y + list.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
-    // Without the menu the list is under the line that is typed in, as before
-    await menuButton(page).click();
-    await expect(menu(page)).toHaveCount(0);
+    // A way to search of the second level still writes in the bar, and leaves the menu folded
+    await page.keyboard.press('Escape');
+    await page.getByTestId('query-builder-unfold').click();
+    await expect(menuItem(page, 'Place')).toBeVisible();
+    await expect(detail(page)).toBeVisible();
+    expect((await menu(page).boundingBox())!.height).toBeGreaterThan(folded.height * 2);
+  });
+
+  it('stays open while words are typed, and unfolds by itself when a value is picked or taken away', async ({ page }) => {
+    await openMenu(page, 'paard');
+
+    // Words: the items of the menu are for those
     await searchField(page).click();
     await page.keyboard.press('End');
-    await page.keyboard.type('s');
-    await expect(suggestions(page).nth(1)).toBeVisible();
-    const bar = (await page.getByTestId('search-field').boundingBox())!;
-    expect((await suggestionList(page).boundingBox())!.y).toBeLessThanOrEqual(bar.y + bar.height + 4);
+    await page.keyboard.type(' zadel');
+    await expect(menuItem(page, 'OR')).toBeVisible();
+    await expect(page.getByTestId('query-builder-unfold')).toHaveCount(0);
+
+    // A value: folded while it is typed, and unfolded once a suggestion is picked for it
+    await menuItem(page, 'Person').click();
+    await page.keyboard.type('swaardecr');
+    await expect(page.getByTestId('query-builder-unfold')).toBeVisible();
+    await suggestions(page, /Swaardecroon|Zwaardecroon/).first().click();
+    await expect(pills(page)).toHaveCount(1);
+    await expect(page.getByTestId('query-builder-unfold')).toHaveCount(0);
+    await expect(menuItem(page, 'OR')).toBeVisible();
+
+    // A value that is typed by hand folds the menu too, and taking it away unfolds it
+    await page.keyboard.type('place:bat');
+    await expect(page.getByTestId('query-builder-trail')).toHaveText('Keywords · Combine · Mentions › Person · Document metadata · Translation');
+    for (const _letter of 'place:bat') {
+      await page.keyboard.press('Backspace');
+    }
+    await expect(page.getByTestId('query-builder-unfold')).toHaveCount(0);
   });
 
   describe('the second level', () => {
@@ -154,10 +193,15 @@ describe('query builder', () => {
       await menuItem(page, 'Place').click();
       await expect(searchField(page)).toHaveText(/place:$/);
       await menuItem(page, 'origin:').click();
+      await expect(detail(page)).toContainText('A word that is named after a place, such as Javaan');
       await page.keyboard.type('javaan');
 
+      // While the value is typed the menu is folded: the line about the item is gone, and the
+      // second level still shows which field of the place is written
+      await expect(page.getByTestId('query-builder-trail')).toContainText('Mentions › Place');
+      await expect(detail(page)).toHaveCount(0);
+      await expect(secondLevel(page).getByRole('button', { name: 'origin:', exact: true })).toBeVisible();
       expect(await textOf(page)).toBe('paard origin:javaan');
-      await expect(detail(page)).toContainText('A word that is named after a place, such as Javaan');
     });
 
     it('says in which ways a mention can be searched, and writes each of them', async ({ page }) => {

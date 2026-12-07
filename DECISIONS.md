@@ -5823,3 +5823,44 @@ Lodewijk asked for advice on two points; nothing is built for them yet.
 - **The open + menu with the list of suggestions under it** ("a bit much"). Options given:
   (a) the menu folds to its second level while a value is typed; (b) the suggestions inside
   the menu, as the values of a tree are; (c) the menu closes while a value is typed. Advice: (a).
+
+## Lodewijk's choices for the open points of decision 294 (7 December 2026, late evening)
+
+Mock-ups of the advised options were made first, as drawings on a canvas (no code): the page as
+it was, "b + c", and "a". Lodewijk: "yes, build both as drawn".
+
+### 295. One line about the query, and the number and order of the results on the row of the tabs (answers decision 294; changes the rows of decisions 278 and 279)
+
+- **The variants are at the end of the line that reads the query**, under the search bar. That
+  line was already part of what sticks, so the variants can be switched from anywhere on the
+  page. Their list opens under the middle of that line, which is as wide as the bar. On a tab
+  without a reading the variants are still at the end of the line.
+- **"1–10 of 7,650 documents" and the order are at the end of the row of the tabs.** The
+  results draw them there (a portal into a place that the tabs keep), because only the results
+  know their numbers. Where the row is too short for both (below about 1,340px with the four
+  orders of the documents), they are on a row of their own under the tabs, at the right.
+- The results start about 100px higher: two rows are gone.
+- **On a phone neither moves**: the variants take three lines there, which is too much for a
+  bar that stays, so they are under the bar and scroll away; the number and the order are
+  above the list, under the row of the filters, as before.
+- On another page of the results the view goes to the top of the list with the row of the tabs
+  above it, under the bar (`scroll-margin-top`), so that the line that says which results
+  these are is in view. The focus goes to the top of the list, as before.
+- The wording of the line is unchanged ("Also searching variants of …"); the mock-up had the
+  shorter "Variants of …". There is room for the longer one, and it says what happens.
+
+### 296. The + menu folds while a value is typed (answers decision 294)
+
+- As drawn: the five groups become one line, "Build a search" with the groups after it and the
+  open thing marked ("Mentions › Person"); the second level stays; the line that explains an
+  item is not shown; the suggestions are right under the menu. About 110px instead of about 380.
+- **Only while the value of a field is typed** (`person:jan`), which is what was drawn. The
+  first version folded at every key, and seven existing tests showed what that costs: after
+  typing a word, AND and OR were a click further away. Words leave the menu as it is.
+- **It unfolds by itself** when the value is done: a suggestion that is picked, or a value that
+  is taken away. And with "Build a search". What the menu writes itself (a click on a field)
+  never folds it.
+- Whether a value is being typed is asked of the searchfield (`getTyping`, now exported), which
+  the suggestions use for the same question.
+- With the keyboard the folded menu has one stop, "Build a search", which unfolds it; the
+  items of the second level are reached from the unfolded menu, as before.
