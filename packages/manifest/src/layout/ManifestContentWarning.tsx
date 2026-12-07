@@ -7,12 +7,15 @@ import { useId, useState } from 'react';
 
 const contentWarning = {
   title: 'Content Warning',
-  body:
-    'The Dutch East India Company archives (and consequently their transcriptions) and its document descriptions bear harmful and discriminatory language. They also record a wide range of events, intentions and perspectives that are violent and can cause distress.',
+  body: 'The Dutch East India Company archives (and consequently their transcriptions) and its document descriptions bear harmful and discriminatory language. They also record a wide range of events, intentions and perspectives that are violent and can cause distress.',
   linkLabel: 'Read more about problematic content',
 };
 
-export function ManifestContentWarning({ iconOnly = false }: { iconOnly?: boolean }) {
+export function ManifestContentWarning({
+  iconOnly = false,
+}: {
+  iconOnly?: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const detailsId = useId();
 
@@ -37,7 +40,7 @@ export function ManifestContentWarning({ iconOnly = false }: { iconOnly?: boolea
           aria-label={contentWarning.title}
         >
           <p>{contentWarning.body}</p>
-          <a href="#">
+          <a href="https://globalise.nl/content/colonial-context">
             <span>{contentWarning.linkLabel}</span>
             <IconArrowTopRight aria-hidden="true" />
           </a>
