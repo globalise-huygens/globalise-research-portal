@@ -12,6 +12,18 @@ describe('search to viewer', () => {
     await expect(activeHit).toHaveText(/paard/i);
   });
 
+  it('scrolls the normalized view to the hit', async ({ page }) => {
+    const activeHit = page
+      .getByTestId('normalized-view')
+      .locator('.active-hit')
+      .first();
+
+    await openFirstSnippetOfPaard(page);
+
+    await expect(activeHit).toBeInViewport();
+    await expect(activeHit).toHaveText(/paard/i);
+  });
+
   it('highlights the hit in the diplomatic view', async ({ page }) => {
     const diplomaticMode = page.getByTestId('show-diplomatic-view');
     const activeHit = page
