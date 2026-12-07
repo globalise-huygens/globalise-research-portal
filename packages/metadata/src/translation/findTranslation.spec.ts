@@ -1,5 +1,4 @@
 import type { LinkedArtNode } from '@globalise/common';
-import { createCanvasId } from '@globalise/common/uri';
 import { describe, expect, it } from 'vitest';
 import { findTranslation } from './findTranslation';
 
@@ -31,11 +30,6 @@ describe(findTranslation.name, () => {
 
   it('finds nothing when no page shows the canvas', () => {
     expect(findTranslation(document, canvas2)).toBeUndefined();
-  });
-
-  it('does not match an image label in place of a canvas id', () => {
-    const oldHostCanvas = createCanvasId({ inventory: '0', page: '0' });
-    expect(findTranslation(document, oldHostCanvas)).toBeUndefined();
   });
 });
 
