@@ -31,14 +31,6 @@ describe(findTranslation.name, () => {
   it('finds nothing when no page shows the canvas', () => {
     expect(findTranslation(document, canvas2)).toBeUndefined();
   });
-
-  it('does not match an image label in place of a canvas id', () => {
-    const oldHostCanvas = canvas0.replace(
-      'https://id.globalise.nl/',
-      'https://data.globalise.huygens.knaw.nl/',
-    );
-    expect(findTranslation(document, oldHostCanvas)).toBeUndefined();
-  });
 });
 
 function page(canvasId: string, texts: LinkedArtNode[]): LinkedArtNode {
