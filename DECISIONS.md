@@ -4902,3 +4902,65 @@ not be pressed.
   more". The trees of concepts and of the archive are no longer cut off on a phone either.
 - **Checked** by looking at the Ships tab at 390 × 664 in Chromium, before and after: the
   button is under the list, a press on it gives 40 values. No test yet (decision 253).
+
+### 255. Four more fixes on a phone (Lodewijk, 7 December)
+
+Lodewijk, with three screenshots of his phone: no overview of the applied filters while editing
+them; the slider of the date can't be used and a tap on a bar does nothing; a filter can't be
+scrolled after opening levels; the orders on two lines miss a border. "Don't do an end-to-end
+run at the end yet."
+
+1. **The chips of the selected filters are in the panel of the filters too**, in a bar at its
+   end (`Layout.tsx`, `Selection` with `wraps`), with "Clear … filters". They do not scroll
+   with the filters. In the panel they go on as many lines as they need, so that a long name is
+   read whole; more than about four lines scroll in their own room (`min(8.5rem, 30dvh)`).
+   First built at the top of the panel, under its heading: there the first chip pushed every
+   value down by its height, so that a second tick, right after the first, was on another row
+   (measured: 0 px now). Not chosen: a count on the button of the filters or on the heading of
+   each filter, which say how many and not what.
+2. **The panel had none of the colours and button rules of the search.** The library draws a
+   modal outside the element of the page, and `--search-link`, `--search-muted` and the rule
+   that takes the look of a browser button away were on that element. So in the panel "Add
+   1650–1824 to the search" had the border of a browser button (his first screenshot), and
+   "10 of 414" was not grey. Those rules are the class `theme` of `Search.module.css` now, which
+   the page and the panel both have. `box-sizing: border-box` came with it, as on a desktop.
+   The size of the text in the panel is as it was (16 px where a part sets none, not the 14 px
+   of the page): that is no part of this fix.
+3. **The slider.** A drag that starts on the thumb worked, also by touch; one that starts 10 px
+   next to it did not, and the thumb was 14 px. For a coarse pointer (`pointer: coarse`, so a
+   tablet too) a thumb is 20 px with 12 px of room around it that takes the finger (44 px), the
+   track takes a tap in the 12 px around its line, and the years are 24 px under the track,
+   outside the room of the thumbs. A tap under the line moves the nearest thumb there. A tap
+   just above the line does not in Chromium: the browser gives a tap near something that can be
+   pressed to that thing, and the bars are right above the line. Left so: the thumbs are what
+   is dragged.
+4. **A bar.** Its tooltip opened for the pointer and for the focus of the keyboard, which a
+   finger has neither of. The histogram keeps which tooltip is open and hands it to the trigger
+   of the library; a click on a bar opens it. It closes when another bar is pressed, when the
+   focus leaves the bar (a tap elsewhere) and with Escape. With a mouse a click keeps the
+   tooltip open, where it closed it before.
+5. **Scrolling after opening levels** was the height of decision 254: the tree was cut off at
+   `45dvh` and had no scrolling of its own. Checked now: with four levels of the archive open,
+   a finger on the tree scrolls the panel.
+6. **The orders on two lines.** The design package gives a toggle no right border and leaves it
+   to the last of the group, which on two lines is not the last of the first line. Every order
+   has its four borders now, lying over those of its neighbours, as the tabs have
+   (`ResultsBar.module.css`).
+
+- **Checked** in Chromium with touch (a Pixel 7 of 390 × 700, and 340 px wide for the orders),
+  by looking and by measuring: drags on and next to a thumb, taps on a bar and around the line
+  of the track, two ticks after each other and the × of a chip in the panel, a drag over the
+  open tree; and the desktop page at 1280 px (the tooltip
+  with the pointer, the keyboard and Escape). `tsc`, `eslint` and the unit tests of
+  `packages/search` pass (1,095).
+- **Not done**: end-to-end tests for decisions 254 and 255, and the complete run (decision 253).
+- **Seen while checking**: the object indexes were changed in the meantime. The filters of the
+  Ships, Persons, Places and Polities tabs fail with "Fielddata is disabled on [place] in
+  [ship-objects]" and the like (`place`, `shipClassification`, `personStatus`,
+  `placeClassification`, `polityType`, …). Lodewijk: "index has changed; working on that in
+  another chat". Not touched here. The checks above were made on the Documents tab.
+- **Seen, not changed**: the two fields of the years are 13 px in the panel and on the page
+  (the size a browser gives a field); iOS zooms in on a field under 16 px that is tapped.
+- **Known**: an opened level with thousands of values (the inventory numbers 1056–3986) makes
+  the list of the filters that long, on a phone as on a desktop; the filters under it are far
+  away until the level is closed.

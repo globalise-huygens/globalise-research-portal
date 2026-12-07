@@ -690,7 +690,20 @@ packages/search/src/
   registry has a search on the tab of the facet for every field that a facet writes
   (`fields/facets.spec.ts` checks that).
 - **Chips.** `Selection.tsx` builds the chips from the search state and the facet definitions, and
-  asks `facetValueLabels` for the labels: the facets are not always on the page.
+  asks `facetValueLabels` for the labels: the facets are not always on the page. It is on the
+  page twice on a phone: under the bar, on one line, and in a bar at the end of the panel of the
+  filters (`wraps`), on as many lines as the chips need, in a room of its own that scrolls when
+  they are many. At the end, so that a chip that comes or goes does not move the values.
+- **On a phone the filters are a panel over the page** (`Layout.tsx`: a modal of
+  `react-aria-components`, below 48rem). The library draws it outside the element of the search,
+  so it has the class `theme` of `Search.module.css` itself: the colours and the buttons of the
+  search. A filter in it is as high as its values, and the list of the filters scrolls
+  (`.filter-list`); a filter has no scrolling of its own, on no width.
+- **The date by touch** (`RangeFacet.module.css`, `Histogram.tsx`). For a coarse pointer the
+  thumbs of the slider are larger and can be taken from the room around them (44 px), and the
+  track takes a tap in the room around its line. The tooltip of a bar is opened by the histogram
+  itself (`isOpen` of the trigger): the pointer and the keyboard open it through the trigger, as
+  before, and a press on a bar opens it too, which is what a finger has.
 
 ## The result list
 
@@ -760,7 +773,9 @@ packages/search/src/
     that the parts read: `--search-link` and `--search-muted` (the colour of a link and of a
     note, for where they are), `--search-selected` (the parchment of what is selected: a tab,
     an order, a page) and `--results-width` (how wide the bar, the tabs and a result are at
-    most). On a phone, and next to the filters on a small screen, the badge and the dates of
+    most). The three colours, with the rules for the buttons, are in its class `theme`, which
+    the page has and the panel of the filters on a phone too; the rest is in `search`, for the
+    page alone. On a phone, and next to the filters on a small screen, the badge and the dates of
     a result are above its title (below 61rem) and the scan of a snippet above its text (below
     57.5rem): there the list is too narrow for them next to each other.
   - `Layout.module.css` has the frame: the filters are a panel (`--color-neutral-800`) in the

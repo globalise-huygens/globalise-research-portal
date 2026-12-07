@@ -1,3 +1,4 @@
+import { cn } from '@globalise/design';
 import { FacetedSearch, type Facets } from '@knaw-huc/faceted-search-react';
 import { getRouteApi } from '@globalise/router';
 import { facetsByStateKey } from './fields/facets';
@@ -18,7 +19,7 @@ export default function Search({ autoFocus = false }: { autoFocus?: boolean }) {
   const navigate = route.useNavigate();
 
   return (
-    <main className={classes.search}>
+    <main className={cn(classes.theme, classes.search)}>
       <FacetedSearch
         facets={facetsObj}
         state={toSearchState(urlParams)}

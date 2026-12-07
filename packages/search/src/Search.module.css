@@ -1,32 +1,16 @@
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500&display=swap");
 
-.search {
+/* The colours and the buttons of the search. The page has them, and so has the panel of the
+   filters on a phone, which is drawn over the page and is no part of it (Layout.tsx) */
+.theme {
     /* What a part takes from where it is: on the dark ground of the page, or on a sheet of paper
        (Result.module.css). The colour of what is selected is the parchment of the viewer */
     --search-link: var(--color-brand-turquoise, #29bfcc);
     --search-muted: var(--color-neutral-300, #b3b3b3);
     --search-selected: var(--color-parchment-300, #d2c1b1);
-    /* How wide the bar, the tabs and a result are at most: wider than that, the lines of a result
-       are too long to read. On a larger screen they are in the middle of the room next to the
-       filters (`--search-side` in Layout.module.css) */
-    --results-width: 88rem;
 
-    /* The page fills the height of the screen, so that the panel of the filters reaches its end.
-       It is as wide as the screen and no wider, whatever is in the bar */
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 100%;
-    background: var(--color-neutral-900, #262626);
     color: var(--color-brand-white, #fff);
     color-scheme: dark;
-    font-family: var(--font-sans, "Noto Sans", sans-serif);
-    font-size: var(--text-sm, 0.875rem);
-    letter-spacing: -0.02em;
-    line-height: 1.25rem;
-
-    @media (width < 48rem) {
-        height: 100%;
-    }
 
     *,
     *::before,
@@ -62,10 +46,32 @@
     }
 }
 
+.search {
+    /* How wide the bar, the tabs and a result are at most: wider than that, the lines of a result
+       are too long to read. On a larger screen they are in the middle of the room next to the
+       filters (`--search-side` in Layout.module.css) */
+    --results-width: 88rem;
+
+    /* The page fills the height of the screen, so that the panel of the filters reaches its end.
+       It is as wide as the screen and no wider, whatever is in the bar */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100%;
+    background: var(--color-neutral-900, #262626);
+    font-family: var(--font-sans, "Noto Sans", sans-serif);
+    font-size: var(--text-sm, 0.875rem);
+    letter-spacing: -0.02em;
+    line-height: 1.25rem;
+
+    @media (width < 48rem) {
+        height: 100%;
+    }
+}
+
 /* Forced colours (the high contrast of Windows) take every background away. What is selected or
    ticked by its background alone gets the colours of the system for it */
 @media (forced-colors: active) {
-    .search {
+    .theme {
         :global(.toggle)[data-selected],
         :global(.tool-button)[data-active="true"] {
             background: Highlight;
