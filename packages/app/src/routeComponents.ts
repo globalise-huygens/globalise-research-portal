@@ -8,6 +8,7 @@ export const routeComponents: RouteComponents = {
   '/map': lazyRouteComponent(() => import('@globalise/map'), 'MapDemo'),
   '/search': lazyRouteComponent(() => import('./SearchPage.tsx'), 'SearchPage'),
   '/catalog/': lazyRouteComponent(() => import('./CatalogPage.tsx'), 'CatalogPage'),
+  '/thesaurus': lazyRouteComponent(() => import('./ThesaurusPage.tsx'), 'ThesaurusPage'),
   [`/${handle}/inventory:{$}` as const]: lazyRouteComponent(() => import('./ManifestPage.tsx'), 'ManifestPage'),
   [`/${handle}/$` as const]: lazyRouteComponent(() => import('./ObjectCardPage.tsx'), 'ObjectCardPage'),
   '/content/blog': lazyRouteComponent(() => import('./BlogIndex.tsx'), 'BlogIndex'),
