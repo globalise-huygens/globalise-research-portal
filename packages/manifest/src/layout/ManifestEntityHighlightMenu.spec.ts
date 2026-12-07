@@ -9,6 +9,7 @@ import {
   setHighlightCategories,
   useHighlightCategories,
 } from '@globalise/common/document';
+import { thesaurusBase } from '@globalise/common/uri';
 import { EntityHighlightMenu } from './EntityHighlightMenu';
 import { ManifestEntityHighlightMenu } from './ManifestEntityHighlightMenu';
 
@@ -87,14 +88,14 @@ describe('ManifestEntityHighlightMenu', () => {
     expect(entries).toHaveLength(Object.keys(expected).length);
     for (const entry of entries) {
       const id = entry.id ?? '';
-      expect(entry.preview?.uri).toBe(`https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:${id.replace('ner:', '')}`);
-      expect(entry.preview?.conceptUri).toBe(`https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:${expected[id]}`);
+      expect(entry.preview?.uri).toBe(`${thesaurusBase}${id.replace('ner:', '')}`);
+      expect(entry.preview?.conceptUri).toBe(`${thesaurusBase}${expected[id]}`);
       expect(Boolean(entry.preview?.isAppellativeSubject)).toBe(id === 'ner:loc_adj');
     }
 
     const persons = categories.find((category) => category.id === 'persons');
     expect(persons?.preview?.conceptUri).toBeUndefined();
-    expect(persons?.preview?.uri).toBe(`https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:${expected['ner:per_name']}`);
+    expect(persons?.preview?.uri).toBe(`${thesaurusBase}${expected['ner:per_name']}`);
     expect(persons?.preview?.classificationIds).toContain('ner:per_name');
   });
 });
