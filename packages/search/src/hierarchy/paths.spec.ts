@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  toConceptUri, toLastLevel, toLevels, toOwnId, toOwnLabel, toParentPath, toRecordUri, toRowKey, toTextField, toThesaurusId, toTreeLevel,
+  ownLabel, toConceptUri, toLastLevel, toLevels, toOwnId, toOwnLabel, toParentPath, toRecordUri, toRowKey, toTextField, toThesaurusId, toTreeLevel,
 } from './paths';
 
 describe('the ways of the indexes', () => {
@@ -39,7 +39,9 @@ describe('the ways of the indexes', () => {
 describe('the row of a level itself', () => {
   it('is the way to the level with nothing after it', () => {
     expect(toOwnId('a|b')).toBe('a|b|');
-    expect(toOwnLabel('steward')).toBe('steward itself');
+    // Under its level it does not say the name again; by itself, in a chip, it does
+    expect(ownLabel).toBe('not further specified');
+    expect(toOwnLabel('steward')).toBe('steward, not further specified');
     expect(toTreeLevel('a|b|')).toEqual({ path: 'a|b', itself: true });
     expect(toTreeLevel('a|b')).toEqual({ path: 'a|b', itself: false });
   });

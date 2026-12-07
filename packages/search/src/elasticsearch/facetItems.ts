@@ -9,6 +9,8 @@ export type FacetItem = {
   // The number of results with the value, for the query and the other facets
   count: number;
   children?: FacetItem[];
+  // The row of a level itself, without what is below it: its label is not a name, and is shown as such
+  itself?: boolean;
   // Of what is below it only the part that was searched for is here (`filterTree`): the item is
   // more than its rows
   partial?: boolean;

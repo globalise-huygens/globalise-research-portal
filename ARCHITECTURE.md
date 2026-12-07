@@ -617,7 +617,9 @@ packages/search/src/
   way (`atOrBelowQuery`), which everything at or below it has.
 - **A level that is a value itself** (a person can be a *steward*, and a *steward's mate* below
   it) has a first row for itself, `a|b|` (`toOwnId`, `toTreeLevel` in `hierarchy/paths.ts`): the
-  filter of that row is the level without what is below it. A level is ticked when every row
+  filter of that row is the level without what is below it. The row reads "not further
+  specified" (`ownLabel`), quieter than a name (`FacetItem.itself`); its chip, which is not
+  under its level, has the name too (`toOwnLabel`). A level is ticked when every row
   below it is; with this row that says what is filtered. The index has no field with the whole
   ways, and the starts of the ways of a level and of what is below it are the same. But the
   starts of one way follow each other in the index, so the level itself is its way with no

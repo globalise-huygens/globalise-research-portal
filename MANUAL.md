@@ -849,10 +849,12 @@ search bar says what you are looking for on all tabs.
 - **Places are in a hierarchy where the reference data has one.** About 1,700 places are in a
   region, an island or a kingdom, and some in more than one. Most birthplaces of persons are
   places outside the gazetteer: they are at the first level, by themselves.
-- **"… itself"** is the first row below a level that is a value too. *steward* has the persons
-  who are a steward's mate, and the persons whose record says just "steward": those are *steward
-  itself*. Tick it to get them without the levels below. When every row below a level is ticked,
-  the level is ticked, and the other way round. A level with only some rows ticked shows a dash.
+- **"not further specified"** is the first row below a level that is a value too, in slanted
+  grey letters. *steward* has the persons who are a steward's mate, and the persons whose record
+  says just "steward": those are *not further specified*. Tick it to get them without the levels
+  below; its chip above the results reads "steward, not further specified". When every row below
+  a level is ticked, the level is ticked, and the other way round. A level with only some rows
+  ticked shows a dash.
 - **On the Concepts tab** the thesaurus itself is two filters. *Concept scheme* lists the
   schemes, each with the concepts that are in it. *Broader concept* is the tree of the thesaurus:
   the concepts that have concepts below them, from the top concepts down. A concept can be in
@@ -926,7 +928,7 @@ its own tab, a pill is searched on every tab.
   conversions with that concept as the other of the two, and from Relation the persons with it as
   an occupation, status or identity: for a broad level that can be many more (*commodities*: 699
   conversions as a commodity, 1,210 with the pill).
-- "… itself" has no +: a pill of a concept is always the concept with everything below it.
+- "not further specified" has no +: a pill of a concept is always the concept with everything below it.
 - "Country", "Collection", "Concept scheme", "Place" on the Places tab, and a place outside the
   gazetteer have no +: the query language has no field for them. `place:` on the Places tab is
   the place itself, not the places within it.
@@ -946,7 +948,7 @@ Example filters (7 December 2026):
 | --- | --- |
 | `/search?tab=ships` with Place *Makassar* ticked | 6,297 ships |
 | `/search?tab=persons` with Occupation *rank* ticked | 329,744 persons: every rank below it |
-| `/search?tab=persons`, *steward* searched in the filters, with *steward itself* ticked | 2,877 persons recorded as a steward; *steward* with what is below it has 5,555 |
+| `/search?tab=persons`, *steward* searched in the filters, with *not further specified* below it ticked | 2,877 persons recorded as a steward; *steward* with what is below it has 5,555 |
 | `/search?tab=ships` with Place *Central Java* opened and *Semarang* ticked | 2,097 ships; *Central Java* itself has 3,398 |
 | `/search?tab=places` with Country *Japan* ticked | 374 places |
 | `/search?date=1700:1710` | 23,883 documents, 56,986 persons, 2,413 ships, 117 organisations, 157 polities, 24 conversions |

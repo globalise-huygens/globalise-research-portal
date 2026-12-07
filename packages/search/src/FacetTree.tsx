@@ -158,7 +158,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   const add = onAdd(item);
   const name = (
     <span className={classes.inner}>
-      <span>
+      <span className={item.itself ? classes.itself : undefined}>
         {item.label}
         {item.also && <span className={classes.also} data-test="also-named"> {item.also}</span>}
       </span>

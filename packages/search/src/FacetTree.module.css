@@ -203,6 +203,12 @@
             color: var(--search-muted);
         }
 
+        /* The row of a level itself: no name, but what the row is, so quieter than a name */
+        .itself {
+            color: var(--search-muted);
+            font-style: italic;
+        }
+
         > span:last-child {
             flex-shrink: 0;
             font-weight: 700;

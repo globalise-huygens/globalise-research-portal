@@ -46,8 +46,11 @@ export function toRecordUri(path: string): string | undefined {
  */
 export const toOwnId = (path: string) => `${path}${pathSeparator}`;
 
-/** The label of the row of a level itself: "steward itself", next to the kinds of steward */
-export const toOwnLabel = (label: string) => `${label} itself`;
+/** The label of the row of a level itself, under its level: a steward, next to the kinds of steward */
+export const ownLabel = 'not further specified';
+
+/** The row of a level itself where its level is not above it: in the chip of a selected filter */
+export const toOwnLabel = (label: string) => `${label}, ${ownLabel}`;
 
 /** What a value of a tree stands for: a level with all below it, or the level itself */
 export type TreeLevel = {

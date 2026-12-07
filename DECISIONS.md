@@ -5421,3 +5421,19 @@ quiet, slanted "only"; E a quiet "not further specified".
   further specified" says what it is, in the words that classifications use for it.
 - **Advice**: E, with the chip "steward, not further specified". Not built: it waits for
   Lodewijk's choice.
+
+### 273. The row of a level itself reads "not further specified" (answers decision 272)
+
+Lodewijk, 7 December: "Go with E".
+
+- **The row** under a level that is a value itself reads "not further specified", in the grey of
+  a note and slanted (`ownLabel`; `FacetItem.itself`, `.itself` in `FacetTree.module.css`). It
+  was "steward itself".
+- **The chip** of the selected row is not under its level, so it has the name: "Occupation:
+  steward, not further specified" (`toOwnLabel`).
+- **The value in the url is as it was** (`…|`), and so are the filter and the number.
+- **The search field above the filters** finds the row by its level, as before: a level with the
+  text is kept with everything below it. "specified" finds every such row.
+- **Not changed**: the row "Hila" of a place under "Hila" in the Place filter of the Places tab
+  is no such row. Those are other records with the same name (decision 265).
+

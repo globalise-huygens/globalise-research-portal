@@ -218,7 +218,7 @@ describe('facets', () => {
       const below = facetValues(page, 'Broader concept').nth((await facetValueLabels(page, 'Broader concept')).indexOf('rank') + 1);
       await expect(below).toHaveAttribute('aria-level', '2');
       // The concepts themselves are the results: a level has no row for itself
-      await expect(facet(page, 'Broader concept').getByRole('row', { name: 'rank itself', exact: true })).toHaveCount(0);
+      await expect(facet(page, 'Broader concept').getByRole('row', { name: 'not further specified', exact: true })).toHaveCount(0);
       const inLevel = await facetCount(below);
       expect(inLevel).toBeLessThan(ranks);
 
@@ -298,7 +298,9 @@ describe('facets', () => {
       const steward = facet(page, 'Occupation').getByRole('row', { name: 'steward', exact: true }).first();
       const all = await facetCount(steward);
       await steward.locator('button[slot="chevron"]').click();
-      const itself = facet(page, 'Occupation').getByRole('row', { name: 'steward itself', exact: true }).first();
+      // The first of the rows below it: "not further specified", and not the name again (DECISIONS.md 273)
+      const itself = facet(page, 'Occupation').getByRole('row', { name: 'not further specified', exact: true }).first();
+      await expect(itself).toHaveAttribute('aria-level', String(Number(await steward.getAttribute('aria-level')) + 1));
       const mate = facet(page, 'Occupation').getByRole('row', { name: "steward's mate", exact: true }).first();
       const [plain, mates] = [await facetCount(itself), await facetCount(mate)];
       expect(plain).toBeLessThan(all);
@@ -316,7 +318,8 @@ describe('facets', () => {
       expect(await resultTotal(page)).toBe(all);
 
       await mate.locator('label').click();
-      await expect(selectedFilters(page)).toContainText('Occupation: steward itself');
+      // The chip is not under its level, so it has the name
+      await expect(selectedFilters(page)).toContainText('Occupation: steward, not further specified');
       expect(await resultTotal(page)).toBe(plain);
     });
 

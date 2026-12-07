@@ -1,6 +1,6 @@
 import { type FacetItem, type FacetItemList, filterTree, maxListedValues } from '../elasticsearch/facetItems';
 import { pathSeparator } from '../fields/facets';
-import { toLastLevel, toLevels, toOwnId, toOwnLabel, toParentPath, toTreeLevel } from './paths';
+import { ownLabel, toLastLevel, toLevels, toOwnId, toParentPath, toTreeLevel } from './paths';
 
 /** How a level is shown: its label, the other names of its record, and what "add to search" writes for it */
 type ShownLevel = Pick<FacetItem, 'label' | 'pill'> & { names?: readonly string[] };
@@ -79,7 +79,7 @@ function addOwnRows(items: FacetItem[], own: ReadonlyMap<string, number>) {
     addOwnRows(below, own);
     const count = below.length > 0 ? own.get(item.id) : undefined;
     if (count !== undefined) {
-      below.unshift({ id: toOwnId(item.id), label: toOwnLabel(item.label), count });
+      below.unshift({ id: toOwnId(item.id), label: ownLabel, count, itself: true });
     }
   }
 }

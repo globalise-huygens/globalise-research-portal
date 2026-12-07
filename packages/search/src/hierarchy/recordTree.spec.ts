@@ -38,7 +38,7 @@ describe(buildRecordTree.name, () => {
     const [merchant, clerk] = commerce.children!;
 
     expect(merchant.children!.map(({ id, label, count }) => [id, label, count])).toEqual([
-      ['c:trade|c:merchant|', 'merchant itself', 5],
+      ['c:trade|c:merchant|', 'not further specified', 5],
       ['c:trade|c:merchant|c:chief', 'chief merchant', 3],
     ]);
     // Nothing is below it: it is itself already. And commerce is no value itself
@@ -51,7 +51,7 @@ describe(buildRecordTree.name, () => {
     const [commerce] = buildRecordTree(counted, { describe, own: new Map([['c:trade', 1]]) });
 
     expect(commerce.pill).toBe('concept:c:trade');
-    expect(commerce.children![0]).toEqual({ id: 'c:trade|', label: 'commerce itself', count: 1 });
+    expect(commerce.children![0]).toEqual({ id: 'c:trade|', label: 'not further specified', count: 1, itself: true });
   });
 
   it('leaves out a level without a label, but for one with a labelled level below it: that is shown by its id', () => {
