@@ -262,12 +262,12 @@ describe('search layout', () => {
 
     it('keeps a level where it is when it is opened and the facets become longer than the screen', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
-      // Two short facets, which fit on the screen, next to fifty results
+      // Three short facets, which fit on the screen, next to fifty results
       await open(page, '/search?tab=concepts');
       await pageSize(page, 50).click();
       await expect(results(page)).toHaveCount(50);
       await scrollBy(page, 900);
-      const commodities = facet(page, 'Concept scheme').getByRole('row', { name: 'Commodities', exact: true });
+      const commodities = facet(page, 'Broader concept').getByRole('row', { name: 'commodities', exact: true });
       await expect(commodities).toBeInViewport();
       const before = (await box(commodities)).y;
 
