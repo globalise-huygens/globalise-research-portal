@@ -1,3 +1,4 @@
+import { cardGlanceColors } from './cardColors';
 import './Home.css';
 import {
   CardFeatured,
@@ -98,7 +99,7 @@ export function Home() {
                   subtitle=""
                   cta={landingPageContent.cards.sectionAction}
                   description={renderHtmlTree(tile.description)}
-                  color={sectionCardColors[index % sectionCardColors.length]}
+                  color={cardGlanceColors[index % cardGlanceColors.length]}
                 />
               </li>
             ))}
@@ -129,10 +130,3 @@ const guideCardColors = [
   'var(--color-brand-parchment)',
   'var(--color-brand-mint)',
 ];
-
-const sectionCardColors = [
-  'parchment',
-  'turquoise',
-  'vermilion',
-  'mint',
-] as const;
