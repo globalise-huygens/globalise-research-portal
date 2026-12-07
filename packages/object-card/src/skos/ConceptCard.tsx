@@ -15,6 +15,7 @@ import {
 } from '@globalise/design';
 import { Link } from 'react-aria-components';
 import {
+  asArray,
   getJsonUrl,
   getPreferredLanguageValue,
   type LanguageValue,
@@ -62,15 +63,15 @@ export function ConceptCard() {
   const alternativeLabels = concept.altLabel ?? [];
   const hiddenLabels = concept.hiddenLabel ?? [];
   const definitions = concept.definition ?? [];
-  const source = concept.source;
-  const references = concept.references;
+  const sources = asArray(concept.source);
+  const references = asArray(concept.references);
   const hasLabels = Boolean(
     additionalPreferredLabels.length
       || alternativeLabels.length
       || hiddenLabels.length,
   );
   const hasDefinitions =
-    definitions.length > 0 || Boolean(source) || Boolean(references);
+    definitions.length > 0 || sources.length > 0 || references.length > 0;
   const hasExternal =
     (concept.closeMatch?.length ?? 0) +
     (concept.narrowMatch?.length ?? 0) +
@@ -169,18 +170,20 @@ export function ConceptCard() {
                           value={<HtmlValue value={definition['@value']} />}
                         />
                       ))}
-                      {source && (
+                      {sources.map((source, index) => (
                         <ObjectCardProperty
+                          key={`source-${index}`}
                           label="Source"
                           value={<HtmlValue value={source['@value']} />}
                         />
-                      )}
-                      {references && (
+                      ))}
+                      {references.map((reference, index) => (
                         <ObjectCardProperty
+                          key={`reference-${index}`}
                           label="References"
-                          value={<HtmlValue value={references['@value']} />}
+                          value={<HtmlValue value={reference['@value']} />}
                         />
-                      )}
+                      ))}
                     </ObjectCardPropertyList>
                   </ObjectCardSection>
                 )}
