@@ -1,0 +1,38 @@
+/* In the tooltip of an "add to search" button: a sentence with the term in it, so wider than the
+   tooltip of a button, and a size larger */
+.hint {
+    display: grid;
+    gap: var(--s4, 4px);
+    max-width: 17rem;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.5;
+
+    code {
+        font-family: inherit;
+        font-weight: 700;
+    }
+
+    /* The term as the search bar shows a pill: in the colour of its type, with its icon */
+    .pill {
+        display: inline-flex;
+        max-width: 100%;
+        align-items: center;
+        gap: var(--s4, 4px);
+        padding-inline: var(--s4, 4px);
+        background: var(--pill-color, var(--color-neutral-300, #b3b3b3));
+        color: var(--color-brand-black, #0c0a09);
+        font-weight: 500;
+        vertical-align: bottom;
+        overflow-wrap: anywhere;
+
+        svg {
+            width: 1em;
+            height: 1em;
+            flex: none;
+        }
+    }
+
+    .note {
+        color: var(--color-neutral-300, #b3b3b3);
+    }
+}

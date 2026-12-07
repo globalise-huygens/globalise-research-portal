@@ -16,7 +16,8 @@ import {
 import type { FacetItem } from './elasticsearch/facetItems';
 import { toNumberText } from './utils/pages';
 import { createTreeSelection, type TickState } from './utils/treeSelection';
-import { addToSearchHint, showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
+import { showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
+import AddToSearchHint from './AddToSearchHint';
 import RecordPreview from './RecordPreview';
 import classes from './FacetTree.module.css';
 
@@ -48,8 +49,8 @@ type StateOf = (id: string) => TickState;
 
 const TicksContext = createContext<StateOf>(() => 'empty');
 
-// "Add to search" of a value, when it has one
-type AddToSearch = (item: FacetItem) => (() => void) | undefined;
+// "Add to search" of a value, when it has one: the term that it writes in the bar, and the click that does
+type AddToSearch = (item: FacetItem) => { term: string; add: () => void } | undefined;
 
 const ownPill = (item: FacetItem) => item.pill;
 const noRecord: ToRecordUri = () => undefined;
@@ -79,8 +80,8 @@ export default function FacetTree({
 
   const addToSearch = useAddToSearch(stateKey);
   const addItem: AddToSearch = (item) => {
-    const pill = toPill(item);
-    return pill === undefined ? undefined : () => addToSearch(pill);
+    const term = toPill(item);
+    return term === undefined ? undefined : { term, add: () => addToSearch(term) };
   };
 
   return (
@@ -155,7 +156,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   recordUri?: string;
 }) {
   const state = useContext(TicksContext)(item.id);
-  const add = onAdd(item);
+  const added = onAdd(item);
   const name = (
     <span className={classes.inner}>
       <span className={item.itself ? classes.itself : undefined}>
@@ -167,7 +168,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
   );
 
   return (
-    <div className={classes.item} data-levels={hasLevels || undefined} data-pill={add ? true : undefined}
+    <div className={classes.item} data-levels={hasLevels || undefined} data-pill={added ? true : undefined}
       style={{ '--indent': level > 1 ? `${(level - 1) * 0.5}rem` : 0 } as CSSProperties}>
       {/* Ticked or not by the selection of the tree (the slot); a level with some of what is below it ticked has a dash */}
       <Checkbox slot="selection" className={classes.checkbox} name={item.id}
@@ -178,12 +179,12 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
           : name}
       </Checkbox>
 
-      {/* What the + does is said when the pointer or the focus is on it, and the search bar,
-          where the value goes, lights up */}
-      {add && (
-        <Tooltip label={addToSearchHint} placement="top" className={classes.addHint}>
+      {/* What the + adds is said when the pointer or the focus is on it: the term itself, as the
+          bar will show it. And the search bar, where it goes, lights up */}
+      {added && (
+        <Tooltip label={<AddToSearchHint term={added.term}/>} placement="top" className={classes.addHint}>
           <Button className={classes.add} aria-label={`Add ${item.label} to the search`} data-test="add-to-search"
-            onPress={add} {...showsWhereItGoes}>
+            onPress={added.add} {...showsWhereItGoes}>
             <span aria-hidden="true">+</span>
           </Button>
         </Tooltip>

@@ -908,7 +908,10 @@ describe('facets', () => {
       await expect(bar).not.toHaveAttribute('data-receives');
       await add.hover();
 
-      await expect(tooltip(page)).toHaveText('Add to the search bar. A term in the search bar searches every tab; a tick filters this tab only.');
+      // What a click adds: the term itself, as a pill with the icon of its type, and what it does
+      await expect(tooltip(page)).toHaveText(/^Adds\s*Makassar\s*to the search bar, as place:\.\s*It then searches every tab\. A tick filters this tab only\.$/);
+      await expect(tooltip(page).getByTestId('added-term')).toHaveText('Makassar');
+      await expect(tooltip(page).getByTestId('added-term').locator('svg')).toBeVisible();
       await expect(tooltip(page)).toHaveClass(/tooltip/);
       await expect(bar).toHaveAttribute('data-receives');
       await expect(bar).toHaveCSS('outline-style', 'solid');
@@ -927,6 +930,16 @@ describe('facets', () => {
       await page.keyboard.press('Enter');
       await expect(pills(page)).toHaveText([/Makassar/]);
       await expect(bar).not.toHaveAttribute('data-receives');
+    });
+
+    it('says which years the + of the date adds, as they are written in a query', async ({ page }) => {
+      await open(page, '/search?tab=ships&date=1700:1710');
+
+      await page.mouse.move(0, 0);
+      await addToSearch(facet(page, 'Date')).hover();
+
+      await expect(tooltip(page).getByTestId('added-term')).toHaveText('year:1700-1710');
+      await expect(tooltip(page)).toContainText('to the search bar.');
     });
 
     it('writes a value in the search bar as a pill, takes it out of the facet, and finds the same', async ({ page }) => {

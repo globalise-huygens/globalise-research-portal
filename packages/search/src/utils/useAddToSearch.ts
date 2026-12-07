@@ -26,9 +26,6 @@ export function useAddToSearch(stateKey: string) {
   }, [navigate, stateKey]);
 }
 
-/** What "add to search" does and how it differs from a tick, for the tooltip of its button */
-export const addToSearchHint = 'Add to the search bar. A term in the search bar searches every tab; a tick filters this tab only.';
-
 // The id of the search bar on the page (SearchField.tsx), and the attribute that lights it up
 // (SearchField.module.css)
 const searchBarId = 'archive-search';

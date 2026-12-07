@@ -65,7 +65,43 @@
         font-weight: 500;
     }
 
+    /* On a phone the tabs are on two rows that are both full, wherever the open tab is: a tab is
+       one of `--tab-columns` columns wide (utils/shownTabs.ts) and the open tab two, and a row
+       that has room left shares it. So no tab is alone on a row, as wide as the screen. The
+       counts have no brackets there, and a name that is too long for its tab is cut short */
+    @media (width < 48rem) {
+        .tabs {
+            display: flex;
+            width: 100%;
+        }
+
+        .tab {
+            flex: 1 1 calc(100% / var(--tab-columns, 5) - 1px);
+        }
+
+        .tab[data-selected] {
+            flex-basis: calc(200% / var(--tab-columns, 5) - 1px);
+        }
+
+        .content {
+            gap: 3px;
+            padding-inline: var(--s4, 4px);
+            overflow: hidden;
+        }
+
+        .tab[data-selected] .label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bracket {
+            display: none;
+        }
+    }
+
     .count {
+        flex: none;
         font-variant-numeric: tabular-nums;
         font-weight: 400;
         transition: opacity 100ms ease-out;

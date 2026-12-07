@@ -5752,3 +5752,74 @@ user can find all suggestions?"
 - **Not all suggestions**: 90 after a field is where it stops (270 records counted). A name
   like "jan" has thousands of persons; typing more of the name is the way to the others, and
   the line says so.
+
+### 291. Checks of task 17, and what the runs showed
+
+- **`pnpm build` passes**: 1,469 unit tests (new: the rounded counts, the edit `unfield`, the
+  longer lists of suggestions, the columns of the tabs on a phone; gone: those of
+  `useStaysInView` and `toShownPages`), type-check,
+  and lint with 16 warnings, none new.
+- **End-to-end**: 440 tests. About sixty described the page as it was (the counts of the tabs,
+  the page numbers, "Show more", where the parts are) and are rewritten; every point of the
+  feedback has a test of its own, most of them in `searchLayout`, `resultTabs`, `facets`,
+  `resultList`, `queryBuilder`, `suggestions` and `phone`. The last full run: 438 passed. The
+  two that failed ("opens the full card of a value with the title of its small card", "counts
+  a value for the query and the other facets") passed three times out of three on their own:
+  they fail at times when all tests run at once against one development server.
+- **Lighthouse** (accessibility, in the end-to-end tests): 90 or more on a desktop and on a
+  phone, as before.
+- **A development server that had served two full runs highlighted the wrong words in the
+  viewer** (the snippet tests: "noppo,dieik" for "prins Eugenius"), until it was restarted; a
+  second server on the same code was right all along. Nothing of the viewer or of the offsets
+  is changed by this task, so this looks like something that the server keeps (the offsets of
+  a text, or the text itself) going wrong under load. Not looked into further; noted for the
+  dev team.
+- **Found on the way**: `Tabs` of `react-aria-components` draws its children a second time, out
+  of sight, to collect the tabs; a `Tree` (the values of a filter) can't be drawn there. So
+  the filters are inside the panel of the tab. And the label of the person in
+  `pillCard.e2e.ts` is "Hendricus Zwaardecroon" in the index now (was "Henricus").
+
+## Lodewijk's comments on task 17 (7 December 2026, evening)
+
+Four comments on the page as it then was. Two to build, two to advise on first ("No end to end
+run necessary before we've discussed points 2 and 3").
+
+### 292. The + of a value says what it adds
+
+"can we make the + things in the filter bar interactive on hover? I.e. a text that explains
+actually what will be added to the search when you click it."
+
+- The tooltip of a + had one sentence for every value. It now starts with the term itself, as
+  the search bar will show it: a pill with the icon and the colour of its type and the field
+  that it is searched as ("Adds ⌖ Utrecht to the search bar, as place:"), or the text of a
+  field with its value ("Adds year:1700-1710 to the search bar"). Then what it does: "It then
+  searches every tab. A tick filters this tab only."
+- The field matters: the + of *Voyage departure place: Texel* adds `place:`, and that of a
+  unit `concept:` (MANUAL.md, "Add to search").
+
+### 293. On a phone the tabs are two full rows (changes the rows of decision 277)
+
+Lodewijk's screenshot: seven tabs on the first row and the eighth alone on the second, as wide
+as the screen.
+
+- The tabs filled a row with as many as fit, and the rest went to the next row and was
+  stretched. They are now counted in columns: a tab is one column, the open tab two, and there
+  are `toTabColumns` columns (five for the eight tabs), so that the tabs are 4 + 4 or 5 + 3 on
+  two rows wherever the open tab is. A row with room left shares it among its tabs.
+- The numbers have no brackets on a phone, as before decision 277: with them "(~ 729k)" does
+  not fit in a column.
+- On a phone of 360px or less the name of the open tab is cut short when its number is long
+  ("Perso… 729,248"); its number is never cut.
+
+### 294. Open: the room above the results, and the + menu with the suggestions
+
+Lodewijk asked for advice on two points; nothing is built for them yet.
+
+- **The room above the filters and the results** ("on a wide screen, can we put the expansion
+  and the entity tabs next to each other?"). Options given: (a) the tabs and the line of the
+  variants on one row; (b) the line of the variants on the row of the reading of the query,
+  under the bar, which is about the query as it is; (c) the order of the results on the row of
+  the tabs. Advice: (b) and (c) together.
+- **The open + menu with the list of suggestions under it** ("a bit much"). Options given:
+  (a) the menu folds to its second level while a value is typed; (b) the suggestions inside
+  the menu, as the values of a tree are; (c) the menu closes while a value is typed. Advice: (a).

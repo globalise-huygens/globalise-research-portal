@@ -346,27 +346,37 @@ describe('result tabs', () => {
   describe('on a phone', () => {
     it.use({ viewport: { width: 390, height: 760 } });
 
-    it('shows every tab without scrolling sideways, on two rows that are one group', async ({ page }) => {
+    // Lodewijk, 7 December: one tab alone on the second row, as wide as the screen, looked odd
+    it('shows every tab without scrolling sideways, on two rows that are both full, wherever the open tab is', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expectTabsCounted(page);
+      const rows = () => resultTabs(page).getByRole('tab').evaluateAll((tabs) => {
+        const perRow = new Map<number, { tabs: number; right: number }>();
+        tabs.forEach((tab) => {
+          const { top, right } = tab.getBoundingClientRect();
+          const row = perRow.get(Math.round(top)) ?? { tabs: 0, right: 0 };
+          perRow.set(Math.round(top), { tabs: row.tabs + 1, right: Math.max(row.right, Math.round(right)) });
+        });
+        return [...perRow.values()];
+      });
 
-      const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(pageWidth).toBeLessThanOrEqual(390);
-      for (const label of tabLabels) {
-        const box = (await resultTab(page, label).boundingBox())!;
-        expect(box.x, label).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width, label).toBeLessThanOrEqual(390);
-      }
-      const [documents, persons, concepts] = await Promise.all(['Documents', 'Persons', 'Concepts'].map((label) => resultTab(page, label).boundingBox()));
-      expect(persons!.y).toBe(documents!.y);
-      expect(concepts!.y).toBeGreaterThan(documents!.y);
-      // The group is as wide as the screen has room for, and both rows fill it
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       const group = (await resultTabs(page).getByRole('tablist').boundingBox())!;
-      expect(Math.abs(concepts!.x + concepts!.width - (group.x + group.width))).toBeLessThanOrEqual(2);
-      // The open tab has its name, the others have it for a screen reader (`resultTab` finds a tab by it)
+      for (const open of ['Documents', 'Ships', 'Polities & rulers', 'Concepts']) {
+        await resultTab(page, open).click();
+        await expect(resultTab(page, open)).toHaveAttribute('aria-selected', 'true');
+        const found = await rows();
+        // Two rows, no tab alone on one, and both as wide as the group
+        expect(found.map(({ tabs }) => tabs).sort(), open).toEqual(open === 'Documents' || open === 'Ships' ? [4, 4] : [3, 5]);
+        found.forEach(({ right }) => expect(Math.abs(right - Math.round(group.x + group.width)), open).toBeLessThanOrEqual(2));
+      }
+      await resultTab(page, 'Documents').click();
+      // The open tab has its name and its number itself, the others have their name for a screen
+      // reader (`resultTab` finds a tab by it) and a rounded number; no brackets here
       expect((await resultTab(page, 'Documents').getByText('Documents').boundingBox())!.width).toBeGreaterThan(40);
       expect((await resultTab(page, 'Ships').getByText('Ships').boundingBox())!.width).toBeLessThanOrEqual(1);
       await expect(resultTab(page, 'Ships').locator('svg')).toBeVisible();
+      expect(await resultTab(page, 'Documents').getByTestId('tab-count').innerText()).toMatch(/^[\d,]+$/);
 
       await resultTab(page, 'Ships').click();
 

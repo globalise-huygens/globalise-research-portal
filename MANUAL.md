@@ -936,8 +936,10 @@ the **+** adds the value to the search bar, for every tab (see "Add to search").
 
 ### Add to search
 
-Every value has a **+** behind its number. Hold the pointer on it: a tooltip says what it does,
-the + turns white, and the search bar lights up, because that is where the value goes. It
+Every value has a **+** behind its number. Hold the pointer on it: a tooltip shows the term that
+a click adds, as the search bar will show it ("Adds ⌖ Utrecht to the search bar, as place:", or
+"Adds year:1700-1710 to the search bar"), the + turns white, and the search bar lights up,
+because that is where the term goes. It
 writes the value in the search bar as a pill, empties that filter, and searches again: you get as many results as the number behind the value says (a `concept:` pill can find more, see below). Use it to combine a value with the rest of the query
 language (`OR`, `NOT`, `( … )~5`), or to keep it when you go to another tab: a filter is only for
 its own tab, a pill is searched on every tab.
@@ -1059,8 +1061,9 @@ sideways.
   as on a large screen.
 - **The date**: drag an end of the slider, type the years in the two fields, or tap a bar to
   select its years.
-- **The tabs** are as on a large screen, on two rows: the open one with its name and its
-  number, the others the icon of their type and a rounded number.
+- **The tabs** are on two rows that are both full: the open one with its name and its number,
+  twice as wide as the others, which have the icon of their type and a rounded number. The
+  numbers have no brackets here. On the narrowest phones a long name is cut short ("Perso…").
   The line under the tabs names what the open tab shows ("1–10 of 92 ships").
 - **A result** shows of its place in the archive only the volume; tap that line for all of it.
 - **The globe** of the filters turns with one finger and zooms with two (pinch).

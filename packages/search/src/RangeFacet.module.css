@@ -119,9 +119,7 @@
     }
 }
 
-/* What "add to search" does: a sentence, so wider than the tooltip of a button */
+/* The tooltip of "add to search" is as wide as its sentence (AddToSearchHint.module.css) */
 .add-hint {
-    max-width: 16rem;
-    font-size: var(--text-xs, 0.75rem);
-    line-height: 1.35;
+    max-width: none;
 }

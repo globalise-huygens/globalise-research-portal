@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
 import { Tab as AriaTab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@globalise/router';
@@ -8,7 +8,7 @@ import { defaultTab, isRecordsTab, tabDefinitions, type Tab } from './fields/tab
 import whyNotSearched from './indices/records/whyNotSearched';
 import tabCountsQueryOptions from './queries/tabCountsQueryOptions';
 import { noSearch } from './utils/getSearchState';
-import { toCountText, toRoundedCountText, toShownTabs } from './utils/shownTabs';
+import { toCountText, toRoundedCountText, toShownTabs, toTabColumns } from './utils/shownTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useAllTabsSearchState } from './utils/useGlobaliseSearchState';
@@ -48,6 +48,8 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
   const reasonsId = useId();
   const isCounting = canBeSearched && !isError && (searchState === undefined || counts === undefined || isPlaceholderData);
 
+  const shownTabs = toShownTabs(counts, activeTab);
+
   const openTab = (tab: Tab) => void navigate({
     // The documents are the tab of a url without one
     search: (params) => ({ ...params, tab: tab === defaultTab ? undefined : tab, page: undefined }),
@@ -57,9 +59,10 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
     <Tabs className={classes.resultTabs} selectedKey={activeTab} keyboardActivation="manual"
       onSelectionChange={(key) => openTab(key as Tab)}>
       <div className={classes.tabsRow} data-test="result-tabs" aria-busy={isCounting}>
+        {/* On a phone the tabs are on two rows, in so many columns (ResultTabs.module.css) */}
         <TabList aria-label="Results by type" className={cn('toggle-group', segmentedClasses.segmented, classes.tabs)}
-          data-size="compact">
-          {toShownTabs(counts, activeTab).map((tab) => {
+          data-size="compact" style={{ '--tab-columns': toTabColumns(shownTabs.length) } as CSSProperties}>
+          {shownTabs.map((tab) => {
             const { label, icon } = tabDefinitions[tab];
             const reason = isRecordsTab(tab) ? whyNotSearched(searchState?.query, tab) : undefined;
             const count = counts?.find((counted) => counted.tab === tab);
@@ -106,14 +109,19 @@ type TabCountTextProps = {
 function TabCountText({ count, reason, isOpen, isCounting }: TabCountTextProps) {
   // What the tab can't search is known without the server
   if (reason) {
-    return <span className={classes.count} data-test="tab-count">(–)</span>;
+    return <span className={classes.count} data-test="tab-count"><Bracket>(</Bracket>–<Bracket>)</Bracket></span>;
   }
   if (!count) {
     return null;
   }
   return (
     <span className={cn(classes.count, isCounting && classes.counting)} data-test="tab-count" data-count={count.count ?? undefined}>
-      ({isOpen ? toCountText(count) : toRoundedCountText(count)})
+      <Bracket>(</Bracket>{isOpen ? toCountText(count) : toRoundedCountText(count)}<Bracket>)</Bracket>
     </span>
   );
+}
+
+// Around a count: not shown on a phone, where a tab has little room
+function Bracket({ children }: { children: string }) {
+  return <span className={classes.bracket}>{children}</span>;
 }

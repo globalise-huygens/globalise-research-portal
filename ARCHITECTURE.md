@@ -844,7 +844,10 @@ packages/search/src/
     lets the group wrap on a narrow screen and keeps its round corners (the line around it is
     the group's border, the lines between the buttons its ground). The tabs are such a group
     (`data-size="compact"`); a tab that is not open shows `toRoundedCountText`
-    (`utils/shownTabs.ts`).
+    (`utils/shownTabs.ts`). On a phone the tabs are on two full rows: a tab is one of
+    `toTabColumns` columns wide (a flex basis, set through `--tab-columns`) and the open tab
+    two, so that the rows break at the same place wherever the open tab is, and a row with
+    room left shares it.
   - **Tooltips** are those of the design package (`Tooltip`, class `tooltip`), as in the
     viewer; nothing has a native `title` but a pill and a problem in the text of the bar (decision 284). `Hint.tsx` is for what is no control (a heading, a
     tab, a word): the `Tooltip` of the library needs something that takes the focus.
@@ -859,7 +862,9 @@ packages/search/src/
     with lists three times as long (`findSuggestions.server.ts`, twice at most), and the bar
     selects the line where the shorter list ended.
   - **A filter and "add to search".** The heading of the panel names the tab, the legend
-    under its search field says what the box and the + do, the + has a tooltip, and while the
+    under its search field says what the box and the + do, the + has a tooltip with the term
+    that it adds (`AddToSearchHint.tsx`, which reads the pill back with `decodeEntityToken`),
+    and while the
     pointer or the focus is on a + the search bar is marked (`showsWhereItGoes` in
     `utils/useAddToSearch.ts` sets `data-receives` on the bar; in the DOM, so that nothing is
     drawn again).

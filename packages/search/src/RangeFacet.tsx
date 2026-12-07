@@ -12,7 +12,8 @@ import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
 import { useActiveIndex } from './utils/useActiveIndex';
-import { addToSearchHint, showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
+import { showsWhereItGoes, useAddToSearch } from './utils/useAddToSearch';
+import AddToSearchHint from './AddToSearchHint';
 
 type RangeFacetProps = {
   facet: RangeFacetDefinition;
@@ -85,7 +86,7 @@ function RangeOfSearch({ facet, stateKey, searchState }: RangeFacetProps & { sea
 
       {/* The years of the filter itself, not the part of them that the slider shows */}
       {facet.pill && period && period[0] <= period[1] && (
-        <Tooltip label={addToSearchHint} placement="top" className={classes.addHint}>
+        <Tooltip label={<AddToSearchHint term={`${facet.pill}:${period[0]}-${period[1]}`}/>} placement="top" className={classes.addHint}>
           <Button className={classes.add} data-test="add-to-search" {...showsWhereItGoes}
             onPress={() => addToSearch(`${facet.pill}:${period[0]}-${period[1]}`)}>
             <span aria-hidden="true">+</span> Add {period[0]}–{period[1]} to the search
