@@ -1,4 +1,5 @@
 import {
+  cn,
   IconClose,
   IconLeftPanelOpen,
   ToolButton,
@@ -29,6 +30,7 @@ import { useActiveIndex } from './utils/useActiveIndex';
 import { useDebounced } from './utils/useDebounced';
 import { useStaysInView } from './utils/useStaysInView';
 import classes from './Layout.module.css';
+import searchClasses from './Search.module.css';
 
 // How long after the last key the values of the facets are searched
 const facetSearchDelay = 250;
@@ -104,7 +106,9 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
                 icon={<IconLeftPanelOpen aria-hidden="true" className={classes.opensOnTheRight} />}
               />
               <ModalOverlay isDismissable className={classes.filterOverlay}>
-                <Modal className={classes.filterDrawer}>
+                {/* The panel is drawn over the page, outside its element: it takes the colours and
+                    the buttons of the search itself */}
+                <Modal className={cn(searchClasses.theme, classes.filterDrawer)}>
                   <Dialog className={classes.filterDialog}>
                     {({ close }) => (
                       <>
@@ -117,6 +121,11 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
                         </header>
                         <div className={classes.filterSearch}>{facetSearchField}</div>
                         <div className={classes.filterList}><Facets filter={facetFilter}/></div>
+                        {/* What is filtered on, as on the page under the panel: the ticks are
+                            not all on the screen, and some are in levels that are closed. Under
+                            the filters, so that a chip that comes or goes leaves the values
+                            where they are, under the finger that ticks the next one */}
+                        <div className={classes.filterSelection}><Selection wraps/></div>
                       </>
                     )}
                   </Dialog>

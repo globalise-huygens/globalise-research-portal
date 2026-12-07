@@ -20,9 +20,10 @@ type SelectedFacet = {
  * The chips of the selected filters. Only those of the open tab: every tab remembers its own, and
  * the date is shared by the tabs that have dates. A tab without filters keeps the room of the
  * chips while another tab has them, so that the tabs stay under the pointer that goes from one
- * to the other.
+ * to the other. Above the results the chips are on one line; with `wraps`, in the panel of the
+ * filters on a phone, they go on as many lines as they need.
  */
-export default function Selection() {
+export default function Selection({ wraps = false }: { wraps?: boolean }) {
   const activeIndex = useActiveIndex();
   const { facetValues, removeFacetValue } = useFacets();
   const selected = tabFacets[activeIndex].flatMap((facet): SelectedFacet[] => {
@@ -42,7 +43,7 @@ export default function Selection() {
   }
 
   return (
-    <section className={classes.selection} aria-label="Selected filters">
+    <section className={classes.selection} aria-label="Selected filters" data-wraps={wraps || undefined}>
       <Button className={classes.clear} onClick={clearFilters}>
         Clear {filterCount} {filterCount === 1 ? 'filter' : 'filters'}
       </Button>

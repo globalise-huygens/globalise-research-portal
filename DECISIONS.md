@@ -4874,3 +4874,132 @@ design update".
 - **Screenshots**: `docs/screenshots/task-13/` from the dev server of the first branch, and
   two from the morning of the work (the tabs before, the globe before and after a pinch);
   `docs/screenshots/task-14/` from the second, with the look before from the first.
+
+### 253. Minor fixes after the merge of tasks 13 and 14: one branch, tested at the end
+
+Lodewijk (6 December): "start a new branch for some new minor fixes … Do not run end to end
+checks etc yet; I expect to share more fixes, which we can then test together."
+
+- **Branch**: `search-vibe-15-minor-fixes`, from `search-vibe` at 731cc9a0 (pull requests #26
+  and #27 merged; the image of that merge was published). The fixes are committed one by one;
+  lint, the build and the end-to-end run come once, before the pull request.
+- **Upstream** (checked 6 December): no open pull request touches `Facet.module.css` or
+  `TermsFacet.tsx`. #289 (query expansion) changes `HierarchyFacet.tsx` and `RangeFacet.tsx`,
+  not their frame.
+
+### 254. On a phone a filter is as high as its values
+
+Lodewijk (6 December): on a phone "Show more" was not shown properly in the filters and could
+not be pressed.
+
+- **Cause**: under 48rem a filter had a height of its own, at most `min(24rem, 45dvh)`
+  (`Facet.module.css`, from the upstream layout in which every filter scrolled by itself). Ten
+  values and the line under them need 377 px. On a phone with 664 px of screen 45dvh is
+  299 px, so the list was pressed together: its last rows were drawn over "10 of 414 · Show
+  more", and a press on the button went to a row.
+- **Fix**: the height is gone. The panel of the filters scrolls (`.filter-list` in
+  `Layout.module.css`), as the page does on a desktop, and a list gets longer with "Show
+  more". The trees of concepts and of the archive are no longer cut off on a phone either.
+- **Checked** by looking at the Ships tab at 390 × 664 in Chromium, before and after: the
+  button is under the list, a press on it gives 40 values. No test yet (decision 253).
+
+### 255. Four more fixes on a phone (Lodewijk, 7 December)
+
+Lodewijk, with three screenshots of his phone: no overview of the applied filters while editing
+them; the slider of the date can't be used and a tap on a bar does nothing; a filter can't be
+scrolled after opening levels; the orders on two lines miss a border. "Don't do an end-to-end
+run at the end yet."
+
+1. **The chips of the selected filters are in the panel of the filters too**, in a bar at its
+   end (`Layout.tsx`, `Selection` with `wraps`), with "Clear … filters". They do not scroll
+   with the filters. In the panel they go on as many lines as they need, so that a long name is
+   read whole; more than about four lines scroll in their own room (`min(8.5rem, 30dvh)`).
+   First built at the top of the panel, under its heading: there the first chip pushed every
+   value down by its height, so that a second tick, right after the first, was on another row
+   (measured: 0 px now). Not chosen: a count on the button of the filters or on the heading of
+   each filter, which say how many and not what.
+2. **The panel had none of the colours and button rules of the search.** The library draws a
+   modal outside the element of the page, and `--search-link`, `--search-muted` and the rule
+   that takes the look of a browser button away were on that element. So in the panel "Add
+   1650–1824 to the search" had the border of a browser button (his first screenshot), and
+   "10 of 414" was not grey. Those rules are the class `theme` of `Search.module.css` now, which
+   the page and the panel both have. `box-sizing: border-box` came with it, as on a desktop.
+   The size of the text in the panel is as it was (16 px where a part sets none, not the 14 px
+   of the page): that is no part of this fix.
+3. **The slider.** A drag that starts on the thumb worked, also by touch; one that starts 10 px
+   next to it did not, and the thumb was 14 px. For a coarse pointer (`pointer: coarse`, so a
+   tablet too) a thumb is 20 px with 12 px of room around it that takes the finger (44 px), the
+   track takes a tap in the 12 px around its line, and the years are 24 px under the track,
+   outside the room of the thumbs. A tap under the line moves the nearest thumb there. A tap
+   just above the line does not in Chromium: the browser gives a tap near something that can be
+   pressed to that thing, and the bars are right above the line. Left so: the thumbs are what
+   is dragged.
+4. **A bar.** Its tooltip opened for the pointer and for the focus of the keyboard, which a
+   finger has neither of. The histogram keeps which tooltip is open and hands it to the trigger
+   of the library; a click on a bar opens it. It closes when another bar is pressed, when the
+   focus leaves the bar (a tap elsewhere) and with Escape. With a mouse a click keeps the
+   tooltip open, where it closed it before.
+5. **Scrolling after opening levels** was the height of decision 254: the tree was cut off at
+   `45dvh` and had no scrolling of its own. Checked now: with four levels of the archive open,
+   a finger on the tree scrolls the panel.
+6. **The orders on two lines.** The design package gives a toggle no right border and leaves it
+   to the last of the group, which on two lines is not the last of the first line. Every order
+   has its four borders now, lying over those of its neighbours, as the tabs have
+   (`ResultsBar.module.css`).
+
+- **Checked** in Chromium with touch (a Pixel 7 of 390 × 700, and 340 px wide for the orders),
+  by looking and by measuring: drags on and next to a thumb, taps on a bar and around the line
+  of the track, two ticks after each other and the × of a chip in the panel, a drag over the
+  open tree; and the desktop page at 1280 px (the tooltip
+  with the pointer, the keyboard and Escape). `tsc`, `eslint` and the unit tests of
+  `packages/search` pass (1,095).
+- **Not done**: end-to-end tests for decisions 254 and 255, and the complete run (decision 253).
+- **Seen while checking**: the object indexes were changed in the meantime. The filters of the
+  Ships, Persons, Places and Polities tabs fail with "Fielddata is disabled on [place] in
+  [ship-objects]" and the like (`place`, `shipClassification`, `personStatus`,
+  `placeClassification`, `polityType`, …). Lodewijk: "index has changed; working on that in
+  another chat". Not touched here. The checks above were made on the Documents tab.
+- **Seen, not changed**: the two fields of the years are 13 px in the panel and on the page
+  (the size a browser gives a field); iOS zooms in on a field under 16 px that is tapped.
+- **Known**: an opened level with thousands of values (the inventory numbers 1056–3986) makes
+  the list of the filters that long, on a phone as on a desktop; the filters under it are far
+  away until the level is closed.
+
+### 256. The tests of decisions 254 and 255, the build, and a run that the changed data fails
+
+Lodewijk (7 December): "Do the full build, end to end, then open PR."
+
+- **Tests.** `phone.e2e.ts` has "the filters on a phone", by touch at 390 × 664: "Show more"
+  is under its list and takes a tap; a finger on an open tree of the archive scrolls the panel
+  on; the chips are in the panel, a new chip leaves the next value where it is, and the × of a
+  chip takes the tick away; a drag that starts 10 px under a thumb of the date slider moves
+  it, "Add … to the search" has no border, and a tapped bar shows its tooltip, one at a time.
+  `searchLayout.e2e.ts` asks every order on two lines for its four borders. "Show more" is
+  tested on the owners of the ships: the places of the ships do not load now (below).
+- **Build**: `pnpm build` passes: 1,467 unit tests, the type check, lint (16 warnings, none
+  new), the build of the app.
+- **The complete end-to-end run** (423 tests, 1 hour 12 minutes): **324 passed, 99 failed**.
+  The six tests of this branch passed. The run before it, of pull request #27 on 5 December,
+  had 1 failure. Every failure of this run is in what the changed data no longer gives:
+  - *The object indexes* (58): the filters of the object tabs are not there ("Fielddata is
+    disabled on [place] in [ship-objects]", and so for the types, the statuses and the voyage
+    places), the bar suggests document titles only, and the rows of persons, places, ships and
+    polities miss their lines. `facets` 32, `suggestions` 13, `resultList` 6, `queryBuilder`
+    4, `phone` 2 (the two tests of task 12 and 13, which tick a place of the ships and turn
+    the globe), `resultTabs` 1. No failing test gets as far as code of this branch: the ones
+    with chips stop at the tick of a value that is not listed.
+  - *The viewer* (41): after a click on a snippet the viewer is on the scan, with "Error: No
+    htr transcription" for scans and no hit marked; the translation does not load either.
+    `snippets` 39 (one of them has no marked word in the snippet itself), `searchToViewer` 2.
+    Upstream pull request #348 ("translation loading with
+    new uri prefix", open) names a changed prefix of the addresses in the data; whether that
+    is the cause for the transcriptions too is not checked.
+  - Lodewijk saw both on the deployed site: "index has changed; working on that in another
+    chat", and of the viewer "I noticed the issue online too; I can investigate with the dev
+    team". Neither is touched in this branch.
+  - *Not done*: the failing tests were not run on `search-vibe` without this branch. That
+    they fail there too follows from their errors, not from a run.
+- **To do after the data is back**: the complete run again, on this branch or on `search-vibe`
+  after the merge.
+- **Screenshots**: `docs/screenshots/task-15/`. The two of "Show more" are of 6 December,
+  before the indexes changed.

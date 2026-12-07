@@ -34,11 +34,23 @@
         height: auto;
         flex-wrap: wrap;
         overflow: visible;
+        box-sizing: border-box;
+        /* The borders of the orders lie over each other, as those of the tabs do */
+        padding: 0 1px 1px 0;
         border-radius: 0;
         letter-spacing: 0;
 
+        /* A border on every side: the design package leaves the right one to the last button,
+           which on two lines is not the last of the first line */
         > button {
+            margin: 0 -1px -1px 0;
+            border: 1px solid rgb(255 255 255 / 0.7);
             border-radius: 0;
+
+            &[data-selected],
+            &[data-focus-visible] {
+                z-index: 1;
+            }
         }
     }
 }

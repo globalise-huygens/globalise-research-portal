@@ -73,6 +73,37 @@
     }
 }
 
+/* A finger is less exact than a pointer. The thumbs are larger, and can be taken from the room
+   around them; the track takes a tap in the room around its line. The years are further down,
+   so that the room around a thumb is not over them */
+@media (pointer: coarse) {
+    .slider-track {
+        margin-inline: var(--s8);
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: calc(0px - var(--s12)) 0;
+        }
+
+        .thumb {
+            width: var(--s20);
+            height: var(--s20);
+
+            &::before {
+                content: "";
+                position: absolute;
+                inset: calc(0px - var(--s12));
+                border-radius: 50%;
+            }
+        }
+    }
+
+    .range-inputs {
+        margin-top: var(--s24);
+    }
+}
+
 /* "Add 1700–1750 to the search", under the slider and its years. It looks as the text of the
    filter does. With the slider in the selector the rule is stronger than the one that takes the
    look of buttons away, which has no room above a button (Search.module.css) */

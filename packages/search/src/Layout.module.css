@@ -224,7 +224,6 @@
     height: 100%;
     margin-left: auto;
     background: var(--color-neutral-800);
-    color: var(--color-brand-white);
     font-family: var(--font-sans);
 }
 
@@ -263,6 +262,21 @@
 
 .filter-list {
     min-height: 0;
+    flex: 1 1 auto;
     overflow: auto;
     overscroll-behavior: contain;
+}
+
+/* The chips of the selected filters (Selection.module.css), in a bar at the end of the panel, on
+   the ground of its heading. They stay there while the filters scroll */
+.filter-selection {
+    flex-shrink: 0;
+    min-width: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding: var(--s12) var(--s16);
+    background: var(--color-neutral-900);
+
+    &:empty {
+        display: none;
+    }
 }

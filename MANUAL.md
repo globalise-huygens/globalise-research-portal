@@ -854,8 +854,8 @@ search bar says what you are looking for on all tabs.
   birthplace outside the gazetteer) and the parts of the archive have no card. The card is for
   the pointer; with the keyboard or on a touch screen, open the object card from a result.
 - **Date** is a period of years from 1600 to 1824, set with the slider or the two fields. The
-  bars show the number of results per 25 years; hold the pointer on a bar for the number. A
-  period without results has no bar. The
+  bars show the number of results per 25 years; hold the pointer on a bar for the number, or
+  click or tap the bar. A period without results has no bar. The
   filter keeps what has dates that overlap the period. All years is no filter: what has no date
   stays in the results. A period carries over to every tab that has dates; places and concepts
   have none. A link can have years outside 1600–1824: the filter and its chip then have those
@@ -987,7 +987,13 @@ sideways.
   filters as a panel over the page, from the right: the search field of the filters, and the
   filters of the open tab. Tick a value and the results behind the panel follow. Close the panel
   with its ✕, or tap next to it. The filters you ticked are chips under the bar; the × of a chip
-  takes a filter away without opening the panel.
+  takes a filter away without opening the panel. The same chips are in a bar at the bottom of
+  the panel, with "Clear … filters": they stay there while the filters scroll, so you see what
+  is filtered on while you tick.
+- **The filters scroll as one list.** A filter is as long as its values: "Show more" and an
+  opened level make the list longer, and the panel scrolls on.
+- **The date**: drag an end of the slider, or type the years in the two fields. Tap a bar for
+  its years and its number of results.
 - **The tabs** are four in a row, each the icon of its type and its count, without its name.
   The line under the tabs names what the open tab shows ("1–10 of 92 ships").
 - **A result** shows of its place in the archive only the volume; tap that line for all of it.

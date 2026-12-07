@@ -105,6 +105,21 @@
     }
 }
 
+/* In the panel of the filters on a phone: "Clear" and the chips after each other, on as many
+   lines as they need, so that every chip is read whole. Many chips scroll in their own room,
+   which leaves the larger part of the panel to the filters */
+.selection[data-wraps] {
+    flex-wrap: wrap;
+    max-height: min(8.5rem, 30dvh);
+    padding-block: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+
+    .facets {
+        display: contents;
+    }
+}
+
 /* As high as a chip: the room of the chips of another tab. A phone keeps no room */
 .room {
     height: var(--s28, 28px);

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { extent } from 'd3-array';
 import { scaleBand, scaleLinear, type ScaleBand, type ScaleLinear } from 'd3-scale';
 import { TooltipTrigger, Tooltip, Focusable } from 'react-aria-components/Tooltip';
@@ -14,9 +15,16 @@ const marginBottom = 8;
 
 /**
  * The number of results per period as bars, above the slider of the date filter. The bars of the
- * periods inside the selected years (`curMinMax`) are lit.
+ * periods inside the selected years (`curMinMax`) are lit. A bar says its years and its number
+ * of results in a tooltip: under the pointer, with the focus of the keyboard, and when it is
+ * pressed, which is how a finger asks for it.
  */
 export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinMax: [number, number] }) {
+  // The first year of the bar whose tooltip is open: one at a time
+  const [shown, setShown] = useState<number>();
+  // A bar that closes its tooltip leaves that of another bar, which opened in the meantime
+  const show = (start: number, isShown: boolean) =>
+    setShown((current) => (isShown ? start : current === start ? undefined : current));
   const dataYears = terms.map((item) => item.start);
   const dataAmounts = terms.map((item) => item.count);
 
@@ -26,16 +34,19 @@ export default function Histogram({ terms, curMinMax }: { terms: Term[], curMinM
   return (
     <svg className={classes.histogram} viewBox={`0 0 ${width} ${height}`}>
       {terms.map((term) =>
-        <Term key={`${term.start}-${term.count}`} term={term} x={x} y={y} curMinMax={curMinMax}/>)}
+        <Term key={`${term.start}-${term.count}`} term={term} x={x} y={y} curMinMax={curMinMax}
+          isShown={shown === term.start} onShow={(isShown) => show(term.start, isShown)}/>)}
     </svg>
   );
 }
 
-function Term({ term, x, y, curMinMax }: {
+function Term({ term, x, y, curMinMax, isShown, onShow }: {
   term: Term,
   x: ScaleBand<number>,
   y: ScaleLinear<number, number>,
   curMinMax: [number, number],
+  isShown: boolean,
+  onShow: (isShown: boolean) => void,
 }) {
   const start = x(term.start)!;
   const end = y(term.count);
@@ -43,11 +54,13 @@ function Term({ term, x, y, curMinMax }: {
   const results = `${toNumberText(term.count)} ${term.count === 1 ? 'result' : 'results'}`;
 
   return (
-    <TooltipTrigger delay={0} closeDelay={0}>
+    <TooltipTrigger delay={0} closeDelay={0} isOpen={isShown} onOpenChange={onShow}>
       <Focusable>
-        {/* Named for a screen reader by what its tooltip says */}
+        {/* Named for a screen reader by what its tooltip says. The trigger closes the tooltip
+            when a press starts; the click at the end of the press opens it, and it stays until
+            another bar is pressed or the focus leaves this one */}
         <g className={cn(classes.barchartBar, isActive && classes.active)} role="button"
-          aria-label={`${term.start}–${term.end}: ${results}`}>
+          aria-label={`${term.start}–${term.end}: ${results}`} onClick={() => onShow(true)}>
           <rect className={classes.background}
             x={Math.floor(start)} y={marginTop}
             width={Math.ceil(x.bandwidth())} height={height - marginTop - marginBottom}/>
