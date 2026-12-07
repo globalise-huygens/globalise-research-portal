@@ -294,6 +294,14 @@ describe('search layout', () => {
         [x + wide / 2, y + height / 2])).toBe(true);
       await order.click();
       await expect(order).toHaveAttribute('aria-checked', 'true');
+
+      // Every order has a border on its four sides: the last of the first line too, which is
+      // not the last of the group (Lodewijk, 7 December; DECISIONS.md 255)
+      for (const side of ['top', 'right', 'bottom', 'left']) {
+        expect(await page.getByTestId('result-sort').getByRole('radio').evaluateAll((orders, name) =>
+          orders.map((button) => getComputedStyle(button).getPropertyValue(`border-${name}-width`)), side), side)
+          .toEqual(['1px', '1px', '1px', '1px']);
+      }
     });
   }
 

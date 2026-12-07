@@ -1055,7 +1055,7 @@ packages/app/src/share/useResolveManifestRoute.ts
     it, one line with a long label.
   - `searchLayout`: how the page lines up: the panel of the filters, the tabs on every width,
     the order and the page sizes under the end of the tabs, the bar, the tabs and the results
-    in the middle of a large screen, the orders on the narrowest phones, the ring of the
+    in the middle of a large screen, the orders on the narrowest phones (with their borders), the ring of the
     buttons of the bar, the filters on a phone, and the straight corners of the tabs and
     buttons.
   - `workedExamples`: the worked examples of glob-portal-infomodel#122 (section 4), one test
@@ -1069,7 +1069,10 @@ packages/app/src/share/useResolveManifestRoute.ts
     run with `pnpm dlx` at a fixed version: the first run downloads it.
   - `phone`: the way through the search on a phone of 390 px, by touch: the bar, the tabs, the
     filters in their panel, a document in the viewer; and the globe of the filters with two
-    fingers (touches sent through the DevTools protocol of Chromium).
+    fingers (touches sent through the DevTools protocol of Chromium). And the panel of the
+    filters by touch, on a screen of 664 px high: "Show more" under its list, a finger that
+    scrolls on over an open tree, the chips of the selected filters in the panel, an end of the
+    date slider taken next to its thumb, and the tooltip of a bar that is tapped.
   - `searchPage.ts` holds the locators that the tests share.
   - The viewer highlights need the offset database: `data/globalise.db` in the root, or
     `GLOBALISE_DB=<path>`.

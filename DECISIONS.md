@@ -4964,3 +4964,42 @@ run at the end yet."
 - **Known**: an opened level with thousands of values (the inventory numbers 1056–3986) makes
   the list of the filters that long, on a phone as on a desktop; the filters under it are far
   away until the level is closed.
+
+### 256. The tests of decisions 254 and 255, the build, and a run that the changed data fails
+
+Lodewijk (7 December): "Do the full build, end to end, then open PR."
+
+- **Tests.** `phone.e2e.ts` has "the filters on a phone", by touch at 390 × 664: "Show more"
+  is under its list and takes a tap; a finger on an open tree of the archive scrolls the panel
+  on; the chips are in the panel, a new chip leaves the next value where it is, and the × of a
+  chip takes the tick away; a drag that starts 10 px under a thumb of the date slider moves
+  it, "Add … to the search" has no border, and a tapped bar shows its tooltip, one at a time.
+  `searchLayout.e2e.ts` asks every order on two lines for its four borders. "Show more" is
+  tested on the owners of the ships: the places of the ships do not load now (below).
+- **Build**: `pnpm build` passes: 1,467 unit tests, the type check, lint (16 warnings, none
+  new), the build of the app.
+- **The complete end-to-end run** (423 tests, 1 hour 12 minutes): **324 passed, 99 failed**.
+  The six tests of this branch passed. The run before it, of pull request #27 on 5 December,
+  had 1 failure. Every failure of this run is in what the changed data no longer gives:
+  - *The object indexes* (58): the filters of the object tabs are not there ("Fielddata is
+    disabled on [place] in [ship-objects]", and so for the types, the statuses and the voyage
+    places), the bar suggests document titles only, and the rows of persons, places, ships and
+    polities miss their lines. `facets` 32, `suggestions` 13, `resultList` 6, `queryBuilder`
+    4, `phone` 2 (the two tests of task 12 and 13, which tick a place of the ships and turn
+    the globe), `resultTabs` 1. No failing test gets as far as code of this branch: the ones
+    with chips stop at the tick of a value that is not listed.
+  - *The viewer* (41): after a click on a snippet the viewer is on the scan, with "Error: No
+    htr transcription" for scans and no hit marked; the translation does not load either.
+    `snippets` 39 (one of them has no marked word in the snippet itself), `searchToViewer` 2.
+    Upstream pull request #348 ("translation loading with
+    new uri prefix", open) names a changed prefix of the addresses in the data; whether that
+    is the cause for the transcriptions too is not checked.
+  - Lodewijk saw both on the deployed site: "index has changed; working on that in another
+    chat", and of the viewer "I noticed the issue online too; I can investigate with the dev
+    team". Neither is touched in this branch.
+  - *Not done*: the failing tests were not run on `search-vibe` without this branch. That
+    they fail there too follows from their errors, not from a run.
+- **To do after the data is back**: the complete run again, on this branch or on `search-vibe`
+  after the merge.
+- **Screenshots**: `docs/screenshots/task-15/`. The two of "Show more" are of 6 December,
+  before the indexes changed.
