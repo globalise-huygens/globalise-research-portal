@@ -51,7 +51,7 @@ async function countedTab(page: Page, label: string): Promise<number> {
 const facetsOfTabs = {
   documents: ['Date', 'Archive', 'Document type'],
   persons: ['Date', 'Place', 'Occupation', 'Status', 'Identity', 'Relation', 'Polity', 'Map'],
-  places: ['Place type', 'Part of', 'Country', 'Map'],
+  places: ['Place type', 'Place', 'Country', 'Map'],
   ships: ['Date', 'Place', 'Ship type', 'Owner', 'Voyage departure place', 'Voyage arrival place', 'Map'],
   organisations: ['Date', 'Place', 'Organisation type', 'Map'],
   polities: ['Date', 'Place', 'Polity type', 'Dynasty type', 'Dynasty', 'Ruler', 'Map'],
@@ -386,14 +386,15 @@ describe('facets', () => {
       await expect(facet(page, 'Place').getByRole('row', { name: 'Central Java', exact: true })).toHaveAttribute('aria-expanded', 'true');
     });
 
-    it('shows what the places are part of as a tree, on the Places tab', async ({ page }) => {
+    it('shows what the places are part of as a tree, on the Places tab: its Place filter', async ({ page }) => {
       await open(page, '/search?tab=places');
-      const maluku = facet(page, 'Part of').getByRole('row', { name: 'Maluku', exact: true });
+      const maluku = facet(page, 'Place').getByRole('row', { name: 'Maluku', exact: true });
       const inMaluku = await facetCount(maluku);
 
       await tick(maluku);
 
-      await expect(selectedFilters(page)).toContainText('Part of: Maluku');
+      await expect(selectedFilters(page)).toContainText('Place: Maluku');
+      await expectUrlParams(page, { 'places.part_of': 'place:NEW_ADMIN_1087' });
       expect(await resultTotal(page)).toBe(inMaluku);
       expect(await countedTab(page, 'Places')).toBe(inMaluku);
     });
@@ -998,8 +999,8 @@ describe('facets', () => {
     });
 
     it('has a "+" on every value that the query language has a field for, and on no other', async ({ page }) => {
-      // A concept scheme and a collection are no concepts
-      const withoutPill = { places: ['Part of', 'Country'], concepts: ['Concept scheme', 'Collection'] };
+      // The places of a place: `place:` is the place itself there. A concept scheme and a collection are no concepts
+      const withoutPill = { places: ['Place', 'Country'], concepts: ['Concept scheme', 'Collection'] };
       for (const [tab, labels] of Object.entries(facetsOfTabs)) {
         await open(page, `/search?tab=${tab}`);
         for (const label of labels.filter(hasValues)) {

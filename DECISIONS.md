@@ -5384,3 +5384,40 @@ Found by the end-to-end tests and by looking at the tabs.
   others were not touched by them); the content page "Searching" of the portal, which follows
   MANUAL.md.
 
+
+## After Lodewijk's first look at the new filters (7 December 2026)
+
+### 271. "Part of" is called "Place"
+
+Lodewijk: "rename the Part of facet to simply 'Place'".
+
+- The label of the tree of places on the Places tab is "Place", as the filter of places is called
+  on every other tab. Its key in the url stays `places.part_of`: `places.place` is the place of
+  a dot of the globe, the filter that is not listed.
+- So the Places tab has two filters with this label, of which one is listed. A chip of either
+  reads "Place: …": the places within Maluku, or the one place of a dot.
+- It has no +, as before: `place:` on the Places tab is the place itself, and would find one
+  record where the row says 141.
+- What decision 265 says of the field still holds: it has every related place, not only the
+  ones a place lies in.
+
+### 272. The row "… itself": a question, with five mock-ups
+
+Lodewijk finds the label "steward itself" a bit ugly: "Could we leave out the 'itself', or
+replace it with an invisible character? Or would that be strange for users?"
+
+Five wordings, drawn on the real page (`docs/screenshots/task-16/itself-row-options.png`):
+A "steward itself" (now); B "steward", without a word; C "only steward"; D "steward" with a
+quiet, slanted "only"; E a quiet "not further specified".
+
+- **Without a word (B) is strange**, and an invisible character is the same to the eye: the tree
+  has "steward 5,555" with "steward 2,877" right below it, which reads as a mistake; the chip
+  above the results says "Occupation: steward" for two different filters; and a screen reader
+  says the same name twice. An invisible character also can't be typed in the search field
+  above the filters.
+- **What is clumsy is the name twice in the same weight.** D and E keep the row told apart and
+  make it quiet. "only" suggests persons with no other occupation, which is not what the row
+  is: 188 persons are recorded as a steward and as a steward's mate, and are in both rows. "not
+  further specified" says what it is, in the words that classifications use for it.
+- **Advice**: E, with the chip "steward, not further specified". Not built: it waits for
+  Lodewijk's choice.

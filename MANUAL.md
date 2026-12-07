@@ -820,7 +820,7 @@ search bar says what you are looking for on all tabs.
 | --- | --- |
 | Documents | Date, Archive, Document type |
 | Persons | Date, Place, Map, Occupation, Status, Identity, Relation, Polity |
-| Places | Place type, Part of, Country, Map |
+| Places | Place type, Place, Country, Map |
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
 | Organisations | Date, Place, Map, Organisation type |
 | Polities & rulers | Date, Place, Map, Polity type, Dynasty type, Dynasty, Ruler |
@@ -858,9 +858,10 @@ search bar says what you are looking for on all tabs.
   the concepts that have concepts below them, from the top concepts down. A concept can be in
   more than one scheme, and below a top concept of another scheme than its own; tick a scheme to
   see the tree of its concepts.
-- **Part of**, on the Places tab, has the places that a place has to do with in the reference
-  data. Mostly those are the places it lies in; an island is also listed under its villages, and
-  a town under its forts. The line "part of …" of a result has only the place it lies in.
+- **Place, on the Places tab**, has the places that a place has to do with in the reference
+  data. Mostly those are the places it lies in: tick *Maluku* for the places of Maluku. An
+  island is also listed under its villages, and a town under its forts. The line "part of …" of
+  a result has only the place it lies in.
 - **The globe** (Map) is the last of the filters of every tab whose records have places. It has a
   dot for every place of the results. Drag to turn it,
   scroll to zoom; the pointer on a dot shows the card of the place: its name, and its other
@@ -926,8 +927,9 @@ its own tab, a pill is searched on every tab.
   an occupation, status or identity: for a broad level that can be many more (*commodities*: 699
   conversions as a commodity, 1,210 with the pill).
 - "… itself" has no +: a pill of a concept is always the concept with everything below it.
-- "Part of", "Country", "Collection", "Concept scheme", and a place outside the gazetteer have no
-  +: the query language has no field for them.
+- "Country", "Collection", "Concept scheme", "Place" on the Places tab, and a place outside the
+  gazetteer have no +: the query language has no field for them. `place:` on the Places tab is
+  the place itself, not the places within it.
 - The back button returns to the search before the +.
 - The + adds to the query as it was last searched. Text that you typed in the bar after that and
   did not search is replaced; undo brings it back.
