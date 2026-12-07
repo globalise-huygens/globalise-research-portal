@@ -3,11 +3,10 @@ import { fetchJson } from '../util/fetchJson.ts';
 
 export type AnnotationResource = Record<string, unknown>;
 
-/** All mentions on the same scan share a page request, regardless of ID host. */
 export function annotationPageUrl(uri: string): string {
   const url = new URL(uri);
   url.hash = '';
-  return url.toString().replace('https://id.globalise.nl/', 'https://data.globalise.huygens.knaw.nl/');
+  return url.toString();
 }
 
 export async function loadAnnotationPage(uri: string, signal?: AbortSignal): Promise<Map<string, AnnotationResource>> {
