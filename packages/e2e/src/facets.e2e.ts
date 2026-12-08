@@ -627,7 +627,7 @@ describe('facets', () => {
       expect(new URL(page.url()).searchParams.get('persons.place')).not.toBeNull();
       // The place facet shows the same selection: the place is the first of its list, ticked.
       // The list draws the rows that are near the window, so it is brought there first
-      await facet(page, 'Place').getByRole('button', { name: 'Close Place' }).scrollIntoViewIfNeeded();
+      await facet(page, 'Place').getByRole('button', { name: 'Place', exact: true }).scrollIntoViewIfNeeded();
       await expect(facetValues(page, 'Place').first().getByRole('checkbox')).toBeChecked();
     });
 

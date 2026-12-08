@@ -6261,3 +6261,37 @@ dependabot things."
   main differ from upstream; the alerts are the same as in upstream (same lockfile), and are
   best fixed there. When they were turned on, there were 31 open alerts in `pnpm-lock.yaml`
   (1 critical: `cross-spawn`; 11 high).
+
+## Upstream into search-vibe (8 December 2026, evening)
+
+Lodewijk: "Bring new upstream commits (and the new content build, if possible) into this repo
+through the 2 PR route (first into main, then into search-vibe)."
+
+### 323. Upstream main up to e82e8f09, and the content at e6d5f1d
+
+- PR #50 merges upstream `main` into the fork's `main`, without conflicts: #374 (content
+  `e6d5f1d`), #367 (clickable titles of found documents), #357 (errors as toasts), #358 (the
+  facet header button is named by its label), #356 (no caching of rejected facet promises), #354
+  (scrolling to a page without a hit), #368 (manifest toolbar) and "allow indexing"
+  (`robots.txt`). This PR merges that branch into search-vibe, with `main`'s own #42 and #44.
+- The content comes with it: upstream moved the submodule to `e6d5f1d`, which has search-vibe's
+  `7d8bbca` (decision 310) in it. The content repo's `main` is 11 commits further (`4fefe37`,
+  with the accessibility page #78); that is left for a content PR of its own, as #39 was.
+- Conflicts in `packages/search`. search-vibe had already done most of what upstream did, so its
+  version is kept, and from upstream's only what is new:
+  - `hierarchyFacetItems.server.ts`: `cachePromise` (task 1) forgets a rejected promise, as
+    #356 does. Ours kept.
+  - `Result.tsx`, `Results.tsx`, `Mention.tsx`: titles and snippets already open the viewer
+    (`toViewerHref`, `toSnippetHref`). Ours kept, but a document's title now uses upstream's
+    new `toDocumentHref` instead of the same two lines of our own. Upstream's `.titleLink` style
+    is dropped: our `.title-link` already styles the title, with focus.
+  - `Facet.tsx`: our `RequestErrorBoundary` is kept (it says the filter could not be loaded;
+    upstream's `CatchBoundary` shows nothing). #358 is taken over: the header button is named by
+    the facet's label only, and says whether it is open with `aria-expanded`, instead of "Close
+    Place". Two end-to-end tests now look for the label and `aria-expanded`.
+- Open: #357 shows a toast for every query that fails, so a failed search or filter is now
+  reported twice, by the toast and by our message in its place. Upstream #376 (open) hides
+  duplicate toasts and changes `searchQueryOptions.ts`; see what it does once merged.
+- Open upstream PRs on `packages/search`: #379 (results with real data instead of the TODOs;
+  search-vibe already shows dates, scans, settlement, archive levels and snippets, so keep ours
+  when it comes), #376 (above), #340, #289, #282, #281 (known, decision 274 and earlier).

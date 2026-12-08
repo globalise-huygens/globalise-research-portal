@@ -17,7 +17,7 @@ describe('search page', () => {
     await expect(snippets(page).first()).toContainText(/paard/i);
     for (const label of facetLabels) {
       await expect(facet(page, label)).toBeVisible();
-      await expect(page.getByRole('button', { name: `Close ${label}`, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: label, exact: true })).toHaveAttribute('aria-expanded', 'true');
     }
     await expect(facetValue(page, 'Archive', 'Deel II Kamer Zeeland')).toContainText(/\d/);
     await expect(facet(page, 'Date').getByRole('textbox', { name: 'From' })).toHaveValue('1600');

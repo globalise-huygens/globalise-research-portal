@@ -1,6 +1,6 @@
 export function isCentered(
-  container: HTMLElement,
   element: HTMLElement,
+  container: HTMLElement,
 ): boolean {
   const scrollTop = container.scrollTop;
   const clientHeight = container.clientHeight;
