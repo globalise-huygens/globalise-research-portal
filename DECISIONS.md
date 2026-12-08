@@ -6305,3 +6305,20 @@ through the 2 PR route (first into main, then into search-vibe)."
   footer's `siteMap.ts` needs no change.
 - In the same PR as the merge of main (decision 323), as a commit of its own. search-vibe's pin is
   now ahead of upstream's (`e6d5f1d`); the next upstream content update will be at or after it.
+
+### 325. The viewer opens at the scan of a snippet again
+
+- The merge also brings upstream #328 into search-vibe (its PR from main was never made after
+  #40). In it, `ManifestViewer` no longer takes `initialCanvasId`: `useInitCanvases` starts at
+  the canvas that `ManifestLoader` loaded the manifest at. The loader loads it once, as soon as
+  the manifest is fetched, and that was before the highlights said where the hit is. So a
+  snippet opened the first scan of its document: 8 of the 15 queries of "from a snippet to the
+  viewer" failed (they pass on search-vibe without the merge).
+- Fix in `ManifestPage`: the loader is rendered only when the hits are in (the spinner comes
+  first), so it loads the manifest at the right canvas. Upstream has the same order, so a search
+  hit that is not on the first scan of a document probably opens there too; not reported yet.
+- With #357, a failed highlight request also gets a toast of its error, next to our "Search
+  result could not be located" toast. The test of that message now looks for it by its text
+  (decision 323: wait for upstream #376).
+- The first full run of the end-to-end tests had 57 failures while DNS of `search.globalise.nl`
+  failed on this machine; the rerun of those had these 4 left (and 1 flaky).

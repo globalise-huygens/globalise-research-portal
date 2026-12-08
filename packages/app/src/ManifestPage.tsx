@@ -183,14 +183,15 @@ export function ManifestPage() {
 
   return (
     <ViewerProvider>
-      <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
-        {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+      {/* The loader opens the manifest at its canvas once, so it waits until the hits say which */}
+      {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+        <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
           <ManifestViewer
             share={share}
           />
-        )}
-        <ManifestClassifiedPreview/>
-      </ManifestLoader>
+          <ManifestClassifiedPreview/>
+        </ManifestLoader>
+      )}
     </ViewerProvider>
   );
 }
