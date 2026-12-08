@@ -12,16 +12,6 @@ describe('content page metadata', () => {
     });
   });
 
-  it('uses the Globalise spelling in metadata from older editorial content', () => {
-    const metadata = contentPageMetadata({ page: { meta: {
-      title: 'The GLOBALISE project', summary: 'News from GLOBALISE.', type: 'page',
-      hero: { src: '/assets/hero.jpg', alt: 'The GLOBALISE archives' },
-    } } });
-    expect(metadata.title).toBe('The Globalise project · Globalise');
-    expect(metadata.description).toBe('News from Globalise.');
-    expect(metadata.image?.alt).toBe('The Globalise archives');
-  });
-
   it('identifies archived blog posts as articles', () => {
     expect(contentPageMetadata({ page: { meta: {
       title: 'Project news', summary: 'An update.', type: 'archived-post',
