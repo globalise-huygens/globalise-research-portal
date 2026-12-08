@@ -1130,7 +1130,7 @@ packages/app/src/share/useResolveManifestRoute.ts
 Every query that is searched is kept, with the tab it was searched on, its number of results
 and whether a filter was on, to see what users look for and what finds nothing (task 20).
 Nothing that says who searched is kept: no address, browser, cookie, session or the rest of the
-url (DECISIONS.md, decisions 320 and 325).
+url (DECISIONS.md, decisions 320 and 328).
 
 ```text
 packages/search/src/queryLog/

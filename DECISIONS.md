@@ -6318,7 +6318,76 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   error. By hand, with `SEARCH_LOG_DB` set: the entries are in the database, and the command
   in ARCHITECTURE.md ("Reading it") copies it to one file.
 
-### 323. The log folder on the server, where Docker runs rootless
+
+## Upstream into search-vibe (8 December 2026, evening)
+
+Lodewijk: "Bring new upstream commits (and the new content build, if possible) into this repo
+through the 2 PR route (first into main, then into search-vibe)."
+
+### 323. Upstream main up to e82e8f09, and the content at e6d5f1d
+
+- PR #50 merges upstream `main` into the fork's `main`, without conflicts: #374 (content
+  `e6d5f1d`), #367 (clickable titles of found documents), #357 (errors as toasts), #358 (the
+  facet header button is named by its label), #356 (no caching of rejected facet promises), #354
+  (scrolling to a page without a hit), #368 (manifest toolbar) and "allow indexing"
+  (`robots.txt`). This PR merges that branch into search-vibe, with `main`'s own #42 and #44.
+- The content comes with it: upstream moved the submodule to `e6d5f1d`, which has search-vibe's
+  `7d8bbca` (decision 310) in it. The content repo's `main` is 11 commits further (`4fefe37`,
+  with the accessibility page #78); that is left for a content PR of its own, as #39 was.
+- Conflicts in `packages/search`. search-vibe had already done most of what upstream did, so its
+  version is kept, and from upstream's only what is new:
+  - `hierarchyFacetItems.server.ts`: `cachePromise` (task 1) forgets a rejected promise, as
+    #356 does. Ours kept.
+  - `Result.tsx`, `Results.tsx`, `Mention.tsx`: titles and snippets already open the viewer
+    (`toViewerHref`, `toSnippetHref`). Ours kept, but a document's title now uses upstream's
+    new `toDocumentHref` instead of the same two lines of our own. Upstream's `.titleLink` style
+    is dropped: our `.title-link` already styles the title, with focus.
+  - `Facet.tsx`: our `RequestErrorBoundary` is kept (it says the filter could not be loaded;
+    upstream's `CatchBoundary` shows nothing). #358 is taken over: the header button is named by
+    the facet's label only, and says whether it is open with `aria-expanded`, instead of "Close
+    Place". Two end-to-end tests now look for the label and `aria-expanded`.
+- Open: #357 shows a toast for every query that fails, so a failed search or filter is now
+  reported twice, by the toast and by our message in its place. Upstream #376 (open) hides
+  duplicate toasts and changes `searchQueryOptions.ts`; see what it does once merged.
+- Open upstream PRs on `packages/search`: #379 (results with real data instead of the TODOs;
+  search-vibe already shows dates, scans, settlement, archive levels and snippets, so keep ours
+  when it comes), #376 (above), #340, #289, #282, #281 (known, decision 274 and earlier).
+
+### 324. The content at the content repo's main (4fefe37)
+
+- Lodewijk asked to move the content further than upstream, to the latest `main` of
+  globalise-portal-content: `4fefe37`, 11 commits after `e6d5f1d`. In it: the accessibility
+  statement (#78) and the cookie page (#79), both approved, the About, archive and footer pages
+  approved for launch, and authors with full names (#80). The pages were there already, so the
+  footer's `siteMap.ts` needs no change.
+- In the same PR as the merge of main (decision 323), as a commit of its own. search-vibe's pin is
+  now ahead of upstream's (`e6d5f1d`); the next upstream content update will be at or after it.
+
+### 325. The viewer opens at the scan of a snippet again
+
+- The merge also brings upstream #328 into search-vibe (its PR from main was never made after
+  #40). In it, `ManifestViewer` no longer takes `initialCanvasId`: `useInitCanvases` starts at
+  the canvas that `ManifestLoader` loaded the manifest at. The loader loads it once, as soon as
+  the manifest is fetched, and that was before the highlights said where the hit is. So a
+  snippet opened the first scan of its document: 8 of the 15 queries of "from a snippet to the
+  viewer" failed (they pass on search-vibe without the merge).
+- Fix in `ManifestPage`: the loader is rendered only when the hits are in (the spinner comes
+  first), so it loads the manifest at the right canvas. Upstream has the same order, so a search
+  hit that is not on the first scan of a document probably opens there too; not reported yet.
+- With #357, a failed highlight request also gets a toast of its error, next to our "Search
+  result could not be located" toast. The test of that message now looks for it by its text
+  (decision 323: wait for upstream #376).
+- The first full run of the end-to-end tests had 57 failures while DNS of `search.globalise.nl`
+  failed on this machine; the rerun of those had these 4 left (and 1 flaky).
+
+
+## Task 20, continued: the server and the code review (8 December 2026)
+
+Decisions 326 to 328 were written on the branch of task 20 as 323 to 325, and the commits of
+that branch call them so. They got these numbers when search-vibe was merged into the branch
+(PR #49), as search-vibe had its own 323 to 325 by then, above.
+
+### 326. The log folder on the server, where Docker runs rootless
 
 - Setting up the stack (8 December 2026), `chown 1001:1001` on the folder of the log was not
   enough: the container could not write to it. Docker on the server runs rootless as
@@ -6328,7 +6397,7 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   files that SQLite makes are writable too. ARCHITECTURE.md ("The query log") has both ways;
   this adds to decision 321, which assumed the uids of the container and the host are the same.
 
-### 324. After the code review of the query log (PR #49)
+### 327. After the code review of the query log (PR #49)
 
 A code review of the PR (8 December 2026) had nine findings. Lodewijk: "fix 1, 2 and 3 on the PR
 branch; 4 and 5 I don't understand, please help. What to do about the nits?"
@@ -6355,9 +6424,9 @@ branch; 4 and 5 I don't understand, please help. What to do about the nits?"
   hour can be read as one visit, against what decision 320 says; and `logs` is not in
   `.dockerignore`.
 
-### 325. The open findings of the review: the wait, the filters and the smaller ones
+### 328. The open findings of the review: the wait, the filters and the smaller ones
 
-Lodewijk, on the explanation and the advice of decision 324: "yes, 50 ms and the filter column,
+Lodewijk, on the explanation and the advice of decision 327: "yes, 50 ms and the filter column,
 plus the nits."
 
 - A writer waits 50 ms for another, not a second (this replaces the second of decision 321).
