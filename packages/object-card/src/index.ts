@@ -23,4 +23,5 @@ export {
   useCollection,
 } from './hydra';
 export { RelationLink } from './linkedart/RelationLink.tsx';
+export { formatTimespan } from './linkedart/TimespanFormat.ts';
 export { entityResourceQueryOptions } from './linkedart/RelationValueResolver.ts';
