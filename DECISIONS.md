@@ -6206,8 +6206,13 @@ kinds of values had none (decisions 114, 271 and the facets without a field). Ea
 
 ### 317. Checks
 
-- Unit tests (1,489), type-check and lint pass.
-- End-to-end: see the status in the pull request.
+- `pnpm build` passes: unit tests (1,489), type-check, lint without new warnings, build.
+- End-to-end, a full run: 460 passed, 1 failed, of 461. The one that failed (a tick of a value
+  of the archive that is under the fold of the filters, `searchUrl.e2e.ts`) passed in every
+  later run: nine times alone and with another file. A test of the phone (a finger on the date
+  slider) failed once in eight when it was repeated: it measured the slider while the panel of
+  the filters was still sliding in, which it has done since task 17. The tests of the phone now
+  wait until the panel is there; then 16 of 16 passed.
 - A click that a test made on a + far down a list did nothing: the test runner scrolls the
   list, the panel and the page at once and presses in the same moment, and the list moved
   under the press. By hand (a wheel, then a press) it works at every screen height that was
