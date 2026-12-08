@@ -1,11 +1,13 @@
 import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { maxQueryLength, openQueryLog, toMinute, type QueryLog, type QueryLogOptions } from './queryLogStore.server';
+import {
+  maxQueryLength, openQueryLog, openQueryLogWhenPossible, toMinute, type QueryLog, type QueryLogOptions,
+} from './queryLogStore.server';
 
 const run = promisify(execFile);
 const storeUrl = new URL('./queryLogStore.server.ts', import.meta.url).href;
@@ -20,8 +22,8 @@ const open = (options?: QueryLogOptions) => {
   return log;
 };
 
-const rows = () => {
-  const database = new DatabaseSync(path, { readOnly: true });
+const rows = (of = path) => {
+  const database = new DatabaseSync(of, { readOnly: true });
   try {
     return database.prepare('select time, query, tab, results from search_queries order by id').all();
   } finally {
@@ -88,6 +90,22 @@ describe('openQueryLog', () => {
     warn.mockRestore();
   });
 
+  it('deletes the old entries of a full database too, which then takes entries again', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let time = new Date('2025-06-01T10:00:00Z');
+    const log = open({ maxBytes: 64 * 1024, maxPerMinute: Infinity, now: () => time });
+    for (let i = 0; i < 1000; i++) {
+      log.add({ ...entry, query: 'a'.repeat(maxQueryLength) });
+    }
+    expect(warn).toHaveBeenCalledWith('Could not write to the query log:', expect.stringContaining('full'));
+    // As long as the entries that did not fit: a short one can still fit in a full database
+    const later = 'b'.repeat(maxQueryLength);
+    time = new Date('2026-12-08T10:00:00Z');
+    log.add({ ...entry, query: later });
+    expect(rows().map(({ query }) => query)).toEqual([later]);
+    warn.mockRestore();
+  });
+
   it('takes the entries of four processes that write at the same time', async () => {
     // Made before the processes start, as the first search of a replica would
     open();
@@ -101,6 +119,30 @@ describe('openQueryLog', () => {
     await Promise.all([1, 2, 3, 4].map(() => run(process.execPath, ['--input-type=module', '-e', script])));
     expect(rows()).toHaveLength(4 * perProcess);
   }, 30_000);
+});
+
+describe('openQueryLogWhenPossible', () => {
+  it('loses the entries of a log that can\'t be opened, and tries again after a minute', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const folder = join(dir, 'not-there-yet');
+    const inFolder = join(folder, 'search-log.db');
+    let time = new Date('2026-12-08T14:31:00Z');
+    const log = openQueryLogWhenPossible(inFolder, { now: () => time });
+    opened.push(log);
+
+    log.add({ ...entry, query: 'lost' });
+    mkdirSync(folder);
+    time = new Date('2026-12-08T14:31:59Z');
+    log.add({ ...entry, query: 'too soon' });
+    expect(error).toHaveBeenCalledTimes(1);
+
+    time = new Date('2026-12-08T14:32:00Z');
+    log.add({ ...entry, query: 'kept' });
+    log.add({ ...entry, query: 'kept too' });
+    expect(rows(inFolder).map(({ query }) => query)).toEqual(['kept', 'kept too']);
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
 });
 
 describe('toMinute', () => {

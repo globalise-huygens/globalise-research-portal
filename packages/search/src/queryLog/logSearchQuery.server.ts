@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { indexKeys } from '../indices';
-import { openQueryLog, type QueryLog } from './queryLogStore.server';
+import { openQueryLogWhenPossible, type QueryLog } from './queryLogStore.server';
 
 const QueryLogEntrySchema = z.object({
   query: z.string().trim().min(1),
@@ -11,18 +11,13 @@ const QueryLogEntrySchema = z.object({
 
 const logPathEnvKey = 'SEARCH_LOG_DB';
 
-// Opened at the first search; undefined when there is no log, or it can't be opened
-let queryLog: QueryLog | undefined | null = null;
+// Made at the first search; undefined when there is no log
+let queryLog: QueryLog | undefined;
 
 function getQueryLog(): QueryLog | undefined {
-  if (queryLog === null) {
-    const path = process.env[logPathEnvKey];
-    try {
-      queryLog = path ? openQueryLog(path) : undefined;
-    } catch (error) {
-      console.error(`The query log ${path} can't be opened, so searches are not logged:`, error);
-      queryLog = undefined;
-    }
+  const path = process.env[logPathEnvKey];
+  if (path) {
+    queryLog ??= openQueryLogWhenPossible(path);
   }
   return queryLog;
 }
