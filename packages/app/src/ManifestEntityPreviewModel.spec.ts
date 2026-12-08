@@ -41,6 +41,22 @@ function createBody(
 }
 
 describe('manifest entity preview links', () => {
+  it('links commodity names through the equivalent unit of their Dimension subject', () => {
+    const body = createBody(`${idBase}/annotations:entities#dimension:1`, 'ClassificatoryStatus');
+    body.classified_as.id = 'ner:cmty_name';
+    body.has_classificatory_subject = {
+      id: `${idBase}/annotations:entities#dimension:1`, type: 'Dimension',
+      unit: {
+        id: `${idBase}/annotations:entities#unit:1`, type: 'ExchangeUnit',
+        is_similarity_subject_of: [{
+          type: 'SimilarityStatus', ascribes_similarity_relation: 'la:equivalent',
+          ascribes_similarity_target: { id: publicConceptUri, type: 'ExchangeUnit' },
+        }],
+      },
+    } as EntityBody['has_classificatory_subject'];
+    expect(getLinkedObjectCardHref(body)).toBe(`/${handle}/thesaurus:${conceptId}`);
+  });
+
   it('normalizes public GLOBALISE and PoolParty concept URIs', () => {
     expect(getInternalConceptUri(`${publicConceptUri}.json`))
       .toBe(publicConceptUri);
