@@ -144,7 +144,7 @@ const namedPreview: EntityPreviewBehavior = {
 const classificationPreview: EntityPreviewBehavior = {
   getTitle: () => 'Unknown',
   getProperties: ({ body, conceptReference }) => [{
-    label: 'Type',
+    label: 'Classification',
     value: conceptReference ? (
       <RelationLink node={{ id: conceptReference.uri, type: 'Concept', prefLabel: conceptReference.fallbackLabel }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',

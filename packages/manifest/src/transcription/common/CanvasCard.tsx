@@ -47,7 +47,7 @@ export function CanvasCardPlaceholder(
   { error, isLoading, children }: PlaceholderProps,
 ) {
   useEffect(() => {
-    if (error) {
+    if (error && error !== 'No htr transcription') {
       console.error('Failed to load text for scan', error);
     }
   }, [error]);
@@ -63,6 +63,9 @@ export function CanvasCardPlaceholder(
   );
 
   function toMessage() {
+    if (error === 'No htr transcription') {
+      return 'No transcription for this scan.';
+    }
     if (error) {
       return 'The text of this scan could not be loaded.';
     }
