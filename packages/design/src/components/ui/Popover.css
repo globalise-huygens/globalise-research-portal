@@ -63,4 +63,27 @@
   .popover > .footer {
     margin-top: var(--s12);
   }
+
+  .toasts {
+    position: fixed;
+    z-index: 1100;
+    top: var(--s20);
+    right: var(--s20);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s8);
+  }
+
+  .popover.error-popover {
+    width: auto;
+    max-width: min(480px, calc(100% - var(--s12)));
+    padding: var(--s6);
+    padding-left: var(--s12);
+  }
+
+  .error-popover > .body {
+    display: flex;
+    align-items: center;
+    gap: var(--s12);
+  }
 }

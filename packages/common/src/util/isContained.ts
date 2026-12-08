@@ -1,6 +1,6 @@
-export function isVisible(
-  container: Element,
+export function isContained(
   element: Element,
+  container: Element,
   topInset = 0,
 ): boolean {
   const bounds = container.getBoundingClientRect();

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSelectedCanvas } from '@globalise/common/document';
-import { isVisible } from '@globalise/common';
+import { isContained } from '@globalise/common';
 import debounce from 'lodash/debounce';
 import { scrollToScan, type ScanScrollRefs } from './scrollToScan';
 
@@ -49,7 +49,7 @@ function syncSelectedScan({ listRef, headerRef, scanRef }: ScanScrollRefs) {
   const list = listRef.current;
   const header = headerRef.current;
   const scan = scanRef.current;
-  if (list && header && scan && !isVisible(list, scan, header.offsetHeight)) {
+  if (list && header && scan && !isContained(scan, list, header.offsetHeight)) {
     scrollToScan(list, scan, header);
   }
 }

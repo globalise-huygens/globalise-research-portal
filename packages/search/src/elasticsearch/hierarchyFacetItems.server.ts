@@ -36,7 +36,9 @@ const hierarchyFacetItems = createServerFn({ method: 'POST' })
     const cacheKey = `${data.index}:${data.key}`;
     if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
       if (!cache.has(cacheKey)) {
-        cache.set(cacheKey, getHierarchyFacetItems(data).then(stringifyTyped));
+        const facetItems = getHierarchyFacetItems(data).then(stringifyTyped);
+        cache.set(cacheKey, facetItems);
+        facetItems.catch(() => cache.delete(cacheKey));
       }
       return toJsonResponse(await cache.get(cacheKey)!);
     }
