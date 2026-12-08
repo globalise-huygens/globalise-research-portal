@@ -6230,3 +6230,34 @@ the query expansion info is."
   below the search bar"); this overrules that.
 - On a phone the line is as wide as the screen, and so is the list, as before.
 
+
+## The security of the repo (8 December 2026)
+
+Lodewijk: "Please improve the security of this repo. Look at globalise-research-portal and
+globalise-mcp for how I want to have it: always PR with review needed, no force pushing, weekly
+dependabot things."
+
+### 319. A ruleset on main and search-vibe, and Dependabot against search-vibe
+
+- Both repos of the dev team have a ruleset "protect main": no deletion, no force push, a PR
+  with one approval, and the check `build` must pass. This fork had no rules at all. It now has
+  the ruleset "protect main and search-vibe" with the same rules on both branches, because
+  CLAUDE.md treats both alike (only through a PR). Two differences:
+  - The only merge method is a merge commit, as the repo settings already allow (CLAUDE.md:
+    commits must keep their ids).
+  - Admins can bypass the rules only through a PR (the dev team's repos allow it always). So an
+    admin can merge a PR without an approval, but cannot push or force-push to either branch.
+- Turned on: Dependabot alerts, Dependabot security updates, secret scanning and push
+  protection. The dev team's portal has the first three; push protection was added because it
+  costs nothing on a public repo.
+- `.github/dependabot.yml` is the same as upstream's (weekly, Monday 06:00), but it never ran:
+  Dependabot does not run version updates on a fork until that is switched on, and it reads
+  its config only from the default branch. Lodewijk chose to have the weekly PRs go to
+  search-vibe, the branch that is deployed: PR #42 into main adds `target-branch:
+  "search-vibe"`, and the change reaches search-vibe with the next main merge. The labels of
+  those PRs (`dependencies`, `javascript`, `github-actions`, `docker`) were created.
+- Open: switching on Dependabot version updates for the fork has to be done in the settings
+  (Code security). Security updates always go against main, the default branch, so they make
+  main differ from upstream; the alerts are the same as in upstream (same lockfile), and are
+  best fixed there. When they were turned on, there were 31 open alerts in `pnpm-lock.yaml`
+  (1 critical: `cross-spawn`; 11 high).
