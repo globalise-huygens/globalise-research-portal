@@ -1134,12 +1134,15 @@ kept: no address, browser, cookie, session or the rest of the url (DECISIONS.md,
 ```text
 packages/search/src/queryLog/
   useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
-  logSearchQuery.server.ts  the server function: checks what is sent, opens the log once
-  queryLogStore.server.ts   the SQLite database: writing, the limits, the time to the minute
+  logSearchQuery.server.ts  the server function: checks what is sent, has the log of the process
+  queryLogStore.server.ts   the SQLite database: opening, writing, the limits, the time to the minute
 ```
 
-- **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with `q` of the url, the open
-  tab and the total of the results, once they are there. It sends a query only when it is
+- **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
+  state, the open tab and the total of the results, once they are there. Not with `q` of the
+  url: after the back or forward button, or a + that adds to the query, the url has the new
+  query one render before the search state and its results follow, and the query would be
+  logged with the number of results of the one before it. It sends a query only when it is
   another than the one it sent last: another page, order, filter or tab of the same query is
   not a new search. A query with an error, a tab that can't search it, or a search that fails
   is not logged. The last query is kept outside the components (which come and go with the
@@ -1150,7 +1153,12 @@ packages/search/src/queryLog/
   `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`). In
   `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
   the app (uid 1001 in the container) must be able to write to. When the database can't be
-  opened, the server says so once, and the search goes on without a log.
+  opened, the server says so and the search goes on without a log; the process tries again at
+  the first search after a minute (`openQueryLogWhenPossible`), so a folder that is made
+  writable later needs no restart. The same covers a new file that several replicas open at
+  the same moment: only one can switch it to WAL mode, and SQLite tells the others at once that
+  the database is locked, without the wait of a write. With four processes that start together
+  on a new file this happened in 40 of 60 runs; all were writing after their next try.
 - **The folder on the server.** Which host user uid 1001 of the container is depends on Docker:
   with a Docker that runs as root it is uid 1001 (`sudo chown 1001:1001 logs`). The server of
   globalise.nl runs Docker rootless, as `svc-docker`: there uid 1001 of the container is the
@@ -1167,7 +1175,9 @@ packages/search/src/queryLog/
 - **Limits**, because the server function can be called by anyone: a query is cut to 500
   characters, a process takes at most 120 entries a minute, and the database takes no more
   than 1 GB (`max_page_count`). Entries older than twelve months are deleted, by each process
-  once a day.
+  once a day. That is done before an entry is written and apart from it, so that a database
+  that is full still loses its old entries, and takes new ones again; a delete that fails is
+  tried again after a minute.
 - **Reading it.** The file can be read while the app writes to it. Recent entries may still be
   in `search-log.db-wal` rather than in `search-log.db`, so copy the database to one file first:
 

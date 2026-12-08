@@ -6327,3 +6327,30 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   That uid got access with an ACL, the default ACL included, so that the `-wal` and `-shm`
   files that SQLite makes are writable too. ARCHITECTURE.md ("The query log") has both ways;
   this adds to decision 321, which assumed the uids of the container and the host are the same.
+
+### 324. After the code review of the query log (PR #49)
+
+A code review of the PR (8 December 2026) had nine findings. Lodewijk: "fix 1, 2 and 3 on the PR
+branch; 4 and 5 I don't understand, please help. What to do about the nits?"
+
+- Fixed, 1: a query could be logged with the number of results of the query before it. The
+  logged text was `q` of the url, but the results are those of the search state of
+  `FacetedSearch`, which follows the url in an effect, a render later. After the back button
+  from `peper` to `paard`, `paard` was sent with the 64,150 documents of `peper` instead of
+  its own 44,736. The query now comes from the search state too (`useSearchFacet`). This
+  replaces "with `q` of the url" of decision 320; `queryLog.e2e.ts` has the back button.
+- Fixed, 2: a database that was full never lost its old entries, as the delete only ran after
+  an entry was written, and writing fails in a full database. The delete now runs before the
+  entry and apart from it, and is tried again after a minute when it fails.
+- Fixed, 3: a process that could not open the log once logged nothing until it was restarted.
+  It now tries again at the first search after a minute, and closes a database that it could
+  not set up. Opening a new file with several processes at once fails for all but one (see
+  ARCHITECTURE.md, "Where"); the others lose the entries of that minute.
+- Open, put to Lodewijk with an explanation: 4, that a log that is busy for a second holds up
+  all requests of the process, as writing is synchronous; and 5, that the number of results is
+  that of the query with the filters that are ticked, while the filters are not logged, so
+  `results = 0` is not always a query that finds nothing.
+- Open, the smaller ones: the same query after an emptied search bar is not logged again;
+  entries above the limit per minute leave no trace; entries next to each other in a quiet
+  hour can be read as one visit, against what decision 320 says; and `logs` is not in
+  `.dockerignore`.
