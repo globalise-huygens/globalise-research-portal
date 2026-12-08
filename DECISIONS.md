@@ -6318,7 +6318,76 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   error. By hand, with `SEARCH_LOG_DB` set: the entries are in the database, and the command
   in ARCHITECTURE.md ("Reading it") copies it to one file.
 
-### 323. The log folder on the server, where Docker runs rootless
+
+## Upstream into search-vibe (8 December 2026, evening)
+
+Lodewijk: "Bring new upstream commits (and the new content build, if possible) into this repo
+through the 2 PR route (first into main, then into search-vibe)."
+
+### 323. Upstream main up to e82e8f09, and the content at e6d5f1d
+
+- PR #50 merges upstream `main` into the fork's `main`, without conflicts: #374 (content
+  `e6d5f1d`), #367 (clickable titles of found documents), #357 (errors as toasts), #358 (the
+  facet header button is named by its label), #356 (no caching of rejected facet promises), #354
+  (scrolling to a page without a hit), #368 (manifest toolbar) and "allow indexing"
+  (`robots.txt`). This PR merges that branch into search-vibe, with `main`'s own #42 and #44.
+- The content comes with it: upstream moved the submodule to `e6d5f1d`, which has search-vibe's
+  `7d8bbca` (decision 310) in it. The content repo's `main` is 11 commits further (`4fefe37`,
+  with the accessibility page #78); that is left for a content PR of its own, as #39 was.
+- Conflicts in `packages/search`. search-vibe had already done most of what upstream did, so its
+  version is kept, and from upstream's only what is new:
+  - `hierarchyFacetItems.server.ts`: `cachePromise` (task 1) forgets a rejected promise, as
+    #356 does. Ours kept.
+  - `Result.tsx`, `Results.tsx`, `Mention.tsx`: titles and snippets already open the viewer
+    (`toViewerHref`, `toSnippetHref`). Ours kept, but a document's title now uses upstream's
+    new `toDocumentHref` instead of the same two lines of our own. Upstream's `.titleLink` style
+    is dropped: our `.title-link` already styles the title, with focus.
+  - `Facet.tsx`: our `RequestErrorBoundary` is kept (it says the filter could not be loaded;
+    upstream's `CatchBoundary` shows nothing). #358 is taken over: the header button is named by
+    the facet's label only, and says whether it is open with `aria-expanded`, instead of "Close
+    Place". Two end-to-end tests now look for the label and `aria-expanded`.
+- Open: #357 shows a toast for every query that fails, so a failed search or filter is now
+  reported twice, by the toast and by our message in its place. Upstream #376 (open) hides
+  duplicate toasts and changes `searchQueryOptions.ts`; see what it does once merged.
+- Open upstream PRs on `packages/search`: #379 (results with real data instead of the TODOs;
+  search-vibe already shows dates, scans, settlement, archive levels and snippets, so keep ours
+  when it comes), #376 (above), #340, #289, #282, #281 (known, decision 274 and earlier).
+
+### 324. The content at the content repo's main (4fefe37)
+
+- Lodewijk asked to move the content further than upstream, to the latest `main` of
+  globalise-portal-content: `4fefe37`, 11 commits after `e6d5f1d`. In it: the accessibility
+  statement (#78) and the cookie page (#79), both approved, the About, archive and footer pages
+  approved for launch, and authors with full names (#80). The pages were there already, so the
+  footer's `siteMap.ts` needs no change.
+- In the same PR as the merge of main (decision 323), as a commit of its own. search-vibe's pin is
+  now ahead of upstream's (`e6d5f1d`); the next upstream content update will be at or after it.
+
+### 325. The viewer opens at the scan of a snippet again
+
+- The merge also brings upstream #328 into search-vibe (its PR from main was never made after
+  #40). In it, `ManifestViewer` no longer takes `initialCanvasId`: `useInitCanvases` starts at
+  the canvas that `ManifestLoader` loaded the manifest at. The loader loads it once, as soon as
+  the manifest is fetched, and that was before the highlights said where the hit is. So a
+  snippet opened the first scan of its document: 8 of the 15 queries of "from a snippet to the
+  viewer" failed (they pass on search-vibe without the merge).
+- Fix in `ManifestPage`: the loader is rendered only when the hits are in (the spinner comes
+  first), so it loads the manifest at the right canvas. Upstream has the same order, so a search
+  hit that is not on the first scan of a document probably opens there too; not reported yet.
+- With #357, a failed highlight request also gets a toast of its error, next to our "Search
+  result could not be located" toast. The test of that message now looks for it by its text
+  (decision 323: wait for upstream #376).
+- The first full run of the end-to-end tests had 57 failures while DNS of `search.globalise.nl`
+  failed on this machine; the rerun of those had these 4 left (and 1 flaky).
+
+
+## Task 20, continued: the server and the code review (8 December 2026)
+
+Decisions 326 to 328 were written on the branch of task 20 as 323 to 325, and the commits of
+that branch call them so. They got these numbers when search-vibe was merged into the branch
+(PR #49), as search-vibe had its own 323 to 325 by then, above.
+
+### 326. The log folder on the server, where Docker runs rootless
 
 - Setting up the stack (8 December 2026), `chown 1001:1001` on the folder of the log was not
   enough: the container could not write to it. Docker on the server runs rootless as
@@ -6328,7 +6397,7 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   files that SQLite makes are writable too. ARCHITECTURE.md ("The query log") has both ways;
   this adds to decision 321, which assumed the uids of the container and the host are the same.
 
-### 324. After the code review of the query log (PR #49)
+### 327. After the code review of the query log (PR #49)
 
 A code review of the PR (8 December 2026) had nine findings. Lodewijk: "fix 1, 2 and 3 on the PR
 branch; 4 and 5 I don't understand, please help. What to do about the nits?"
@@ -6355,6 +6424,42 @@ branch; 4 and 5 I don't understand, please help. What to do about the nits?"
   hour can be read as one visit, against what decision 320 says; and `logs` is not in
   `.dockerignore`.
 
+### 328. The open findings of the review: the wait, the filters and the smaller ones
+
+Lodewijk, on the explanation and the advice of decision 327: "yes, 50 ms and the filter column,
+plus the nits."
+
+- A writer waits 50 ms for another, not a second (this replaces the second of decision 321).
+  Writing is synchronous, so a process that waits answers nobody; a log that something keeps
+  locked would hold up the searches of all users of that replica, a second at a time. The
+  price: under the test of four processes that write 500 entries each at once, one run in six
+  lost one of the 2,000, so that test now asks for more than 99%. Considered and not done:
+  writing from a worker thread, which loses nothing and never waits, but is more code than
+  this needs.
+- `filtered` is kept: whether a filter of the tab was on, 1 or 0, not which one. The number of
+  results is that with the filters, and a new query keeps them, so `results = 0` did not mean
+  that the query finds nothing (`peper` has 64,150 documents, and 23,010 with one archive
+  ticked). This changes decision 320, which kept nothing of the filters: a yes or no says no
+  more about who searched than the number of results does. Considered and not done: logging
+  the number without filters, which costs a second search for every query. Entries from
+  before have null; an existing log gets the column when it is opened.
+- The same query after the search bar was emptied is logged again: an empty bar ends the
+  query, as another query does (`paard`, `peper`, `paard` was three entries already).
+- A process says how many entries of a minute it dropped above the 120, in its output, at its
+  first entry after that minute. Not in the database: that would be an entry for what the
+  limit is there to keep out.
+- Decision 320 said that an entry can't be tied to the other searches of the same visit. That
+  is too strong: `id` goes up in the order of writing, so in a quiet hour entries next to
+  each other are likely one visit, whatever the time is rounded to. What holds: nothing says
+  who searched. MANUAL.md ("What is kept of your searches") now says so. The time stays to
+  the minute; to the hour would hide when in the day people search, and change nothing here.
+- `logs` is in `.dockerignore`. The image is built in CI, where there is no log, so this is
+  for a build by hand on a machine that has one.
+- Checks: unit tests for `filtered`, the column in a log from before, and the number of
+  dropped entries; `queryLog.e2e.ts` for the filter and the emptied search bar (it fails
+  without the reset). By hand with `SEARCH_LOG_DB`: the log of earlier today got the column,
+  and `peper` with an archive ticked was written with 23,010 results and `filtered` 1.
+
 ## Task 20b: the MCP log (8 December 2026)
 
 Lodewijk, in a session on the MCP server: "Can we keep some kind of logs of the MCP use? I'm just
@@ -6365,9 +6470,10 @@ batching".
 
 Upstream, before the task: #340 (draft, config.json) and the dependency bumps of #349 are the
 open PRs that touch `packages/app/src/server.ts` or `packages/search/package.json`; neither
-changes what this task changes. Branched from PR #49 (task 20), whose store this one shares.
+changes what this task changes. Branched from PR #49 (task 20), whose store this one shares;
+after #49 was merged with decision 328, `search-vibe` was merged in (decision 330).
 
-### 325. What is kept of a tool call, and where
+### 329. What is kept of a tool call, and where
 
 - The MCP (mcp.globalise.nl) runs on another host, which Lodewijk has no access to: it can't
   write to `/data/globalise-research-portal/logs`. It posts its calls to the portal, which
@@ -6382,24 +6488,28 @@ changes what this task changes. Branched from PR #49 (task 20), whose store this
   process, however busy the MCP is. Nothing is searched twice: the MCP searches Elasticsearch
   itself, and the portal only adds rows.
 - Its own database (`MCP_LOG_DB`), so the public endpoint can't fill up the query log, and its
-  own limits (decision 326). Not a server function: the MCP is not a browser of the portal, and
+  own limits (decision 330). Not a server function: the MCP is not a browser of the portal, and
   the url of a server function is not meant to be called from outside. A plain route in
   `server.ts`, as the content assets have.
 - Not in MANUAL.md: the users of the portal are not those of the MCP. The README of the MCP says
   what is kept.
 
-### 326. The store of the query log, shared
+### 330. The store of the query log, shared
 
 - `logStore.server.ts` has what both logs need: WAL, the busy timeout, the limit per minute, the
   maximum size, the twelve months, opening again after a minute. `queryLogStore.server.ts`
   keeps its functions and messages; its tests pass unchanged.
+- With decision 328 merged in, the shared store has its changes for both logs: the wait of 50
+  ms, the warning with the number dropped in a minute, and a column that a log from before
+  does not have is added when it is opened (`filtered`, in general: any column that can be
+  null). A batch of the MCP log is written in a few milliseconds, well within one wait.
 - An `add` takes several entries and writes them in one transaction, so a batch is kept whole
   or not at all; the limit per minute counts entries, not requests. When SQLite ends the
   transaction itself (a full database), it is not rolled back again, which would hide the error.
 - The limits of the MCP log: 2,000 calls a minute per process (two batches of 1,000), 2 MB per
   batch, 1 GB in all.
 
-### 327. Checks
+### 331. Checks
 
 - Unit tests (`mcpLog.server.spec.ts`): what is kept, the 1,000 characters, the time of the MCP
   and when it is not taken, what is refused (and that none of a refused batch is kept), the

@@ -11,7 +11,11 @@ export type LogOptions = {
   now?: () => Date;
 };
 
-/** A table of a log: its name, its columns apart from `id` and `time`, and what it is called in messages */
+/**
+ * A table of a log: its name, its columns apart from `id` and `time`, and what it is called in
+ * messages. A column that a log from before does not have yet is added when it is opened: it
+ * must be one that can be null, as its entries from before don't say
+ */
 export type LogTable = {
   name: string;
   columns: Record<string, string>;
@@ -29,6 +33,10 @@ export type Log = {
   close: () => void;
 };
 
+// How long a writer waits for another, in ms. Writing is synchronous: while it waits, the process
+// answers no other request, so it rather loses an entry than wait long
+const busyTimeout = 50;
+
 const minute = 60_000;
 const day = 24 * 60 * minute;
 
@@ -43,14 +51,34 @@ const schemaOf = ({ name, columns }: LogTable) => `
   create index if not exists ${name}_time on ${name} (time);
 `;
 
+// A log that was made before a column was kept gets the column
+function addMissingColumns(database: DatabaseSync, { name, columns }: LogTable) {
+  const has = (column: string) =>
+    database.prepare('select 1 from pragma_table_info(?) where name = ?').get(name, column) !== undefined;
+  for (const [column, type] of Object.entries(columns)) {
+    if (has(column)) {
+      continue;
+    }
+    try {
+      database.exec(`alter table ${name} add column ${column} ${type}`);
+    } catch (error) {
+      // Another replica may have added it in the meantime
+      if (!has(column)) {
+        throw error;
+      }
+    }
+  }
+}
+
 // A database that can't be set up is closed again: it is opened anew at the next try
 function openDatabase(path: string, table: LogTable, maxBytes: number): DatabaseSync {
-  const database = new DatabaseSync(path, { timeout: 1000 });
+  const database = new DatabaseSync(path, { timeout: busyTimeout });
   try {
     database.exec('pragma journal_mode = wal; pragma synchronous = normal;');
     const pageSize = database.prepare('pragma page_size').get()!.page_size as number;
     database.exec(`pragma max_page_count = ${Math.ceil(maxBytes / pageSize)};`);
     database.exec(schemaOf(table));
+    addMissingColumns(database, table);
     return database;
   } catch (error) {
     database.close();
@@ -60,8 +88,8 @@ function openDatabase(path: string, table: LogTable, maxBytes: number): Database
 
 /**
  * A log in a SQLite database that the processes of all replicas write to at the same time. In
- * WAL mode a writer waits for another at most a second, then drops its entries: what is logged
- * never waits for its log. The entries of one `add` are written together, or not at all.
+ * WAL mode a writer waits for another for a moment (`busyTimeout`), then drops its entries: what
+ * is logged never waits for its log. The entries of one `add` are written together, or not at all.
  */
 export function openLog(path: string, table: LogTable, {
   maxPerMinute = 120, maxBytes = 1024 ** 3, keepMonths = 12, now = () => new Date(),
@@ -77,9 +105,18 @@ export function openLog(path: string, table: LogTable, {
   let inMinute = 0;
   let nextCleanup = 0;
 
+  // Said at the first entry after the minute: the log itself does not show what is not in it
+  const sayDropped = () => {
+    if (inMinute > maxPerMinute) {
+      console.warn(`The ${table.title} takes ${maxPerMinute} entries a minute. Dropped in the minute from `
+        + `${toMinute(new Date(minuteStart))}: ${inMinute - maxPerMinute}`);
+    }
+  };
+
   // How many of `count` entries fit in this minute
   const withinRate = (time: number, count: number) => {
     if (time - minuteStart >= minute) {
+      sayDropped();
       minuteStart = time;
       inMinute = 0;
     }

@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchFacet } from '@knaw-huc/faceted-search-react';
-import { getRouteApi, toViewerHref } from '@globalise/router';
-import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
+import { getRouteApi, toDocumentHref } from '@globalise/router';
+import { createObjectCardPath } from '@globalise/common/uri';
 import { cn } from '@globalise/design';
 import activeYearsQueryOptions from './queries/activeYearsQueryOptions';
 import searchQueryOptions from './queries/searchQueryOptions';
@@ -129,7 +129,8 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
   // query of the search state, which these results are of: the url is a render ahead of it after
   // the back button, and would be logged with the number of results of the query before it
   const { query } = useSearchFacet();
-  useLogSearchQuery(query, activeIndex, data && !isPlaceholderData ? data.total : undefined);
+  const filtered = searchState.facets !== undefined;
+  useLogSearchQuery(query, activeIndex, filtered, data && !isPlaceholderData ? data.total : undefined);
 
   // Once the page of results is there, not while the page before it is still shown
   const { results: named } = tabDefinitions[activeIndex];
@@ -208,14 +209,13 @@ function ResultItem({ result, datesLabel, period, keepsRoomForYears }: ResultIte
 // The title of a document opens the viewer, with the search, so that its hits are marked there
 function DocumentResult({ result }: { result: DocumentSearchResult }) {
   const urlParams = route.useSearch();
-  const range = parseDocumentName(result.name);
   return (
     <Result type={result.type} period={result.period} title={result.title}
       // The settlement that the document was sent from has the card of that place
       subline={result.subline.map((part) => (part === result.settlement
         ? <SettlementPreview key={part} document={result.name} label={part}/>
         : part))}
-      href={range ? toViewerHref(range, urlParams) : undefined}>
+      href={toDocumentHref(result.name, urlParams)}>
       <DocumentResultContent result={result}/>
     </Result>
   );

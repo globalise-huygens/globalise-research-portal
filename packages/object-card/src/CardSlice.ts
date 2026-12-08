@@ -1,9 +1,9 @@
-import { fetchJson, getJsonUrl, isLinkedArtNode } from '@globalise/common';
+import { fetchJson, getJsonUrl, isLinkedArtNode, getErrorMessage } from '@globalise/common';
 import { setObjectCardState, useObjectCardStore } from './ObjectCardStore.ts';
 import { isSkosConcept, setConcept } from './skos';
 import { setEntity } from './linkedart';
 import { CardType, CardState, emptyCardState } from './CardState.ts';
-import { getErrorMessage, isRequested } from './LoadState.ts';
+import { isRequested } from './LoadState.ts';
 
 export type CardSlice = {
   cardState: CardState;

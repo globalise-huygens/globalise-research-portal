@@ -237,7 +237,8 @@ describe('snippets', () => {
         await open(page, { q, snippet: 'Batavia' });
 
         await expect(currentScan(page)).toHaveText(/259/);
-        await expect(page.getByRole('alert')).toContainText('Search result could not be located');
+        // A query that fails also gets the toast of its error (upstream #357; decision 323)
+        await expect(page.getByRole('alert').filter({ hasText: 'Search result could not be located' })).toBeVisible();
         await expect(page.locator('.fallback-page')).toHaveCount(0);
       });
     }

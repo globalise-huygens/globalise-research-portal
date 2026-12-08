@@ -5,7 +5,7 @@ import { openLogWhenPossible, type Log, type LogOptions, type LogTable } from '.
  * The MCP log: the tool calls of the Globalise MCP server (mcp.globalise.nl), which runs on
  * another host and so can't write to the log folder of the portal. Once a minute it posts the
  * calls of that minute to `mcpLogPath`. Nothing in them says who made a call (DECISIONS.md,
- * decision 325).
+ * decision 329).
  */
 export const mcpLogPath = '/api/mcp-log';
 

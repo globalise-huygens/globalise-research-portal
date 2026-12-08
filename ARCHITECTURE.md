@@ -1127,9 +1127,10 @@ packages/app/src/share/useResolveManifestRoute.ts
 
 ## The query log
 
-Every query that is searched is kept, with the tab it was searched on and its number of results,
-to see what users look for and what finds nothing (task 20). Nothing that says who searched is
-kept: no address, browser, cookie, session or the rest of the url (DECISIONS.md, decision 320).
+Every query that is searched is kept, with the tab it was searched on, its number of results
+and whether a filter was on, to see what users look for and what finds nothing (task 20).
+Nothing that says who searched is kept: no address, browser, cookie, session or the rest of the
+url (DECISIONS.md, decisions 320 and 328).
 
 ```text
 packages/search/src/queryLog/
@@ -1141,18 +1142,26 @@ packages/search/src/queryLog/
 ```
 
 - **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
-  state, the open tab and the total of the results, once they are there. Not with `q` of the
+  state, the open tab, whether the search has a filter of that tab, and the total of the
+  results, once they are there. Not with `q` of the
   url: after the back or forward button, or a + that adds to the query, the url has the new
   query one render before the search state and its results follow, and the query would be
   logged with the number of results of the one before it. It sends a query only when it is
   another than the one it sent last: another page, order, filter or tab of the same query is
   not a new search. A query with an error, a tab that can't search it, or a search that fails
   is not logged. The last query is kept outside the components (which come and go with the
-  tabs), so a reload or the back button to a query before logs it again. The request is not
+  tabs), so a reload or the back button to a query before logs it again. So does the same
+  query after the search bar was emptied: an empty bar ends the query. The request is not
   waited for, and its failure is not shown.
+- **With a filter or without.** The number of results is that of the query with the filters
+  that are ticked, and a new query keeps the filters. `filtered` says whether a filter of the
+  tab was on when the query was logged (1 or 0), not which one. Without it, `results = 0`
+  could not be told apart from "nothing in this archive, or in these years". It is null in
+  the entries from before 8 December 2026, when it was not kept; a log from before gets the
+  column when it is opened (`addMissingColumns` in `logStore.server.ts`).
 - **Where.** `SEARCH_LOG_DB` is the path of the database; without it, nothing is logged, as in
   development and the tests. The server opens it at the first search, and creates the table
-  `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`). In
+  `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`, `filtered`). In
   `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
   the app (uid 1001 in the container) must be able to write to. When the database can't be
   opened, the server says so and the search goes on without a log; the process tries again at
@@ -1170,13 +1179,22 @@ packages/search/src/queryLog/
   `sudo setfacl -m u:101000:rwx -m d:u:101000:rwx logs`. Check it with
   `docker exec <container> sh -c 'touch /logs/test && rm /logs/test'`.
 - **Four replicas at once.** Each process of the app has its own connection to the same file,
-  in WAL mode: writers wait for each other, readers never wait. A writer waits at most a second
-  (`timeout`); then it drops its entry with a warning, so that a search never waits for its
-  log. An entry is written at once, not kept in memory first, so nothing is lost when a
+  in WAL mode: writers wait for each other, readers never wait. A writer waits at most 50 ms
+  (`busyTimeout` in `logStore.server.ts`); then it drops its entry with a warning. Writing is synchronous, so while a
+  process waits it answers no other request, of any user: a long wait would let a log that is
+  locked (by a tool that has it open for writing, or a plain `vacuum`) hold up the portal.
+  Other replicas hold the lock for less than a millisecond, so in use nothing is dropped; when
+  four processes write 500 entries each as fast as they can, one of some thousands is. An
+  entry is written at once, not kept in memory first, so nothing is lost when a
   container stops. WAL needs the file on a local disk that all replicas share; not on NFS.
 - **Limits**, because the server function can be called by anyone: a query is cut to 500
   characters, a process takes at most 120 entries a minute, and the database takes no more
-  than 1 GB (`max_page_count`). Entries older than twelve months are deleted, by each process
+  than 1 GB (`max_page_count`). The limit per minute is that of a process, not of a user:
+  someone who posts to the server function pushes out the searches of others in that minute.
+  The log does not show what is not in it, so the process says in its output how many
+  entries of a minute it dropped ("The query log takes 120 entries a minute. Dropped in the
+  minute from …"), at its first entry after that minute. Entries older than twelve months are
+  deleted, by each process
   once a day. That is done before an entry is written and apart from it, so that a database
   that is full still loses its old entries, and takes new ones again; a delete that fails is
   tried again after a minute.
@@ -1190,13 +1208,15 @@ packages/search/src/queryLog/
   and download `./logs/search-log-export.db` (delete it afterwards: `vacuum into` does not
   overwrite a file). For example
   `select query, count(*) from search_queries group by query order by 2 desc`, or
-  `… where results = 0` for what finds nothing.
+  `… where results = 0 and filtered = 0` for what finds nothing, also without a filter.
+- **Not in the image.** `logs` is in `.gitignore` and in `.dockerignore`: the Dockerfile copies
+  the whole folder (`COPY . .`), and a build on a machine that has a log would take it along.
 
 ## The MCP log
 
 The Globalise MCP server (`mcp.globalise.nl`, repo globalise-huygens/globalise-mcp) lets
 assistants such as Claude search the archives. Its tool calls are kept here, to see what it is
-used for and what finds nothing (DECISIONS.md, decision 325). It runs on another host than the
+used for and what finds nothing (DECISIONS.md, decision 329). It runs on another host than the
 portal, so it can't write to the folder of the query log; it posts its calls to the portal
 instead. It searches Elasticsearch itself: no search goes through the portal.
 

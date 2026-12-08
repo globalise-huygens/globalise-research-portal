@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Rect } from 'openseadragon';
 import { Overlay, useManifest, useViewer } from '@knaw-huc/osd-iiif-viewer';
-import { isVisible } from '@globalise/common';
+import { isContained } from '@globalise/common';
 import {
   getAnnotationPages,
   loadCanvasAnnotationPages,
@@ -65,7 +65,7 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
 
   const scrollToActiveHit = useEffectEvent(() => {
     const activeHit = svgRef.current?.querySelector('.active-hit');
-    if (isSelectedCanvas && viewer && activeHit && !isVisible(viewer.element, activeHit)) {
+    if (isSelectedCanvas && viewer && activeHit && !isContained(activeHit, viewer.element)) {
       panIntoView(viewer, activeHit);
     }
   });
