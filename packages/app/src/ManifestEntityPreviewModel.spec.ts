@@ -1,11 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { isValidElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import { handle, idBase } from '@globalise/common/uri';
-import type { EntityBody } from '@globalise/common/annotation';
+import type { Annotation, EntityBody } from '@globalise/common/annotation';
+import { getEntityPreviewData } from './getEntityPreviewData';
+import { ClassificationPreview } from './ClassificationPreview';
 import {
   getEquivalentTarget,
   getInternalConceptUri,
   getLinkedObjectCardHref,
 } from './ManifestEntityPreviewModel';
+
+vi.mock('@globalise/manifest', () => ({
+  EntityCategoryPreview: () => null,
+}));
 
 const conceptId = '8fa3d88a-021c-4976-ab8e-1773b93889fe';
 const publicConceptUri =
@@ -34,6 +41,24 @@ function createBody(
 }
 
 describe('manifest entity preview links', () => {
+  it('uses the linked thesaurus concept for the classified-by mini-card', () => {
+    const annotation = {
+      id: 'annotation:1',
+      type: 'Annotation',
+      motivation: 'classifying',
+      body: createBody(`${idBase}/person:123`),
+      target: [],
+    } satisfies Annotation<EntityBody>;
+    const classifiedBy = getEntityPreviewData(annotation)
+      .properties?.find(({ label }) => label === 'Classified by')?.value;
+
+    expect(isValidElement(classifiedBy)).toBe(true);
+    if (isValidElement<{ conceptUri: string }>(classifiedBy)) {
+      expect(classifiedBy.type).toBe(ClassificationPreview);
+      expect(classifiedBy.props.conceptUri).toBe(`${idBase}/thesaurus:per_name`);
+    }
+  });
+
   it('normalizes public GLOBALISE and PoolParty concept URIs', () => {
     expect(getInternalConceptUri(`${publicConceptUri}.json`))
       .toBe(publicConceptUri);

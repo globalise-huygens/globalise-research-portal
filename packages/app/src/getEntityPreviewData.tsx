@@ -1,6 +1,7 @@
 import {
   getCidocEntityClassificationId,
   getEntityClassificationDefinition,
+  getEntityClassificationUri,
   getPrimaryEntityBody,
   type Annotation,
   type CidocEntityClassificationId,
@@ -52,32 +53,10 @@ function getClassifiedBy(
     return body.classified_as._label;
   }
 
-  const classification = getClassificationReference(body, classificationId);
-  return (
-    <ClassificationPreview
-      label={classification.label}
-      data={getClassificationPreviewData(classification)}
-    />
-  );
-}
-
-type LinkedClassificationReference = {
-  identifier: string;
-  label: string;
-};
-
-function getClassificationPreviewData(
-  reference: LinkedClassificationReference,
-): EntityPreviewCardData {
-  return {
-    type: 'classification',
-    icon: <EntityIcon type="classification" />,
-    title: reference.label,
-    properties: [
-      { label: 'Type', value: 'NER classification' },
-      { label: 'Identifier', value: reference.identifier },
-    ],
-  };
+  return <ClassificationPreview
+    conceptUri={getEntityClassificationUri(classificationId)}
+    label={body.classified_as._label}
+  />;
 }
 
 type LinkedConceptReference = {
@@ -101,16 +80,6 @@ function getClassificationConceptReference(
   return {
     uri,
     fallbackLabel: classification._label ?? body.label ?? 'Concept',
-  };
-}
-
-function getClassificationReference(
-  body: EntityBody,
-  classificationId: CidocEntityClassificationId,
-): LinkedClassificationReference {
-  return {
-    identifier: classificationId.replace(/^ner:/, ''),
-    label: body.classified_as._label,
   };
 }
 
