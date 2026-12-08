@@ -6261,3 +6261,59 @@ dependabot things."
   main differ from upstream; the alerts are the same as in upstream (same lockfile), and are
   best fixed there. When they were turned on, there were 31 open alerts in `pnpm-lock.yaml`
   (1 critical: `cross-spawn`; 11 high).
+
+
+## Task 20: the query log (8 December 2026)
+
+Lodewijk: "a plan for logging search queries that users enter via the search bar in the portal.
+I don't want to log any data that may raise privacy concerns, but I hope just the query will be
+okay. … the app is scaled in a portainer over 4 cores, so there can be simultaneous queries."
+On the plan: "4 replicas on one host, SQLite, 12 months, add result count. I will read the logs
+by logging into the server and downloading the db."
+
+Upstream, before the task: no PR logs searches or visits. #340 (draft, "Read config.json")
+moves `GLOBALISE_DB` into a `config.json` and changes `docker-compose.yaml`; #376 (error toasts)
+changes `searchQueryOptions.ts`, which this task does not touch.
+
+### 320. What is kept of a search, and when
+
+- Kept: the text of the search bar, the tab, its number of results, and the time in UTC to the
+  minute. The tab is there because a number of results says nothing without it (a query has
+  thousands of documents and three ships); it says no more about the user than the query does.
+- Not kept: the IP address, the browser, cookies, a session or visitor id, the referrer, the
+  other parameters of the url (filters, order, page). Without them an entry can't be tied to a
+  person or to the other searches of the same visit. The time is to the minute for the same
+  reason.
+- What is left is free text: someone could type their own name. A query is cut to 500
+  characters, and entries are deleted after twelve months. Open: a sentence about this on the
+  privacy or about page of the portal; MANUAL.md has it, under "What is kept of your searches".
+- Logged from the browser, once the first page of results of a new query is there, and not by
+  the server functions of the search: those run many times for one query (every page, order,
+  filter, tab, count and facet), and the number of results is only known afterwards. A query
+  that is not searched (an error, a tab that can't search it) is not logged.
+
+### 321. SQLite, written by four processes at once
+
+- The app already reads SQLite with `node:sqlite`, so no dependency was added. Each process has
+  its own connection to one file, in WAL mode, with a busy timeout of a second, after which the
+  entry is dropped: the search never waits for its log. Tested with four processes that write
+  500 entries each at the same time: all 2,000 arrive.
+- Each entry is written at once, not buffered as the plan proposed: one insert takes well under
+  a millisecond, and nothing is lost when a container stops (an `exit` or `SIGTERM` handler
+  would have to work with the shutdown of srvx).
+- Its own file on its own writable volume (`./logs:/logs`), not `globalise.db`, which is
+  mounted read-only and replaced with new data.
+- Configured with `SEARCH_LOG_DB`, as `GLOBALISE_DB` is now; without it, nothing is logged
+  (development, tests, CI). When #340 is merged, this becomes an optional property of its
+  config.
+- Limits, as the server function is public: 500 characters, 120 entries a minute per process,
+  1 GB for the database.
+
+### 322. Checks
+
+- Unit tests of the store: what is kept, the 500 characters, the limit per minute, the twelve
+  months, a full database, four processes at once (`queryLogStore.server.spec.ts`).
+- End-to-end (`queryLog.e2e.ts`): one request for a new query, with its tab; none for the next
+  page, the order, a filter or another tab; one for the next query; none for a query with an
+  error. By hand, with `SEARCH_LOG_DB` set: the entries are in the database, and the command
+  in ARCHITECTURE.md ("Reading it") copies it to one file.

@@ -1191,6 +1191,14 @@ A request that does not reach the server is first sent again by the page itself,
 apart: a network that drops for a moment is not seen. An error that the server answers with is
 shown at once.
 
+## What is kept of your searches
+
+The portal keeps the searches that are run, to learn what people look for and what the search
+does not find yet: the text of the search bar, the tab, the number of results, and the time to
+the minute. It keeps nothing that says who searched: no address, browser, cookie or account,
+and no other part of the address of the page. Another page, order, filter or tab of the same
+search is not kept again. The searches are deleted after twelve months.
+
 ## What the search does not do yet
 
 Collected from the sections above, with what causes it.

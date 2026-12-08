@@ -132,6 +132,7 @@ packages/search/src/
                             the card of a pill offers (pillChoices.ts); the tabs (tabs.ts) and
                             their facets (facets.ts); the annotation types, event types and
                             categories
+  queryLog/                 the log of the searches that are run (see "The query log")
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
@@ -1124,6 +1125,53 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 
+## The query log
+
+Every query that is searched is kept, with the tab it was searched on and its number of results,
+to see what users look for and what finds nothing (task 20). Nothing that says who searched is
+kept: no address, browser, cookie, session or the rest of the url (DECISIONS.md, decision 320).
+
+```text
+packages/search/src/queryLog/
+  useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
+  logSearchQuery.server.ts  the server function: checks what is sent, opens the log once
+  queryLogStore.server.ts   the SQLite database: writing, the limits, the time to the minute
+```
+
+- **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with `q` of the url, the open
+  tab and the total of the results, once they are there. It sends a query only when it is
+  another than the one it sent last: another page, order, filter or tab of the same query is
+  not a new search. A query with an error, a tab that can't search it, or a search that fails
+  is not logged. The last query is kept outside the components (which come and go with the
+  tabs), so a reload or the back button to a query before logs it again. The request is not
+  waited for, and its failure is not shown.
+- **Where.** `SEARCH_LOG_DB` is the path of the database; without it, nothing is logged, as in
+  development and the tests. The server opens it at the first search, and creates the table
+  `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`). In
+  `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
+  the app (uid 1001) must be able to write to. When the database can't be opened, the server
+  says so once, and the search goes on without a log.
+- **Four replicas at once.** Each process of the app has its own connection to the same file,
+  in WAL mode: writers wait for each other, readers never wait. A writer waits at most a second
+  (`timeout`); then it drops its entry with a warning, so that a search never waits for its
+  log. An entry is written at once, not kept in memory first, so nothing is lost when a
+  container stops. WAL needs the file on a local disk that all replicas share; not on NFS.
+- **Limits**, because the server function can be called by anyone: a query is cut to 500
+  characters, a process takes at most 120 entries a minute, and the database takes no more
+  than 1 GB (`max_page_count`). Entries older than twelve months are deleted, by each process
+  once a day.
+- **Reading it.** The file can be read while the app writes to it. Recent entries may still be
+  in `search-log.db-wal` rather than in `search-log.db`, so copy the database to one file first:
+
+  ```sh
+  docker exec <container> node -e "new (require('node:sqlite').DatabaseSync)('/logs/search-log.db').exec(\"vacuum into '/logs/search-log-export.db'\")"
+  ```
+
+  and download `./logs/search-log-export.db` (delete it afterwards: `vacuum into` does not
+  overwrite a file). For example
+  `select query, count(*) from search_queries group by query order by 2 desc`, or
+  `… where results = 0` for what finds nothing.
+
 ## Tests
 
 - **Unit tests** (Vitest, `*.spec.ts` next to the code): run with `pnpm test` from the root.
@@ -1204,6 +1252,7 @@ pnpm start      # then open http://localhost:5173/search
 
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
+To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log").
 
 ## Status
 
