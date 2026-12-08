@@ -94,11 +94,14 @@ packages/search/src/
     ResultsGlobe.tsx        the places of the results on a globe, with the card of a place
     RecordPreview.tsx, recordCard.tsx
                             the card of a record, when the pointer is on a value of a facet
+  SettlementPreview.tsx     the card of the place that a document was sent from, in its line of
+                            the result list: the place is read from the record of the document
   ResultsHeader.tsx         query expansion
   ResultTabs.tsx            the tabs with their counts; the filters and the results of the open
                             tab are inside its panel
   Results.tsx               a page of the result list of the open tab
-    ResultsBar.tsx          which results are shown, and the order to pick
+    ResultsBar.tsx          which results are shown, and the order to pick: three buttons, of
+                            which the one for the date turns the order when pressed again
     Result.tsx              a row: date, title, one more line
     Pagination.tsx          the pages, with the browser of the viewer's scans
                             (`@globalise/manifest/navigation`), and how many results a page has

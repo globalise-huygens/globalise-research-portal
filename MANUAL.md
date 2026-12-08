@@ -737,7 +737,7 @@ other.
 
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
-| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from. Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
+| Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from (point at that place, or click it, for its card, with the link to its full card). Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
 | Persons | "active", and the years in which the sources say something of the person: 1684 to 1725. Mostly the years of an occupation or status, so when the person appears in the archive; a birth or death that is on record counts too. Not how long the person lived | The first name on record | Occupations, then statuses |
 | Places | – | Its name | The type of place, and the place it is part of: the one above it in the hierarchy of the places |
 | Ships | "active", and the first and the last year that its record and its voyages give (see below) | Its name | The type of ship |
@@ -764,7 +764,9 @@ other.
   has them all.
 - **A document shows its first three snippets**, in the order of its text, each with the scan it
   is on ("Scan 939"). They come a moment after the list. When a document has more, the line under
-  them says how many ("3 of 21 snippets") and "Show 10 more" adds the next in place; after that
+  them says how many, and how many hits they have together ("3 of 21 snippets · 24 hits"): a hit
+  is a marked word, a snippet can have more than one, and the viewer steps through the hits.
+  "Show 10 more" adds the next in place; after that
   fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
   document in the viewer at that place. See "Snippets" below.
 - **A row is no wider than reads easily**, also on a wide screen.
@@ -783,11 +785,12 @@ order starts at the first page; the number of results on a page stays as you set
 paged through up to its 10,000th result; with more results the list says so, and narrowing the
 search (a filter, another word, a year) shows the others.
 
-**Order.** Next to that, at the end of the row of the tabs: **Relevance** (the best match first), **Oldest first** or **Newest
-first**. The oldest are sorted by their earliest date, the newest by their latest: the years that
+**Order.** Next to that, at the end of the row of the tabs, three small buttons: **Relevance**
+(the best match first), **Date** and, for the documents, **Inv. no.** Press **Date** for the
+oldest first (its arrow points up); press it again for the newest first (the arrow points down). The oldest are sorted by their earliest date, the newest by their latest: the years that
 the row shows. Results without a date come last. The order stays when you change the query or a
 filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
-the order of the archive, with **Inventory number**: by inventory number, and within a volume by
+the order of the archive, with **Inv. no.** (inventory number): by inventory number, and within a volume by
 scan. Sorting by name is not possible yet: the index does not hold the names in a way that can be
 sorted.
 

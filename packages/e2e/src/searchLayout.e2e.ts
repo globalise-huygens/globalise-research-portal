@@ -252,10 +252,12 @@ describe('search layout', () => {
         await expect(facet(page, 'Map')).toBeVisible();
         const list = filterList(page);
 
-        await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-
+        // To its end, also once the globe, which comes last and late, has made the list longer
+        await expect.poll(async () => {
+          await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+          return Math.round(await bottom(page.getByTestId('facet').last()));
+        }, path).toBeLessThanOrEqual(801);
         expect(Math.round(await bottom(filters(page))), path).toBeLessThanOrEqual(800);
-        expect(Math.round(await bottom(page.getByTestId('facet').last())), path).toBeLessThanOrEqual(801);
         await expect(page.getByTestId('facet').last().locator('> button[slot="trigger"]'), path).toBeInViewport();
       }
     });
@@ -304,38 +306,29 @@ describe('search layout', () => {
     });
   });
 
-  // The four orders of the documents don't fit on one line of the narrowest phones
+  // Lodewijk, 8 December: the four orders of the documents were on two lines on a phone. They
+  // are three small buttons now: the oldest and the newest first are one, with an arrow
   for (const width of [320, 360]) {
-    it(`shows every order where it can be tapped, on a second line, at ${width} px`, async ({ page }) => {
+    it(`has the orders of the documents on one line, where each can be tapped, at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
       await open(page, '/search?q=batavia');
+      const group = page.getByTestId('result-sort');
+      const orders = group.getByRole('radio');
+
+      await expect(orders).toHaveText(['Relevance', 'Date', 'Inv. no.']);
+      const tops = await orders.evaluateAll((all) => all.map((order) => Math.round(order.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      expect(await right(group)).toBeLessThanOrEqual(width);
+      expect((await box(group)).width).toBeLessThan(230);
+      await expect(group).toHaveCSS('border-radius', '4px');
+
       const order = resultOrder(page, 'Inventory number');
       const { x, y, width: wide, height } = await box(order);
-
-      expect(x + wide).toBeLessThanOrEqual(width);
-      expect(y).toBeGreaterThan((await box(resultOrder(page, 'Relevance'))).y);
       // The button itself is what is there, not the list under it
       expect(await order.evaluate((button, [left, top]) => button.contains(document.elementFromPoint(left, top)),
         [x + wide / 2, y + height / 2])).toBe(true);
       await order.click();
       await expect(order).toHaveAttribute('aria-checked', 'true');
-
-      // The group is closed on its four sides and has its round corners, on two lines too: the
-      // line around it is its own, and the orders of a line fill the line (DECISIONS.md 276)
-      const group = page.getByTestId('result-sort');
-      await expect(group).toHaveCSS('border-radius', '4px');
-      const inside = (await box(group)).width - 2;
-      const lines = await group.getByRole('radio').evaluateAll((orders) => {
-        const widths = new Map<number, number>();
-        orders.forEach((button) => {
-          const { top, width: buttonWidth } = button.getBoundingClientRect();
-          widths.set(Math.round(top), (widths.get(Math.round(top)) ?? 0) + buttonWidth);
-        });
-        return [...widths.values()];
-      });
-      expect(lines.length).toBeGreaterThan(1);
-      // The orders of a line, with the lines of 1px between them, are as wide as the group
-      lines.forEach((line) => expect(inside - line).toBeLessThanOrEqual(4));
     });
   }
 
@@ -461,7 +454,7 @@ describe('search layout', () => {
     it('keeps the order and the page sizes within the screen', async ({ page }) => {
       await open(page, '/search?tab=ships');
 
-      await expect(resultOrder(page, 'Newest first')).toBeInViewport();
+      await expect(resultOrder(page, 'Oldest first')).toBeInViewport();
       await pageSize(page, 50).scrollIntoViewIfNeeded();
       expect(await right(pageSize(page, 50))).toBeLessThanOrEqual(390);
     });

@@ -5985,3 +5985,61 @@ example origin … it works just fine in Firefox and Safari".
   ("slaven … slaven", "slaven … slavinnen"): 27 passages, 29 words. Checked by counting the
   marks in all 27 snippets. Not changed; the line under the snippets could say both
   ("27 snippets, 29 hits") if that is wanted.
+
+## More from Lodewijk on 8 December (task 18, continued)
+
+### 305. The line under the snippets says the number of hits too (answers decision 304)
+
+"Yes, add the hit count to the search results."
+
+- "3 of 27 snippets · 29 hits". The hits are the marked words of all snippets of the document,
+  those that are not shown too: the number that the viewer steps through. The server counts
+  them where it cuts the snippets. The pointer on the number says why the two differ.
+- A document whose snippets are all shown has the line when it has more hits than snippets,
+  so that the viewer's number is no surprise there either; with as many hits as snippets and
+  nothing more to show, there is no line, as before.
+
+### 306. Three small buttons for the order (answers decision 303)
+
+"Implement the smaller order buttons; but we use this icon collection of Google … so please use
+this for the arrow; look at all the other arrows and > < characters etc and use the same layout."
+
+- **Relevance · Date · Inv. no.** The oldest and the newest first are one button: the first
+  press sorts the oldest first, the next the newest first, and so on; from another order it
+  starts with the oldest again. The group is 197px wide (was about 375) and is on one line on
+  a phone of 320px. The url is as it was (`sort=oldest`, `newest`, `inventory`).
+- **The arrow is a Material Symbol**, as the other icons of the design package (its README):
+  `arrow_upward`, added there as `IconArrowUpward`. Up is the oldest first, and it turns to
+  point down for the newest first. It is where a button of the viewer has its icon, before
+  the word, in the 16px that the design package gives the icon of such a button.
+- A tooltip says what the button does and what a second press does; "Inv. no." has "Inventory
+  number: the order of the archive". For a screen reader the buttons are "Date, oldest
+  first" or "Date, newest first", and "Inventory number".
+- **The other arrows.** The values of the + menu's tree that open had a typed "›"; they have
+  the arrow of the design package now (`ExpandCollapseIcon`), as the headings of the filters,
+  "Show variants" and "Show 10 more". Left as typed: the "›" between the levels of a place in
+  the archive, which is punctuation; the "›" of a suggestion that can be opened, which the
+  editor draws; and the "+" signs, for which the design package has no icon.
+
+### 307. The settlement of a document has the card of its place
+
+"add a hover card for the settlement place that's mentioned in the documents result list … Use
+the same hover card design as elsewhere."
+
+- The index has the settlement of a document by its name alone ("Batavia"; 37 names). Which
+  place it is, is in the record of the document: where it was made
+  (`produced_by.took_place_at`). So the card reads the record of the document when it first
+  opens, and then the record of that place: two requests, for the one document that is
+  pointed at.
+- The card is the one of the values of the filters and of the globe (`EntityPreviewCard`),
+  with the link to the full card. The name has a dotted line under it, is a stop for the
+  keyboard, and opens its card with a click, a tap or Enter too.
+- A lookup of the name in the index of the places was not used: a name is not one place
+  ("Batavia" is the town, the castle and the ship's namesake).
+
+### 308. Checks
+
+- `pnpm build` passes; unit tests, type-check, lint without new warnings.
+- End-to-end: the tests of the result list, the layout and the + menu pass, with new tests for
+  the number of hits (counted against the marked words and against the viewer), the order
+  buttons and the card of a settlement. Then a full run: see the pull request.

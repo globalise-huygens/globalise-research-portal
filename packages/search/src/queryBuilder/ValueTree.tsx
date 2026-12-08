@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Group } from 'react-aria-components';
-import { cn, Tooltip } from '@globalise/design';
+import { cn, ExpandCollapseIcon, Tooltip } from '@globalise/design';
 import { useQuery } from '@tanstack/react-query';
 import type { QueryEdit } from '@knaw-huc/searchfield';
 import suggestQueryOptions from '../queries/suggestQueryOptions';
@@ -57,7 +57,8 @@ function TreeLevel({ field, parent, opened, onPick, onToggle }: {
         aria-expanded={value.hasNarrower ? value.id === opened?.id : undefined}
         onPress={() => (value.hasNarrower ? onToggle(value) : onPick(value))}>
         {value.label}
-        {value.hasNarrower && <span className={classes.opens} aria-hidden="true">›</span>}
+        {/* The arrow of everything on the page that opens: to the side when closed, down when open */}
+        {value.hasNarrower && <ExpandCollapseIcon isExpanded={value.id === opened?.id} className={classes.opens}/>}
       </Button>
     );
     // How much a search for the value finds, in a tooltip as those of the viewer

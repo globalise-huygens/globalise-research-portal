@@ -1,8 +1,8 @@
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { cn, Toggle, ToggleGroup, useIsMobile } from '@globalise/design';
+import { cn, IconArrowUpward, Toggle, ToggleGroup, Tooltip, useIsMobile } from '@globalise/design';
 import { tabDefinitions } from './fields/tabs';
-import { getSorts, type Sort, sortLabels } from './indices/sorts';
+import { getSorts, sortLabels } from './indices/sorts';
 import { getLastPage, hasMoreThanShown, toNumberText, toRangeText } from './utils/pages';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useResultPage } from './utils/useResultPage';
@@ -18,7 +18,8 @@ type ResultsBarProps = {
 };
 
 /**
- * Which of the results a list shows, and the order to pick. At the end of the row of the tabs,
+ * Which of the results a list shows, and the order to pick: by relevance, by date (one button
+ * for the oldest and the newest first) and, for the documents, by inventory number. At the end of the row of the tabs,
  * where the tabs have made a place for it; on a phone, where that row is full, above the list.
  */
 export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
@@ -27,6 +28,9 @@ export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
   const sorts = getSorts(tab);
   const { results } = tabDefinitions[tab];
 
+  // The oldest and the newest first are one button, which turns the order when it is pressed again
+  const isByDate = sort === 'oldest' || sort === 'newest';
+  const otherWay = sort === 'oldest' ? 'newest' : 'oldest';
   const slot = useContext(ResultsBarSlotContext);
   const isInRowOfTabs = !useIsMobile() && slot !== null;
 
@@ -43,10 +47,29 @@ export default function ResultsBar({ offset, shown, total }: ResultsBarProps) {
 
       {/* A tab whose results have no dates has one order, so nothing to pick */}
       {sorts.length > 1 && (
-        <ToggleGroup size="compact" className={cn(segmentedClasses.segmented, classes.sort)} aria-label="Order of the results" data-test="result-sort"
-          selectionMode="single" disallowEmptySelection selectedKeys={[sort]}
-          onSelectionChange={([chosen]) => setSort(chosen as Sort)}>
-          {sorts.map((known) => <Toggle key={known} id={known} size="compact">{sortLabels[known]}</Toggle>)}
+        // Every button sets the order itself: the one for the date also when it is the chosen one
+        <ToggleGroup size="compact" className={cn(segmentedClasses.segmented, classes.sort)} aria-label="Order of the results"
+          data-test="result-sort" selectionMode="single" disallowEmptySelection selectedKeys={[isByDate ? 'date' : sort]}>
+          <Toggle id="relevance" size="compact" onPress={() => setSort('relevance')}>{sortLabels.relevance}</Toggle>
+
+          {sorts.includes('oldest') && (
+            <Tooltip placement="top" label={isByDate
+              ? `${sortLabels[sort]}. Press again for ${sortLabels[otherWay].toLowerCase()}.`
+              : `By date, ${sortLabels.oldest.toLowerCase()}`}>
+              {/* One button for both ways: the arrow says which, up for the oldest first */}
+              <Toggle id="date" size="compact" aria-label={`Date, ${sortLabels[isByDate ? sort : 'oldest'].toLowerCase()}`}
+                data-test="sort-by-date" onPress={() => setSort(isByDate ? otherWay : 'oldest')}
+                icon={<IconArrowUpward aria-hidden="true" className={cn(classes.way, sort === 'newest' && classes.down)}/>}>
+                Date
+              </Toggle>
+            </Tooltip>
+          )}
+
+          {sorts.includes('inventory') && (
+            <Tooltip placement="top" label="Inventory number: the order of the archive">
+              <Toggle id="inventory" size="compact" aria-label={sortLabels.inventory} onPress={() => setSort('inventory')}>Inv. no.</Toggle>
+            </Tooltip>
+          )}
         </ToggleGroup>
       )}
     </div>

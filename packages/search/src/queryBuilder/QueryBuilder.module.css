@@ -253,14 +253,16 @@
         color: var(--color-neutral-300, #d4d4d4);
     }
 
-    /* A value of the tree that has values below it */
+    /* A value of the tree that has values below it: the arrow of the design package */
     .opens {
+        width: var(--s16, 16px);
+        height: var(--s16, 16px);
+        margin-right: -2px;
         color: var(--color-neutral-300, #b3b3b3);
     }
 
     button.item[aria-expanded="true"] .opens {
         color: inherit;
-        rotate: 90deg;
     }
 
     .note {

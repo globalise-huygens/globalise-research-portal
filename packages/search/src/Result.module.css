@@ -102,6 +102,25 @@
             letter-spacing: -0.02em;
             line-height: 1.1;
 
+            /* The settlement of a document, which has the card of its place: a dotted line under
+               it says that there is more to it */
+            .settlement {
+                cursor: pointer;
+                text-decoration: underline dotted;
+                text-underline-offset: 0.2em;
+
+                &:hover,
+                &:focus-visible {
+                    color: var(--color-brand-black, #0c0a09);
+                    text-decoration-style: solid;
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--search-link);
+                    outline-offset: 2px;
+                }
+            }
+
             li {
                 display: inline;
 

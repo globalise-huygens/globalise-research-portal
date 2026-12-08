@@ -45,6 +45,7 @@ they do not maintain their own palettes. Type-to-family mapping lives in
 These icons are [Material Symbols](https://fonts.google.com/icons) by Google, licensed under [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0):
 
 - `IconArrowTopRight`
+- `IconArrowUpward`
 - `IconClose`
 - `IconConcept`
 - `IconCopy`

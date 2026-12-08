@@ -235,9 +235,27 @@ export function pageNumber(page: Page): Locator {
   return resultPages(page).getByRole('textbox', { name: /^Current page number/ });
 }
 
-// The choice of how the results are ordered: "Relevance", "Oldest first" or "Newest first"
+// The names of the one button for the order by date: it says which way it sorts, or will sort
+const dateOrders: Record<string, string> = { 'Oldest first': 'Date, oldest first', 'Newest first': 'Date, newest first' };
+
+// The choice of how the results are ordered: "Relevance", "Oldest first", "Newest first" or
+// "Inventory number". The oldest and the newest first are one button, "Date" with an arrow
 export function resultOrder(page: Page, label: string): Locator {
-  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: label });
+  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: dateOrders[label] ?? label, exact: true });
+}
+
+// Picks an order as a user does: the button for the date turns the order when it is pressed again
+export async function orderBy(page: Page, label: string) {
+  if (!(label in dateOrders)) {
+    await resultOrder(page, label).click();
+    return;
+  }
+  const isChosen = async () => await resultOrder(page, label).count() === 1 && await resultOrder(page, label).isChecked();
+  for (let press = 0; press < 2 && !(await isChosen()); press++) {
+    await page.getByTestId('sort-by-date').click();
+    await expect(page.getByTestId('sort-by-date')).toBeChecked();
+  }
+  await expect(resultOrder(page, label)).toBeChecked();
 }
 
 // The choice of how many results a page has
