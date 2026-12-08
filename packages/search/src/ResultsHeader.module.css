@@ -1,15 +1,12 @@
-/* What is said about the query, over the full width under the bar, with room under it before the tabs */
+/* What is said about the query, over the full width under the bar. The room before the tabs is
+   that of their row, which has it too while it sticks under the bar (ResultTabs.module.css) */
 .results-header {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--s8, 8px);
     width: 100%;
-    padding: 0 var(--search-pad) var(--s8, 8px);
-
-    &:empty {
-        padding-bottom: var(--s8, 8px);
-    }
+    padding: 0 var(--search-pad);
 
     .notice {
         margin: 0;

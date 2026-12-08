@@ -1,8 +1,8 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { MsearchRequestItem } from '@elastic/elasticsearch/lib/api/types';
-import { isRecordsTab, tabs, type Tab } from '../fields/tabs';
+import { tabs, type Tab } from '../fields/tabs';
 import { indices } from '../indices';
-import whyNotSearched from '../indices/records/whyNotSearched';
+import whyNotSearched from '../indices/whyNotSearched';
 import type { SearchIndexQuery } from '../indices/indexTypes';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
 import { toTabFacets } from '../utils/tabFacets';
@@ -13,7 +13,7 @@ import { createTimedCache, oneHour } from './timedCache';
 export type TabCount = {
   tab: Tab;
   // How many results the tab has for the search. Null when it has none to give: the tab can't
-  // search the query (indices/records/whyNotSearched.ts), or the count failed
+  // search the query (indices/whyNotSearched.ts), or the count failed
   count: number | null;
   failed?: true;
 };
@@ -30,7 +30,7 @@ export default async function countTabs(
   const shown = await cached('tabs', () => findTabsWithRecords(elastic));
 
   const searches = await Promise.all(shown.map(async (tab) => {
-    if (isRecordsTab(tab) && whyNotSearched(query, tab)) {
+    if (whyNotSearched(query, tab)) {
       return 'not searched';
     }
     const index: SearchIndexQuery = indices[tab];

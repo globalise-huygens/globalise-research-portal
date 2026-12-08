@@ -16,8 +16,9 @@ const rows = {
 // The second level of a thing: its own field, and the fields that belong to it
 const fieldsOf = {
   Person: ['person:', 'profession:', 'status:', 'identity:', 'role:'],
-  Place: ['place:', 'origin:', 'polity:'],
+  Place: ['place:', 'origin:', 'country:', 'polity:'],
   Ship: ['ship:', 'voyage:'],
+  Concept: ['concept:', 'scheme:', 'collection:'],
 };
 
 // The + menu of task 9: the query builder of the search bar (glob-portal-infomodel#122, section 2.2).

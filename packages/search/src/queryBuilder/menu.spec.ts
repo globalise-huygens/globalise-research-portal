@@ -24,7 +24,9 @@ describe(getMenu.name, () => {
 
   it('gives a thing its own field and the fields that belong to it, as its second level', () => {
     expect(thing('Person').fields?.map(({ label }) => label)).toEqual(['person:', 'profession:', 'status:', 'identity:', 'role:']);
-    expect(thing('Place').fields?.map(({ label }) => label)).toEqual(['place:', 'origin:', 'polity:']);
+    expect(thing('Place').fields?.map(({ label }) => label)).toEqual(['place:', 'origin:', 'country:', 'polity:']);
+    // What a concept is in belongs to the concept, and is no metadata of a document
+    expect(thing('Concept').fields?.map(({ label }) => label)).toEqual(['concept:', 'scheme:', 'collection:']);
     expect(thing('Ship').fields?.map(({ label }) => label)).toEqual(['ship:', 'voyage:']);
     expect(thing('Event').fields?.map(({ label }) => label)).toEqual(['event:']);
     // The thing writes its own field

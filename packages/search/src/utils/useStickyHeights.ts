@@ -13,14 +13,16 @@ export const stickyChange = 'search-sticky-change';
 export const barHiddenAttribute = 'data-bar-hidden';
 
 /**
- * The heights that what sticks under the search bar needs, as CSS variables on the page of the
+ * The heights that what sticks to the top of the page needs, as CSS variables on the page of the
  * search: `--bar-height`, how high the bar is with what sticks to it (the + menu, the line that
- * reads the query), and `--view-height`, how high the room is that the page scrolls in. They
- * follow the bar, which grows with its query, and the window.
+ * reads the query); `--tabs-height`, how high the row of the tabs under it is, with the number
+ * and the order of the results; and `--view-height`, how high the room is that the page scrolls
+ * in. They follow the bar, which grows with its query, the row, which is one or two lines, and
+ * the window.
  *
- * On a small screen the bar takes much of the view, so there it goes away while the page scrolls
- * down and comes back when it scrolls up: the page then has `data-bar-hidden`, and the styles
- * move the bars out of view (`--bar-offset` is 0 then; Layout.module.css). The bar stays while it
+ * On a small screen the bar and the tabs take much of the view, so there they go away while the
+ * page scrolls down and come back when it scrolls up: the page then has `data-bar-hidden`, and
+ * the styles move them out of view (`--bar-offset` and `--tabs-offset` are 0 then; Layout.module.css). The bar stays while it
  * is marked `data-stays` (the + menu is open), and comes back when something is typed in it.
  *
  * Returns the refs of the page and of the bar, and a function that shows the bar again.
@@ -40,10 +42,14 @@ export function useStickyHeights(): {
     const scroller = findScroller(page);
     const scrolls: HTMLElement | Window = scroller ?? window;
     const scrollTop = () => scroller?.scrollTop ?? window.scrollY;
+    // The row of the tabs, which sticks under the bar (`data-sticky-row`, ResultTabs.tsx). It is
+    // on the page for as long as the page is
+    const row = page.querySelector<HTMLElement>('[data-sticky-row]');
     const tell = () => page.dispatchEvent(new Event(stickyChange));
 
     const measure = () => {
       page.style.setProperty('--bar-height', `${bar.offsetHeight}px`);
+      page.style.setProperty('--tabs-height', `${row?.offsetHeight ?? 0}px`);
       page.style.setProperty('--view-height', `${scroller?.clientHeight ?? window.innerHeight}px`);
       tell();
     };
@@ -78,6 +84,9 @@ export function useStickyHeights(): {
 
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
+    if (row) {
+      observer.observe(row);
+    }
     observer.observe(scroller ?? document.documentElement);
     scrolls.addEventListener('scroll', follow, { passive: true });
     measure();

@@ -4,8 +4,12 @@ import type { Offsets } from '@knaw-huc/faceted-search-react';
 /** How many snippets of a document a result shows before it is asked for more */
 export const shownSnippets = 3;
 
-/** How many snippets are added when more are asked for: a few at first, then more at a time */
-export const moreSnippets = (listed: number) => (listed <= shownSnippets ? 10 : 50);
+/**
+ * How many snippets one press adds at most. That is all of them ("Show all") for nearly every
+ * document; the few that have more for a common word get them in parts, so that a press does not
+ * put thousands of lines on the page.
+ */
+export const maxMoreSnippets = 500;
 
 /**
  * How many snippets of a document can be listed at most, and how many snippets of its translation

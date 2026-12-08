@@ -5,16 +5,16 @@
 }
 
 /* The panel of the filters, as the sidebar of the viewer: grey, against the left side. It sticks
-   under the search bar and is as high as the view has room for, from where it is on the screen
+   under the search bar and the row of the tabs and is as high as the view has room for, from where it is on the screen
    (`--panel-top`, utils/useTopInView.ts): its heading and its search field stay, the filters
    scroll under them, and the last filter is always within reach */
 .panel {
     position: sticky;
     z-index: 1;
-    top: var(--bar-offset, 6rem);
+    top: var(--sticky-offset, 9rem);
     display: flex;
     min-width: 0;
-    max-height: calc(var(--view-height, 100dvh) - var(--panel-top, var(--bar-offset, 6rem)));
+    max-height: calc(var(--view-height, 100dvh) - var(--panel-top, var(--sticky-offset, 9rem)));
     flex-direction: column;
     background: var(--color-neutral-800, #363636);
 
@@ -106,11 +106,11 @@
 }
 
 /* On a phone: the button of the panel and the search field of the filters, in a row that sticks
-   under the search bar. The open panel has the same row at its top */
+   under the search bar and the tabs. The open panel has the same row at its top */
 .row {
     position: sticky;
     z-index: 2;
-    top: var(--bar-offset, 4rem);
+    top: var(--sticky-offset, 9rem);
     display: flex;
     flex: none;
     align-items: center;
@@ -175,7 +175,7 @@
 }
 
 /* The filters come in from the left, where their button is */
-/* While the bars are hidden the row of the filters sticks above the view, as the bar does */
+/* While the bars are hidden the row of the filters sticks above the view, as the bar and the tabs do */
 [data-bar-hidden] .row {
     top: -5rem;
 }

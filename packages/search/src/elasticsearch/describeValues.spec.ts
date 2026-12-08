@@ -54,11 +54,14 @@ describe(describeValues.name, () => {
     });
   });
 
-  it('shows a place that the gazetteer does not have by its name at GeoNames, without a pill: it is no record', async () => {
-    const describe = await describeRecords(elasticWith([]).elastic, 'place', ['http://sws.geonames.org/2673730/', 'http://sws.geonames.org/1/']);
+  it('shows a place that the gazetteer does not have by its name at GeoNames, with a pill of its address there', async () => {
+    const stockholm = 'http://sws.geonames.org/2673730/';
+    const describe = await describeRecords(elasticWith([]).elastic, 'place', [stockholm, 'http://sws.geonames.org/1/']);
 
-    expect(describe('http://sws.geonames.org/2673730/')).toEqual({ label: 'Stockholm' });
+    expect(describe(stockholm)).toEqual({ label: 'Stockholm', pill: `@{place|${encodeURIComponent(stockholm)}|Stockholm}` });
     expect(describe('http://sws.geonames.org/1/')).toBeUndefined();
+    // A facet whose values can't be added to the search has no pill for it either
+    expect((await describeRecords(elasticWith([]).elastic, undefined, [stockholm]))(stockholm)).toEqual({ label: 'Stockholm' });
   });
 
   it('adds an owner as a person or as an organisation, whichever its record is', async () => {
@@ -109,7 +112,8 @@ describe(describeValues.name, () => {
 
     const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [], [asked, 'anything-94', 'https://example.org/x']);
 
-    expect(describe(asked)).toEqual({ label: 'Place types' });
+    // Its pill has its id as the index has it
+    expect(describe(asked)).toEqual({ label: 'Place types', pill: `@{collection|${encodeURIComponent(asked)}|Place%20types}` });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -127,7 +131,7 @@ describe(describeValues.name, () => {
 
     const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [uri('thesaurus:scheme-1'), uri('thesaurus:scheme-2')]);
 
-    expect(describe(uri('thesaurus:scheme-1'))).toEqual({ label: 'Commodities' });
+    expect(describe(uri('thesaurus:scheme-1'))).toMatchObject({ label: 'Commodities' });
     expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();
     expect(fetch.mock.calls[0][0]).toMatch(/\/thesaurus:scheme-1$/);
   });

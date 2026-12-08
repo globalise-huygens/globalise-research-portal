@@ -12,6 +12,8 @@ const swaardecroon = 'https://id.globalise.nl/hdl:20.500.14722/person:Person_264
 const siam = 'https://id.globalise.nl/hdl:20.500.14722/polity:Polity_10';
 const amsterdam = 'https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937';
 const fluit = 'c0000000-0000-0000-0000-000000000003';
+// A place that the gazetteer does not have, by its address at GeoNames
+const stockholm = 'http://sws.geonames.org/2673730/';
 
 // The records whose dates overlap the years; one date of a record stands for both (yearRange.spec)
 const inYears = (from: number, to: number) => overlapsYears('dateBegin', 'dateEnd', from, to, { orOneDate: true });
@@ -36,6 +38,12 @@ const resolved: ResolvedQuery = {
     'place|text|batavia': [{ id: 'place:GLOB2_894', localId: 'GLOB2_894', identifiers: [] }, { id: 'place:GLOB_12', localId: 'GLOB_12', identifiers: [] }],
     [`person|record|${swaardecroon}`]: [{ id: 'person:Person_26454', localId: 'Person_26454', identifiers: [] }],
     'place|text|nergens': [],
+    [`place|record|${stockholm}`]: [{ id: stockholm, localId: stockholm, identifiers: [] }],
+  },
+  // The schemes of the thesaurus with the text in their label
+  values: {
+    'scheme|text|occupations': ['thesaurus:scheme-1'],
+    'scheme|text|nothing': [],
   },
 };
 
@@ -149,6 +157,42 @@ describe('fields', () => {
     ]));
   });
 
+  it('finds the records with a place that the gazetteer does not have by its address elsewhere', () => {
+    expect(compile(`@{place|${stockholm}|Stockholm}`, 'persons')).toEqual(inWays('place', stockholm));
+  });
+
+  // Lodewijk, 8 December: a + for every filter. A row of "Place" on the Places tab is what is
+  // within a place, and so is its pill there, as on the other tabs
+  it('finds a picked place on the Places tab with the places within it, the place itself first', () => {
+    const picked = anyOf([
+      { ids: { values: ['place:GLOB2_937'], boost: 100 } },
+      inWays('place', 'place:GLOB2_937'),
+      inWays('place', 'http://sws.geonames.org/2759794'),
+    ]);
+    expect(compile(`@{place|${amsterdam}|Amsterdam}`, 'places')).toEqual(picked);
+    expect(compile(`place:@{place|${amsterdam}|Amsterdam}`, 'places')).toEqual(picked);
+    // A typed name is still searched in the names of the places
+    expect(compile('place:amsterdam', 'places')).toEqual({ match_phrase: { title: { query: 'amsterdam' } } });
+  });
+
+  it('finds the places of a country by its name as a whole value, whatever its capitals, or by a wildcard', () => {
+    expect(compile('country:indonesia', 'places')).toEqual({ term: { placeCountry: { value: 'indonesia', case_insensitive: true } } });
+    expect(compile('country:"Sri Lanka"', 'places')).toEqual({ term: { placeCountry: { value: 'Sri Lanka', case_insensitive: true } } });
+    expect(compile('country:ind*', 'places')).toEqual({ wildcard: { placeCountry: { value: 'ind*', case_insensitive: true } } });
+    expect(compile('country:(India OR Japan)', 'places')).toEqual(anyOf(['India', 'Japan']
+      .map((value) => ({ term: { placeCountry: { value, case_insensitive: true } } }))));
+    expect(compile('country:*', 'places')).toEqual({ exists: { field: 'placeCountry' } });
+  });
+
+  it('finds the concepts of a scheme or a collection: a picked one by its id, a typed one by the schemes with that label', () => {
+    expect(compile('@{scheme|thesaurus:scheme-2|Commodities}', 'concepts')).toEqual({ terms: { 'conceptScheme.tree': ['thesaurus:scheme-2'] } });
+    expect(compile('scheme:occupations', 'concepts')).toEqual({ terms: { 'conceptScheme.tree': ['thesaurus:scheme-1'] } });
+    expect(compile('scheme:nothing', 'concepts')).toEqual({ match_none: {} });
+    const collection = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:collection-1';
+    expect(compile(`@{collection|${collection}|Ritual}`, 'concepts')).toEqual({ terms: { conceptCollection: [collection] } });
+    expect(compile('scheme:*', 'concepts')).toEqual({ exists: { field: 'conceptScheme' } });
+  });
+
   it('finds the records that name a picked record as a whole value: by its identifier at the end', () => {
     // The owners of a ship are named as `actor:Person_…`, the rulers of a polity by a placeholder label
     expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'ships')).toEqual({ regexp: { shipOwner: { value: '.*[: ]Person_26454' } } });
@@ -217,6 +261,11 @@ describe('fields', () => {
 });
 
 describe('what a tab can’t search', () => {
+  it('is a field of the records of another tab', () => {
+    expect(compile('country:Indonesia', 'persons')).toBeNull();
+    expect(compile('scheme:occupations', 'places')).toBeNull();
+  });
+
   it('is no query at all', () => {
     expect(compile('doctype:letter', 'ships')).toBeNull();
     expect(compile('ship:batavia doctype:letter', 'ships')).toBeNull();

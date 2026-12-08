@@ -20,6 +20,7 @@ const resolved: ResolvedQuery = {
     'polity|text|siam': ['Ayutthaya', 'Siam'],
   },
   records: {},
+  values: {},
 };
 
 function compile(source: string, options: CompileOptions = {}) {
@@ -194,6 +195,14 @@ describe('pills', () => {
   it('finds a picked place by its id in the text', () => {
     const batavia = '@{Place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894|Batavia}';
     expect(compile(batavia)).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
+  });
+
+  it('finds a place that the gazetteer does not have by its name inside a tagged place: the text has no id for it', () => {
+    const compiled = JSON.stringify(compile('@{place|http://sws.geonames.org/2673730/|Stockholm}'));
+
+    expect(compiled).toContain('Stockholm');
+    expect(compiled).toContain('type:Place');
+    expect(compiled).not.toContain('placeId:');
   });
 
   it('finds what is named after a picked place by the id of the place, inside an annotation of that kind only', () => {

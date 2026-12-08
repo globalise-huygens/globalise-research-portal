@@ -13,7 +13,7 @@ import { useInView } from '../../utils/useInView';
 import { toNumberText } from '../../utils/pages';
 import { noSearch } from '../../utils/getSearchState';
 import type { DocumentSearchResult } from './documentsTypes';
-import { maxSnippets, moreSnippets, shownSnippets } from './snippets';
+import { maxMoreSnippets, maxSnippets, shownSnippets } from './snippets';
 
 // Why a document can have more hits than snippets, for the pointer on the number of hits
 const hitsHint = 'A hit is a marked word; a snippet is a passage, and can have more than one hit. The viewer steps through the hits.';
@@ -64,7 +64,8 @@ function ArchivePath({ levels }: { levels: string[] }) {
 /**
  * The snippets of a document: the first three in the order of its text, each with the scan it is
  * on, and under them how many there are, how many hits they have together (the number that the
- * viewer shows), and a button for more. Those of its translation come
+ * viewer shows), and a button for all of them, and then one for the first three again
+ * (Lodewijk, 8 December: "just do show all / show less"). Those of its translation come
  * first, and then every snippet says which text it is from. They are asked per document, when it
  * comes into view; until they are there, their room is kept.
  */
@@ -80,7 +81,8 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
 
   const shown = data?.snippets.length ?? 0;
   const namesText = data?.snippets.some(({ isTranslation }) => isTranslation) ?? false;
-  const more = data ? Math.min(data.total - shown, moreSnippets(shown), maxSnippets - shown) : 0;
+  const left = data ? data.total - shown : 0;
+  const more = Math.min(left, maxMoreSnippets, maxSnippets - shown);
   const canShowFewer = shown > shownSnippets;
 
   // The button for more is gone after the last snippets; the focus that was on it goes to the other
@@ -126,7 +128,8 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
             <Button className={classes.toggleMentions} aria-controls={listId} aria-disabled={isFetching}
               onPress={() => !isFetching && setListed(shown + more)} data-test="more-snippets">
               <ExpandCollapseIcon isExpanded={false}/>
-              Show {toNumberText(more)} more
+              {/* All of them, but for a document with more than a press adds */}
+              {more === left ? 'Show all' : `Show ${toNumberText(more)} more`}
             </Button>
           )}
 

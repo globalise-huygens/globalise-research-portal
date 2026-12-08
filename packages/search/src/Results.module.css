@@ -47,9 +47,13 @@
 }
 
 /* Where the focus and the view go on another page of the results: the top of the list, which is
-   no control. Under the search bar, which sticks to the top, and the row of the tabs, which has
-   the line that says which results these are */
+   no control. Under the search bar and the row of the tabs, which stick to the top; on a phone
+   also under the row of the filters, which sticks under those */
 .top {
     outline: none;
-    scroll-margin-top: calc(var(--bar-height, 6rem) + 4rem);
+    scroll-margin-top: calc(var(--bar-height, 6rem) + var(--tabs-height, 3rem) + var(--s16, 16px));
+
+    @media (width < 48rem) {
+        scroll-margin-top: calc(var(--bar-height, 6rem) + var(--tabs-height, 3rem) + 3.25rem);
+    }
 }

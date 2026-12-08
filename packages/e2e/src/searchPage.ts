@@ -235,25 +235,32 @@ export function pageNumber(page: Page): Locator {
   return resultPages(page).getByRole('textbox', { name: /^Current page number/ });
 }
 
-// The names of the one button for the order by date: it says which way it sorts, or will sort
-const dateOrders: Record<string, string> = { 'Oldest first': 'Date, oldest first', 'Newest first': 'Date, newest first' };
+// The orders that go two ways are one button each, "Date" and "Inv. no." with an arrow. Its name
+// says which way it sorts, or will sort
+const twoWayOrders: Record<string, { name: string; button: string }> = {
+  'Oldest first': { name: 'Date, oldest first', button: 'sort-by-date' },
+  'Newest first': { name: 'Date, newest first', button: 'sort-by-date' },
+  'Inventory number': { name: 'Inventory number, lowest first', button: 'sort-by-inventory' },
+  'Inventory number, highest first': { name: 'Inventory number, highest first', button: 'sort-by-inventory' },
+};
 
-// The choice of how the results are ordered: "Relevance", "Oldest first", "Newest first" or
-// "Inventory number". The oldest and the newest first are one button, "Date" with an arrow
+// The choice of how the results are ordered: "Relevance", "Oldest first", "Newest first",
+// "Inventory number" (the lowest first) or "Inventory number, highest first"
 export function resultOrder(page: Page, label: string): Locator {
-  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: dateOrders[label] ?? label, exact: true });
+  return page.getByRole('radiogroup', { name: 'Order of the results' }).getByRole('radio', { name: twoWayOrders[label]?.name ?? label, exact: true });
 }
 
-// Picks an order as a user does: the button for the date turns the order when it is pressed again
+// Picks an order as a user does: a button that goes two ways turns the order when it is pressed again
 export async function orderBy(page: Page, label: string) {
-  if (!(label in dateOrders)) {
+  const twoWay = twoWayOrders[label];
+  if (!twoWay) {
     await resultOrder(page, label).click();
     return;
   }
   const isChosen = async () => await resultOrder(page, label).count() === 1 && await resultOrder(page, label).isChecked();
   for (let press = 0; press < 2 && !(await isChosen()); press++) {
-    await page.getByTestId('sort-by-date').click();
-    await expect(page.getByTestId('sort-by-date')).toBeChecked();
+    await page.getByTestId(twoWay.button).click();
+    await expect(page.getByTestId(twoWay.button)).toBeChecked();
   }
   await expect(resultOrder(page, label)).toBeChecked();
 }

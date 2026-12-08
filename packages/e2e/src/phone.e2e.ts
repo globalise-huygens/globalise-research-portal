@@ -169,6 +169,9 @@ describe('the filters on a phone', () => {
     await page.getByRole('button', { name: 'Open filters' }).tap();
     const filters = page.getByRole('dialog');
     await expect(filters.getByRole('heading', { name: /^Filter / })).toBeVisible();
+    // The panel slides in from the left: until it is there, what is in it is not where it will be
+    await expect.poll(async () => Math.round((await filters.boundingBox())!.x)).toBe(0);
+    await expect(page.locator('[data-entering]')).toHaveCount(0);
     return filters;
   }
 

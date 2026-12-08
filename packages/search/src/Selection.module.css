@@ -4,8 +4,9 @@
     align-items: center;
     gap: var(--s8, 8px) var(--s12, 12px);
     margin-bottom: 0;
-    /* Above the results, as wide as they are */
-    padding: var(--s12, 12px) var(--search-side) 0;
+    /* Above the results, as wide as they are, with as much room under the chips as above them:
+       the parchment of the results starts right under this row */
+    padding: var(--s12, 12px) var(--search-side);
     font-size: var(--text-xs, 0.75rem);
     line-height: 1rem;
     overflow-x: auto;
@@ -85,6 +86,7 @@
         }
     }
 
+    /* On a phone the line with the number of results is under the chips, and has the room */
     @media (width < 48rem) {
         padding-block: var(--s8, 8px) 0;
         overflow: visible;

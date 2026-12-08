@@ -12,9 +12,12 @@
     /* The panel of the filters, as wide as the sidebar of the viewer */
     --filters-width: clamp(17rem, var(--sidebar-width, 22rem), 22rem);
 
-    /* Where what is under the bar sticks: under the bar, or at the top of the view while the bar
-       is hidden (a small screen that scrolls down, utils/useStickyHeights.ts) */
+    /* Where the row of the tabs sticks: under the bar, or at the top of the view while the bar
+       is hidden (a small screen that scrolls down, utils/useStickyHeights.ts). And where what is
+       under that row sticks: the panel of the filters, and their row on a phone */
     --bar-offset: var(--bar-height, 6rem);
+    --tabs-offset: var(--tabs-height, 3rem);
+    --sticky-offset: calc(var(--bar-offset) + var(--tabs-offset));
 
     display: flex;
     width: 100%;
@@ -23,6 +26,7 @@
 
     &[data-bar-hidden] {
         --bar-offset: 0px;
+        --tabs-offset: 0px;
     }
 
     @media (width >= 48rem) {
@@ -65,7 +69,7 @@
 
     /* The variants on a phone, under the bar */
     .variants {
-        padding: 0 var(--search-pad) var(--s8, 8px);
+        padding: 0 var(--search-pad);
 
         &:empty {
             display: none;

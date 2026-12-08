@@ -139,6 +139,9 @@ const toParentIds = (items: readonly FacetItem[]): string[] =>
 /** Whether a text is something to look for: more than spaces */
 export const isFilterText = (text: string) => toWords(text).length > 0;
 
+/** Whether a label has every word of a text, whatever their capitals and accents: how the filters are searched */
+export const hasText = (label: string, text: string) => hasWords(label, toWords(text));
+
 const hasWords = (label: string, words: readonly string[]) => {
   const plain = toPlain(label);
   return words.every((word) => plain.includes(word));

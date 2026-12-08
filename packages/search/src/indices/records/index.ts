@@ -5,7 +5,7 @@ import resolveQuery from '../resolveQuery.server';
 import compileRecordsQuery from './compileRecordsQuery';
 import type { ElasticRecord, RecordSearchResult } from './recordsTypes';
 import { getLabelledIds, toRecordResult } from './toResult';
-import whyNotSearched from './whyNotSearched';
+import whyNotSearched from '../whyNotSearched';
 
 /**
  * The index of a tab with records: persons, places, ships and the other object types. The object

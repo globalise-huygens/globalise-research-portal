@@ -109,13 +109,15 @@ export function getMenu(fields: readonly FieldDefinition[] = fieldRegistry): Men
   const mentions = ofKinds('object', 'property', 'category', 'concept');
   // A field that belongs to a thing that is not there is listed by itself
   const isThing = ({ partOf }: FieldDefinition) => !partOf || !mentions.some(({ name }) => name === partOf);
-  const things = mentions.filter(isThing).map((field) => toThingItem(field, mentions.filter((part) => !isThing(part) && part.partOf === field.name)));
+  // With a thing are the fields that belong to it, whatever their kind: the country of a place
+  // is no mention in a text, and it is asked of places
+  const things = mentions.filter(isThing).map((field) => toThingItem(field, inMenu.filter((part) => !isThing(part) && part.partOf === field.name)));
 
   return [
     { label: 'Keywords', hint: 'Words, anywhere in the text', items: matchItems },
     { label: 'Combine', hint: 'How keywords and mentions go together', items: combineItems },
     { label: 'Mentions', hint: 'What is tagged in the text: a person, a place, an event', items: things },
-    { label: 'Document metadata', hint: 'What is known about a document as a whole', items: ofKinds('metadata', 'year').map(toFieldItem) },
+    { label: 'Document metadata', hint: 'What is known about a document as a whole', items: ofKinds('metadata', 'year').filter(isThing).map(toFieldItem) },
     { label: 'Translation', hint: 'The English text', items: ofKinds('translation').map(toFieldItem) },
   ].filter(({ items }) => items.length > 0);
 }
@@ -136,7 +138,7 @@ function toFieldItem(field: FieldDefinition): MenuItem {
   const { name, kind, explanation, example, search, suggest } = field;
   // A search in the translation is everything between its brackets
   const brackets = kind === 'translation';
-  const isSearchable = search.documents.by !== 'translation' || search.documents.available;
+  const isSearchable = search.documents?.by !== 'translation' || search.documents.available;
   const ways = toWays(field);
   // The values of such a field are picked in the menu, which shows them as a tree
   const hasTree = suggest?.from === 'concepts' || suggest?.from === 'events';
@@ -164,7 +166,7 @@ function toWays({ name, label, kind, search, suggest }: FieldDefinition): MenuWa
   const ways: (MenuWay | false)[] = [
     hasRecords && { label: `A known ${named}`, code: `${name}:`, edit: { do: 'field', name } },
     hasAny && { label: `Any ${named}`, code: `${name}:*`, edit: { do: 'term', text: `${name}:*`, field: name } },
-    hasRecords && search.documents.by === 'annotation'
+    hasRecords && search.documents?.by === 'annotation'
       && { label: `A word in ${named} mentions`, code: `${name}:*…*`, edit: { do: 'field', name, wildcards: true } },
   ];
   return ways.filter((way) => way !== false);

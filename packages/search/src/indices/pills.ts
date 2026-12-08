@@ -1,3 +1,4 @@
+import { isInternalUri } from '@globalise/common/uri';
 import { escapePattern, type TreeQuery } from '@knaw-huc/searchfield';
 import type { DocumentsSearch } from '../fields/fieldRegistry';
 
@@ -43,11 +44,20 @@ export function toRecordId(id: string): { documentId: string; localId: string } 
 }
 
 /**
+ * Whether a picked record is one of ours. A place that the gazetteer does not have is picked by
+ * its address elsewhere (`http://sws.geonames.org/2673730/`, from the filter of places): the
+ * records name it by that address, and the texts by its name alone.
+ */
+export const isOwnRecord = (id: string) => !id.includes('://') || isInternalUri(id);
+
+/**
  * Whether "any …" (`ship:*`) can be searched for a field. Not for records that are not annotated
  * themselves, and not for a concept field that also has a place in the text: "any concept" has no meaning
  */
-export function canSearchAny(search: DocumentsSearch): boolean {
-  switch (search.by) {
+export function canSearchAny(search: DocumentsSearch | undefined): boolean {
+  switch (search?.by) {
+    // A field that the documents don't search
+    case undefined:
     case 'names':
     case 'annotationType':
     case 'token':
