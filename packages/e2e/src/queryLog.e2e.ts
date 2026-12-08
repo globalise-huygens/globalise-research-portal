@@ -43,6 +43,22 @@ describe('the query log', () => {
     expect(sent[1]).toContain('peper');
   });
 
+  // After the back button the url has the query before, while the results are still of the last one
+  it('gets the query of the back button with its own number of results', async ({ page }) => {
+    const sent = logRequests(page);
+    await page.goto('/search?q=paard');
+    await expect.poll(() => sent).toHaveLength(1);
+    await search(page, 'peper');
+    await expect.poll(() => sent).toHaveLength(2);
+
+    await page.goBack();
+    await expect.poll(() => sent).toHaveLength(3);
+    await settle(page);
+    expect(sent).toHaveLength(3);
+    // What was sent for it the first time: not with the number of results of `peper`
+    expect(sent[2]).toBe(sent[0]);
+  });
+
   it('does not get a query with an error, which is not searched', async ({ page }) => {
     const sent = logRequests(page);
     await page.goto('/search?q=%22paard');

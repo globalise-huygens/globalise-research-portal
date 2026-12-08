@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import { getRouteApi, toViewerHref } from '@globalise/router';
 import { createObjectCardPath, parseDocumentName } from '@globalise/common/uri';
 import { cn } from '@globalise/design';
@@ -124,9 +125,11 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     enabled: yearsFromRecords && data !== undefined && data.results.length > 0,
   });
 
-  // A new query is kept in the query log, with its number of results, once these are there
-  const { q } = route.useSearch();
-  useLogSearchQuery(q, activeIndex, data && !isPlaceholderData ? data.total : undefined);
+  // A new query is kept in the query log, with its number of results, once these are there. The
+  // query of the search state, which these results are of: the url is a render ahead of it after
+  // the back button, and would be logged with the number of results of the query before it
+  const { query } = useSearchFacet();
+  useLogSearchQuery(query, activeIndex, data && !isPlaceholderData ? data.total : undefined);
 
   // Once the page of results is there, not while the page before it is still shown
   const { results: named } = tabDefinitions[activeIndex];
