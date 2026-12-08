@@ -6,7 +6,6 @@ export type ManifestViewerComponents = {
   topLeft?: ReactNode;
   error?: ErrorMessage;
   share?: ShareLink;
-  onClose?: () => void;
 };
 
 export const ManifestViewerComponentsContext = createContext<ManifestViewerComponents>({});

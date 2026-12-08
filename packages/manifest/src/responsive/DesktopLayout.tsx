@@ -13,7 +13,6 @@ import type { ManifestLayoutProps } from '../layout';
 import { TOP_BAR_BUTTON } from '../layout/buttonClasses';
 import { CollapsedMetadataRail } from '../layout/CollapsedMetadataRail';
 import { ExpandedMetadataSidebar } from '../layout/ExpandedMetadataSidebar';
-import { ManifestCloseButton } from '../layout/ManifestCloseButton';
 import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
 import { ManifestError } from '../layout/ManifestError';
@@ -181,6 +180,17 @@ export function DesktopLayout({
                   </Toggle>
                 </Tooltip>
               </ToggleGroup>
+
+              <TooltipIconButton
+                aria-label="Swap scan and transcription viewer"
+                tooltip="Swap scan and transcription viewer"
+                isDisabled={!isScanVisible || !isTextVisible}
+                className={TOP_BAR_BUTTON}
+                icon={
+                  <IconSwap className="toolbar-icon" />
+                }
+                onPress={() => setIsViewerOrderSwapped((v) => !v)}
+              />
             </div>
 
             <div className="top-bar-center">
@@ -189,23 +199,11 @@ export function DesktopLayout({
             </div>
 
             <div className="top-bar-group right">
-              <TooltipIconButton
-                aria-label="Swap scan and transcription viewer"
-                tooltip="Swap scan and transcription viewer"
-                isActive={isViewerOrderSwapped}
-                isDisabled={!isScanVisible || !isTextVisible}
-                className={TOP_BAR_BUTTON}
-                icon={
-                  <IconSwap className="toolbar-icon" />
-                }
-                onPress={() => setIsViewerOrderSwapped((v) => !v)}
-              />
               <ManifestEntityHighlightMenu />
               <ManifestEventsToggle />
               <ManifestLayoutElementsToggle />
               {topRight}
               <ManifestShareButton />
-              <ManifestCloseButton />
             </div>
           </header>
 

@@ -18,21 +18,18 @@ import {
 } from '@globalise/search';
 import { Spinner } from '@globalise/design';
 import {
-  ManifestDropdown,
   ManifestViewer,
   type ErrorMessage,
-  useCollectionManifests,
   ManifestLoader,
 } from '@globalise/manifest';
 import { ViewerProvider } from '@knaw-huc/osd-iiif-viewer';
 import {
   getRouteApi,
   toCanvasHref,
-  toManifestHref,
 } from '@globalise/router';
-import { createCanvasId, createManifestId, handle, idBase, isPageRef, parseCanvasId } from '@globalise/common/uri';
+import { createCanvasId, createManifestId, handle, isPageRef, parseCanvasId } from '@globalise/common/uri';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { annotationPageUrl, loadAnnotationPage, findTextRanges, isEntity } from '@globalise/common/annotation';
 import { asArray } from '@globalise/common';
 import { ManifestClassifiedPreview } from './ManifestClassifiedPreview.tsx';
@@ -44,8 +41,6 @@ import type { ManifestRoute } from './share/ManifestRoute';
 import { useResolveManifestRoute } from './share/useResolveManifestRoute';
 
 const route = getRouteApi(`/${handle}/inventory:{$}`);
-
-const collectionUrl = `${idBase}/inventory:collection`;
 
 const noHits: HtrHit[] = [];
 
@@ -103,8 +98,6 @@ export function ManifestPage() {
     () => errorMessage ? { message: errorMessage } : undefined,
     [errorMessage],
   );
-
-  const allManifests = useCollectionManifests(collectionUrl);
 
   useEffect(() => {
     if (annotation) {
@@ -186,23 +179,6 @@ export function ManifestPage() {
     });
   }
 
-  const handleManifestChange = useCallback((manifest: string) => {
-    const href = toManifestHref(manifest, {});
-    if (href) {
-      void navigate({ href });
-    }
-  }, [navigate]);
-
-  const handleClose = useCallback(() => void navigate({ to: '/' }), [navigate]);
-
-  const manifestDropdown = useMemo(() => (
-    <ManifestDropdown
-      manifests={allManifests}
-      selected={manifestUrl}
-      onChange={handleManifestChange}
-    />
-  ), [allManifests, manifestUrl, handleManifestChange]);
-
   return (
     <ViewerProvider>
       <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
@@ -210,8 +186,6 @@ export function ManifestPage() {
           <ManifestViewer
             error={error}
             share={share}
-            onClose={handleClose}
-            topLeft={manifestDropdown}
           />
         )}
         <ManifestClassifiedPreview/>
