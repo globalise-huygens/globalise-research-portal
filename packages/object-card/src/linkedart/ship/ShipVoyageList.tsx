@@ -1,71 +1,48 @@
-import { findByPath, findTimespan, getRecordedDates, url, type LinkedArtNode } from '@globalise/common';
+import { CardCopyAction } from '../../CardCopyAction.tsx';
+import { CardOpenAction } from '../../CardOpenAction.tsx';
+import { findByPath, findTimespan, getJsonUrl, getRecordedDates, url, type LinkedArtNode } from '@globalise/common';
 import { ObjectCardDisclosure, ObjectCardProperty, ObjectCardPropertyList } from '@globalise/design';
 import { StatusValues } from '../PersonCardBody.tsx';
-import { RelationLink } from '../RelationLink.tsx';
+import { RelationValue } from '../RelationLink.tsx';
 import { SourceList } from '../SourceList.tsx';
 import { TimespanValue } from '../TimespanValue.tsx';
 import { RecordedDatesValue } from '../RecordedDatesValue.tsx';
-import { useQueries } from '@tanstack/react-query';
-import { entityResourceQueryOptions } from '../RelationValueResolver.ts';
-import { buildVoyageHierarchy, uniqueVoyages, type VoyageHierarchyNode } from './ShipVoyageModel.ts';
+import { RecordHierarchy } from '../RecordHierarchy.tsx';
 
 export function ShipVoyageList({
   voyages,
   identifiers,
+  focused,
 }: {
   voyages: LinkedArtNode[];
   identifiers: string[];
-}) {
-  const unique = uniqueVoyages(voyages);
-  const results = useQueries({
-    queries: unique.map((voyage) =>
-      entityResourceQueryOptions(url(voyage) ?? ''),
-    ),
-  });
-  const hierarchy = buildVoyageHierarchy(
-    unique.map((voyage, index) => results[index].data ?? voyage),
-  );
-  return (
-    <ol className="person-status-list ship-voyage-hierarchy">
-      {hierarchy.map((node) => (
-        <ShipVoyageNode key={node.key} node={node} identifiers={identifiers} />
-      ))}
-    </ol>
-  );
-}
-
-function ShipVoyageNode({
-  node,
-  identifiers,
-}: {
-  node: VoyageHierarchyNode;
-  identifiers: string[];
+  focused?: string;
 }) {
   return (
-    <li>
-      <ShipVoyage voyage={node.voyage} identifiers={identifiers} />
-      {!!node.children.length && (
-        <ol className="ship-voyage-nested-list">
-          {node.children.map((child) => (
-            <ShipVoyageNode
-              key={child.key}
-              node={child}
-              identifiers={identifiers}
-            />
-          ))}
-        </ol>
+    <RecordHierarchy
+      records={voyages}
+      focused={focused}
+      renderRecord={(record, defaultExpanded) => (
+        <ShipVoyage
+          voyage={record}
+          identifiers={identifiers}
+          defaultExpanded={defaultExpanded}
+        />
       )}
-    </li>
+    />
   );
 }
 
 function ShipVoyage({
   voyage,
   identifiers,
+  defaultExpanded,
 }: {
   voyage: LinkedArtNode;
   identifiers: string[];
+  defaultExpanded: boolean;
 }) {
+  const voyageUri = url(voyage);
   const timespan = findTimespan(voyage);
   const dates = timespan ? null : getRecordedDates(voyage);
   const sources = findByPath(voyage, ['referred_to_by']);
@@ -73,6 +50,7 @@ function ShipVoyage({
   const to = findByPath(voyage, ['moved_to']);
   return (
     <ObjectCardDisclosure
+      defaultExpanded={defaultExpanded}
       summary={
         <div className="person-status-summary-content">
           <span className="person-status-summary-value">
@@ -97,8 +75,21 @@ function ShipVoyage({
     >
       <ObjectCardPropertyList className="person-status-details">
         <ObjectCardProperty
-          label="Voyage"
-          value={<RelationLink node={voyage} />}
+          label="Voyage ID"
+          value={
+            <span className="record-identifier">
+              <RelationValue node={voyage} />
+              {voyageUri && (
+                <>
+                  <CardCopyAction uri={voyageUri} label="Copy voyage URI" />
+                  <CardOpenAction
+                    url={getJsonUrl(voyageUri)}
+                    label="Open voyage JSON-LD"
+                  />
+                </>
+              )}
+            </span>
+          }
         />
         {timespan && (
           <ObjectCardProperty

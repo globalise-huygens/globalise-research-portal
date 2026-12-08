@@ -1,20 +1,22 @@
-import { JSX, ReactNode } from 'react';
-import { cn, EntityBadge, EntityTag, EntityTagType } from '@globalise/design';
-import Mention from './Mention';
+import { ReactNode } from 'react';
+import { Link } from 'react-aria-components';
+import { EntityBadge, EntityTag, EntityTagType } from '@globalise/design';
 import classes from './Result.module.css';
 
-import type { DocumentSearchResult } from './elasticsearch/search.server';
 
 export type ResultProps = {
   type: EntityTagType;
   begin: string;
   end: string;
   title: string;
+  href?: string;
   subline: ReactNode[];
   children: ReactNode;
 };
 
-export default function Result({ type, begin, end, title, subline, children }: ResultProps): JSX.Element {
+export default function Result(
+  { type, begin, end, title, href, subline, children }: ResultProps,
+) {
   return (
     <li className={classes.resultCard}>
       <div className={classes.aside}>
@@ -35,7 +37,9 @@ export default function Result({ type, begin, end, title, subline, children }: R
       </div>
 
       <div className={classes.main}>
-        <h2>{title}</h2>
+        <h2>
+          <Link href={href} className={classes.titleLink}>{title}</Link>
+        </h2>
 
         <ul className={classes.metadata}>
           {subline.map((item, idx) => <li key={idx}>{item}</li>)}
@@ -44,29 +48,5 @@ export default function Result({ type, begin, end, title, subline, children }: R
         {children}
       </div>
     </li>
-  );
-}
-
-export function DocumentResultContent(result: DocumentSearchResult) {
-  return (
-    <>
-      <ul className={cn(classes.metadata, classes.archive)}>
-        {result.archive.map((item, idx) => <li key={idx}>{item}</li>)}
-      </ul>
-
-      <ul className={classes.mentions}>
-        {result.mentions.map((mention, idx) => <Mention
-          key={idx}
-          document={result}
-          snippet={mention}/>,
-        )}
-      </ul>
-
-      <pre>
-        <code>
-          {JSON.stringify(result, null, 2)}
-        </code>
-      </pre>
-    </>
   );
 }

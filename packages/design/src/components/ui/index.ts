@@ -163,6 +163,8 @@ export { FloatingToolbar } from './FloatingToolbar';
 export type { FloatingToolbarProps } from './FloatingToolbar';
 
 export { Popover } from './Popover';
+export { toast } from './toast';
+export { Toasts } from './Toasts';
 export type { PopoverProps } from './Popover';
 
 export { Tooltip } from './Tooltip';
@@ -185,3 +187,6 @@ export type { ExpandCollapseIconProps } from './ExpandCollapseIcon';
 export { MarkedText } from './MarkedText';
 export type { MarkedTextProps } from './MarkedText';
 export type { TextPosition } from '@knaw-huc/text-annotation-segmenter';
+
+export { ScanThumbnail } from './ScanThumbnail';
+export type { ScanThumbnailProps } from './ScanThumbnail';

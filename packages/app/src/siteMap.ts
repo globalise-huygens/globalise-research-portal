@@ -6,8 +6,7 @@ export const siteMap = {
       title: 'Explore',
       source: 'pages/explore/index.md',
       pages: [
-        { title: 'Explore the data', source: 'pages/explore/index.md' },
-        { title: 'Research guides', source: 'pages/explore/research-guides/README.md' },
+        { title: 'Research guides', source: 'pages/explore/index.md' },
       ],
     },
     {
@@ -73,7 +72,7 @@ export const siteMap = {
       ],
     },
     {
-      title: 'About GLOBALISE',
+      title: 'About Globalise',
       source: 'pages/about/index.md',
       pages: [
         { title: 'What is Globalise?', source: 'pages/about/what-is-globalise.md' },
@@ -82,7 +81,8 @@ export const siteMap = {
         { title: 'Methods', source: 'pages/about/methods.md' },
         { title: 'Outputs', source: 'pages/about/outputs.md' },
         { title: 'Team & partners', source: 'pages/about/team.md' },
-        {          title: 'Archive',
+        {
+          title: 'Archive',
           source: 'pages/about/archive/index.md',
           pages: [{ title: 'Blog', to: '/content/blog' }],
         },

@@ -1,3 +1,4 @@
+import { ScanThumbnail } from '@globalise/design';
 import type { RefObject } from 'react';
 import { setSelectedCanvas, setSelectedDocument } from '@globalise/common/document';
 import type { ManifestScan } from './toToc';
@@ -13,11 +14,8 @@ export function TocScan(
   { scan, documentId, isSelected, scanRef }: TocScanProps,
 ) {
   const thumbnail = scan.thumbnailUrl && (
-    <img
+    <ScanThumbnail
       src={scan.thumbnailUrl}
-      alt=""
-      loading="lazy"
-      decoding="async"
       width={scan.width}
       height={scan.height}
     />
@@ -27,7 +25,7 @@ export function TocScan(
     <button
       ref={scanRef}
       type="button"
-      className="toc-card"
+      className="toc-card scan-thumbnail-row"
       aria-current={isSelected ? 'true' : undefined}
       onClick={() => {
         setSelectedDocument(documentId);

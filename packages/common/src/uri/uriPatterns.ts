@@ -1,6 +1,5 @@
-// future: https://id.globalise.nl/hdl:20.500.14722
 export const handle = 'hdl:20.500.14722';
-export const idBase = `https://data.globalise.huygens.knaw.nl/${handle}`;
+export const idBase = `https://id.globalise.nl/${handle}`;
 export const thesaurusBase = `${idBase}/thesaurus:`;
 
 

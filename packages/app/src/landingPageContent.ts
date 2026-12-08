@@ -4,12 +4,12 @@ export const landingPageContent = {
     description: 'Explore the VOC archives with GLOBALISE. Built for researchers, educators and curious audiences worldwide.',
   },
   hero: {
-    titleLines: ['Discover the', 'VOC archives'],
-    introduction: 'Built for researchers, educators and curious audiences worldwide.',
-    searchLabel: 'Search the archive',
+    searchLabel: 'Search for a word, a person, a place or a ship in the archive',
   },
   cards: {
     featuredLabel: 'Featured',
+    researchGuideLabel: 'Research guide',
+    sectionAction: 'Explore section',
   },
   footer: {
     label: 'Website information',

@@ -9,9 +9,9 @@ export type SkosConcept = {
   prefLabel?: SkosValue[];
   altLabel?: SkosValue[];
   definition?: SkosValue[];
-  references?: SkosValue;
+  references?: SkosValue | SkosValue[];
   hiddenLabel?: SkosValue[];
-  source?: SkosValue;
+  source?: SkosValue | SkosValue[];
   notation?: string | string[];
 
   /**
@@ -68,7 +68,7 @@ export function matchLabel(match: SkosMatch): string {
     ?? match.id;
 }
 
-function getExternalSourceLabel(uri: string): string {
+export function getExternalSourceLabel(uri: string): string {
   try {
     const url = new URL(uri);
     const hostname = url.hostname.replace(/^www\./, '');

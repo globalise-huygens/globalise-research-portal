@@ -1,24 +1,39 @@
-import type { ContentPage, PageMeta } from '@globalise/content';
+import type { ContentIndex, ContentPage, PageMeta } from '@globalise/content';
 import {
   getContentIndexServer,
   getContentPageServer,
 } from '@globalise/content/serve';
-import { blogPostDate, isBlogPost } from './blogPost.ts';
+import { isBlogPost, recentBlogPosts, sortBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import type { RouteLoaders } from '@globalise/router';
+import { isResearchGuide } from './researchGuide.ts';
+import { redirect } from '@tanstack/react-router';
 
 export type ContentPageLoaderData = {
   page: ContentPage;
   relatedPosts: BlogPostMeta[];
+  guides: PageMeta[];
+};
+
+export type HomeLoaderData = {
+  home: ContentPage;
+  pages: ContentIndex;
+  recentPosts: BlogPostMeta[];
 };
 
 export const routeLoaders: RouteLoaders = {
-  '/': async () => {
+  '/': async (): Promise<HomeLoaderData> => {
     const pages = await getContentIndexServer();
-    return pages.filter((page) =>
-      page.featured &&
-      (page.status === 'approved' || page.status === 'published'),
-    );
+    const homeMeta = pages.find((page) => page.path === 'pages/home.md');
+    if (!homeMeta) {
+      throw new Error('The landing page content is unavailable.');
+    }
+    const home = await getContentPageServer({ data: homeMeta.slug });
+    return {
+      home,
+      pages,
+      recentPosts: recentBlogPosts(pages),
+    };
   },
   '/content/blog': async () => {
     const pages = await getContentIndexServer();
@@ -26,17 +41,22 @@ export const routeLoaders: RouteLoaders = {
   },
   '/content/': () => getContentIndexServer(),
   '/content/$slug': async ({ params }): Promise<ContentPageLoaderData> => {
+    if (params.slug === 'research-guides') {
+      redirect({
+        to: '/content/$slug',
+        params: { slug: 'explore' },
+        hash: 'research-guides',
+        throw: true,
+      });
+    }
     const page = await getContentPageServer({ data: params.slug });
     const relatedPosts = await getRelatedBlogPosts(page.meta);
-    return { page, relatedPosts };
+    const guides = page.meta.path === 'pages/explore/index.md'
+      ? (await getContentIndexServer()).filter(isResearchGuide)
+      : [];
+    return { page, relatedPosts, guides };
   },
 };
-
-function sortBlogPosts(pages: BlogPostMeta[]): BlogPostMeta[] {
-  return pages.sort((a, b) =>
-    (blogPostDate(b) ?? '').localeCompare(blogPostDate(a) ?? ''),
-  );
-}
 
 async function getRelatedBlogPosts(meta: PageMeta): Promise<BlogPostMeta[]> {
   if (!isBlogPost(meta)) {

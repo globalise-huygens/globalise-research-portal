@@ -1,23 +1,37 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { type CanvasId, setSelectedCanvas } from '@globalise/common/document';
+import { memo, useMemo } from 'react';
+import { setSelectedCanvas } from '@globalise/common/document';
 import { useInitCanvases } from '@globalise/common/document/browser';
 import { useSyncSelectedDocument } from '@globalise/metadata';
-import { ManifestCanvasNavigation, ManifestLayout, NavigateSearchHits, type ErrorMessage, type ShareLink } from './layout';
+import { ManifestCanvasNavigation, ManifestLayout, type ManifestViewerComponents, ManifestViewerComponentsContext, NavigateSearchHits } from './layout';
 import { ManifestFacsimileViewer } from './facsimile/ManifestFacsimileViewer';
 import { ManifestTranscriptionViewer } from './transcription/ManifestTranscriptionViewer';
 
-export type ManifestViewerProps = {
-  initialCanvasId: CanvasId | null;
-  topLeft?: ReactNode;
-  error?: ErrorMessage;
-  share?: ShareLink;
-  onClose?: () => void;
-};
+export type ManifestViewerProps = ManifestViewerComponents;
 
-export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose }: ManifestViewerProps) {
-  const isInitCanvases = useInitCanvases(initialCanvasId);
+export function ManifestViewer(
+  { topLeft, share }: ManifestViewerProps,
+) {
+
+  const components = useMemo(
+    () => ({ topLeft, share }),
+    [topLeft, share],
+  );
+
+  return (
+    <ManifestViewerComponentsContext value={components}>
+      <StableManifestViewer />
+    </ManifestViewerComponentsContext>
+  );
+}
+
+/**
+ * Stable wrapper preventing any additional rerendering of heavy viewers
+ * Changing components reach their location via {@link ManifestViewerComponentsContext}.
+ */
+const StableManifestViewer = memo(function StableManifestViewer() {
+  const isInitCanvases = useInitCanvases();
   useSyncSelectedDocument();
 
   if (!isInitCanvases) {
@@ -26,12 +40,16 @@ export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose
 
   return (
     <ManifestLayout
-      shareLink={share}
-      onClose={onClose}
-      topLeft={topLeft}
-      error={error}
-      scan={<ManifestFacsimileViewer onCanvasChange={(id) => setSelectedCanvas(id, 'facsimile')} />}
-      transcription={<ManifestTranscriptionViewer onCanvasChange={(id) => setSelectedCanvas(id, 'transcription')} />}
+      scan={
+        <ManifestFacsimileViewer 
+          onCanvasChange={(id) => setSelectedCanvas(id, 'facsimile')} 
+        />
+      }
+      transcription={
+        <ManifestTranscriptionViewer 
+          onCanvasChange={(id) => setSelectedCanvas(id, 'transcription')} 
+        />
+      }
       bottom={
         <>
           <ManifestCanvasNavigation />
@@ -40,4 +58,4 @@ export function ManifestViewer({ initialCanvasId, topLeft, error, share, onClose
       }
     />
   );
-}
+});

@@ -1,0 +1,7 @@
+.translation-view {
+    margin: 0;
+    padding: 5rem;
+    white-space: pre-line;
+    line-height: 1.75em;
+    color: var(--color-brand-black, #0c0a09);
+}

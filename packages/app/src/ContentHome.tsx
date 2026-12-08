@@ -1,5 +1,5 @@
 import { ContentSearchIcon } from './ContentSearchIcon.tsx';
-import { IconArrowLeftAlt, IconArrowTopRight } from '@globalise/design';
+import { IconArrowLeftAlt, IconArrowRight } from '@globalise/design';
 import { getRouteApi, toContentHref, toHref } from '@globalise/router';
 import { Button, Link } from 'react-aria-components';
 import type { ContentIndex, PageMeta } from '@globalise/content';
@@ -52,6 +52,10 @@ export function ContentHome() {
         <div className="links">
           <Link href={toHref({ to: '/content/blog' })}>
             <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/> Browse the blog
+          </Link>
+          <Link href={`${toContentHref('explore')}#research-guides`}>
+            <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/>
+            Browse the research guides
           </Link>
           <Link href={toHref({ to: '/search', search: { q } })}>
             <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/> Search the archive
@@ -111,7 +115,7 @@ function ResultList({
                 <h3>
                   <Link href={href} routerOptions={query ? { resetScroll: false } : undefined}>
                     <span><Highlight text={title} terms={terms}/></span>
-                    <IconArrowTopRight width="18" height="18" aria-hidden="true"/>
+                    <IconArrowRight width="18" height="18" aria-hidden="true"/>
                   </Link>
                 </h3>
                 {snippet && <p><Highlight text={snippet} terms={terms}/></p>}

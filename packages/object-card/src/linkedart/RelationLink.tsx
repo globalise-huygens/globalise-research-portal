@@ -36,8 +36,12 @@ export function RelationLink({
   if (!href) {
     return <span className="relation">{linkLabel}</span>;
   }
-
   const objectCardPath = createObjectCardPath(href);
+  const type = getLinkedArtEntityType(href);
+  if (objectCardPath && (type === 'voyage' || type === 'rulership')) {
+    return <EntityTag type={type} href={objectCardPath}>{linkLabel}</EntityTag>;
+  }
+
 
   // The recorded reference can open the card before its details are fetched.
   const previewResource = resource ?? (previewOnDemand ? node : undefined);

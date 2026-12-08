@@ -2,6 +2,7 @@ import { Virtuoso } from 'react-virtuoso';
 import { Link } from 'react-aria-components';
 import {
   CardArticle,
+  IconEntityDocument,
   ReferencePanelItem,
   ReferencePanelList,
 } from '@globalise/design';
@@ -10,7 +11,7 @@ import {
   getPresentationFamily,
   type LinkedArtEntityType,
 } from '@globalise/common';
-import { EntityTypeBadge } from '../linkedart';
+import { EntityTypeBadge, getEntityTypeIcon } from '../linkedart';
 import {
   getPageNumber,
   HydraCollection,
@@ -36,7 +37,7 @@ export function CatalogView() {
 
   const memberType = getCatalogEntityType(collection['@id']);
   if (member.length > 0 && member.some(isCollectionMember)) {
-    return <SchemaCatalog title={title} members={member}/>;
+    return <SchemaCatalog members={member}/>;
   }
 
   const shownItems = getShownItemsRange(collection);
@@ -44,7 +45,7 @@ export function CatalogView() {
   return (
     <section className='collection-page'>
       <header className='collection-header'>
-        <h2>{title ?? 'Collection'}</h2>
+        <h2>{memberType === 'organization' ? 'Organisation collection' : title ?? 'Collection'}</h2>
         {!!totalItems && (
           <span className='collection-total'>
             {shownItems
@@ -113,10 +114,13 @@ function getCatalogEntityType(uri: string): LinkedArtEntityType {
     : type;
 }
 
-const conceptTypes: LinkedArtEntityType[] = [
-  'concept',
-  'conceptscheme',
-  'collection',
+const catalogEntityTypes: LinkedArtEntityType[] = [
+  'person',
+  'place',
+  'organization',
+  'polity',
+  'ship',
+  'conversion',
 ];
 
 const schemaTitles: Partial<Record<LinkedArtEntityType, string>> = {
@@ -124,66 +128,55 @@ const schemaTitles: Partial<Record<LinkedArtEntityType, string>> = {
   place: 'Place',
   organization: 'Organisation',
   polity: 'Polity',
-  rulership: 'Rulership',
   ship: 'Ship',
-  voyage: 'Voyage',
   conversion: 'Conversion',
-  occurrence: 'Occurrence',
-  concept: 'Concept',
-  conceptscheme: 'Concept scheme',
-  collection: 'SKOS collection',
 };
 
 function SchemaCatalog({
-  title,
   members,
 }: {
-  title?: string;
   members: HydraMember[];
 }) {
   const schemas = members.map((member) => ({
     member,
     type: getCatalogEntityType(member['@id']),
   }));
-  const entities = schemas.filter(({ type }) => !conceptTypes.includes(type));
-  const concepts = schemas.filter(({ type }) => conceptTypes.includes(type));
+  const entities = schemas.filter(({ member, type }) =>
+    catalogEntityTypes.includes(type) || member['@id'].includes('/document:index/'),
+  );
 
   return (
     <main className='catalog-overview'>
       <header className='catalog-overview-header'>
-        <span className='catalog-overview-eyebrow'>Browse the dataset</span>
-        <h1>{title ?? 'Globalise Dataset Catalog'}</h1>
+        <h1>Browse by type</h1>
       </header>
-      <SchemaGroup title='Entities' schemas={entities}/>
-      <SchemaGroup title='Concepts' schemas={concepts}/>
+      <SchemaGroup schemas={entities}/>
     </main>
   );
 }
 
 function SchemaGroup({
-  title,
   schemas,
 }: {
-  title: 'Entities' | 'Concepts';
   schemas: { member: HydraMember; type: LinkedArtEntityType }[];
 }) {
   return (
-    <section
-      className='catalog-schema-group'
-      aria-labelledby={`catalog-${title}`}
-    >
-      <h2 id={`catalog-${title}`}>{title}</h2>
+    <section className='catalog-schema-group' aria-label='Dataset types'>
       <div className='catalog-schema-grid'>
         {schemas.map(({ member, type }) => {
           const schemaTitle =
             schemaTitles[type] ?? member.title ?? member['@id'];
+          const actionIcon = member['@id'].includes('/document:index/')
+            ? <IconEntityDocument aria-hidden="true" />
+            : getEntityTypeIcon(type);
           const family = getPresentationFamily(type);
 
           return (
             <CardArticle
               key={member['@id']}
               href={toHydraHref(member)}
-              label={title === 'Entities' ? 'Entity' : 'Concept'}
+              actionText='Browse'
+              actionIcon={actionIcon}
               title={schemaTitle}
               className={[
                 'catalog-schema-tile',
