@@ -29,7 +29,7 @@ function ReferencePanelActionTooltip({
 export type ReferencePanelItemProps = {
   isActive?: boolean;
   thumbnail?: React.ReactNode;
-  title: React.ReactNode;
+  title?: React.ReactNode;
   snippet?: React.ReactNode;
   metadata?: React.ReactNode;
   href?: string;
@@ -98,7 +98,7 @@ function ReferencePanelItem({
 
         <div className="reference-body">
           <div className="reference-header">
-            <div className="reference-title">{title}</div>
+            {title && <div className="reference-title">{title}</div>}
             <div className="reference-actions">
               {actions}
               {uri && (

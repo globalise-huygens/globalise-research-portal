@@ -348,7 +348,15 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.polity-card, .organisation-card) > .body {
+    .entity-card:is(
+      .person-card,
+      .place-card,
+      .ship-card,
+      .polity-card,
+      .organisation-card,
+      .occurrence-card,
+      .conversion-card
+    ) > .body {
       grid-auto-rows: max-content;
       align-content: start;
     }
