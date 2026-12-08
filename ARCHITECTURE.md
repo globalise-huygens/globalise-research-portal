@@ -132,6 +132,7 @@ packages/search/src/
                             the card of a pill offers (pillChoices.ts); the tabs (tabs.ts) and
                             their facets (facets.ts); the annotation types, event types and
                             categories
+  queryLog/                 the log of the searches that are run (see "The query log")
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
@@ -1124,6 +1125,91 @@ packages/app/src/share/useResolveManifestRoute.ts
 | `@tanstack/react-query`, `@tanstack/react-start`, `@tanstack/react-router` | Requests, server functions, and `CatchBoundary` for the error message. They come with the app |
 | `@elastic/elasticsearch`, `zod`, `d3` | Elasticsearch client, validation of requests, histogram scales |
 
+## The query log
+
+Every query that is searched is kept, with the tab it was searched on, its number of results
+and whether a filter was on, to see what users look for and what finds nothing (task 20).
+Nothing that says who searched is kept: no address, browser, cookie, session or the rest of the
+url (DECISIONS.md, decisions 320 and 328).
+
+```text
+packages/search/src/queryLog/
+  useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
+  logSearchQuery.server.ts  the server function: checks what is sent, has the log of the process
+  queryLogStore.server.ts   the SQLite database: opening, writing, the limits, the time to the minute
+```
+
+- **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
+  state, the open tab, whether the search has a filter of that tab, and the total of the
+  results, once they are there. Not with `q` of the
+  url: after the back or forward button, or a + that adds to the query, the url has the new
+  query one render before the search state and its results follow, and the query would be
+  logged with the number of results of the one before it. It sends a query only when it is
+  another than the one it sent last: another page, order, filter or tab of the same query is
+  not a new search. A query with an error, a tab that can't search it, or a search that fails
+  is not logged. The last query is kept outside the components (which come and go with the
+  tabs), so a reload or the back button to a query before logs it again. So does the same
+  query after the search bar was emptied: an empty bar ends the query. The request is not
+  waited for, and its failure is not shown.
+- **With a filter or without.** The number of results is that of the query with the filters
+  that are ticked, and a new query keeps the filters. `filtered` says whether a filter of the
+  tab was on when the query was logged (1 or 0), not which one. Without it, `results = 0`
+  could not be told apart from "nothing in this archive, or in these years". It is null in
+  the entries from before 8 December 2026, when it was not kept; a log from before gets the
+  column when it is opened (`addFiltered`).
+- **Where.** `SEARCH_LOG_DB` is the path of the database; without it, nothing is logged, as in
+  development and the tests. The server opens it at the first search, and creates the table
+  `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`, `filtered`). In
+  `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
+  the app (uid 1001 in the container) must be able to write to. When the database can't be
+  opened, the server says so and the search goes on without a log; the process tries again at
+  the first search after a minute (`openQueryLogWhenPossible`), so a folder that is made
+  writable later needs no restart. The same covers a new file that several replicas open at
+  the same moment: only one can switch it to WAL mode, and SQLite tells the others at once that
+  the database is locked, without the wait of a write. With four processes that start together
+  on a new file this happened in 40 of 60 runs; all were writing after their next try.
+- **The folder on the server.** Which host user uid 1001 of the container is depends on Docker:
+  with a Docker that runs as root it is uid 1001 (`sudo chown 1001:1001 logs`). The server of
+  globalise.nl runs Docker rootless, as `svc-docker`: there uid 1001 of the container is the
+  start of the range of `svc-docker` in `/etc/subuid` plus 1000 (101000 on 8 December 2026),
+  and root of the container is `svc-docker` itself. The folder
+  `/data/globalise-research-portal/logs` gives that uid access, also to new files:
+  `sudo setfacl -m u:101000:rwx -m d:u:101000:rwx logs`. Check it with
+  `docker exec <container> sh -c 'touch /logs/test && rm /logs/test'`.
+- **Four replicas at once.** Each process of the app has its own connection to the same file,
+  in WAL mode: writers wait for each other, readers never wait. A writer waits at most 50 ms
+  (`busyTimeout`); then it drops its entry with a warning. Writing is synchronous, so while a
+  process waits it answers no other request, of any user: a long wait would let a log that is
+  locked (by a tool that has it open for writing, or a plain `vacuum`) hold up the portal.
+  Other replicas hold the lock for less than a millisecond, so in use nothing is dropped; when
+  four processes write 500 entries each as fast as they can, one of some thousands is. An
+  entry is written at once, not kept in memory first, so nothing is lost when a
+  container stops. WAL needs the file on a local disk that all replicas share; not on NFS.
+- **Limits**, because the server function can be called by anyone: a query is cut to 500
+  characters, a process takes at most 120 entries a minute, and the database takes no more
+  than 1 GB (`max_page_count`). The limit per minute is that of a process, not of a user:
+  someone who posts to the server function pushes out the searches of others in that minute.
+  The log does not show what is not in it, so the process says in its output how many
+  entries of a minute it dropped ("The query log takes 120 entries a minute. Dropped in the
+  minute from …"), at its first entry after that minute. Entries older than twelve months are
+  deleted, by each process
+  once a day. That is done before an entry is written and apart from it, so that a database
+  that is full still loses its old entries, and takes new ones again; a delete that fails is
+  tried again after a minute.
+- **Reading it.** The file can be read while the app writes to it. Recent entries may still be
+  in `search-log.db-wal` rather than in `search-log.db`, so copy the database to one file first:
+
+  ```sh
+  docker exec <container> node -e "new (require('node:sqlite').DatabaseSync)('/logs/search-log.db').exec(\"vacuum into '/logs/search-log-export.db'\")"
+  ```
+
+  and download `./logs/search-log-export.db` (delete it afterwards: `vacuum into` does not
+  overwrite a file). For example
+  `select query, count(*) from search_queries group by query order by 2 desc`, or
+  `… where results = 0 and filtered = 0` for what finds nothing, also without a filter.
+- **Not in the image.** `logs` is in `.gitignore` and in `.dockerignore`: the Dockerfile copies
+  the whole folder (`COPY . .`), and a build on a machine that has a log would take it along.
+
 ## Tests
 
 - **Unit tests** (Vitest, `*.spec.ts` next to the code): run with `pnpm test` from the root.
@@ -1204,6 +1290,7 @@ pnpm start      # then open http://localhost:5173/search
 
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
+To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log").
 
 ## Status
 

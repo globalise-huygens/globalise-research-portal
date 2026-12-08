@@ -6262,6 +6262,63 @@ dependabot things."
   best fixed there. When they were turned on, there were 31 open alerts in `pnpm-lock.yaml`
   (1 critical: `cross-spawn`; 11 high).
 
+
+## Task 20: the query log (8 December 2026)
+
+Lodewijk: "a plan for logging search queries that users enter via the search bar in the portal.
+I don't want to log any data that may raise privacy concerns, but I hope just the query will be
+okay. … the app is scaled in a portainer over 4 cores, so there can be simultaneous queries."
+On the plan: "4 replicas on one host, SQLite, 12 months, add result count. I will read the logs
+by logging into the server and downloading the db."
+
+Upstream, before the task: no PR logs searches or visits. #340 (draft, "Read config.json")
+moves `GLOBALISE_DB` into a `config.json` and changes `docker-compose.yaml`; #376 (error toasts)
+changes `searchQueryOptions.ts`, which this task does not touch.
+
+### 320. What is kept of a search, and when
+
+- Kept: the text of the search bar, the tab, its number of results, and the time in UTC to the
+  minute. The tab is there because a number of results says nothing without it (a query has
+  thousands of documents and three ships); it says no more about the user than the query does.
+- Not kept: the IP address, the browser, cookies, a session or visitor id, the referrer, the
+  other parameters of the url (filters, order, page). Without them an entry can't be tied to a
+  person or to the other searches of the same visit. The time is to the minute for the same
+  reason.
+- What is left is free text: someone could type their own name. A query is cut to 500
+  characters, and entries are deleted after twelve months. Open: a sentence about this on the
+  privacy or about page of the portal; MANUAL.md has it, under "What is kept of your searches".
+- Logged from the browser, once the first page of results of a new query is there, and not by
+  the server functions of the search: those run many times for one query (every page, order,
+  filter, tab, count and facet), and the number of results is only known afterwards. A query
+  that is not searched (an error, a tab that can't search it) is not logged.
+
+### 321. SQLite, written by four processes at once
+
+- The app already reads SQLite with `node:sqlite`, so no dependency was added. Each process has
+  its own connection to one file, in WAL mode, with a busy timeout of a second, after which the
+  entry is dropped: the search never waits for its log. Tested with four processes that write
+  500 entries each at the same time: all 2,000 arrive.
+- Each entry is written at once, not buffered as the plan proposed: one insert takes well under
+  a millisecond, and nothing is lost when a container stops (an `exit` or `SIGTERM` handler
+  would have to work with the shutdown of srvx).
+- Its own file on its own writable volume (`./logs:/logs`), not `globalise.db`, which is
+  mounted read-only and replaced with new data.
+- Configured with `SEARCH_LOG_DB`, as `GLOBALISE_DB` is now; without it, nothing is logged
+  (development, tests, CI). When #340 is merged, this becomes an optional property of its
+  config.
+- Limits, as the server function is public: 500 characters, 120 entries a minute per process,
+  1 GB for the database.
+
+### 322. Checks
+
+- Unit tests of the store: what is kept, the 500 characters, the limit per minute, the twelve
+  months, a full database, four processes at once (`queryLogStore.server.spec.ts`).
+- End-to-end (`queryLog.e2e.ts`): one request for a new query, with its tab; none for the next
+  page, the order, a filter or another tab; one for the next query; none for a query with an
+  error. By hand, with `SEARCH_LOG_DB` set: the entries are in the database, and the command
+  in ARCHITECTURE.md ("Reading it") copies it to one file.
+
+
 ## Upstream into search-vibe (8 December 2026, evening)
 
 Lodewijk: "Bring new upstream commits (and the new content build, if possible) into this repo
@@ -6322,3 +6379,84 @@ through the 2 PR route (first into main, then into search-vibe)."
   (decision 323: wait for upstream #376).
 - The first full run of the end-to-end tests had 57 failures while DNS of `search.globalise.nl`
   failed on this machine; the rerun of those had these 4 left (and 1 flaky).
+
+
+## Task 20, continued: the server and the code review (8 December 2026)
+
+Decisions 326 to 328 were written on the branch of task 20 as 323 to 325, and the commits of
+that branch call them so. They got these numbers when search-vibe was merged into the branch
+(PR #49), as search-vibe had its own 323 to 325 by then, above.
+
+### 326. The log folder on the server, where Docker runs rootless
+
+- Setting up the stack (8 December 2026), `chown 1001:1001` on the folder of the log was not
+  enough: the container could not write to it. Docker on the server runs rootless as
+  `svc-docker` (host uid 1001), so root in the container is `svc-docker`, and the user of the
+  app, uid 1001 in the container, is host uid 101000 (100000 from `/etc/subuid`, plus 1000).
+  That uid got access with an ACL, the default ACL included, so that the `-wal` and `-shm`
+  files that SQLite makes are writable too. ARCHITECTURE.md ("The query log") has both ways;
+  this adds to decision 321, which assumed the uids of the container and the host are the same.
+
+### 327. After the code review of the query log (PR #49)
+
+A code review of the PR (8 December 2026) had nine findings. Lodewijk: "fix 1, 2 and 3 on the PR
+branch; 4 and 5 I don't understand, please help. What to do about the nits?"
+
+- Fixed, 1: a query could be logged with the number of results of the query before it. The
+  logged text was `q` of the url, but the results are those of the search state of
+  `FacetedSearch`, which follows the url in an effect, a render later. After the back button
+  from `peper` to `paard`, `paard` was sent with the 64,150 documents of `peper` instead of
+  its own 44,736. The query now comes from the search state too (`useSearchFacet`). This
+  replaces "with `q` of the url" of decision 320; `queryLog.e2e.ts` has the back button.
+- Fixed, 2: a database that was full never lost its old entries, as the delete only ran after
+  an entry was written, and writing fails in a full database. The delete now runs before the
+  entry and apart from it, and is tried again after a minute when it fails.
+- Fixed, 3: a process that could not open the log once logged nothing until it was restarted.
+  It now tries again at the first search after a minute, and closes a database that it could
+  not set up. Opening a new file with several processes at once fails for all but one (see
+  ARCHITECTURE.md, "Where"); the others lose the entries of that minute.
+- Open, put to Lodewijk with an explanation: 4, that a log that is busy for a second holds up
+  all requests of the process, as writing is synchronous; and 5, that the number of results is
+  that of the query with the filters that are ticked, while the filters are not logged, so
+  `results = 0` is not always a query that finds nothing.
+- Open, the smaller ones: the same query after an emptied search bar is not logged again;
+  entries above the limit per minute leave no trace; entries next to each other in a quiet
+  hour can be read as one visit, against what decision 320 says; and `logs` is not in
+  `.dockerignore`.
+
+### 328. The open findings of the review: the wait, the filters and the smaller ones
+
+Lodewijk, on the explanation and the advice of decision 327: "yes, 50 ms and the filter column,
+plus the nits."
+
+- A writer waits 50 ms for another, not a second (this replaces the second of decision 321).
+  Writing is synchronous, so a process that waits answers nobody; a log that something keeps
+  locked would hold up the searches of all users of that replica, a second at a time. The
+  price: under the test of four processes that write 500 entries each at once, one run in six
+  lost one of the 2,000, so that test now asks for more than 99%. Considered and not done:
+  writing from a worker thread, which loses nothing and never waits, but is more code than
+  this needs.
+- `filtered` is kept: whether a filter of the tab was on, 1 or 0, not which one. The number of
+  results is that with the filters, and a new query keeps them, so `results = 0` did not mean
+  that the query finds nothing (`peper` has 64,150 documents, and 23,010 with one archive
+  ticked). This changes decision 320, which kept nothing of the filters: a yes or no says no
+  more about who searched than the number of results does. Considered and not done: logging
+  the number without filters, which costs a second search for every query. Entries from
+  before have null; an existing log gets the column when it is opened.
+- The same query after the search bar was emptied is logged again: an empty bar ends the
+  query, as another query does (`paard`, `peper`, `paard` was three entries already).
+- A process says how many entries of a minute it dropped above the 120, in its output, at its
+  first entry after that minute. Not in the database: that would be an entry for what the
+  limit is there to keep out.
+- Decision 320 said that an entry can't be tied to the other searches of the same visit. That
+  is too strong: `id` goes up in the order of writing, so in a quiet hour entries next to
+  each other are likely one visit, whatever the time is rounded to. What holds: nothing says
+  who searched. MANUAL.md ("What is kept of your searches") now says so. The time stays to
+  the minute; to the hour would hide when in the day people search, and change nothing here.
+- `logs` is in `.dockerignore`. The image is built in CI, where there is no log, so this is
+  for a build by hand on a machine that has one.
+- Checks: unit tests for `filtered`, the column in a log from before, and the number of
+  dropped entries; `queryLog.e2e.ts` for the filter and the emptied search bar (it fails
+  without the reset). By hand with `SEARCH_LOG_DB`: the log of earlier today got the column,
+  and `peper` with an archive ticked was written with 23,010 results and `filtered` 1.
+

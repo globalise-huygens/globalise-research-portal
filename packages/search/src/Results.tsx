@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Button, VisuallyHidden } from 'react-aria-components';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchFacet } from '@knaw-huc/faceted-search-react';
 import { getRouteApi, toDocumentHref } from '@globalise/router';
 import { createObjectCardPath } from '@globalise/common/uri';
 import { cn } from '@globalise/design';
@@ -12,6 +13,7 @@ import { getLastPage, isWithinReach, toNumberText, toRangeText } from './utils/p
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
+import { useLogSearchQuery } from './queryLog/useLogSearchQuery';
 import { tabDefinitions } from './fields/tabs';
 import type { Period } from './indices/dateText';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -122,6 +124,13 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     ...activeYearsQueryOptions(data?.results.map(({ id }) => id) ?? []),
     enabled: yearsFromRecords && data !== undefined && data.results.length > 0,
   });
+
+  // A new query is kept in the query log, with its number of results, once these are there. The
+  // query of the search state, which these results are of: the url is a render ahead of it after
+  // the back button, and would be logged with the number of results of the query before it
+  const { query } = useSearchFacet();
+  const filtered = searchState.facets !== undefined;
+  useLogSearchQuery(query, activeIndex, filtered, data && !isPlaceholderData ? data.total : undefined);
 
   // Once the page of results is there, not while the page before it is still shown
   const { results: named } = tabDefinitions[activeIndex];

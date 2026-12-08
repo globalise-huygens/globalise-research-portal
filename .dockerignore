@@ -4,3 +4,4 @@
 .npm
 .pnpm-store
 data
+logs
