@@ -6460,3 +6460,63 @@ plus the nits."
   without the reset). By hand with `SEARCH_LOG_DB`: the log of earlier today got the column,
   and `peper` with an archive ticked was written with 23,010 results and `filtered` 1.
 
+## Task 20b: the MCP log (8 December 2026)
+
+Lodewijk, in a session on the MCP server: "Can we keep some kind of logs of the MCP use? I'm just
+interested in what people are querying and how much it is used; not collecting any data that
+falls under GDPR." Then: "I do have access to the server where the search UI runs, not the one
+where the MCP is", whether it would slow down the search of the portal, and "build it with
+batching".
+
+Upstream, before the task: #340 (draft, config.json) and the dependency bumps of #349 are the
+open PRs that touch `packages/app/src/server.ts` or `packages/search/package.json`; neither
+changes what this task changes. Branched from PR #49 (task 20), whose store this one shares;
+after #49 was merged with decision 328, `search-vibe` was merged in (decision 330).
+
+### 329. What is kept of a tool call, and where
+
+- The MCP (mcp.globalise.nl) runs on another host, which Lodewijk has no access to: it can't
+  write to `/data/globalise-research-portal/logs`. It posts its calls to the portal, which
+  keeps them as it keeps the searches. The other way, moving the MCP container to this host,
+  needs DNS and Traefik changes by others.
+- Kept: the tool, its arguments, the number of results for the tools that count, whether it
+  failed, how long it took, the version of the MCP, and the time to the minute. Not kept: who
+  made the call. The portal only sees the MCP server as the sender. The arguments are free
+  text, as the query of decision 320, and cut to 1,000 characters (a call has filters next to
+  its terms).
+- Batched: the MCP posts once a minute, so the portal gets at most one request a minute per MCP
+  process, however busy the MCP is. Nothing is searched twice: the MCP searches Elasticsearch
+  itself, and the portal only adds rows.
+- Its own database (`MCP_LOG_DB`), so the public endpoint can't fill up the query log, and its
+  own limits (decision 330). Not a server function: the MCP is not a browser of the portal, and
+  the url of a server function is not meant to be called from outside. A plain route in
+  `server.ts`, as the content assets have.
+- Not in MANUAL.md: the users of the portal are not those of the MCP. The README of the MCP says
+  what is kept.
+
+### 330. The store of the query log, shared
+
+- `logStore.server.ts` has what both logs need: WAL, the busy timeout, the limit per minute, the
+  maximum size, the twelve months, opening again after a minute. `queryLogStore.server.ts`
+  keeps its functions and messages; its tests pass unchanged.
+- With decision 328 merged in, the shared store has its changes for both logs: the wait of 50
+  ms, the warning with the number dropped in a minute, and a column that a log from before
+  does not have is added when it is opened (`filtered`, in general: any column that can be
+  null). A batch of the MCP log is written in a few milliseconds, well within one wait.
+- An `add` takes several entries and writes them in one transaction, so a batch is kept whole
+  or not at all; the limit per minute counts entries, not requests. When SQLite ends the
+  transaction itself (a full database), it is not rolled back again, which would hide the error.
+- The limits of the MCP log: 2,000 calls a minute per process (two batches of 1,000), 2 MB per
+  batch, 1 GB in all.
+
+### 331. Checks
+
+- Unit tests (`mcpLog.server.spec.ts`): what is kept, the 1,000 characters, the time of the MCP
+  and when it is not taken, what is refused (and that none of a refused batch is kept), the
+  limit per minute, no log, the number dropped, and a batch that is written whole or not at all.
+- By hand: the built app with `MCP_LOG_DB`, and the MCP of the branch `usage-log` with
+  `GLOBALISE_PORTAL_BASE` set to it; three tool calls (search_documents, search_reference_data,
+  a get_record that fails) arrive at its `SIGTERM` as three rows, with 10000, 540 and null
+  results. The search page still answers.
+- Before deploying: `MCP_LOG_DB=/logs/mcp-log.db` in the Portainer stack (the volume is there
+  already), then the new image of the portal, then that of the MCP.

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./url": "./src/url/searchSearch.ts"
+    "./url": "./src/url/searchSearch.ts",
+    "./mcpLog": "./src/queryLog/mcpLog.server.ts"
   },
   "scripts": {
     "places:build": "node src/places/build/cli.ts"

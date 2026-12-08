@@ -1136,7 +1136,9 @@ url (DECISIONS.md, decisions 320 and 328).
 packages/search/src/queryLog/
   useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
   logSearchQuery.server.ts  the server function: checks what is sent, has the log of the process
-  queryLogStore.server.ts   the SQLite database: opening, writing, the limits, the time to the minute
+  queryLogStore.server.ts   the table search_queries, and what is kept of a search
+  logStore.server.ts        the SQLite database of a log: opening, writing, the limits, the time
+                            to the minute; shared with the MCP log (see "The MCP log")
 ```
 
 - **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
@@ -1156,7 +1158,7 @@ packages/search/src/queryLog/
   tab was on when the query was logged (1 or 0), not which one. Without it, `results = 0`
   could not be told apart from "nothing in this archive, or in these years". It is null in
   the entries from before 8 December 2026, when it was not kept; a log from before gets the
-  column when it is opened (`addFiltered`).
+  column when it is opened (`addMissingColumns` in `logStore.server.ts`).
 - **Where.** `SEARCH_LOG_DB` is the path of the database; without it, nothing is logged, as in
   development and the tests. The server opens it at the first search, and creates the table
   `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`, `filtered`). In
@@ -1178,7 +1180,7 @@ packages/search/src/queryLog/
   `docker exec <container> sh -c 'touch /logs/test && rm /logs/test'`.
 - **Four replicas at once.** Each process of the app has its own connection to the same file,
   in WAL mode: writers wait for each other, readers never wait. A writer waits at most 50 ms
-  (`busyTimeout`); then it drops its entry with a warning. Writing is synchronous, so while a
+  (`busyTimeout` in `logStore.server.ts`); then it drops its entry with a warning. Writing is synchronous, so while a
   process waits it answers no other request, of any user: a long wait would let a log that is
   locked (by a tool that has it open for writing, or a plain `vacuum`) hold up the portal.
   Other replicas hold the lock for less than a millisecond, so in use nothing is dropped; when
@@ -1209,6 +1211,53 @@ packages/search/src/queryLog/
   `… where results = 0 and filtered = 0` for what finds nothing, also without a filter.
 - **Not in the image.** `logs` is in `.gitignore` and in `.dockerignore`: the Dockerfile copies
   the whole folder (`COPY . .`), and a build on a machine that has a log would take it along.
+
+## The MCP log
+
+The Globalise MCP server (`mcp.globalise.nl`, repo globalise-huygens/globalise-mcp) lets
+assistants such as Claude search the archives. Its tool calls are kept here, to see what it is
+used for and what finds nothing (DECISIONS.md, decision 329). It runs on another host than the
+portal, so it can't write to the folder of the query log; it posts its calls to the portal
+instead. It searches Elasticsearch itself: no search goes through the portal.
+
+```text
+packages/search/src/queryLog/
+  mcpLog.server.ts          POST /api/mcp-log: checks a batch, writes its calls to the table
+                            mcp_tool_calls (logStore.server.ts)
+packages/app/src/server.ts  sends /api/mcp-log to it, before the router
+```
+
+- **What.** Per call: `time` (UTC, to the minute, as the MCP made the call), `tool`,
+  `arguments` (the JSON the assistant sent, cut to 1,000 characters), `results` (the number of
+  documents, persons or records for the tools that count; null for the others; 10000 from
+  `search_documents` means 10,000 or more), `error` (0 or 1), `ms`, and `version` of the MCP.
+  Not kept: the address, client, session or user agent of whoever used the assistant. The
+  portal never sees them: the requests come from the MCP server. The prompt of the user does not
+  reach the MCP at all; the assistant writes the arguments.
+- **Batches.** The MCP collects the calls in memory and posts them once a minute, in one request
+  (none when there were none), and on `SIGTERM`. A batch that the portal does not take (no
+  answer, 5xx or 429) is posted again the next minute; at most 1,000 calls wait, more are
+  dropped and counted, and the portal warns with that number. The portal answers at once,
+  writes the calls of a batch in one transaction (a few milliseconds for 1,000), and does not
+  touch Elasticsearch.
+- **Where.** `MCP_LOG_DB` is the path of the database; without it, posts are answered but
+  nothing is kept, as in development and the tests. Its own file, not that of the query log, so
+  that what anyone posts can't fill up the query log. In `docker-compose.yaml`:
+  `/logs/mcp-log.db`, in the same folder as the query log, with the same rights.
+- **Limits**, as the endpoint is public: a batch is at most 2 MB and 1,000 calls, and a tool
+  name is lower case letters, digits and `_`; a batch that does not fit is refused whole (400 or
+  413). A process takes 2,000 calls a minute; the database at most 1 GB; entries are deleted
+  after twelve months. A time from the MCP more than five minutes ahead or seven days back is
+  replaced by the time the batch arrives.
+- **Reading it**, as the query log:
+
+  ```sh
+  docker exec <container> node -e "new (require('node:sqlite').DatabaseSync)('/logs/mcp-log.db').exec(\"vacuum into '/logs/mcp-log-export.db'\")"
+  ```
+
+  For example `select tool, count(*) from mcp_tool_calls group by tool`, calls a day with
+  `group by substr(time, 1, 10)`, or `select arguments from mcp_tool_calls where tool =
+  'search_documents' and results = 0` for searches that find nothing.
 
 ## Tests
 
@@ -1290,7 +1339,8 @@ pnpm start      # then open http://localhost:5173/search
 
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
-To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log").
+To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log"), and for
+the MCP log `MCP_LOG_DB=<path>`.
 
 ## Status
 
