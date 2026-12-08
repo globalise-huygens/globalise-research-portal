@@ -33,7 +33,7 @@ export function getEntityPreviewData(annotation: Annotation<EntityBody>): Entity
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
   const dates = classificationId === 'ner:date'
     ? [...new Set(getEquivalentDates(body).flatMap((timespan) =>
-      formatTimespan(timespan).map(formatPreviewDates)))]
+      formatTimespan(timespan, false, formatLocaleDay)))]
     : [];
 
   return {
@@ -53,15 +53,12 @@ export function getEntityPreviewData(annotation: Annotation<EntityBody>): Entity
   };
 }
 
-function formatPreviewDates(value: string): string {
-  return value.replace(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g, (_match, year: string, month: string, day: string) => {
-    const date = new Date(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}T00:00:00Z`);
-    return date.toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    });
+function formatLocaleDay(day: string): string {
+  return new Date(day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
   });
 }
 

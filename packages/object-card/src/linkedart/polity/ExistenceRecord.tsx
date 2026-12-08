@@ -25,11 +25,11 @@ export function ExistenceRecord({
     .map((source) => [JSON.stringify(source), source])).values()];
   const start =
     timespan &&
-    formatDateRange(timespan.beginOfTheBegin, timespan.endOfTheBegin, false);
+    formatDateRange(timespan.beginOfTheBegin, timespan.endOfTheBegin);
   let end = 'No latest end recorded';
   if (timespan?.endOfTheEnd) {
     end =
-      formatDateRange(timespan.beginOfTheEnd, timespan.endOfTheEnd, false) ??
+      formatDateRange(timespan.beginOfTheEnd, timespan.endOfTheEnd) ??
       end;
   }
   return (
