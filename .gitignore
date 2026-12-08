@@ -7,5 +7,6 @@ dist/
 *.tsbuildinfo
 *.log
 /data/
+/logs/
 test-results/
 playwright-report/

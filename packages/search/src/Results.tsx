@@ -12,6 +12,7 @@ import { getLastPage, isWithinReach, toNumberText, toRangeText } from './utils/p
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
+import { useLogSearchQuery } from './queryLog/useLogSearchQuery';
 import { tabDefinitions } from './fields/tabs';
 import type { Period } from './indices/dateText';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -122,6 +123,10 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
     ...activeYearsQueryOptions(data?.results.map(({ id }) => id) ?? []),
     enabled: yearsFromRecords && data !== undefined && data.results.length > 0,
   });
+
+  // A new query is kept in the query log, with its number of results, once these are there
+  const { q } = route.useSearch();
+  useLogSearchQuery(q, activeIndex, data && !isPlaceholderData ? data.total : undefined);
 
   // Once the page of results is there, not while the page before it is still shown
   const { results: named } = tabDefinitions[activeIndex];
