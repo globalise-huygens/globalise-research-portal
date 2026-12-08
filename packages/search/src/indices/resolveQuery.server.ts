@@ -10,7 +10,7 @@ import {
 } from '../fields/fieldRegistry';
 import { defaultTab, isRecordsTab, type Tab } from '../fields/tabs';
 import { toLevels, toThesaurusId } from '../hierarchy/paths';
-import { toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
+import { isOwnRecord, toLookupKey, toPillValue, toRecordId, type PillValue } from './pills';
 import type { RecordReference, ResolvedConcepts, ResolvedQuery } from './resolvedQuery';
 
 // Enough to find every concept or record that a user means, and few enough for one query
@@ -87,6 +87,9 @@ function toRecordsLookup(search: RecordsSearch | undefined): Lookup {
       return { records: search.records, as: 'names' };
     case 'link':
       return { records: search.records, as: 'records' };
+    // A record of the tab itself, with the records that are within it
+    case 'record':
+      return search.within && { records: search.within.records, as: 'records' };
     default:
       return undefined;
   }
@@ -212,6 +215,10 @@ async function findNames(elastic: Client, index: RecordIndex, value: PillValue):
 
 // How other records name the picked record, or the records with a name
 async function findReferences(elastic: Client, index: RecordIndex, value: PillValue): Promise<RecordReference[]> {
+  // A place that the gazetteer does not have is no record: it is named by its address elsewhere
+  if (value.kind === 'record' && !isOwnRecord(value.id)) {
+    return [{ id: value.id, localId: value.id, identifiers: [] }];
+  }
   const result = await elastic.search<{ identifier?: string[] }>({
     index,
     size: maxRecords,

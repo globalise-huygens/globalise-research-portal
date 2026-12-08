@@ -45,8 +45,8 @@ export default async function describeValues(
 /**
  * How values that name a record are shown: by the label of the record, with what "add to search"
  * writes for it as a pill of `pill`. A place that the gazetteer does not have is shown by its name
- * at GeoNames: it is no record, so it can be ticked and not added to the search. `values` and
- * `asked` are as for `describeValues`.
+ * at GeoNames; its pill has its address there, which is how the records name it
+ * (`isOwnRecord`, indices/pills.ts). `values` and `asked` are as for `describeValues`.
  */
 export async function describeRecords(
   elastic: Client,
@@ -61,7 +61,7 @@ export async function describeRecords(
       return { label: record.label, pill: toRecordPill(pill, record), names: record.names };
     }
     const [name] = toGeonamesPlace(value) ?? [];
-    return name ? { label: name } : undefined;
+    return name ? { label: name, pill: toRecordPill(pill, { id: value, label: name, type: 'Place' }) } : undefined;
   };
 }
 
@@ -86,7 +86,7 @@ export async function locateValues(elastic: Client, values: readonly string[]): 
 }
 
 // A record as a pill of the field of the facet, or of the field of its own type
-function toRecordPill(pill: string | undefined, record: FoundRecord): string | undefined {
+function toRecordPill(pill: string | undefined, record: Pick<FoundRecord, 'id' | 'label' | 'type'>): string | undefined {
   const field = pill === byRecordType ? pillOfRecordType[record.type ?? ''] : pill;
   return field ? toPill(field, record.id, record.label) : undefined;
 }

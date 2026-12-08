@@ -12,6 +12,8 @@ const swaardecroon = 'https://id.globalise.nl/hdl:20.500.14722/person:Person_264
 const siam = 'https://id.globalise.nl/hdl:20.500.14722/polity:Polity_10';
 const amsterdam = 'https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937';
 const fluit = 'c0000000-0000-0000-0000-000000000003';
+// A place that the gazetteer does not have, by its address at GeoNames
+const stockholm = 'http://sws.geonames.org/2673730/';
 
 // The records whose dates overlap the years; one date of a record stands for both (yearRange.spec)
 const inYears = (from: number, to: number) => overlapsYears('dateBegin', 'dateEnd', from, to, { orOneDate: true });
@@ -36,6 +38,7 @@ const resolved: ResolvedQuery = {
     'place|text|batavia': [{ id: 'place:GLOB2_894', localId: 'GLOB2_894', identifiers: [] }, { id: 'place:GLOB_12', localId: 'GLOB_12', identifiers: [] }],
     [`person|record|${swaardecroon}`]: [{ id: 'person:Person_26454', localId: 'Person_26454', identifiers: [] }],
     'place|text|nergens': [],
+    [`place|record|${stockholm}`]: [{ id: stockholm, localId: stockholm, identifiers: [] }],
   },
 };
 
@@ -147,6 +150,24 @@ describe('fields', () => {
       inWays('place', 'place:GLOB2_937'),
       inWays('place', 'http://sws.geonames.org/2759794'),
     ]));
+  });
+
+  it('finds the records with a place that the gazetteer does not have by its address elsewhere', () => {
+    expect(compile(`@{place|${stockholm}|Stockholm}`, 'persons')).toEqual(inWays('place', stockholm));
+  });
+
+  // Lodewijk, 8 December: a + for every filter. A row of "Place" on the Places tab is what is
+  // within a place, and so is its pill there, as on the other tabs
+  it('finds a picked place on the Places tab with the places within it, the place itself first', () => {
+    const picked = anyOf([
+      { ids: { values: ['place:GLOB2_937'], boost: 100 } },
+      inWays('place', 'place:GLOB2_937'),
+      inWays('place', 'http://sws.geonames.org/2759794'),
+    ]);
+    expect(compile(`@{place|${amsterdam}|Amsterdam}`, 'places')).toEqual(picked);
+    expect(compile(`place:@{place|${amsterdam}|Amsterdam}`, 'places')).toEqual(picked);
+    // A typed name is still searched in the names of the places
+    expect(compile('place:amsterdam', 'places')).toEqual({ match_phrase: { title: { query: 'amsterdam' } } });
   });
 
   it('finds the records that name a picked record as a whole value: by its identifier at the end', () => {

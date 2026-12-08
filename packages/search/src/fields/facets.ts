@@ -118,8 +118,9 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
     { type: 'recordTree', key: 'type', label: 'Place type', field: 'placeClassification.tree', pill: 'concept' },
     // The places that a place has to do with, mostly the ones it is part of, each under the places
     // that it is part of itself. Called "Place", as on the other tabs (Lodewijk, 7 December); its
-    // key is from when it was "Part of". `place:` on this tab is the place itself, so this has no pill
-    { type: 'recordTree', key: 'part_of', label: 'Place', field: 'place.tree' },
+    // key is from when it was "Part of". A picked `place:` on this tab is the place with the
+    // places within it (fields/fieldRegistry.ts), which is what a row of this filter is
+    { type: 'recordTree', key: 'part_of', label: 'Place', field: 'place.tree', pill: 'place' },
     // The name of the country of today that the place is in. No field of the query language asks for it
     { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names' },
     // The place itself: a dot of the globe. `id` is the address of a record. Its chip reads as

@@ -54,8 +54,10 @@ export type DocumentsSearch =
  * the names of the records of the tab.
  */
 export type RecordsSearch =
-  // The records of the tab itself: the value in their names, and a picked record by its id
-  | { by: 'record' }
+  // The records of the tab itself: the value in their names, and a picked record by its id. With
+  // `within`, a picked record is also the records that have it in the ways of `paths`: a place
+  // with the places within it, as it is on every other tab
+  | { by: 'record'; within?: { records: RecordIndex; paths: readonly string[] } }
   // The value in the names of the records, as plain words are: `title:`
   | { by: 'name' }
   // The records with a name of the records of another index: the places with a name of a polity.
@@ -202,7 +204,9 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     example: 'place:Batavia',
     search: {
       documents: { by: 'annotation', annotationType: 'Place', idToken: 'placeId', records: 'place-objects' },
-      places: ownRecord,
+      // The place and the places within it: what `place:` is on the other tabs, and what a row
+      // of the filter "Place" of this tab counts
+      places: { by: 'record', within: { records: 'place-objects', paths: ['place.tree'] } },
       persons: recordPlace,
       // The places of a ship include those of its voyages
       ships: { by: 'link', records: 'place-objects', paths: ['place.tree', 'shipDeparture.tree', 'shipArrival.tree'] },

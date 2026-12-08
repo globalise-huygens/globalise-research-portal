@@ -27,7 +27,7 @@ const suggestionsGap = 18;
  * about the query under it (the + menu, and on one line how the query is read and its spelling
  * variants; its problems); the tabs, with the number and the order of the results at the end of
  * their row; and under the tabs what belongs to the open one, its filters next to its results.
- * The bar sticks to the top of the page while the results scroll.
+ * The bar and the row of the tabs stick to the top of the page while the results scroll.
  */
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();

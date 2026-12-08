@@ -36,7 +36,8 @@
     .sort {
         flex-shrink: 1;
 
-        /* The arrow of the order by date: up for the oldest first, down for the newest. An icon
+        /* The arrow of an order that goes two ways: up for the oldest or the lowest first, down
+           for the newest or the highest. An icon
            of the design package, in the size and the place that a button of the viewer gives its icon */
         .way {
             @media (prefers-reduced-motion: no-preference) {

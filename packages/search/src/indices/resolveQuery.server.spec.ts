@@ -93,6 +93,30 @@ describe(resolveQuery.name, () => {
     expect(typed.records['place|text|amsterdam']).toEqual([{ id: 'place:GLOB2_937', localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]);
   });
 
+  it('names a place that the gazetteer does not have by its address elsewhere, without asking the index', async () => {
+    const { elastic, search } = elasticWith(() => ({ hits: [] }));
+    const stockholm = 'http://sws.geonames.org/2673730/';
+
+    const picked = await resolveQuery(elastic, getQuery(`@{place|${stockholm}|Stockholm}`, { fields: fieldRegistry }).query!, 'persons');
+
+    expect(Object.values(picked.records)).toEqual([[{ id: stockholm, localId: stockholm, identifiers: [] }]]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('looks up how the places name a picked place, for the Places tab: a place is also the places within it', async () => {
+    const amsterdam = { _id: 'place:GLOB2_937', _source: { identifier: ['GLOB2_937', 'http://sws.geonames.org/2759794'] } };
+    const { elastic, search } = elasticWith(() => ({ hits: [amsterdam] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const picked = await resolveQuery(elastic, query('@{place|https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_937|Amsterdam}'), 'places');
+    expect(Object.values(picked.records)).toEqual([[{ id: 'place:GLOB2_937', localId: 'GLOB2_937', identifiers: ['http://sws.geonames.org/2759794'] }]]);
+
+    // A person on the Persons tab is that person alone
+    search.mockClear();
+    await resolveQuery(elastic, query('@{person|https://id.globalise.nl/hdl:20.500.14722/person:Person_1|Jan}'), 'persons');
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('names a picked record that is not in the index by its id, and has no record for a name that none has', async () => {
     const { elastic } = elasticWith(() => ({ hits: [] }));
     const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;

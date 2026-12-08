@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { url, type LinkedArtNode } from '@globalise/common';
 import { idBase } from '@globalise/common/uri';
-import { EntityPreviewCard, WrappingPopoverCard, type EntityPreviewCardData } from '@globalise/design';
+import { EntityPreviewCard, EntityTag, WrappingPopoverCard, type EntityPreviewCardData } from '@globalise/design';
 import { entityResourceQueryOptions } from '@globalise/object-card';
 import { toRecordCard } from './recordCard';
 import classes from './Result.module.css';
@@ -20,6 +20,9 @@ type SettlementPreviewProps = {
  * with the link to the full card. The index has the settlement by its name alone; which place it
  * is, is in the record of the document (where it was made), which is read when the card first
  * opens, and the record of the place after it. A click or a tap opens the card too.
+ *
+ * It looks as a place does in the sidebar of the viewer (the locations of a document): its name
+ * underlined, with the icon of a place after it (Lodewijk, 8 December).
  */
 export default function SettlementPreview({ document, label }: SettlementPreviewProps) {
   const [hasOpened, setHasOpened] = useState(false);
@@ -35,7 +38,9 @@ export default function SettlementPreview({ document, label }: SettlementPreview
       opening="label"
       onOpenChange={(open) => open && setHasOpened(true)}
       trigger={(attributes) => (
-        <span role="button" tabIndex={0} className={classes.settlement} data-test="result-settlement" {...attributes}>{label}</span>
+        <span role="button" tabIndex={0} className={classes.settlement} data-test="result-settlement" {...attributes}>
+          <EntityTag type="place">{label}</EntityTag>
+        </span>
       )}
     />
   );

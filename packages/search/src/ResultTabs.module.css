@@ -7,8 +7,12 @@
     flex-direction: column;
 
     /* The tabs, and at the end of their row the number and the order of the results. Where both
-       do not fit on one row, those go under the tabs */
+       do not fit on one row, those go under the tabs. The row sticks under the search bar while
+       the results scroll (Lodewijk, 8 December), on the ground of the bar */
     .tabs-row {
+        position: sticky;
+        z-index: 10;
+        top: var(--bar-offset, 6rem);
         display: flex;
         width: 100%;
         flex: none;
@@ -16,7 +20,14 @@
         align-items: center;
         justify-content: space-between;
         gap: var(--s12, 12px) var(--s24, 24px);
-        padding: 0 var(--search-pad) var(--s16, 16px);
+        /* The room above the tabs is in the row, so that the tabs are as far under the bar when
+           the row sticks as when it does not: nothing moves at the first scroll */
+        padding: var(--s8, 8px) var(--search-pad) var(--s16, 16px);
+        background: var(--color-neutral-900, #262626);
+
+        @media (prefers-reduced-motion: no-preference) {
+            transition: top 180ms ease-out;
+        }
     }
 
     .of-results {
@@ -161,4 +172,10 @@
             padding: var(--s16, 16px) var(--search-side);
         }
     }
+}
+
+/* While the bars are hidden (a small screen that scrolls down) the row of the tabs sticks above
+   the view, as the bar does */
+[data-bar-hidden] .result-tabs .tabs-row {
+    top: calc(0px - var(--tabs-height, 6rem));
 }

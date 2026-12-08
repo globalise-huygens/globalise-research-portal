@@ -24,6 +24,9 @@ type Query = QueryDslQueryContainer;
 // Every name and spelling of a record, as text
 const names = 'title';
 
+// What puts the record that was picked before the records within it
+const firstBoost = 100;
+
 /**
  * Turns a query tree into an Elasticsearch query on the records of a tab: persons, places, ships
  * and the other object types. Plain words are searched in the names of the records; how a field is
@@ -120,7 +123,7 @@ class RecordsCompiler {
     const search = findSearch(field, this.tab);
     switch (search?.by) {
       case 'record':
-        return clause.type === 'entity' ? this.recordQuery(clause) : this.inNames(clause, false);
+        return clause.type === 'entity' ? this.recordQuery(field, search, clause) : this.inNames(clause, false);
       case 'name':
         return this.inNames(clause, false);
       case 'names':
@@ -139,7 +142,7 @@ class RecordsCompiler {
     const search = query.field ? findSearch(query.field, this.tab) : undefined;
     switch (search?.by) {
       case 'record':
-        return this.recordQuery(query);
+        return this.recordQuery(query.field!, search, query);
       case 'names':
       case 'link':
       case 'concept':
@@ -150,9 +153,19 @@ class RecordsCompiler {
     }
   }
 
-  // A record of this tab, by its id
-  private recordQuery(record: EntityQuery): Query {
-    return { ids: { values: [toRecordId(record.id).documentId] } };
+  // A record of this tab, by its id. And for a tab whose records are within each other (the
+  // places) the records within it, by the ways to them: after the record itself, which is first
+  private recordQuery(field: string, search: Extract<RecordsSearch, { by: 'record' }>, record: EntityQuery): Query {
+    const itself: Query = { ids: { values: [toRecordId(record.id).documentId] } };
+    if (!search.within) {
+      return itself;
+    }
+    const references = this.resolved.records[toLookupKey(field, toPillValue(record)!)] ?? [];
+    const { paths } = search.within;
+    return oneOf([
+      { ...itself, ids: { ...itself.ids, boost: firstBoost } },
+      ...references.flatMap((reference) => paths.flatMap((path) => toWayQueries(path, reference))),
+    ]);
   }
 
   private valueQuery(

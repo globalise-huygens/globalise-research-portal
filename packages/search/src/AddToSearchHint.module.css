@@ -12,24 +12,16 @@
         font-weight: 700;
     }
 
-    /* The term as the search bar shows a pill: in the colour of its type, with its icon */
+    /* The term as the search bar shows a pill: in the colour of its type */
     .pill {
-        display: inline-flex;
+        display: inline-block;
         max-width: 100%;
-        align-items: center;
-        gap: var(--s4, 4px);
         padding-inline: var(--s4, 4px);
         background: var(--pill-color, var(--color-neutral-300, #b3b3b3));
         color: var(--color-brand-black, #0c0a09);
         font-weight: 500;
         vertical-align: bottom;
         overflow-wrap: anywhere;
-
-        svg {
-            width: 1em;
-            height: 1em;
-            flex: none;
-        }
     }
 
     .note {

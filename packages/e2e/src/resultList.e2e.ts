@@ -106,7 +106,17 @@ describe('result list', () => {
       await page.goto('/search?q=paard');
       const settlement = results(page).first().getByTestId('result-settlement');
       await expect(settlement).toHaveText(/\S/);
-      const name = await settlement.innerText();
+      const name = (await settlement.innerText()).trim();
+      // As a place in the sidebar of the viewer: its name underlined, with the icon of a place
+      // after it, in the colour of the line it is in (Lodewijk, 8 December)
+      const label = settlement.locator('.entity-tag .label');
+      await expect(label).toHaveCSS('text-decoration-line', 'underline');
+      await expect(label).toHaveCSS('text-decoration-style', 'solid');
+      const icon = settlement.locator('.entity-tag .icon svg');
+      await expect(icon).toBeVisible();
+      expect((await icon.boundingBox())!.x).toBeGreaterThan((await label.boundingBox())!.x);
+      const colour = await label.evaluate((element) => getComputedStyle(element).color);
+      await expect(settlement.locator('.entity-tag .icon')).toHaveCSS('color', colour);
 
       await page.mouse.move(0, 0);
       await settlement.hover();
@@ -364,33 +374,36 @@ describe('result list', () => {
       const [, shown, total] = count.exec(await document.getByTestId('snippet-count').innerText()) ?? [];
       expect(shown).toBe('3');
       expect(Number(total)).toBeGreaterThan(3);
-      await expect(document.getByTestId('more-snippets')).toHaveText(`Show ${Math.min(Number(total) - 3, 10)} more`);
+      // One press shows them all (Lodewijk, 8 December); a document with more than 500 gets them in parts
+      await expect(document.getByTestId('more-snippets')).toHaveText(Number(total.replaceAll(',', '')) - 3 > 500 ? 'Show 500 more' : 'Show all');
     });
 
-    it('shows more snippets in place, ten at first, and hides them again', async ({ page }) => {
+    it('shows all snippets of a document in place with one press, and the first three again with another', async ({ page }) => {
       await page.goto('/search?q=batavia');
       await expect(results(page)).toHaveCount(10);
-      // A document with more than thirteen snippets. The count of a document comes when it is in view
+      // A document of which one press shows every snippet. The count of a document comes when it is in view
       for (const row of await results(page).all()) {
         await row.scrollIntoViewIfNeeded();
       }
-      await expect(page.getByTestId('more-snippets').filter({ hasText: 'Show 10 more' }).first()).toBeVisible();
+      await expect(page.getByTestId('more-snippets').filter({ hasText: 'Show all' }).first()).toBeVisible();
       const place = await results(page).evaluateAll((rows) => rows.findIndex((row) =>
-        row.querySelector('[data-test="more-snippets"]')?.textContent.includes('Show 10 more')));
+        row.querySelector('[data-test="more-snippets"]')?.textContent.includes('Show all')));
       const document = results(page).nth(place);
       const total = Number(count.exec(await document.getByTestId('snippet-count').innerText())?.[2].replaceAll(',', ''));
 
       await document.getByTestId('more-snippets').click();
 
-      await expect(document.getByTestId('snippet')).toHaveCount(13);
-      await expect(document.getByTestId('snippet-count')).toHaveText(new RegExp(`^13 of ${total.toLocaleString('en-US')} snippets$`));
-      // After the first ten, fifty at a time, or what is left
-      await expect(document.getByTestId('more-snippets')).toHaveText(`Show ${Math.min(total - 13, 50)} more`);
+      await expect(document.getByTestId('snippet')).toHaveCount(total);
+      const all = total.toLocaleString('en-US');
+      await expect(document.getByTestId('snippet-count')).toHaveText(`${all} of ${all} snippets`);
+      await expect(document.getByTestId('more-snippets')).toHaveCount(0);
+      await expect(document.getByTestId('fewer-snippets')).toHaveText('Show fewer');
 
       await document.getByTestId('fewer-snippets').click();
 
       await expect(document.getByTestId('snippet')).toHaveCount(3);
       await expect(document.getByTestId('fewer-snippets')).toHaveCount(0);
+      await expect(document.getByTestId('more-snippets')).toHaveText('Show all');
     });
 
     it('reaches every snippet of a document', async ({ page }) => {
@@ -426,7 +439,7 @@ describe('result list', () => {
       held.resolve(undefined);
 
       // A document with more than three snippets, whichever it is today. By its place in the
-      // list: after "Show more" it may have no more to show
+      // list: after "Show all" it has no more to show
       const findWithMore = () => results(page).evaluateAll((rows) => rows.findIndex((row) => row.querySelector('[data-test="more-snippets"]')));
       await expect.poll(findWithMore).toBeGreaterThanOrEqual(0);
       const document = results(page).nth(await findWithMore());
@@ -740,7 +753,7 @@ describe('result list', () => {
       const arrow = date.locator('svg');
 
       await expect(group.getByRole('radio')).toHaveText(['Relevance', 'Date', 'Inv. no.']);
-      await expect(group.getByRole('radio', { name: 'Inventory number', exact: true })).toHaveText('Inv. no.');
+      await expect(group.getByRole('radio', { name: 'Inventory number, lowest first', exact: true })).toHaveText('Inv. no.');
       // The arrow is an icon, before the word, as the icons of the buttons of the viewer
       await expect(arrow).toBeVisible();
       expect((await arrow.boundingBox())!.width).toBe(16);
@@ -753,7 +766,7 @@ describe('result list', () => {
       await expect(arrow).toHaveCSS('rotate', 'none');
       await page.mouse.move(0, 0);
       await date.hover();
-      await expect(tooltip(page)).toHaveText('Oldest first. Press again for newest first.');
+      await expect(tooltip(page)).toHaveText('Date, oldest first. Press again for newest first.');
 
       await date.click();
       await expectUrlParams(page, { sort: 'newest' });
@@ -863,11 +876,66 @@ describe('result list', () => {
       expect(numbers[0]).toBeLessThan(2000);
     });
 
+    // Lodewijk, 8 December: an arrow for the inventory number too
+    it('turns the order by inventory number when its button is pressed again: the last volume of the archive first', async ({ page }) => {
+      await page.goto('/search?q=batavia');
+      await expect(results(page)).toHaveCount(10);
+      const inventory = page.getByTestId('sort-by-inventory');
+      const arrow = inventory.locator('svg');
+      // The last level of the place in the archive starts with the inventory number
+      const numbers = async () => (await page.locator('[data-test="archive-level"]:last-child').allTextContents())
+        .map((volume) => Number(/^(\d+)[A-Z]* /.exec(volume)?.[1]));
+
+      await page.mouse.move(0, 0);
+      await inventory.hover();
+      await expect(tooltip(page)).toHaveText('By inventory number, lowest first: the order of the archive');
+      await inventory.click();
+      await expectUrlParams(page, { sort: 'inventory' });
+      await expect(inventory).toHaveAccessibleName('Inventory number, lowest first');
+      await expect(arrow).toHaveCSS('rotate', 'none');
+      await expectResultsLoaded(page);
+      const lowest = await numbers();
+
+      await inventory.click();
+      await expectUrlParams(page, { sort: 'inventory-desc' });
+      await expect(inventory).toHaveAccessibleName('Inventory number, highest first');
+      await expect(inventory).toBeChecked();
+      await expect(arrow).toHaveCSS('rotate', '180deg');
+      await expectResultsLoaded(page);
+      await expect.poll(async () => (await numbers())[0]).toBeGreaterThan(lowest[0]);
+      const highest = await numbers();
+      expect(highest).toHaveLength(10);
+      expect(highest).toEqual([...highest].sort((a, b) => b - a));
+      // As numbers: the highest of the archive of the VOC has five digits
+      expect(highest[0]).toBeGreaterThan(10000);
+
+      await inventory.click();
+      await expectUrlParams(page, { sort: 'inventory' });
+    });
+
+    // A volume with a letter comes right after the number it has: 1171A, 1171B, 1172
+    it('has a volume with a letter after its number, and before the next number', async ({ page }) => {
+      await page.goto('/search?q=inventory:(1170 OR 1171A OR 1171B OR 1172)&sort=inventory&size=50');
+      await expectResultsLoaded(page);
+      const volumes = async () => (await page.locator('[data-test="archive-level"]:last-child').allTextContents()).map((volume) => volume.split(' ')[0]);
+
+      const lowestFirst = await volumes();
+      expect([...new Set(lowestFirst)]).toEqual(['1170', '1171A', '1171B', '1172'].filter((volume) => lowestFirst.includes(volume)));
+      expect(lowestFirst[0]).toBe('1170');
+
+      await orderBy(page, 'Inventory number, highest first');
+      await expectResultsLoaded(page);
+      await expect.poll(async () => (await volumes())[0]).toBe('1172');
+      const highestFirst = await volumes();
+      expect([...new Set(highestFirst)]).toEqual(['1172', '1171B', '1171A', '1170'].filter((volume) => highestFirst.includes(volume)));
+    });
+
     it('has the order by inventory number for the documents only', async ({ page }) => {
       await page.goto('/search?q=batavia&tab=ships&sort=inventory');
       await expectResultsLoaded(page);
 
       await expect(resultOrder(page, 'Inventory number')).toHaveCount(0);
+      await expect(page.getByTestId('sort-by-inventory')).toHaveCount(0);
       await expect(resultOrder(page, 'Relevance')).toBeChecked();
     });
 

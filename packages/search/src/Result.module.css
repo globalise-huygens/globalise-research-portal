@@ -102,17 +102,33 @@
             letter-spacing: -0.02em;
             line-height: 1.1;
 
-            /* The settlement of a document, which has the card of its place: a dotted line under
-               it says that there is more to it */
+            /* The settlement of a document, which has the card of its place: a tag of a place as
+               the sidebar of the viewer has them (`.entity-tag` of the design package), in the
+               line of the text. Its name is underlined and the icon of a place is after it, both
+               in the colour of the text: the light green of a place is for a dark ground */
             .settlement {
                 cursor: pointer;
-                text-decoration: underline dotted;
-                text-underline-offset: 0.2em;
+
+                :global(.entity-tag) {
+                    --entity-tag-accent: currentColor;
+
+                    display: inline;
+                    font: inherit;
+                    letter-spacing: inherit;
+                    opacity: 1;
+                }
+
+                :global(.entity-tag .icon) {
+                    display: inline-block;
+                    width: 1em;
+                    height: 1em;
+                    margin-left: var(--s4, 4px);
+                    vertical-align: -0.1em;
+                }
 
                 &:hover,
                 &:focus-visible {
                     color: var(--color-brand-black, #0c0a09);
-                    text-decoration-style: solid;
                 }
 
                 &:focus-visible {

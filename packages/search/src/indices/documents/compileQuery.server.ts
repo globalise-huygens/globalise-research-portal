@@ -4,7 +4,7 @@ import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/ann
 import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
 import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery } from '../queryParts';
-import { canSearchAny, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
+import { canSearchAny, isOwnRecord, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../resolvedQuery';
 
 export type CompileOptions = {
@@ -269,9 +269,11 @@ class Compiler {
     }
   }
 
-  // A record by its id in the text, or else by every spelling of its record inside an annotation of its type
+  // A record by its id in the text, or else by every spelling of its record inside an annotation
+  // of its type. What is no record of ours (a place outside the gazetteer) has no id in the text:
+  // it is found by its name, as the value of the pill
   private recordInterval(field: string, search: Extract<DocumentsSearch, { by: 'annotation' }>, record: EntityQuery): Interval {
-    if (!search.idToken) {
+    if (!search.idToken || !isOwnRecord(record.id)) {
       return this.namesInterval(field, search.annotationType, record);
     }
     const byId = token(`${search.idToken}:${toRecordId(record.id).localId}`);

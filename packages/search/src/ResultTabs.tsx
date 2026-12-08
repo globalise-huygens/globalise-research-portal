@@ -11,6 +11,7 @@ import { noSearch } from './utils/getSearchState';
 import { toCountText, toRoundedCountText, toShownTabs, toTabColumns } from './utils/shownTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
+import { stickyRowAttribute } from './utils/useStickyHeights';
 import { useAllTabsSearchState } from './utils/useGlobaliseSearchState';
 import Hint from './Hint';
 import RequestError from './RequestError';
@@ -33,7 +34,7 @@ type ResultTabsProps = {
  * viewer: the open tab has its icon, its name and its count, the others their icon and a rounded
  * count, with the name and the count itself in a tooltip. The open tab is in the url, so the back
  * button returns to the tab before. Under the tabs is what belongs to the open one: its filters
- * and its results.
+ * and its results. The row of the tabs stays under the search bar while those scroll.
  */
 export default function ResultTabs({ filters, children }: ResultTabsProps) {
   const activeTab = useActiveIndex();
@@ -60,7 +61,8 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
   return (
     <Tabs className={classes.resultTabs} selectedKey={activeTab} keyboardActivation="manual"
       onSelectionChange={(key) => openTab(key as Tab)}>
-      <div className={classes.tabsRow} data-test="result-tabs" aria-busy={isCounting}>
+      {/* The row sticks under the search bar: the page measures it (utils/useStickyHeights.ts) */}
+      <div className={classes.tabsRow} data-test="result-tabs" aria-busy={isCounting} {...{ [stickyRowAttribute]: '' }}>
         {/* On a phone the tabs are on two rows, in so many columns (ResultTabs.module.css) */}
         <TabList aria-label="Results by type" className={cn('toggle-group', segmentedClasses.segmented, classes.tabs)}
           data-size="compact" style={{ '--tab-columns': toTabColumns(shownTabs.length) } as CSSProperties}>

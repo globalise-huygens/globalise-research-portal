@@ -913,10 +913,11 @@ describe('facets', () => {
       await expect(bar).not.toHaveAttribute('data-receives');
       await add.hover();
 
-      // What a click adds: the term itself, as a pill with the icon of its type, and what it does
+      // What a click adds: the term itself, as a pill in the colour of its type, and what it does
       await expect(tooltip(page)).toHaveText(/^Adds\s*Makassar\s*to the search bar, as place:\.\s*It then searches every tab\. A tick filters this tab only\.$/);
       await expect(tooltip(page).getByTestId('added-term')).toHaveText('Makassar');
-      await expect(tooltip(page).getByTestId('added-term').locator('svg')).toBeVisible();
+      // Without an icon: the sentence says which field it is (Lodewijk, 8 December)
+      await expect(tooltip(page).getByTestId('added-term').locator('svg')).toHaveCount(0);
       await expect(tooltip(page)).toHaveClass(/tooltip/);
       await expect(bar).toHaveAttribute('data-receives');
       await expect(bar).toHaveCSS('outline-style', 'solid');
@@ -999,6 +1000,46 @@ describe('facets', () => {
       expect(inJava).toBeGreaterThan(inSemarang);
       // A filter is for its own tab; the pill is searched on the others too
       expect(await countedTab(page, 'Persons')).toBeGreaterThan(0);
+    });
+
+    // Lodewijk, 8 December: "I don't see + icons in all the filters; add those everywhere"
+    it('adds a place of the Places tab as the place with the places within it: what its row counts', async ({ page }) => {
+      await open(page, '/search?tab=places');
+      const maluku = facet(page, 'Place').getByRole('row', { name: 'Maluku', exact: true });
+      const inMaluku = await facetCount(maluku);
+
+      await page.mouse.move(0, 0);
+      await addToSearch(maluku).hover();
+      await expect(tooltip(page)).toContainText(/Adds\s*Maluku\s*to the search bar, as place:/);
+      await addToSearch(maluku).click();
+
+      await expect(pills(page)).toHaveText([/Maluku/]);
+      expect(await resultTotal(page)).toBe(inMaluku);
+      expect(await countedTab(page, 'Places')).toBe(inMaluku);
+      // The place itself is the first of them
+      await expect(results(page).first().getByRole('heading')).toHaveText('Maluku');
+      // As on the other tabs: the persons of the places within it
+      expect(await countedTab(page, 'Persons')).toBeGreaterThan(0);
+    });
+
+    it('adds a place that the gazetteer does not have by its address elsewhere, and finds the records that name it', async ({ page }) => {
+      // Stockholm is the birthplace of thousands of persons, and no place of the gazetteer
+      await open(page, '/search?tab=persons');
+      // Found with the search field of the filters, so that its row is the first of its list
+      await facetSearch(page).fill('stockholm');
+      const stockholm = facetValue(page, 'Place', 'Stockholm');
+      const inStockholm = await facetCount(stockholm);
+
+      await addToSearch(stockholm).click();
+
+      await expect(pills(page)).toHaveText([/Stockholm/]);
+      // Its id in the pill is its address at GeoNames, written as a pill writes an id
+      expect(decodeURIComponent(new URL(page.url()).searchParams.get('q')!)).toMatch(/^@\{place\|https?:\/\/sws\.geonames\.org\/\d+\/?\|Stockholm\}$/);
+      expect(await resultTotal(page)).toBe(inStockholm);
+      // It has no record, so its card has its name alone
+      await pills(page).first().click();
+      await expect(page.getByTestId('pill-card')).toContainText('Stockholm');
+      await expect(page.getByTestId('pill-card').getByRole('link')).toHaveCount(0);
     });
 
     it('adds a document type below another as the concept that it is', async ({ page }) => {
@@ -1110,8 +1151,8 @@ describe('facets', () => {
     });
 
     it('has a "+" on every value that the query language has a field for, and on no other', async ({ page }) => {
-      // The places of a place: `place:` is the place itself there. A concept scheme and a collection are no concepts
-      const withoutPill = { places: ['Place', 'Country'], concepts: ['Concept scheme', 'Collection'] };
+      // No field of the query language asks for a country. A concept scheme and a collection are no concepts
+      const withoutPill = { places: ['Country'], concepts: ['Concept scheme', 'Collection'] };
       for (const [tab, labels] of Object.entries(facetsOfTabs)) {
         await open(page, `/search?tab=${tab}`);
         for (const label of labels.filter(hasValues)) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toLookupKey, toRecordId } from './pills';
+import { isOwnRecord, toLookupKey, toRecordId } from './pills';
 
 describe(toRecordId.name, () => {
   it('reads the document and the local id from the id of a record', () => {
@@ -10,6 +10,18 @@ describe(toRecordId.name, () => {
   it('takes an id that is no url as it is', () => {
     expect(toRecordId('Person_26454')).toEqual({ documentId: 'Person_26454', localId: 'Person_26454' });
     expect(toRecordId('thesaurus:abc')).toEqual({ documentId: 'thesaurus:abc', localId: 'abc' });
+  });
+});
+
+describe('isOwnRecord', () => {
+  it('is a record by its address with us, or by an id that is no address', () => {
+    expect(isOwnRecord('https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894')).toBe(true);
+    expect(isOwnRecord('thesaurus:abc')).toBe(true);
+    expect(isOwnRecord('Person_26454')).toBe(true);
+  });
+
+  it('is not a place by its address at GeoNames', () => {
+    expect(isOwnRecord('http://sws.geonames.org/2673730/')).toBe(false);
   });
 });
 
