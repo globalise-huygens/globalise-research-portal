@@ -61,7 +61,7 @@ built there and then moved into `packages/search`; see [DECISIONS.md](DECISIONS.
 ```text
 packages/search/src/
   index.ts                  exports: Search, getSearchState, getManifestSearchState,
-                            highlightDocumentQueryOptions
+                            highlightDocumentQueryOptions, getOpenedSearchHref
   Search.tsx                url ↔ search state, wraps the page in FacetedSearch
   Layout.tsx                the page: the search bar over the full width, what is said about
                             the query, the tabs, and under them the filters next to the results
@@ -133,6 +133,8 @@ packages/search/src/
                             their facets (facets.ts); the annotation types, event types and
                             categories
   queryLog/                 the log of the searches that are run (see "The query log")
+  openedResult/             the result that was opened in the viewer last, and the way back to
+                            it (see "The way back from the viewer")
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
@@ -1109,6 +1111,53 @@ packages/app/src/share/useResolveManifestRoute.ts
   (`useResolveManifestRoute`). A link to a hit of the text leaves the translation view, which
   the viewer would otherwise remember: it has no highlights.
 
+### The way back from the viewer
+
+The search opens again at the result that was opened in the viewer (task 21; DECISIONS.md,
+decisions 334 to 337).
+
+```text
+packages/search/src/openedResult/
+  openedResult.ts           what is remembered and where: `storeOpenedResult`, `readOpenedResult`,
+                            and `getOpenedSearchHref` for the viewer
+  arrivalContext.ts         what the page comes back to, for the results
+  OpenedResultProvider.tsx  reads it when the page opens (around `Layout`, in Search.tsx)
+  useOpenedResult.ts        `useRememberOpened` (a link is followed), `useOpenedResult` (is it
+                            this document?) and `useShowOpened` (bring its link into view)
+```
+
+- **What is remembered.** Following a snippet or the title of a document writes one value in
+  the session storage of the browser, under `opened-search-result`: the address of the search
+  (`/search?q=rijst&page=2`), the name of the document, and for a snippet its place in the list
+  and how many snippets the document was asked for. The address is written from the url
+  parameters of the search route (`toHref`), so it is the same text for the same search, and
+  not read from the address of the page: when a snippet is followed with the Enter key, the
+  press is handled after the router has moved to the viewer. One value:
+  the next document that is opened replaces it. The session storage is of one tab of the
+  browser and outlives a reload, and the viewer can read it; the url of the viewer has nothing
+  of the search left (`useResolveManifestRoute` replaces it by the path of the scan).
+- **Coming back.** `OpenedResultProvider` reads the value once, when the search page is put on
+  the screen. A document in the list takes it (`useOpenedResult`) when it is that document and
+  the address of the page is that search. `Snippets` then asks for as many snippets as were
+  listed, without waiting until it is in view, and the snippet at that place
+  (`Mention`), or else the title (`Result`), is scrolled to the middle of the page
+  (`scrollIntoView`, `block: 'center'`), gets the focus unless something else on the page has
+  it, and is the current one of the list (`aria-current`, which its mark is styled on). Then the
+  provider drops the value: a list that is drawn again on the same visit (another tab and
+  back, a filter on and off) does not move the page. The document keeps what it took, so its
+  mark stays.
+- **Why not the scroll position.** The page is built again when it is opened, and the snippets
+  of a document are asked for when it comes into view, so a remembered position would be of
+  another page. The router does not restore or reset the scroll of the search either: its
+  `scrollToTopSelectors` name the content pages only (`packages/router/src/router.ts`). The
+  snippets above the opened one keep their room while they load, so it stays near the middle;
+  one of them can be a line longer or shorter.
+- **For the viewer.** `getOpenedSearchHref(inventory)` gives the address of the search when the
+  document that was opened is of that inventory number, for a "back to the results" link in
+  the viewer. A link to that address, the back button and a reload all come back the same way.
+  The viewer does not have that link yet: it is the dev team's (decision 337).
+- A browser that refuses the session storage remembers nothing, and the page opens at its top.
+
 ## What is used from other packages
 
 | Package | What is used |
@@ -1296,6 +1345,9 @@ packages/app/src/server.ts  sends /api/mcp-log to it, before the router
   - `snippets`: the snippets of task 8: what is marked for each kind of query and how, from a
     snippet to the highlighted hit in the viewer for every kind of query, the translation view
     from a link, and the viewer with a search that it can't show.
+  - `openedResult`: the way back of task 21: back from the viewer to the snippet that was
+    opened, in a list that "Show all" made longer, to a document opened by its title, from a
+    link to the address of the search, not in another search, and once per visit.
   - `queryBuilder`: the + menu of task 9: what it lists, the second level of a thing with its
     fields, ways and tree, what an item writes at the cursor and around a selection, the
     suggestions that follow, a query built by clicking, the examples, the search guide, the

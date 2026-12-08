@@ -852,6 +852,13 @@ A snippet is a piece of the text of a document that shows why the document match
 - **Click a snippet** to open the viewer on that scan, with the marked word highlighted in the
   text and the other hits of your search in the document marked too. The bar at the bottom of the
   viewer ("Search hits 1 of 57") steps through them.
+- **The way back leads to the snippet.** Go back from the viewer with the back button of the
+  browser, and the results open where you left them: the snippet that you opened is in the
+  middle of the page, white with an orange bar before it, and a document that listed all its
+  snippets lists them again. A document that you opened by its title has the bar before its
+  title. This is for the search that you opened the document from, in the same tab of the
+  browser, and once: after another tab, filter or page the list is where you put it. A new
+  search opens at its top.
 
 Try `(place:Batavia event:Payment)~5`, `slav*` or `person:"Hendrick Swaardecroon"`, and click the
 first snippet.
@@ -1140,7 +1147,7 @@ inside a part the arrow keys move.
 | The + menu | See the keys under "The + menu" | A toolbar; the line under the items is the description of the item that has the focus |
 | Suggestions | ↓ ↑, Enter or Tab, → ←, Escape | A list of options in groups; a line of a tree says its level |
 | Tabs | ← →, Enter | A list of tabs, each named with its name and its count, also where the screen shows only an icon; a tab that can't search the query is described by the reason |
-| Results | Tab, Enter | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear |
+| Results | Tab, Enter. Back from the viewer, the focus is on the snippet or the title that you opened | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear. The snippet or title that you come back to is the current one of the list |
 | Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values, and Space ticks the one that has the focus. → opens a level, and → again goes to the checkbox of the value and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a row says whether it is ticked. A bar of the date histogram is named by its years and its number of results, the two ends of the slider are "From year" and "To year", and the × of a chip says which filter it removes |
 | Pages and order | Tab, ← →, Enter; in the number of the page: type a number and Enter. On another page the focus is at the top of the list | "Pages of results" with "First page", "Previous page", "Current page number, 1 to 9", "Next page" and "Last page"; "Order of the results", "Results per page" |
 | The date | Tab to a bar, Enter or Space | Each bar is a button named by its years and its number of results; pressing it selects its years |
@@ -1201,6 +1208,10 @@ page, order, filter or tab of the same search is not kept again. The searches ar
 order in which they were run: when few people search, searches right after each other are
 likely those of one visit, though nothing says whose. What you type in the search bar is kept
 as you typed it, a name too. The searches are deleted after twelve months.
+
+Your own browser remembers which result you opened in the viewer last, and from which search,
+to bring you back to it (see "Snippets"). That stays in your browser, and is gone when you close
+its tab.
 
 ## What the search does not do yet
 

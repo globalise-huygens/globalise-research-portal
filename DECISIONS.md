@@ -6573,3 +6573,113 @@ pull requests more than the fork's `main`, which came in by the two PR route of 
   search page (desktop and phone, 90 or more) included. So the `NO_FCP` of decision 332 was the
   machine at that moment, as its failing without the merge suggested, and every end-to-end test
   has now passed on this merge.
+
+
+## Task 21: the way back from the viewer (8 December 2026)
+
+Lodewijk, after opening snippets in the viewer: "I want the transcription pane in the viewer to
+be centred on the highlighted hit (currently you sometimes have to scroll down)", and "what does
+the dev team have to integrate to create a back to search results button that goes back to the
+snippet that was last clicked?" Then: an issue for the dev team for the first, and for the
+second: build what is the search's, and an issue for the button in the viewer.
+
+### 334. What was there: the viewer leaves a hit where it is, and the way back opens at the top
+
+- **The hit in the text of the viewer**, measured with a script that clicks snippets of `rijst`,
+  `peper` and `slaven` and reads where the active hit is in the text pane (0 is its top, 1 its
+  bottom), on search-vibe with upstream main up to 8c48c912:
+
+  | Text view | Window | Where the hit is |
+  | --- | --- | --- |
+  | Line by line | 1440 × 900 | the middle (0.52) in 6 of 12; the others at 0.19, 0.31, 0.67, 0.71, 0.87, 0.89 |
+  | Line by line | 1280 × 620 | the middle (0.54) in 10 of 12; the others at 0.36 and 0.49 |
+  | Diplomatic | 1440 × 900 | from 0.22 to 0.77 |
+  | Diplomatic | 1280 × 620 | at the bottom edge (0.87 to 0.99) in 5 of 12 |
+
+  Line by line: since upstream #354 (7 December) `useScrollToActiveHit` centres a hit only when
+  its page is shown and the hit is not in view; a hit that is in view stays where it is. Before
+  #354 it always centred (34 of 34 on a fast connection), but on a slow one 3 of 12 stayed at
+  the top of the page; #354 is for another fault on a slow connection (the view ended on the
+  page above the hit, with the hit not drawn). Diplomatic: `LazyDiplomaticCanvas`
+  scrolls with `block: 'nearest'`, so a hit in view stays, and one out of view comes to the
+  edge. A click on a hit on the scan does centre its line (`SegmentedLine`, `block: 'center'`),
+  which is what Lodewijk wants for a snippet too. The viewer is the dev team's: an issue, not a
+  change here.
+- **The way back**, with the back button after a snippet on page 2 with "Show all" open: the
+  search is the same (it is all in the url), but the list is at its top (the page is built
+  again) and "Show all" is closed. The viewer keeps the query and the filters of the search
+  (`searchHitQuery`), not its tab, page, order or size, and its url has none of it.
+- Upstream, open: #379 and #289 change `Results.tsx`, #379 also `Result.tsx` and
+  `DocumentResultContent.tsx` (decision 323: they will conflict when they are merged, in a few
+  lines here too); #372 changes how the viewer opens (`ManifestPage`, `ManifestLoader`) and
+  #364 the hit navigator on a phone. No issue or PR about a way back to the results, or about
+  centring the hit.
+
+### 335. The search remembers the result that was opened, and comes back to it once
+
+- **What**: the address of the search, the name of the document, and for a snippet its place
+  in the list and how many snippets were asked for. One value, in the session storage.
+- **The session storage, and not the history of the browser.** The state of a history entry
+  would be exact (this entry, this snippet), but the viewer can't read the entry before its
+  own, and it replaces its own entry at every scan, so a button there would have nothing to go
+  on. The session storage is read by both, is of one tab of the browser, and outlives a reload.
+- **When the page comes back**: when the search page opens on the address that was remembered.
+  So the back button, a link to that address (the button of the viewer) and a reload all do
+  the same, and the button needs nothing but the address. A search that is typed again from
+  the home page comes back to it too: it is the same list.
+- **Once per visit.** The value is read when the page opens and dropped when it is shown. A
+  list that is drawn again (the persons tab and back, a filter on and off) does not scroll: the
+  page moving under someone who is working in it is worse than a list at its top.
+- **The title too.** A document that is opened by its title replaces the snippet that was
+  remembered; without that, the way back would lead to a snippet of an earlier document. The
+  page comes back to the title then.
+- **Only the document that was opened lists its snippets again.** Another document whose
+  "Show all" was open shows three: the page comes back to one place.
+- **Not the scroll position**: see ARCHITECTURE.md, "The way back from the viewer".
+- **The address is written from the url parameters of the search**, not read from the address
+  of the page. Found with a script: a snippet that is followed with the Enter key was
+  remembered with the address of the viewer, as the press is handled after the router has
+  moved on; with the pointer it was right. `toHref` of the router package writes it, when a
+  result is opened and when the page compares, so the same search is the same text.
+- Options that were not chosen: a "returning" flag that is set by the viewer (the search would
+  depend on a change of the viewer), and asking the router where it came from (not tried: it
+  depends on the moment at which the router updates its state, which it does not promise).
+
+### 336. The mark: white, with a bar in the orange of the hit
+
+- The snippet that the page comes back to is white, as what is selected on this page
+  (decision 276), with a bar of 3 px before it in the orange of the hit that the
+  viewer opened on. White alone is fainter than the parchment of the snippet under the
+  pointer, which is where the pointer still is after the back button. A title has the bar.
+- It is `aria-current` on the link, which the style is on, and the link has the focus, unless
+  the focus is somewhere on the page already (the search bar of `/search#archive-search`).
+- A new mark on the page, small and from what the page has; to be looked at by Lodewijk (the
+  screenshot is in the PR).
+
+### 337. For the dev team: the button, and the hit in the middle
+
+- **The button in the viewer** is not built: the viewer is theirs. What it needs is exported:
+  `getOpenedSearchHref(inventory)` of `@globalise/search`. The issue is drafted for Lodewijk,
+  with the check that the router keeps leaving the scroll of the search alone.
+- **The hit in the middle of the text pane**: an issue, drafted for Lodewijk, with the
+  measurements of decision 334.
+- Known, and left:
+  - The snippet is near the middle, not exactly in it (0.42 to 0.5 of the page in the tests):
+    the snippets of the documents above it come in after it, and one can be a line longer or
+    shorter than its room.
+  - A snippet that is opened in a new tab of the browser (Ctrl or ⌘ with the click) is
+    remembered in the tab of the search: a reload of that tab comes back to it.
+  - When the results have changed (a new index), the place can be that of another snippet of
+    the document; when the document is no longer on the page, the list opens at its top.
+  - The cookies page of the content says what the portal keeps in the browser; this value is
+    not on it yet.
+- Checks: `pnpm build` (1,530 unit tests, 16 of them new for what is stored; type-check; lint
+  with the same 16 warnings). End-to-end against the live index: 474 of 474 pass, the 7 new
+  ones of `openedResult` included (those also twice in a row). By hand in a script: a phone of
+  390 px (the snippet is in the middle, the bar on the edge of the sheet), a reload, and a
+  click with Ctrl or ⌘.
+- **Not slower.** Lodewijk found the dev server slow while he tried it: the end-to-end tests
+  were running against it. Timed on the idle server: a fresh load of the search to its first
+  snippet 0.9 s, from a snippet to the hit in the viewer 2.2 to 2.5 s, and with the back button
+  the results are drawn after 0.2 s and the snippet is marked 20 ms later. Coming back asks for
+  nothing more than the snippets of the document that was opened.
