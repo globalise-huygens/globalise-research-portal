@@ -5,7 +5,11 @@ import { cn } from '../../lib';
 
 type CardArticleBaseProps = {
   /** Category label (e.g. "Article", "News") */
-  label: string;
+  label?: string;
+  /** Link action text shown before the arrow */
+  actionText?: string;
+  /** Icon shown alongside the link action text */
+  actionIcon?: React.ReactNode;
   /** Card title */
   title: string;
   /** Image element rendered at the top of the card */
@@ -23,17 +27,27 @@ export type CardArticleProps =
   } & React.HTMLAttributes<HTMLDivElement>);
 
 const CardArticle = React.forwardRef<HTMLElement, CardArticleProps>(
-  ({ className, label, title, image, ...props }, ref) => {
+  ({ className, label, actionText, actionIcon, title, image, ...props }, ref) => {
     const href = 'href' in props ? props.href : undefined;
 
     const content = (
       <>
-        {image && <div className="gds-card-article__image">{image}</div>}
-        <div className="gds-card-article__copy">
-          <span className="gds-card-article__label">{label}</span>
-          <span className="gds-card-article__title">{title}</span>
+        {image && <div className="card-article-image">{image}</div>}
+        <div className="card-article-copy">
+          {label && <span className="card-article-label">{label}</span>}
+          <span className="card-article-title">{title}</span>
         </div>
-        <IconArrowRight className="gds-card-article__icon" aria-hidden="true" />
+        {actionText || actionIcon
+          ? (
+            <span className="card-article-action">
+              {actionText && <span>{actionText}</span>}
+              {actionIcon && (
+                <span className="card-article-type-icon">{actionIcon}</span>
+              )}
+              <IconArrowRight className="card-article-icon" aria-hidden="true" />
+            </span>
+          )
+          : <IconArrowRight className="card-article-icon" aria-hidden="true" />}
       </>
     );
 
@@ -42,7 +56,7 @@ const CardArticle = React.forwardRef<HTMLElement, CardArticleProps>(
         <AriaLink
           href={href}
           ref={ref as React.RefObject<HTMLAnchorElement>}
-          className={cn('gds-card-article', className)}
+          className={cn('card-article', className)}
         >
           {content}
         </AriaLink>
@@ -52,7 +66,7 @@ const CardArticle = React.forwardRef<HTMLElement, CardArticleProps>(
     return (
       <div
         ref={ref as React.RefObject<HTMLDivElement>}
-        className={cn('gds-card-article', className)}
+        className={cn('card-article', className)}
         {...(props as React.HTMLAttributes<HTMLDivElement>)}
       >
         {content}

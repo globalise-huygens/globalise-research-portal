@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as ThesaurusRouteImport } from './routes/thesaurus'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as ContentIndexRouteImport } from './routes/content/index'
 import { Route as ContentSlugRouteImport } from './routes/content/$slug'
@@ -32,6 +33,11 @@ const MapRoute = MapRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThesaurusRoute = ThesaurusRouteImport.update({
+  id: '/thesaurus',
+  path: '/thesaurus',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/map': typeof MapRoute
   '/search': typeof SearchRoute
+  '/thesaurus': typeof ThesaurusRoute
   '/content/$slug': typeof ContentSlugRoute
   '/content/blog': typeof ContentBlogRoute
   '/hdl:20.500.14722/$': typeof HdlChar5820Dot500Dot14722SplatRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/map': typeof MapRoute
   '/search': typeof SearchRoute
+  '/thesaurus': typeof ThesaurusRoute
   '/content/$slug': typeof ContentSlugRoute
   '/content/blog': typeof ContentBlogRoute
   '/hdl:20.500.14722/$': typeof HdlChar5820Dot500Dot14722SplatRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/map': typeof MapRoute
   '/search': typeof SearchRoute
+  '/thesaurus': typeof ThesaurusRoute
   '/content/$slug': typeof ContentSlugRoute
   '/content/blog': typeof ContentBlogRoute
   '/hdl:20.500.14722/$': typeof HdlChar5820Dot500Dot14722SplatRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/map'
     | '/search'
+    | '/thesaurus'
     | '/content/$slug'
     | '/content/blog'
     | '/hdl:20.500.14722/$'
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/'
     | '/map'
     | '/search'
+    | '/thesaurus'
     | '/content/$slug'
     | '/content/blog'
     | '/hdl:20.500.14722/$'
@@ -129,6 +140,7 @@ export interface FileRouteTypes {
     | '/'
     | '/map'
     | '/search'
+    | '/thesaurus'
     | '/content/$slug'
     | '/content/blog'
     | '/hdl:20.500.14722/$'
@@ -141,6 +153,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MapRoute: typeof MapRoute
   SearchRoute: typeof SearchRoute
+  ThesaurusRoute: typeof ThesaurusRoute
   ContentSlugRoute: typeof ContentSlugRoute
   ContentBlogRoute: typeof ContentBlogRoute
   HdlChar5820Dot500Dot14722SplatRoute: typeof HdlChar5820Dot500Dot14722SplatRoute
@@ -170,6 +183,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/thesaurus': {
+      id: '/thesaurus'
+      path: '/thesaurus'
+      fullPath: '/thesaurus'
+      preLoaderRoute: typeof ThesaurusRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/catalog/': {
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MapRoute: MapRoute,
   SearchRoute: SearchRoute,
+  ThesaurusRoute: ThesaurusRoute,
   ContentSlugRoute: ContentSlugRoute,
   ContentBlogRoute: ContentBlogRoute,
   HdlChar5820Dot500Dot14722SplatRoute: HdlChar5820Dot500Dot14722SplatRoute,
