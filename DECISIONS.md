@@ -5882,3 +5882,25 @@ it was, "b + c", and "a". Lodewijk: "yes, build both as drawn".
 - Seven tests of the + menu failed on the first version of the folding, which folded at every
   key: that is how decision 296 came to fold for a value only.
 - The screenshots in `docs/screenshots/task-17/` are those of the page as it is now.
+
+## The content of the portal (8 December 2026)
+
+### 310. The content submodule moves to the latest `globalise-portal-content`
+
+Lodewijk asked to pull in the new content. `content` pointed at `4c1fec5`, as on `main` and
+upstream `main`; the content repo's `main` is 70 commits further, at `7d8bbca` (its #75). The
+pin moves there, so the image of `search-vibe` builds the new pages (the container build checks
+out the submodule at the pinned commit).
+
+- Upstream, open pull requests that touch the content: #320 ("Update footer content links")
+  moves the pin to `5370295`, an ancestor of `7d8bbca`, and brings `siteMap.ts` in line with
+  `SITEMAP.md`. This change builds on it and leaves the footer to it: five pages of the footer's
+  snapshot (`pages/about/project/…`) did not exist at the old pin either, and the footer shows
+  no link for a page that is not there. #340 and #349 touch `packages/content`, not the pin.
+- `pnpm content:build`: 78 of 78 pages (77 of 78 at the old pin), with two warnings for
+  unresolved links in the content (`/search` on the Explore page, and a link to
+  `technical_documentation.md` on Bias & limitations), for the content repo to fix.
+- The draft "Searching" page (globalise-portal-content#68) is not merged, so it is not in.
+- `pnpm build` passes: 1,469 unit tests, type-check, lint with 16 warnings, none new. The
+  end-to-end tests open no content page (one checks the href `/content/searching` only) and
+  were not run.
