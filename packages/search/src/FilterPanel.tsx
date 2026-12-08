@@ -1,12 +1,13 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { cn, EntityTag, IconLeftPanelClose, IconLeftPanelOpen, IconSearch, ToolButton } from '@globalise/design';
+import { cn, EntityTag, IconAdd, IconLeftPanelClose, IconLeftPanelOpen, IconSearch, ToolButton } from '@globalise/design';
 import Facets from './Facets';
 import FacetSearch, { facetSearchPlaceholder } from './FacetSearch';
 import Selection from './Selection';
 import { tabDefinitions } from './fields/tabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useDebounced } from './utils/useDebounced';
+import { useTopInView } from './utils/useTopInView';
 import classes from './FilterPanel.module.css';
 import searchClasses from './Search.module.css';
 
@@ -34,19 +35,24 @@ export default function FilterPanel({ isMobile }: { isMobile: boolean }) {
   const [drawer, setDrawer] = useState({ isOpen: false, searches: false });
   const { results } = tabDefinitions[activeIndex];
   const headingId = useId();
+  const placeRef = useTopInView();
   const setText = (typed: string) => setSearch({ tab: activeIndex, text: typed });
   // The list of the filters has the tab as its key: the filters of another tab start at their top
   const heading = <><EntityTag type={tabDefinitions[activeIndex].icon} className={classes.icon}/>Filter {results}</>;
 
   if (!isMobile) {
     return (
-      <div className={classes.panel} role="region" aria-labelledby={headingId} data-test="filters">
-        <div className={classes.head}>
-          <h2 id={headingId} className={classes.heading} data-test="filters-heading">{heading}</h2>
-          <FacetSearch value={text} onChange={setText}/>
-          <FilterLegend results={results}/>
+      // The place of the panel next to the results, from their top to their end; the panel
+      // sticks in it, and is as high as the view has room under where the place starts
+      <div className={classes.place} ref={placeRef}>
+        <div className={classes.panel} role="region" aria-labelledby={headingId} data-test="filters">
+          <div className={classes.head}>
+            <h2 id={headingId} className={classes.heading} data-test="filters-heading">{heading}</h2>
+            <FacetSearch value={text} onChange={setText}/>
+            <FilterLegend results={results}/>
+          </div>
+          <div key={activeIndex} className={classes.list}><Facets filter={filter}/></div>
         </div>
-        <div key={activeIndex} className={classes.list}><Facets filter={filter}/></div>
       </div>
     );
   }
@@ -105,7 +111,7 @@ function FilterLegend({ results }: { results: string }): ReactNode {
     <p className={classes.legend} data-test="filters-legend">
       <span><span className={classes.box} aria-hidden="true"/> Tick a value to filter these {results}.</span>
       {' '}
-      <span><span className={classes.plus} aria-hidden="true">+</span> adds it to the search bar, for every tab.</span>
+      <span><span className={classes.plus} aria-hidden="true"><IconAdd/></span> adds it to the search bar, for every tab.</span>
     </p>
   );
 }

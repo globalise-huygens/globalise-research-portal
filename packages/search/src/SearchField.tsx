@@ -2,6 +2,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  IconAdd,
   IconSearch,
   IconUndo,
   IconRedo,
@@ -199,7 +200,7 @@ export default function SearchField({
       <Button className={classes.menuToggle} aria-label="Query builder" data-test="query-builder-toggle"
         aria-expanded={menu.isOpen} aria-controls={menu.id}
         onPress={({ pointerType }) => menu.onToggle(pointerType === 'keyboard' || pointerType === 'virtual')}>
-        <span aria-hidden="true">+</span>
+        <IconAdd aria-hidden="true"/>
       </Button>
 
       <div className={classes.input}>

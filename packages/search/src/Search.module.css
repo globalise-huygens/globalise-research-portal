@@ -8,6 +8,10 @@
     --search-link: var(--color-brand-turquoise, #29bfcc);
     --search-muted: var(--color-neutral-300, #b3b3b3);
     --search-selected: var(--color-brand-white, #fff);
+    /* An error, in the vermilion that the viewer has for one: the shade that can be read on the
+       grey of the filters too (4.5 to 1). And the colour of plain text on this ground */
+    --search-error: var(--color-vermilion-400, #ff7664);
+    --search-on-ground: var(--color-brand-white, #fff);
 
     color: var(--color-brand-white, #fff);
     color-scheme: dark;

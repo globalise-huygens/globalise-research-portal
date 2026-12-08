@@ -80,14 +80,17 @@
             color: var(--color-brand-black, #0c0a09);
         }
 
-        /* A cross while the menu is open */
-        > span {
+        /* The plus of the icons of the design package; a cross while the menu is open */
+        > svg {
+            width: var(--s24, 24px);
+            height: var(--s24, 24px);
+
             @media (prefers-reduced-motion: no-preference) {
                 transition: rotate 120ms ease-out;
             }
         }
 
-        &[aria-expanded="true"] > span {
+        &[aria-expanded="true"] > svg {
             rotate: 45deg;
         }
     }

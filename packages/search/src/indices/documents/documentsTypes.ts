@@ -5,6 +5,8 @@ export type DocumentSearchResult = DocumentIndexModel & {
   // Where it is in the archive, from the archive down to its inventory number
   archive: string[];
   name: string;
+  // The settlement that it was sent from, which is a part of its line too: the one with the card of the place
+  settlement?: string;
   // How many snippets of its text a result shows at first: none when its text does not match the
   // search, and three at most. The snippets themselves are asked per document
   shownSnippets: number;

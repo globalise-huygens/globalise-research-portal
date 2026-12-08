@@ -63,7 +63,8 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const highlight = hit?.highlight ?? {};
     const ofTranslation = translationField ? highlight[translationField] ?? [] : [];
     const [markedText] = highlight.annotatedText ?? [];
-    const translated = ofTranslation.slice(0, data.limit).map(toTranslationSnippet);
+    const allTranslated = ofTranslation.map(toTranslationSnippet);
+    const translated = allTranslated.slice(0, data.limit);
     // All of them, to count the passages of the document
     // `markedText` is the text of the document with the hits of the search marked in it
     const original = markedText === undefined
@@ -72,6 +73,7 @@ const documentSnippets = createServerFn({ method: 'POST' })
 
     return {
       total: ofTranslation.length + original.length,
+      totalHits: [...allTranslated, ...original].reduce((count, { hits }) => count + hits.length, 0),
       snippets: [...await withTranslationScans(data.document, translated), ...original.slice(0, data.limit - translated.length)],
     };
   });

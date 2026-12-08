@@ -31,7 +31,7 @@ const suggestionsGap = 18;
  */
 export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   const isMobile = useIsMobile();
-  const [pageRef, barRef] = useStickyHeights();
+  const { pageRef, barRef, showBar } = useStickyHeights();
   const problemsId = useId();
   const [problems, setProblems] = useState<QueryDiagnostic[]>([]);
   // The line under the bar reads what is in the bar. It keeps that text itself, so that the page
@@ -42,10 +42,16 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   // line is. The bar reports with every move of the cursor too; typing is a text that is another one
   const onTypedRef = useRef<((text: string) => void) | null>(null);
   const barText = useRef<string>(undefined);
+  // On a small screen the bar is away while the page scrolls down: typing brings it back
+  const showBarRef = useRef(showBar);
+  useEffect(() => {
+    showBarRef.current = showBar;
+  });
   const readText = useCallback((text: string) => {
     readingRef.current?.read(text);
     if (barText.current !== undefined && text !== barText.current) {
       onTypedRef.current?.(text);
+      showBarRef.current();
     }
     barText.current = text;
   }, []);
@@ -82,12 +88,12 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
   }
 
   return (
-    <div className={classes.search} ref={pageRef}>
+    <div className={classes.search} ref={pageRef} data-sticky-page>
       {/* The page has no heading on the screen: the bar is what it starts with */}
       <VisuallyHidden elementType="h1">Search the archives</VisuallyHidden>
 
       {/* The list of suggestions of the bar opens under the menu while that is open (SearchField.module.css) */}
-      <div className={classes.bar} ref={barRef} data-test="search-bar"
+      <div className={classes.bar} ref={barRef} data-test="search-bar" data-stays={menu.isOpen || undefined}
         style={{ '--suggestions-offset': `${menuHeight > 0 ? menuHeight + suggestionsGap : 0}px` } as CSSProperties}>
         <SearchField editorRef={editorRef} autoFocus={autoFocus} isMobile={isMobile}
           describedBy={`${readingId} ${problemsId}`} onProblems={showProblems} onText={readText}

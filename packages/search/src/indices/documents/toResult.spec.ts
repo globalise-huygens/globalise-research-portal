@@ -22,6 +22,7 @@ describe(toDocumentResult.name, () => {
       title: source.title,
       period: ['11 Feb 1694'],
       subline: ['16 scans', 'Malakka'],
+      settlement: 'Malakka',
       name: source.name,
     });
   });

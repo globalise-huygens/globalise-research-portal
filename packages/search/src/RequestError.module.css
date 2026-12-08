@@ -5,22 +5,28 @@
     gap: var(--s8, 8px);
     margin: 0;
     padding-block: var(--s8, 8px);
-    /* On the dark ground of the page, and on the paper of a result */
-    color: inherit;
+    /* The vermilion of an error in the viewer; a darker one on the paper of a result (`--search-error`) */
+    color: var(--search-error);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);
     font-weight: 400;
     letter-spacing: -0.02em;
     line-height: 1.25rem;
 
+    /* A button of the viewer: plain, in the colour of the text around the message, with a line
+       around it so that it is seen as one on paper too */
     .retry {
-        border-bottom: 1px solid currentColor;
-        background: transparent;
-        color: var(--search-link);
+        min-height: var(--s24, 24px);
+        height: auto;
+        border-radius: 4px;
+        padding: 2px var(--s8, 8px);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--search-on-ground) 45%, transparent);
+        color: var(--search-on-ground);
+        font-size: var(--text-xs, 0.75rem);
+        cursor: pointer;
 
-        &:hover,
         &[data-hovered] {
-            opacity: 0.75;
+            background: color-mix(in srgb, var(--search-on-ground) 12%, transparent);
         }
     }
 }

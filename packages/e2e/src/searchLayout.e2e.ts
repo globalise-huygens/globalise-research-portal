@@ -187,6 +187,23 @@ describe('search layout', () => {
     await expect(page.getByRole('tooltip')).toContainText('0 results');
   });
 
+  // Lodewijk, 8 December: the reading of the query and the variants were not at one height
+  it('has the reading of the query and its variants on one line, their texts at one height', async ({ page }) => {
+    await open(page, '/search?q=amsterdam batavia');
+    const middle = (locator: Locator) => locator.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { top, bottom: end } = range.getClientRects()[0];
+      return (top + end) / 2;
+    });
+    const expansion = page.getByTestId('query-expansion');
+    const reading = await middle(queryReading(page));
+
+    for (const part of [expansion.locator('label'), expansion.getByRole('status'), expansion.getByRole('button', { name: 'Show variants' })]) {
+      expect(Math.abs(await middle(part) - reading)).toBeLessThanOrEqual(1.5);
+    }
+  });
+
   it('shows the chips of the selected filters under the tabs, above the results, and leaves the tabs where they are', async ({ page }) => {
     await open(page, '/search?q=batavia');
     await expect(selectedFilters(page)).toBeHidden();
@@ -224,6 +241,25 @@ describe('search layout', () => {
       await expect(facetSearch(page)).toBeInViewport();
       // The panel ends at the end of the screen
       expect(Math.round(await bottom(filters(page)))).toBeLessThanOrEqual(800);
+    });
+
+    // Lodewijk, 8 December: the lower part of the filters could not be reached. The panel was as
+    // high as the view under the bar, but starts lower than that until the page has scrolled
+    it('has the end of the filters on the screen at the top of the page, also when the page has nothing to scroll', async ({ page }) => {
+      for (const path of ['/search?tab=persons&q=qqqxyzzy', '/search?tab=persons']) {
+        await page.goto(path);
+        await expectTabsCounted(page);
+        await expect(facet(page, 'Map')).toBeVisible();
+        const list = filterList(page);
+
+        // To its end, also once the globe, which comes last and late, has made the list longer
+        await expect.poll(async () => {
+          await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+          return Math.round(await bottom(page.getByTestId('facet').last()));
+        }, path).toBeLessThanOrEqual(801);
+        expect(Math.round(await bottom(filters(page))), path).toBeLessThanOrEqual(800);
+        await expect(page.getByTestId('facet').last().locator('> button[slot="trigger"]'), path).toBeInViewport();
+      }
     });
 
     it('scrolls the filters in their panel, under their search field, which stays', async ({ page }) => {
@@ -270,38 +306,29 @@ describe('search layout', () => {
     });
   });
 
-  // The four orders of the documents don't fit on one line of the narrowest phones
+  // Lodewijk, 8 December: the four orders of the documents were on two lines on a phone. They
+  // are three small buttons now: the oldest and the newest first are one, with an arrow
   for (const width of [320, 360]) {
-    it(`shows every order where it can be tapped, on a second line, at ${width} px`, async ({ page }) => {
+    it(`has the orders of the documents on one line, where each can be tapped, at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 });
       await open(page, '/search?q=batavia');
+      const group = page.getByTestId('result-sort');
+      const orders = group.getByRole('radio');
+
+      await expect(orders).toHaveText(['Relevance', 'Date', 'Inv. no.']);
+      const tops = await orders.evaluateAll((all) => all.map((order) => Math.round(order.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+      expect(await right(group)).toBeLessThanOrEqual(width);
+      expect((await box(group)).width).toBeLessThan(230);
+      await expect(group).toHaveCSS('border-radius', '4px');
+
       const order = resultOrder(page, 'Inventory number');
       const { x, y, width: wide, height } = await box(order);
-
-      expect(x + wide).toBeLessThanOrEqual(width);
-      expect(y).toBeGreaterThan((await box(resultOrder(page, 'Relevance'))).y);
       // The button itself is what is there, not the list under it
       expect(await order.evaluate((button, [left, top]) => button.contains(document.elementFromPoint(left, top)),
         [x + wide / 2, y + height / 2])).toBe(true);
       await order.click();
       await expect(order).toHaveAttribute('aria-checked', 'true');
-
-      // The group is closed on its four sides and has its round corners, on two lines too: the
-      // line around it is its own, and the orders of a line fill the line (DECISIONS.md 276)
-      const group = page.getByTestId('result-sort');
-      await expect(group).toHaveCSS('border-radius', '4px');
-      const inside = (await box(group)).width - 2;
-      const lines = await group.getByRole('radio').evaluateAll((orders) => {
-        const widths = new Map<number, number>();
-        orders.forEach((button) => {
-          const { top, width: buttonWidth } = button.getBoundingClientRect();
-          widths.set(Math.round(top), (widths.get(Math.round(top)) ?? 0) + buttonWidth);
-        });
-        return [...widths.values()];
-      });
-      expect(lines.length).toBeGreaterThan(1);
-      // The orders of a line, with the lines of 1px between them, are as wide as the group
-      lines.forEach((line) => expect(inside - line).toBeLessThanOrEqual(4));
     });
   }
 
@@ -372,16 +399,33 @@ describe('search layout', () => {
       expect((await box(resultRange(page))).y).toBeGreaterThanOrEqual(await bottom(page.getByTestId('filters-row')));
     });
 
-    it('keeps the search bar and the row of the filters at the top while the results scroll', async ({ page }) => {
+    // Lodewijk, 8 December: the two bars that stay took too much of a phone
+    it('hides the search bar and the row of the filters while the page scrolls down, and shows them when it scrolls up', async ({ page }) => {
       await open(page, '/search?tab=ships');
+      const scroller = page.locator('.site-content');
+      const scrollBy = (by: number) => scroller.evaluate((element, distance) => element.scrollBy(0, distance), by);
       const header = await bottom(page.locator('.site-header'));
+      const bar = page.getByTestId('search-bar');
+      const row = page.getByTestId('filters-row');
 
-      await scrollToEnd(page);
+      await scrollBy(700);
+      // Both are above the view, and the results have the room
+      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(header + 1);
+      await expect.poll(() => bottom(row)).toBeLessThanOrEqual(header + 1);
 
-      const bar = await box(page.getByTestId('search-bar'));
-      expect(Math.round(bar.y)).toBe(Math.round(header));
-      expect(Math.round((await box(page.getByTestId('filters-row'))).y)).toBe(Math.round(bar.y + bar.height));
+      await scrollBy(-40);
+      // Back at the top of the view, the row of the filters under the bar
+      await expect.poll(async () => Math.round((await box(bar)).y)).toBe(Math.round(header));
+      await expect.poll(async () => Math.round((await box(row)).y)).toBe(Math.round(await bottom(bar)));
       await expect(page.getByRole('button', { name: 'Open filters' })).toBeInViewport();
+
+      // Typing brings the bar back too
+      await scrollBy(300);
+      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(header + 1);
+      await page.getByTestId('query-builder-toggle').focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('x');
+      await expect.poll(async () => Math.round((await box(bar)).y)).toBe(Math.round(header));
     });
 
     it('shows the button for the actions of the bar on the white of the bar, with a ring that shows there', async ({ page }) => {
@@ -410,9 +454,33 @@ describe('search layout', () => {
     it('keeps the order and the page sizes within the screen', async ({ page }) => {
       await open(page, '/search?tab=ships');
 
-      await expect(resultOrder(page, 'Newest first')).toBeInViewport();
+      await expect(resultOrder(page, 'Oldest first')).toBeInViewport();
       await pageSize(page, 50).scrollIntoViewIfNeeded();
       expect(await right(pageSize(page, 50))).toBeLessThanOrEqual(390);
+    });
+  });
+
+  // A phone on its side is wide enough for the filters next to the results, and low
+  describe('on a phone on its side', () => {
+    it.use({ viewport: { width: 844, height: 390 } });
+
+    it('hides the search bar while the page scrolls down, and gives its room to the filters and the results', async ({ page }) => {
+      await open(page, '/search?tab=persons');
+      const scroller = page.locator('.site-content');
+      const scrollBy = (by: number) => scroller.evaluate((element, distance) => element.scrollBy(0, distance), by);
+      const header = await bottom(page.locator('.site-header'));
+      const bar = page.getByTestId('search-bar');
+
+      await scrollBy(500);
+      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(header + 1);
+      // The panel of the filters is from the header to the end of the screen, and its last filter can be reached
+      await expect.poll(async () => Math.round((await box(filters(page))).y)).toBe(Math.round(header));
+      await filterList(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+      expect(Math.round(await bottom(page.getByTestId('facet').last()))).toBeLessThanOrEqual(391);
+
+      await scrollBy(-40);
+      await expect.poll(async () => Math.round((await box(bar)).y)).toBe(Math.round(header));
+      await expect.poll(async () => Math.round((await box(filters(page))).y)).toBe(Math.round(await bottom(bar)));
     });
   });
 });

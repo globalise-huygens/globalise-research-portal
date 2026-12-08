@@ -105,8 +105,12 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
     return () => window.clearTimeout(hoverTimer.current);
   }, [autoFocus]);
 
-  // On a phone the menu scrolls, and the second level opens below what is in view
-  useEffect(() => secondLevelRef.current?.scrollIntoView({ block: 'nearest' }), [open]);
+  // On a phone the menu scrolls, and the second level opens below what is in view. In a block,
+  // so that the effect returns nothing: in Chrome scrolling returns a promise, and what an
+  // effect returns is taken for its clean-up
+  useEffect(() => {
+    secondLevelRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
 
   // At once for the focus and a click, which also go before a pointer that is still on another item
   function show(item: MenuItem) {
@@ -252,7 +256,9 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
             </>
           ) : (
             <>
-              Point at an item to see what it does, and click it to add it to your search. A <strong>keyword</strong> is
+              <span className={classes.forPointer}>Point at an item to see what it does, and click it to add it to your search.</span>
+              <span className={classes.forTouch}>Tap an item to add it to your search; this line then says what it does.</span>
+              {' '}A <strong>keyword</strong> is
               searched in all of the text. A <strong>mention</strong> is what is tagged in it: one known person or place,
               any of a kind, or a word inside them.
             </>

@@ -155,5 +155,10 @@
         display: flex;
         min-width: 0;
         flex-direction: column;
+
+        /* The message of a search that could not be run, where the results would be */
+        > [role="alert"] {
+            padding: var(--s16, 16px) var(--search-side);
+        }
     }
 }

@@ -22,6 +22,7 @@ import Pagination from './Pagination';
 import Result from './Result';
 import ResultsBar from './ResultsBar';
 import RequestErrorBoundary from './RequestErrorBoundary';
+import SettlementPreview from './SettlementPreview';
 import classes from './Results.module.css';
 
 const route = getRouteApi('/search');
@@ -201,7 +202,11 @@ function DocumentResult({ result }: { result: DocumentSearchResult }) {
   const urlParams = route.useSearch();
   const range = parseDocumentName(result.name);
   return (
-    <Result type={result.type} period={result.period} title={result.title} subline={result.subline}
+    <Result type={result.type} period={result.period} title={result.title}
+      // The settlement that the document was sent from has the card of that place
+      subline={result.subline.map((part) => (part === result.settlement
+        ? <SettlementPreview key={part} document={result.name} label={part}/>
+        : part))}
       href={range ? toViewerHref(range, urlParams) : undefined}>
       <DocumentResultContent result={result}/>
     </Result>

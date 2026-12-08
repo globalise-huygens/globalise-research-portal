@@ -17,8 +17,8 @@ export type ResultProps = {
   title: string;
   // Where the title leads: the object card of a record, the viewer for a document
   href?: string;
-  // The parts of the line under the title
-  subline?: string[];
+  // The parts of the line under the title: texts, or a text with a card of its own
+  subline?: ReactNode[];
   children?: ReactNode;
 };
 

@@ -16,6 +16,7 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
       ...(scanCount ? [`${scanCount} ${scanCount === 1 ? 'scan' : 'scans'}`] : []),
       ...(settlement ? [settlement] : []),
     ],
+    ...(settlement && { settlement }),
     archive: archiveDescription.split(archiveSeparator).map((level) => level.trim()).filter(Boolean),
     name,
     // Of its text and of its translation together
