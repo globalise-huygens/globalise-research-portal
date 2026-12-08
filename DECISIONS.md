@@ -6354,3 +6354,40 @@ branch; 4 and 5 I don't understand, please help. What to do about the nits?"
   entries above the limit per minute leave no trace; entries next to each other in a quiet
   hour can be read as one visit, against what decision 320 says; and `logs` is not in
   `.dockerignore`.
+
+### 325. The open findings of the review: the wait, the filters and the smaller ones
+
+Lodewijk, on the explanation and the advice of decision 324: "yes, 50 ms and the filter column,
+plus the nits."
+
+- A writer waits 50 ms for another, not a second (this replaces the second of decision 321).
+  Writing is synchronous, so a process that waits answers nobody; a log that something keeps
+  locked would hold up the searches of all users of that replica, a second at a time. The
+  price: under the test of four processes that write 500 entries each at once, one run in six
+  lost one of the 2,000, so that test now asks for more than 99%. Considered and not done:
+  writing from a worker thread, which loses nothing and never waits, but is more code than
+  this needs.
+- `filtered` is kept: whether a filter of the tab was on, 1 or 0, not which one. The number of
+  results is that with the filters, and a new query keeps them, so `results = 0` did not mean
+  that the query finds nothing (`peper` has 64,150 documents, and 23,010 with one archive
+  ticked). This changes decision 320, which kept nothing of the filters: a yes or no says no
+  more about who searched than the number of results does. Considered and not done: logging
+  the number without filters, which costs a second search for every query. Entries from
+  before have null; an existing log gets the column when it is opened.
+- The same query after the search bar was emptied is logged again: an empty bar ends the
+  query, as another query does (`paard`, `peper`, `paard` was three entries already).
+- A process says how many entries of a minute it dropped above the 120, in its output, at its
+  first entry after that minute. Not in the database: that would be an entry for what the
+  limit is there to keep out.
+- Decision 320 said that an entry can't be tied to the other searches of the same visit. That
+  is too strong: `id` goes up in the order of writing, so in a quiet hour entries next to
+  each other are likely one visit, whatever the time is rounded to. What holds: nothing says
+  who searched. MANUAL.md ("What is kept of your searches") now says so. The time stays to
+  the minute; to the hour would hide when in the day people search, and change nothing here.
+- `logs` is in `.dockerignore`. The image is built in CI, where there is no log, so this is
+  for a build by hand on a machine that has one.
+- Checks: unit tests for `filtered`, the column in a log from before, and the number of
+  dropped entries; `queryLog.e2e.ts` for the filter and the emptied search bar (it fails
+  without the reset). By hand with `SEARCH_LOG_DB`: the log of earlier today got the column,
+  and `peper` with an archive ticked was written with 23,010 results and `filtered` 1.
+

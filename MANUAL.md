@@ -1194,10 +1194,13 @@ shown at once.
 ## What is kept of your searches
 
 The portal keeps the searches that are run, to learn what people look for and what the search
-does not find yet: the text of the search bar, the tab, the number of results, and the time to
-the minute. It keeps nothing that says who searched: no address, browser, cookie or account,
-and no other part of the address of the page. Another page, order, filter or tab of the same
-search is not kept again. The searches are deleted after twelve months.
+does not find yet: the text of the search bar, the tab, the number of results, whether a filter
+was on (not which one), and the time to the minute. It keeps nothing that says who searched: no
+address, browser, cookie or account, and no other part of the address of the page. Another
+page, order, filter or tab of the same search is not kept again. The searches are kept in the
+order in which they were run: when few people search, searches right after each other are
+likely those of one visit, though nothing says whose. What you type in the search bar is kept
+as you typed it, a name too. The searches are deleted after twelve months.
 
 ## What the search does not do yet
 
