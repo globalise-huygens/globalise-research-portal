@@ -16,10 +16,9 @@ import {
   getManifestSearchState,
   highlightDocumentQueryOptions,
 } from '@globalise/search';
-import { Spinner } from '@globalise/design';
+import { Spinner, toast } from '@globalise/design';
 import {
   ManifestViewer,
-  type ErrorMessage,
   ManifestLoader,
 } from '@globalise/manifest';
 import { ViewerProvider } from '@knaw-huc/osd-iiif-viewer';
@@ -87,17 +86,20 @@ export function ManifestPage() {
   const { href: shareHref, label: shareLabel } = createShareLink(sharedRoute, window.location.origin, annotation ? 'Copy link to this corpus mention' : shareLabels[sharedRoute.type]);
   const share = useMemo(() => ({ href: shareHref, label: shareLabel }), [shareHref, shareLabel]);
 
-  let errorMessage: string | null = null;
+  const isLoading = !isResolved || isHighlighting || isReferenceLoading;
+  let error: string | undefined = undefined;
   if (annotation && !isReferenceLoading && !referenceHits.length) {
-    errorMessage = 'Corpus mention could not be located. Showing the source scan.';
+    error = 'Corpus mention could not be located. Showing the source scan.';
   } else if (searchState && locatedHitIndex === null) {
     const showing = activeHitCanvasId ? 'first hit' : 'first page in document';
-    errorMessage = `Search result could not be located: showing ${showing}.`;
+    error = `Search result could not be located: showing ${showing}.`;
   }
-  const error = useMemo<ErrorMessage | undefined>(
-    () => errorMessage ? { message: errorMessage } : undefined,
-    [errorMessage],
-  );
+
+  useEffect(() => {
+    if (!isLoading && error) {
+      toast(error);
+    }
+  }, [isLoading, error]);
 
   useEffect(() => {
     if (annotation) {
@@ -182,9 +184,8 @@ export function ManifestPage() {
   return (
     <ViewerProvider>
       <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
-        {!isResolved || isHighlighting || isReferenceLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+        {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
           <ManifestViewer
-            error={error}
             share={share}
           />
         )}
