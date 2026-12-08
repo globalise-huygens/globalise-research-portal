@@ -62,7 +62,7 @@ export const LazyLineByLineCanvas = memo(function LazyLineByLineCanvas(
       )}
       {!isContentReady && (
         <CanvasCardPlaceholder error={error} isLoading={isLoading}>
-          No transcription
+          No transcription for this scan.
         </CanvasCardPlaceholder>
       )}
     </CanvasCard>

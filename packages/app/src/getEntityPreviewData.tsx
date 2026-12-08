@@ -37,9 +37,9 @@ export function getEntityPreviewData(annotation: Annotation<EntityBody>): Entity
     openFullCardHref: getLinkedObjectCardHref(body),
     title: definition.getTitle(body),
     properties: [
-      { label: 'Entity type', value: typeLabel },
+      { label: 'Type', value: typeLabel },
       ...strategyProperties,
-      { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
+      { label: 'Recognised as', value: getClassifiedBy(body, classificationId) },
     ],
   };
 }
@@ -74,7 +74,7 @@ function getClassificationPreviewData(
     icon: <EntityIcon type="classification" />,
     title: reference.label,
     properties: [
-      { label: 'Type', value: 'NER classification' },
+      { label: 'Type', value: 'Automatically recognised category' },
       { label: 'Identifier', value: reference.identifier },
     ],
   };
@@ -144,7 +144,7 @@ const namedPreview: EntityPreviewBehavior = {
 const classificationPreview: EntityPreviewBehavior = {
   getTitle: () => 'Unknown',
   getProperties: ({ body, conceptReference }) => [{
-    label: 'Classified as',
+    label: 'Type',
     value: conceptReference ? (
       <RelationLink node={{ id: conceptReference.uri, type: 'Concept', prefLabel: conceptReference.fallbackLabel }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',

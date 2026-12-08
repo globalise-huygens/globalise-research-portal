@@ -65,7 +65,7 @@ function EntityReferenceCollection({ uri }: { uri: string }) {
       {' · '}<a href={referenceCollectionUrl(uri)} target="_blank" rel="noreferrer">Open reference data</a>
     </div>}
     {!query.isPending && !query.isError && !items.length && <p className="reference-state">
-      No corpus mentions found. <a href={referenceCollectionUrl(uri)}>Open reference data</a>
+      Not found in the transcriptions. <a href={referenceCollectionUrl(uri)}>Open reference data</a>
     </p>}
     <EntityReferenceList items={items} loadNextPage={loadNextPage} />
     {query.isFetchingNextPage && <p className="reference-state" role="status">Loading more references…</p>}

@@ -4,7 +4,7 @@ import type { FieldProps } from './FieldProps';
 
 export function TimespanField({
   url,
-  label = 'Timespan',
+  label = 'Date',
   fallback,
   path = ['produced_by', 'timespan'],
 }: FieldProps) {

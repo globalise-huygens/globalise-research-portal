@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { CanvasDocuments } from '@globalise/metadata';
 import { CanvasHeaderLabel } from '../../CanvasHeaderLabel.tsx';
 import { CanvasFooterLabel } from '../../CanvasFooterLabel.tsx';
@@ -46,10 +46,16 @@ type PlaceholderProps = {
 export function CanvasCardPlaceholder(
   { error, isLoading, children }: PlaceholderProps,
 ) {
+  useEffect(() => {
+    if (error) {
+      console.error('Failed to load text for scan', error);
+    }
+  }, [error]);
+
   return (
     <div style={{
       padding: '1rem',
-      color: error ? 'indianred' : 'grey',
+      color: 'grey',
       fontStyle: 'italic',
     }}>
       {toMessage()}
@@ -58,7 +64,7 @@ export function CanvasCardPlaceholder(
 
   function toMessage() {
     if (error) {
-      return `Error: ${error}`;
+      return 'The text of this scan could not be loaded.';
     }
     if (isLoading) {
       return 'Loading...';

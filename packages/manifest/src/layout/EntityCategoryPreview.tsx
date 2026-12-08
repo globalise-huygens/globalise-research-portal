@@ -65,7 +65,7 @@ function EntityCategoryPreviewContent({
     properties.push({ label: 'Definition', value: definition });
   }
   if (broader.length) {
-    properties.push({ label: 'Broader', value: renderRelationLinks(broader) });
+    properties.push({ label: 'Part of', value: renderRelationLinks(broader) });
   }
   if (data.classificationIds?.length) {
     const classifications = data.classificationIds.map((id) => ({
@@ -73,12 +73,12 @@ function EntityCategoryPreviewContent({
       type: 'Concept',
     }));
     properties.push({
-      label: 'NER categories',
+      label: 'Recognised as',
       value: renderRelationLinks(classifications),
     });
   }
   if (data.conceptUri) {
-    const label = data.isAppellativeSubject ? 'Appellative subject concept' : 'Concept';
+    const label = data.isAppellativeSubject ? 'Name of' : 'Concept';
     const concept = { id: data.conceptUri, type: 'Concept' };
     properties.push({ label, value: <RelationLink node={concept} /> });
   }
