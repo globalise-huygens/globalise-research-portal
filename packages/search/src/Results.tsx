@@ -74,11 +74,11 @@ function ResultItems({ items }: { items: DocumentIndexModel[] }) {
           <Result
             key={result.id}
             type={result.type}
-            begin="TODO"
-            end="TODO"
+            begin={result.begin}
+            end={result.end}
             title={result.title}
             href={href}
-            subline={['scan(s): TODO', 'location(s): TODO']}
+            subline={result.subline}
           >
             {isDocument(result) && <DocumentResultContent result={result}/>}
           </Result>

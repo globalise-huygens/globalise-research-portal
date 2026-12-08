@@ -16,13 +16,16 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   source: [
     'identifier',
     'name',
-    'inventoryNumber',
+    'scanCount',
+    'archiveDescription',
     'title',
     'settlement',
     'startDate',
     'endDate',
   ],
-  highlight: { fields: { annotatedText: { type: 'annotated' } } },
+  highlight: { fields: {
+    annotatedText: { type: 'annotated', number_of_fragments: 3 } },
+  },
   toResult: toDocumentResult,
   ResultComponent: DocumentResultContent,
 };

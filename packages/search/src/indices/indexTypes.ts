@@ -40,4 +40,7 @@ export type DocumentIndexModel = {
   id: string;
   type: EntityTagType;
   title: string;
+  begin: string;
+  end: string;
+  subline: string[];
 };
