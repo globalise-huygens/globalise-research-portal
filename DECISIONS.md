@@ -6565,3 +6565,11 @@ pull requests more than the fork's `main`, which came in by the two PR route of 
   accessibility score of the search page, on a desktop and on a phone. Lighthouse's own headless
   Chrome reports that the page did not paint (`NO_FCP`), so there is no score to compare; the
   other five accessibility tests pass. To be run again when the machine is in use.
+
+### 333. The Lighthouse tests pass on the merge
+
+- Run again later that evening, at Lodewijk's request, on the branch of #54 with the merge
+  commit of #53 in it: all seven accessibility tests pass, the two Lighthouse scores of the
+  search page (desktop and phone, 90 or more) included. So the `NO_FCP` of decision 332 was the
+  machine at that moment, as its failing without the merge suggested, and every end-to-end test
+  has now passed on this merge.
