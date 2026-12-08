@@ -15,16 +15,16 @@ type SiteMapPage = {
   readonly pages?: readonly SiteMapPage[];
 };
 
-export function SiteFooter() {
+export function SiteFooter({ compact = false }: { compact?: boolean }) {
   const { data: contentIndex = [] } = useQuery(contentIndexOptions);
   const pagesBySource = new Map(contentIndex.map((page) => [page.path, page]));
   const footer = landingPageContent.footer;
 
   return (
-    <footer className="site-footer" aria-label={footer.label}>
+    <footer className="site-footer" data-compact={compact || undefined} aria-label={footer.label}>
       <Container>
-        <div className="footer-groups">
-          {siteMap.sections.map((section) => (
+        {!compact && <div className="footer-groups">
+          {siteMap.sections.filter((section) => section.title !== 'Explore').map((section) => (
             <section key={section.title}>
               <h2>
                 <FooterLink
@@ -33,7 +33,9 @@ export function SiteFooter() {
                 />
               </h2>
               <ul>
-                {footerPages(section.pages).map((entry) => (
+                {footerPages(section.title === 'Learn & get started'
+                  ? [...(siteMap.sections.find((group) => group.title === 'Explore')?.pages ?? []), ...section.pages]
+                  : section.pages).map((entry) => (
                   <li key={entry.title}>
                     <FooterLink entry={entry} pagesBySource={pagesBySource}/>
                   </li>
@@ -41,7 +43,7 @@ export function SiteFooter() {
               </ul>
             </section>
           ))}
-        </div>
+        </div>}
         <div className="footer-bottom">
           <span>{footer.copyright}</span>
           <ul aria-label={footer.informationLabel}>

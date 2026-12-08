@@ -7,16 +7,16 @@ import { SiteFooter } from './SiteFooter.tsx';
 import { SiteNavbar } from './SiteNavbar.tsx';
 import { useErrorToasts } from './useErrorToasts.ts';
 import './index.css';
+import { handle } from '@globalise/common/uri';
 
 export function RootLayout() {
   const router = useRouter();
   useErrorToasts(router.options.context.queryClient);
-  const showFooter = useLocation({
-    select: ({ pathname }) =>
-      pathname === '/' ||
-      pathname === '/content' ||
-      pathname.startsWith('/content/'),
+  const pathname = useLocation({
+    select: ({ pathname }) => pathname,
   });
+  const isHome = pathname === '/';
+  const isViewer = pathname.startsWith(`/${handle}/inventory:`);
 
   return (
     <QueryClientProvider client={router.options.context.queryClient}>
@@ -26,7 +26,7 @@ export function RootLayout() {
           <Toasts/>
           <div className='site-content'>
             <Outlet/>
-            {showFooter && <SiteFooter/>}
+            {!isViewer && <SiteFooter compact={!isHome}/>}
           </div>
         </div>
       </RouterProvider>
