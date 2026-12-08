@@ -1,5 +1,5 @@
 import { IconArrowTopRight, IconCopy } from '../icons';
-import { cn } from '../../lib';
+import { cn, copyMessages, copyToClipboard } from '../../lib';
 import * as React from 'react';
 import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
@@ -93,16 +93,9 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
       setCopyMessage('A link to this mention is unavailable.');
       return;
     }
-    if (!navigator.clipboard) {
-      setCopyMessage('Copy is unavailable in this browser.');
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(new URL(data.copyLink.href, window.location.origin).href);
-      setCopyMessage('Link copied.');
-    } catch {
-      setCopyMessage('Could not copy the link.');
-    }
+    const absolute = new URL(data.copyLink.href, window.location.origin).href;
+    const result = await copyToClipboard(absolute);
+    setCopyMessage(copyMessages[result]);
   }
 
   return (

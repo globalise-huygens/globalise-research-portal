@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { VisuallyHidden } from 'react-aria-components';
-import { IconCopy } from '@globalise/design';
+import { copyMessages, copyToClipboard, IconCopy, type CopyResult } from '@globalise/design';
 import { TOP_BAR_BUTTON } from './buttonClasses';
 import { TooltipIconButton } from './TooltipIconButton';
 
@@ -9,13 +9,6 @@ export type ShareLink = {
   label: string;
 };
 
-const copyMessages = {
-  copied: 'Link copied',
-  failed: 'Could not copy link',
-};
-
-type CopyStatus = keyof typeof copyMessages;
-
 const copyMessageDuration = 2000;
 
 type ManifestShareButtonProps = { link: ShareLink };
@@ -23,18 +16,13 @@ type ManifestShareButtonProps = { link: ShareLink };
 export function ManifestShareButton(
   { link }: ManifestShareButtonProps,
 ) {
-  const [status, setStatus] = useState<CopyStatus>();
+  const [status, setStatus] = useState<CopyResult>();
   const message = status && copyMessages[status];
 
   useEffect(hideMessageAfterDuration, [status]);
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link.href);
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
+    setStatus(await copyToClipboard(link.href));
   }
 
   function hideMessageAfterDuration() {
