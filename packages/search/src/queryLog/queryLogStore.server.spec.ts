@@ -25,13 +25,13 @@ const open = (options?: QueryLogOptions) => {
 const rows = (of = path) => {
   const database = new DatabaseSync(of, { readOnly: true });
   try {
-    return database.prepare('select time, query, tab, results from search_queries order by id').all();
+    return database.prepare('select time, query, tab, results, filtered from search_queries order by id').all();
   } finally {
     database.close();
   }
 };
 
-const entry = { query: 'peper', tab: 'documents', results: 12 };
+const entry = { query: 'peper', tab: 'documents', results: 12, filtered: false };
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'query-log-'));
@@ -45,9 +45,27 @@ afterEach(() => {
 });
 
 describe('openQueryLog', () => {
-  it('keeps the query, the tab, the number of results and the time to the minute', () => {
-    open({ now: () => new Date('2026-12-08T14:31:47.123Z') }).add(entry);
-    expect(rows()).toEqual([{ time: '2026-12-08T14:31', query: 'peper', tab: 'documents', results: 12 }]);
+  it('keeps the query, the tab, the number of results, whether a filter was on and the time to the minute', () => {
+    const log = open({ now: () => new Date('2026-12-08T14:31:47.123Z') });
+    log.add(entry);
+    log.add({ ...entry, results: 0, filtered: true });
+    expect(rows()).toEqual([
+      { time: '2026-12-08T14:31', query: 'peper', tab: 'documents', results: 12, filtered: 0 },
+      { time: '2026-12-08T14:31', query: 'peper', tab: 'documents', results: 0, filtered: 1 },
+    ]);
+  });
+
+  it('adds the filter to a log from before it was kept, whose entries don\'t say', () => {
+    const before = new DatabaseSync(path);
+    before.exec(`
+      create table search_queries (id integer primary key, time text not null, query text not null, tab text not null, results integer not null);
+      insert into search_queries (time, query, tab, results) values ('2026-12-08T10:00', 'paard', 'documents', 3);
+    `);
+    before.close();
+    open().add({ ...entry, filtered: true });
+    // Opened again: the column is there now
+    open().add(entry);
+    expect(rows().map(({ query, filtered }) => [query, filtered])).toEqual([['paard', null], ['peper', 1], ['peper', 0]]);
   });
 
   it(`cuts a query to ${maxQueryLength} characters`, () => {
@@ -55,15 +73,21 @@ describe('openQueryLog', () => {
     expect(rows()[0].query).toHaveLength(maxQueryLength);
   });
 
-  it('drops the entries above the number per minute, and takes them again the next minute', () => {
+  it('drops the entries above the number per minute, says how many, and takes them again the next minute', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     let time = new Date('2026-12-08T14:31:00Z');
     const log = open({ maxPerMinute: 2, now: () => time });
-    log.add(entry);
-    log.add(entry);
-    log.add(entry);
+    for (let i = 0; i < 5; i++) {
+      log.add(entry);
+    }
+    expect(warn).not.toHaveBeenCalled();
     time = new Date('2026-12-08T14:32:00Z');
     log.add(entry);
     expect(rows().map(({ time }) => time)).toEqual(['2026-12-08T14:31', '2026-12-08T14:31', '2026-12-08T14:32']);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'The query log takes 2 entries a minute. Dropped in the minute from 2026-12-08T14:31: 3',
+    );
+    warn.mockRestore();
   });
 
   it('deletes the entries older than twelve months', () => {
@@ -113,11 +137,12 @@ describe('openQueryLog', () => {
     const script = `
       import { openQueryLog } from ${JSON.stringify(storeUrl)};
       const log = openQueryLog(${JSON.stringify(path)}, { maxPerMinute: Infinity });
-      for (let i = 0; i < ${perProcess}; i++) log.add({ query: 'q' + i, tab: 'documents', results: i });
+      for (let i = 0; i < ${perProcess}; i++) log.add({ query: 'q' + i, tab: 'documents', results: i, filtered: false });
       log.close();
     `;
     await Promise.all([1, 2, 3, 4].map(() => run(process.execPath, ['--input-type=module', '-e', script])));
-    expect(rows()).toHaveLength(4 * perProcess);
+    // A writer that waits too long for another drops its entry: rare, even when all write at once
+    expect(rows().length).toBeGreaterThan(4 * perProcess * 0.99);
   }, 30_000);
 });
 

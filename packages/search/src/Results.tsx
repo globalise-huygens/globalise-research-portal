@@ -129,7 +129,8 @@ function ResultList({ searchState }: { searchState: GlobaliseSearchState }) {
   // query of the search state, which these results are of: the url is a render ahead of it after
   // the back button, and would be logged with the number of results of the query before it
   const { query } = useSearchFacet();
-  useLogSearchQuery(query, activeIndex, data && !isPlaceholderData ? data.total : undefined);
+  const filtered = searchState.facets !== undefined;
+  useLogSearchQuery(query, activeIndex, filtered, data && !isPlaceholderData ? data.total : undefined);
 
   // Once the page of results is there, not while the page before it is still shown
   const { results: named } = tabDefinitions[activeIndex];

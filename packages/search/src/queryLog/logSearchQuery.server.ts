@@ -7,6 +7,7 @@ const QueryLogEntrySchema = z.object({
   query: z.string().trim().min(1),
   tab: z.enum(indexKeys),
   results: z.number().int().min(0),
+  filtered: z.boolean(),
 });
 
 const logPathEnvKey = 'SEARCH_LOG_DB';
@@ -23,8 +24,9 @@ function getQueryLog(): QueryLog | undefined {
 }
 
 /**
- * Keeps a search in the query log (queryLogStore.server.ts): the query, the tab and its number
- * of results. Without SEARCH_LOG_DB, as in development and the tests, nothing is kept.
+ * Keeps a search in the query log (queryLogStore.server.ts): the query, the tab, its number of
+ * results and whether a filter was on. Without SEARCH_LOG_DB, as in development and the tests,
+ * nothing is kept.
  */
 const logSearchQuery = createServerFn({ method: 'POST' })
   .validator(QueryLogEntrySchema)
