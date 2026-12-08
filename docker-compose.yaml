@@ -6,6 +6,8 @@ services:
       GLOBALISE_DB: /data/globalise.db
       # The searches that are run (ARCHITECTURE.md, "The query log"); leave out to keep none
       SEARCH_LOG_DB: /logs/search-log.db
+      # The tool calls of the MCP server (ARCHITECTURE.md, "The MCP log"); leave out to keep none
+      MCP_LOG_DB: /logs/mcp-log.db
     volumes:
       - ./data:/data:ro
       # Writable by the user of the app, uid 1001 in the container (ARCHITECTURE.md, "The query log")

@@ -1135,7 +1135,9 @@ kept: no address, browser, cookie, session or the rest of the url (DECISIONS.md,
 packages/search/src/queryLog/
   useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
   logSearchQuery.server.ts  the server function: checks what is sent, has the log of the process
-  queryLogStore.server.ts   the SQLite database: opening, writing, the limits, the time to the minute
+  queryLogStore.server.ts   the table search_queries, and what is kept of a search
+  logStore.server.ts        the SQLite database of a log: opening, writing, the limits, the time
+                            to the minute; shared with the MCP log (see "The MCP log")
 ```
 
 - **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
@@ -1189,6 +1191,53 @@ packages/search/src/queryLog/
   overwrite a file). For example
   `select query, count(*) from search_queries group by query order by 2 desc`, or
   `… where results = 0` for what finds nothing.
+
+## The MCP log
+
+The Globalise MCP server (`mcp.globalise.nl`, repo globalise-huygens/globalise-mcp) lets
+assistants such as Claude search the archives. Its tool calls are kept here, to see what it is
+used for and what finds nothing (DECISIONS.md, decision 325). It runs on another host than the
+portal, so it can't write to the folder of the query log; it posts its calls to the portal
+instead. It searches Elasticsearch itself: no search goes through the portal.
+
+```text
+packages/search/src/queryLog/
+  mcpLog.server.ts          POST /api/mcp-log: checks a batch, writes its calls to the table
+                            mcp_tool_calls (logStore.server.ts)
+packages/app/src/server.ts  sends /api/mcp-log to it, before the router
+```
+
+- **What.** Per call: `time` (UTC, to the minute, as the MCP made the call), `tool`,
+  `arguments` (the JSON the assistant sent, cut to 1,000 characters), `results` (the number of
+  documents, persons or records for the tools that count; null for the others; 10000 from
+  `search_documents` means 10,000 or more), `error` (0 or 1), `ms`, and `version` of the MCP.
+  Not kept: the address, client, session or user agent of whoever used the assistant. The
+  portal never sees them: the requests come from the MCP server. The prompt of the user does not
+  reach the MCP at all; the assistant writes the arguments.
+- **Batches.** The MCP collects the calls in memory and posts them once a minute, in one request
+  (none when there were none), and on `SIGTERM`. A batch that the portal does not take (no
+  answer, 5xx or 429) is posted again the next minute; at most 1,000 calls wait, more are
+  dropped and counted, and the portal warns with that number. The portal answers at once,
+  writes the calls of a batch in one transaction (a few milliseconds for 1,000), and does not
+  touch Elasticsearch.
+- **Where.** `MCP_LOG_DB` is the path of the database; without it, posts are answered but
+  nothing is kept, as in development and the tests. Its own file, not that of the query log, so
+  that what anyone posts can't fill up the query log. In `docker-compose.yaml`:
+  `/logs/mcp-log.db`, in the same folder as the query log, with the same rights.
+- **Limits**, as the endpoint is public: a batch is at most 2 MB and 1,000 calls, and a tool
+  name is lower case letters, digits and `_`; a batch that does not fit is refused whole (400 or
+  413). A process takes 2,000 calls a minute; the database at most 1 GB; entries are deleted
+  after twelve months. A time from the MCP more than five minutes ahead or seven days back is
+  replaced by the time the batch arrives.
+- **Reading it**, as the query log:
+
+  ```sh
+  docker exec <container> node -e "new (require('node:sqlite').DatabaseSync)('/logs/mcp-log.db').exec(\"vacuum into '/logs/mcp-log-export.db'\")"
+  ```
+
+  For example `select tool, count(*) from mcp_tool_calls group by tool`, calls a day with
+  `group by substr(time, 1, 10)`, or `select arguments from mcp_tool_calls where tool =
+  'search_documents' and results = 0` for searches that find nothing.
 
 ## Tests
 
@@ -1270,7 +1319,8 @@ pnpm start      # then open http://localhost:5173/search
 
 Snippets that open in the viewer need the offset database, as for the tests:
 `GLOBALISE_DB=<path> pnpm --filter @globalise/app dev`, or put it at `data/globalise.db`.
-To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log").
+To try the query log, add `SEARCH_LOG_DB=<path of a new file>` (see "The query log"), and for
+the MCP log `MCP_LOG_DB=<path>`.
 
 ## Status
 
