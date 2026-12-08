@@ -6,7 +6,8 @@ export { isUrl } from './util/isUrl';
 export { asArray } from './util/asArray.ts';
 export { truncate } from './util/truncate.ts';
 export { isCentered } from './util/isCentered.ts';
-export { isVisible } from './util/isVisible.ts';
+export { isContained } from './util/isContained.ts';
+export { isIntersecting } from './util/isIntersecting.ts';
 export { mergePaths, type TreeNode } from './util/mergePaths.ts';
 export { getSVGElement } from './util/getSVGElement';
 
