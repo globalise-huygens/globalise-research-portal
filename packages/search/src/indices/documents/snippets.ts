@@ -64,4 +64,7 @@ export type Snippet = {
 export type DocumentSnippets = {
   snippets: Snippet[];
   total: number;
+  // How many hits all the snippets have together: the words that are marked, which the viewer
+  // counts. A snippet can have more than one
+  totalHits: number;
 };

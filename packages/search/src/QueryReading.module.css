@@ -3,7 +3,11 @@
 .query-reading {
     min-width: 0;
     margin: 0;
-    padding: var(--s8, 8px) var(--s4, 4px) 0;
+    /* As high as the line of the variants next to it, which has a checkbox (Layout.module.css) */
+    display: flex;
+    min-height: var(--s28, 28px);
+    align-items: center;
+    padding: 0 var(--s4, 4px);
     color: var(--color-neutral-300, #b3b3b3);
     font-family: var(--font-sans, "Noto Sans", sans-serif);
     font-size: var(--text-sm, 0.875rem);

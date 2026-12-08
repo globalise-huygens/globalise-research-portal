@@ -172,6 +172,34 @@ describe('query builder', () => {
   });
 
   describe('the second level', () => {
+    // Lodewijk, 8 December: an error in Chrome, where scrolling returns a promise, which an
+    // effect of the menu handed to React as its clean-up
+    it('opens and changes without an error in a browser whose scrolling returns a promise', async ({ page }) => {
+      await page.addInitScript(() => {
+        // Called on the element again, below
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const native = Element.prototype.scrollIntoView;
+        Object.defineProperty(Element.prototype, 'scrollIntoView', {
+          value(this: Element, options?: boolean | ScrollIntoViewOptions) {
+            native.call(this, options);
+            return Promise.resolve();
+          },
+        });
+      });
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+      await openMenu(page, 'paard');
+
+      await menuItem(page, 'Place').click();
+      await menuItem(page, 'origin:').click();
+      await menuItem(page, 'Person').click();
+
+      await expect(secondLevel(page).getByRole('button', { name: 'profession:', exact: true })).toBeVisible();
+      expect(await textOf(page)).toBe('paard person:');
+      expect(errors.filter((text) => /clean-up|destroy is not a function|must not return/.test(text))).toEqual([]);
+    });
+
     it('opens for a thing that is clicked, with its own field and the fields that belong to it', async ({ page }) => {
       await openMenu(page);
 
@@ -439,6 +467,8 @@ describe('query builder', () => {
 
     // With nothing to tell about: the ways of searching
     await expect(detail(page)).toContainText('Point at an item to see what it does');
+    // The wording for a finger is for a screen without a pointer
+    await expect(detail(page).getByText('Tap an item')).toBeHidden();
     await expect(detail(page)).toContainText('A keyword is searched in all of the text. A mention is what is tagged in it');
     for (const item of items.filter((label) => !label.startsWith('translation'))) {
       await menuItem(page, item).focus();
@@ -607,6 +637,18 @@ describe('query builder', () => {
 
       await expect(menu(page)).toBeHidden();
       await expect(searchField(page)).toBeFocused();
+    });
+  });
+
+  // Lodewijk, 8 December: "point at an item" says nothing to a finger
+  describe('with a finger', () => {
+    it.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    it('says to tap an item, not to point at it', async ({ page }) => {
+      await openMenu(page);
+
+      await expect(detail(page)).toContainText('Tap an item to add it to your search');
+      await expect(detail(page).getByText('Point at an item')).toBeHidden();
     });
   });
 

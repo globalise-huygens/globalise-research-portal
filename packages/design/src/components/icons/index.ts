@@ -1,3 +1,4 @@
+export { IconAdd } from './IconAdd';
 export { IconArrowLeftAlt } from './IconArrowLeftAlt';
 export { IconArrowLeftSimple } from './IconArrowLeftSimple';
 export { IconArrowPauseLeft } from './IconArrowPauseLeft';
@@ -5,6 +6,7 @@ export { IconArrowPauseRight } from './IconArrowPauseRight';
 export { IconArrowRight } from './IconArrowRight';
 export { IconArrowRightSimple } from './IconArrowRightSimple';
 export { IconArrowTopRight } from './IconArrowTopRight';
+export { IconArrowUpward } from './IconArrowUpward';
 export { IconBrightness } from './IconBrightness';
 export { IconClose } from './IconClose';
 export { default as IconConcept } from './iconConcept.svg?react';

@@ -90,23 +90,20 @@
         line-height: 1;
         cursor: pointer;
 
-        /* The sign itself is a small square, which is what turns white */
-        > span {
-            display: inline-flex;
+        /* The sign itself, the plus of the icons of the design package, is a small square, which
+           is what turns white */
+        > svg {
             width: var(--s16, 16px);
             height: var(--s16, 16px);
-            align-items: center;
-            justify-content: center;
             border-radius: 2px;
             transition: background-color 75ms ease-out, color 75ms ease-out;
         }
 
-        &:hover > span,
-        &[data-hovered] > span,
-        &[data-focus-visible] > span {
+        &:hover > svg,
+        &[data-hovered] > svg,
+        &[data-focus-visible] > svg {
             background: var(--color-brand-white, #fff);
             color: var(--color-brand-black, #0c0a09);
-            font-weight: 700;
         }
 
         &:focus-visible,

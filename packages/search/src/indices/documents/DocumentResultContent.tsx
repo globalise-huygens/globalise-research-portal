@@ -5,6 +5,7 @@ import { cn, ExpandCollapseIcon, IconExpandSection, Tooltip } from '@globalise/d
 import Mention from '../../Mention';
 import mentionClasses from '../../Mention.module.css';
 import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
+import Hint from '../../Hint';
 import RequestError from '../../RequestError';
 import classes from '../../Result.module.css';
 import { useGlobaliseSearchState } from '../../utils/useGlobaliseSearchState';
@@ -13,6 +14,9 @@ import { toNumberText } from '../../utils/pages';
 import { noSearch } from '../../utils/getSearchState';
 import type { DocumentSearchResult } from './documentsTypes';
 import { maxSnippets, moreSnippets, shownSnippets } from './snippets';
+
+// Why a document can have more hits than snippets, for the pointer on the number of hits
+const hitsHint = 'A hit is a marked word; a snippet is a passage, and can have more than one hit. The viewer steps through the hits.';
 
 /** Below the two lines of a document: where it is in the archive, and the places in its text that match */
 export function DocumentResultContent({ result }: { result: DocumentSearchResult }) {
@@ -59,7 +63,8 @@ function ArchivePath({ levels }: { levels: string[] }) {
 
 /**
  * The snippets of a document: the first three in the order of its text, each with the scan it is
- * on, and under them how many there are and a button for more. Those of its translation come
+ * on, and under them how many there are, how many hits they have together (the number that the
+ * viewer shows), and a button for more. Those of its translation come
  * first, and then every snippet says which text it is from. They are asked per document, when it
  * comes into view; until they are there, their room is kept.
  */
@@ -104,10 +109,16 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
 
       {isError && <RequestError message="The snippets of this document could not be loaded." onRetry={() => void refetch()}/>}
 
-      {data && (more > 0 || canShowFewer) && (
+      {/* Also for a document whose snippets are all shown, when they have more hits than there
+          are snippets: the viewer counts the hits */}
+      {data && (more > 0 || canShowFewer || data.totalHits > data.total) && (
         <div className={classes.moreMentions}>
-          <span data-test="snippet-count">
-            {toNumberText(shown)} of {toNumberText(data.total)} snippets
+          <span>
+            <span data-test="snippet-count">{toNumberText(shown)} of {toNumberText(data.total)} snippets</span>
+            {' · '}
+            <Hint label={hitsHint}>
+              <span data-test="hit-count">{toNumberText(data.totalHits)} {data.totalHits === 1 ? 'hit' : 'hits'}</span>
+            </Hint>
           </span>
 
           {more > 0 && (

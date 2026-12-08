@@ -1,5 +1,5 @@
 import { createContext, CSSProperties, useContext, useMemo, useState } from 'react';
-import { Checkbox, ExpandCollapseIcon, Tooltip } from '@globalise/design';
+import { Checkbox, ExpandCollapseIcon, IconAdd, Tooltip } from '@globalise/design';
 import { useFilterFacetSelection } from '@knaw-huc/faceted-search-react';
 import {
   Tree,
@@ -185,7 +185,7 @@ function FacetTreeItemContent({ item, level, hasLevels, hasChildren, isExpanded,
         <Tooltip label={<AddToSearchHint term={added.term}/>} placement="top" className={classes.addHint}>
           <Button className={classes.add} aria-label={`Add ${item.label} to the search`} data-test="add-to-search"
             onPress={added.add} {...showsWhereItGoes}>
-            <span aria-hidden="true">+</span>
+            <IconAdd aria-hidden="true"/>
           </Button>
         </Tooltip>
       )}

@@ -108,9 +108,22 @@
    filter does. With the slider in the selector the rule is stronger than the one that takes the
    look of buttons away, which has no room above a button (Search.module.css) */
 :global(.react-aria-Slider) + .add {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--s4, 4px);
     margin-top: var(--s12, 12px);
     background: transparent;
+
+    /* The plus of the icons of the design package, as the values of the other filters have it */
+    > svg {
+        width: var(--s16, 16px);
+        height: var(--s16, 16px);
+        flex: none;
+    }
+
+    /* In the size of the values of the other filters */
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.35;
     text-align: start;
 
     &:hover,

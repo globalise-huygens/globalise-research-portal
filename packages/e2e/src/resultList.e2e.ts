@@ -4,6 +4,7 @@ import {
   expectUrlParams,
   isSearchOfTab,
   isServerFunction,
+  orderBy,
   pageNumber,
   pageSize,
   resultDates,
@@ -98,6 +99,29 @@ describe('result list', () => {
       for (const part of [first!, dash!, last!, label]) {
         expect(Math.abs(part.x - badge.x)).toBeLessThan(1);
       }
+    });
+
+    // Lodewijk, 8 December
+    it('shows the card of the place that a document was sent from, when the pointer is on its name', async ({ page }) => {
+      await page.goto('/search?q=paard');
+      const settlement = results(page).first().getByTestId('result-settlement');
+      await expect(settlement).toHaveText(/\S/);
+      const name = await settlement.innerText();
+
+      await page.mouse.move(0, 0);
+      await settlement.hover();
+
+      // The card of the values of the filters and of the globe, with the place of the record of the document
+      const card = page.locator('.entity-preview-card');
+      await expect(card.getByRole('link').first()).toHaveAttribute('href', /^\/hdl:20\.500\.14722\/place:/);
+      await expect(card).toContainText(/\S/);
+      // With the keyboard too: the name is a stop, and Enter opens its card
+      await page.mouse.move(0, 0);
+      await expect(card).toHaveCount(0);
+      await settlement.focus();
+      await page.keyboard.press('Enter');
+      await expect(card).toBeVisible();
+      await expect(results(page).first().getByTestId('result-subline')).toContainText(name);
     });
 
     it('shows the type of every result as a badge', async ({ page }) => {
@@ -299,6 +323,34 @@ describe('result list', () => {
       const place = await results(page).evaluateAll((rows) => rows.findIndex((row) => row.querySelector('[data-test="more-snippets"]')));
       return results(page).nth(place);
     }
+
+    // Lodewijk, 8 December: the list said "27 snippets" where the viewer said "29 hits"
+    it('says how many hits the snippets of a document have, which is the number that the viewer counts', async ({ page }) => {
+      await page.goto('/search?q=slav*+banda');
+      const document = results(page).first();
+      await expect(document.getByTestId('snippet-count')).toHaveText(/^3 of \d+ snippets$/);
+      const snippetCount = Number(/of (\d+)/.exec(await document.getByTestId('snippet-count').innerText())![1]);
+      const hitCount = Number(/^(\d+) hits$/.exec(await document.getByTestId('hit-count').innerText())![1]);
+
+      // A snippet can have more than one hit
+      expect(hitCount).toBeGreaterThanOrEqual(snippetCount);
+      // Why, in a tooltip
+      await page.mouse.move(0, 0);
+      await document.getByTestId('hit-count').hover();
+      await expect(tooltip(page)).toContainText('a snippet is a passage, and can have more than one hit');
+
+      // All snippets: as many marked words as the line says
+      while (await document.getByTestId('more-snippets').count() > 0) {
+        const shown = await document.getByTestId('snippet').count();
+        await document.getByTestId('more-snippets').click();
+        await expect.poll(() => document.getByTestId('snippet').count()).toBeGreaterThan(shown);
+      }
+      expect(await document.getByTestId('snippet').locator('mark').count()).toBe(hitCount);
+
+      // And the viewer steps through that many
+      await document.getByTestId('snippet').first().click();
+      await expect(page.locator('.search-hit-navigation')).toContainText(`of ${hitCount}`);
+    });
 
     it('shows three snippets of a document at most, and says how many there are', async ({ page }) => {
       await page.goto('/search?q=batavia');
@@ -678,17 +730,58 @@ describe('result list', () => {
       await expectUrlParams(page, { sort: null });
     });
 
+    // Lodewijk, 8 December: smaller buttons. The oldest and the newest first are one, with an
+    // arrow of the icons of the design package; the inventory number is "Inv. no."
+    it('has one button for the date, which turns the order when it is pressed again, and says so', async ({ page }) => {
+      await page.goto('/search?q=paard');
+      await expect(results(page)).toHaveCount(10);
+      const group = page.getByRole('radiogroup', { name: 'Order of the results' });
+      const date = page.getByTestId('sort-by-date');
+      const arrow = date.locator('svg');
+
+      await expect(group.getByRole('radio')).toHaveText(['Relevance', 'Date', 'Inv. no.']);
+      await expect(group.getByRole('radio', { name: 'Inventory number', exact: true })).toHaveText('Inv. no.');
+      // The arrow is an icon, before the word, as the icons of the buttons of the viewer
+      await expect(arrow).toBeVisible();
+      expect((await arrow.boundingBox())!.width).toBe(16);
+      expect((await arrow.boundingBox())!.x).toBeLessThan((await date.getByText('Date').boundingBox())!.x);
+
+      await date.click();
+      await expectUrlParams(page, { sort: 'oldest' });
+      await expect(date).toHaveAccessibleName('Date, oldest first');
+      await expect(date).toBeChecked();
+      await expect(arrow).toHaveCSS('rotate', 'none');
+      await page.mouse.move(0, 0);
+      await date.hover();
+      await expect(tooltip(page)).toHaveText('Oldest first. Press again for newest first.');
+
+      await date.click();
+      await expectUrlParams(page, { sort: 'newest' });
+      await expect(date).toHaveAccessibleName('Date, newest first');
+      await expect(date).toBeChecked();
+      await expect(arrow).toHaveCSS('rotate', '180deg');
+
+      await date.click();
+      await expectUrlParams(page, { sort: 'oldest' });
+
+      // From another order the date starts with the oldest again
+      await orderBy(page, 'Inventory number');
+      await expect(date).not.toBeChecked();
+      await date.click();
+      await expectUrlParams(page, { sort: 'oldest' });
+    });
+
     it('shows the oldest documents first, or the newest', async ({ page }) => {
       await page.goto('/search?q=paard');
       await expect(results(page)).toHaveCount(10);
 
-      await resultOrder(page, 'Oldest first').click();
+      await orderBy(page, 'Oldest first');
       await expectUrlParams(page, { q: 'paard', sort: 'oldest' });
       await expectResultsLoaded(page);
       const oldest = await shownYears(page, 'first');
       expect(oldest).toEqual([...oldest].sort((a, b) => a - b));
 
-      await resultOrder(page, 'Newest first').click();
+      await orderBy(page, 'Newest first');
       await expectUrlParams(page, { sort: 'newest' });
       await expectResultsLoaded(page);
       const newest = await shownYears(page, 'last');
@@ -718,7 +811,7 @@ describe('result list', () => {
       await page.goto('/search?q=batavia&tab=persons&page=3');
       await expect(resultRange(page)).toHaveText(/^21–30 of /);
 
-      await resultOrder(page, 'Newest first').click();
+      await orderBy(page, 'Newest first');
       await expectUrlParams(page, { sort: 'newest', page: null });
 
       await resultPages(page).getByRole('button', { name: /Next/ }).click();
@@ -757,7 +850,7 @@ describe('result list', () => {
     it('shows the documents by inventory number: in the order of the archive', async ({ page }) => {
       await page.goto('/search?q=batavia');
 
-      await resultOrder(page, 'Inventory number').click();
+      await orderBy(page, 'Inventory number');
       await expectUrlParams(page, { q: 'batavia', sort: 'inventory' });
       await expectResultsLoaded(page);
 
@@ -782,7 +875,7 @@ describe('result list', () => {
       await page.goto('/search?q=batavia&tab=ships&sort=newest');
       await expect(resultOrder(page, 'Newest first')).toBeChecked();
 
-      await resultOrder(page, 'Relevance').click();
+      await orderBy(page, 'Relevance');
 
       await expectUrlParams(page, { sort: null });
       await expect(resultOrder(page, 'Relevance')).toBeChecked();

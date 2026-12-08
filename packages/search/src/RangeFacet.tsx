@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useDeferredValue, type CSSProperties } fr
 import { useIsFetching, useSuspenseQuery } from '@tanstack/react-query';
 import { Slider, SliderTrack, SliderThumb, Group, Button, NumberField, Input, Label } from 'react-aria-components';
 import { useFacet } from '@knaw-huc/faceted-search-react';
-import { cn, IconExpandSection, Tooltip } from '@globalise/design';
+import { cn, IconAdd, IconExpandSection, Tooltip } from '@globalise/design';
 import { toYears } from './elasticsearch/facetFilters';
 import type { RangeFacet as RangeFacetDefinition } from './fields/facets';
 import rangeFacetItemsQueryOptions, { rangeFacetItemsQueryKey } from './queries/rangeFacetItemsQueryOptions';
@@ -89,7 +89,7 @@ function RangeOfSearch({ facet, stateKey, searchState }: RangeFacetProps & { sea
         <Tooltip label={<AddToSearchHint term={`${facet.pill}:${period[0]}-${period[1]}`}/>} placement="top" className={classes.addHint}>
           <Button className={classes.add} data-test="add-to-search" {...showsWhereItGoes}
             onPress={() => addToSearch(`${facet.pill}:${period[0]}-${period[1]}`)}>
-            <span aria-hidden="true">+</span> Add {period[0]}–{period[1]} to the search
+            <IconAdd aria-hidden="true"/>Add {period[0]}–{period[1]} to the search
           </Button>
         </Tooltip>
       )}

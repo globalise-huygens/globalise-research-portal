@@ -5882,3 +5882,178 @@ it was, "b + c", and "a". Lodewijk: "yes, build both as drawn".
 - Seven tests of the + menu failed on the first version of the folding, which folded at every
   key: that is how decision 296 came to fold for a value only.
 - The screenshots in `docs/screenshots/task-17/` are those of the page as it is now.
+
+## Lodewijk's comments of 8 December 2026 (task 18)
+
+Branch `search-vibe-18-scroll-and-small-screens`. GitHub Actions was back: the merge of pull
+request #37 was built 12 minutes after it (19:45 UTC) and published `:search-vibe`.
+
+### 298. Before the work
+
+- Open upstream pull requests that touch `packages/search` or `packages/searchfield`: #358,
+  #356, #340, #289, #282 and #281, as in decision 275, and #357 (BasLee, 7 December): every
+  failed query and every promise that is rejected becomes a toast, in the `Popover` of the kind
+  `warning` of the design package, and the viewer's own error message goes. It changes three
+  lines of `Facet.tsx`. Decision 301 takes the same vermilion for the messages of the search;
+  once #357 is in, a failed request of the search shows a toast as well as its message with
+  "Try again" in place, and the sync then has to decide whether both stay.
+  Upstream `main` gained #328 (the viewer); not brought in here.
+- The indexes are not touched by this task.
+
+### 299. The end of the filters could not be reached (changes the height of the panel of decision 279)
+
+"scroll in the filters doesn't always work … currently you cannot get to the lower part of the bar".
+
+- **The cause**: the panel was as high as the view under the search bar, which is right once
+  it sticks. At the top of the page it starts lower, under the tabs, so its last 60px were
+  under the screen, and 105px on a phone on its side. The page had to scroll to bring them up,
+  the list did not hand its scrolling on to the page (`overscroll-behavior: contain`), and with
+  few results the page had little to scroll.
+- **Now** the panel is as high as the view has room from where the panel is
+  (`utils/useTopInView.ts`): its end is at the end of the screen at every position of the
+  page. And at the end of the list the page scrolls on.
+- On a low screen the two lines that explain the box and the + are left out of the head of the
+  panel, and the empty line under the bar is not kept: the filters need the room.
+
+### 300. On a small screen the bars go away while the page scrolls down
+
+"on my mobile in landscape … the sticky search takes up too much room => make it disappear when
+you scroll down and reappear when you scroll up => also on mobile in portrait … the two sticky
+bars".
+
+- A small screen is one below 48rem wide (the phone layout) or below 34rem high (a phone on
+  its side, which has the layout of a large screen). There the search bar and, upright, the
+  row of the filters stick above the view while the page scrolls down, and come back when it
+  scrolls up by 12px, at the top of the page, and when something is typed in the bar.
+- The bar stays while the + menu is open. When it goes, the focus leaves it: the keyboard of a
+  phone goes with it.
+- On a phone on its side the panel of the filters gets the room of the bar.
+- A large screen keeps the bar: there it is a small part of the view.
+
+### 301. Small things
+
+- **"+ Add 1700–1750 to the search"** under the date is in the size of the values of the
+  other filters (12px; it was 14px).
+- **"Tap an item"** in the + menu on a screen without a pointer (`hover: none`), for "Point at
+  an item": a finger can't point without choosing.
+- **The reading of the query and the variants are at one height.** They were lined up by
+  their bottoms, and the variants have a checkbox that is higher than a line of text. Both are
+  as high as the line now, with their text in its middle (within a pixel, measured).
+- **A message of a request that failed is as an error in the viewer**: its text in vermilion
+  (the viewer's `Popover` of the kind `warning`), and "Try again" a plain button of the design
+  package, as the viewer's "Dismiss", with a thin line around it. It was white text with a
+  turquoise link, which is the look of a link, not of an error. The shade is `vermilion-400`
+  on the dark ground (the viewer's 500 is 4.0 to 1 on the grey of the filters) and
+  `vermilion-700` on the paper of a result.
+
+### 302. An error in Chrome in the + menu
+
+"in Chrome I get an error when in the + menu I click for example place and then click for
+example origin … it works just fine in Firefox and Safari".
+
+- In Chrome `scrollIntoView()` returns a promise since this autumn. An effect of the menu,
+  written as an arrow without a block, returned what the scrolling returns, and React takes
+  what an effect returns for its clean-up: the next click called a promise as a function, and
+  the page fell over. The effect is a block now. The bundled Chromium of the tests is older
+  and did not have it; the installed Chrome showed it.
+- A test gives the page a `scrollIntoView` that returns a promise; it fails without the fix.
+- No other effect of the search returns a value; the viewer's effects of this form return
+  nothing.
+
+### 303. Asked for advice, not built: the order buttons, and downloads
+
+- **The order of the results in less room.** Advice given: three buttons for the documents,
+  "Relevance", one for the date that turns from oldest first to newest first when pressed
+  again (with an arrow up or down), and "Inv. no."; the tabs with records get the first two.
+  The design package has no sort icon; an arrow is a letter (↑ ↓). Relevance keeps its word:
+  no icon says it.
+- **Downloads.** Advice given on the result set of a tab as CSV or JSON, and, outside this
+  work, on the scan, the text and the annotations of the viewer.
+
+### 304. Checks of task 18, and a question about the number of snippets
+
+- `pnpm build` passes: 1,469 unit tests, type-check, lint with 16 warnings, none new.
+- **End-to-end, a full run: 448 of 449 passed.** The one that failed was right: on a tab
+  without a reading of the query, and without words to expand, the tabs were 4px higher than
+  on the Documents tab, because the line under the bar had lost its fixed height in the change
+  of decision 301. The line has its height again with nothing on it; the test and the tests
+  of the layout pass (42). No second full run.
+- **"27 snippets" in the list and "Search hits 1 of 29" in the viewer** (Lodewijk, for
+  `slav* banda`): both are right, and they count different things. A snippet is a passage of
+  about 200 characters, and hits that are close together are in one snippet (decision 243);
+  the viewer counts the marked words. In this document two snippets have two hits each
+  ("slaven … slaven", "slaven … slavinnen"): 27 passages, 29 words. Checked by counting the
+  marks in all 27 snippets. Not changed; the line under the snippets could say both
+  ("27 snippets, 29 hits") if that is wanted.
+
+## More from Lodewijk on 8 December (task 18, continued)
+
+### 305. The line under the snippets says the number of hits too (answers decision 304)
+
+"Yes, add the hit count to the search results."
+
+- "3 of 27 snippets · 29 hits". The hits are the marked words of all snippets of the document,
+  those that are not shown too: the number that the viewer steps through. The server counts
+  them where it cuts the snippets. The pointer on the number says why the two differ.
+- A document whose snippets are all shown has the line when it has more hits than snippets,
+  so that the viewer's number is no surprise there either; with as many hits as snippets and
+  nothing more to show, there is no line, as before.
+
+### 306. Three small buttons for the order (answers decision 303)
+
+"Implement the smaller order buttons; but we use this icon collection of Google … so please use
+this for the arrow; look at all the other arrows and > < characters etc and use the same layout."
+
+- **Relevance · Date · Inv. no.** The oldest and the newest first are one button: the first
+  press sorts the oldest first, the next the newest first, and so on; from another order it
+  starts with the oldest again. The group is 197px wide (was about 375) and is on one line on
+  a phone of 320px. The url is as it was (`sort=oldest`, `newest`, `inventory`).
+- **The arrow is a Material Symbol**, as the other icons of the design package (its README):
+  `arrow_upward`, added there as `IconArrowUpward`. Up is the oldest first, and it turns to
+  point down for the newest first. It is where a button of the viewer has its icon, before
+  the word, in the 16px that the design package gives the icon of such a button.
+- A tooltip says what the button does and what a second press does; "Inv. no." has "Inventory
+  number: the order of the archive". For a screen reader the buttons are "Date, oldest
+  first" or "Date, newest first", and "Inventory number".
+- **The other arrows.** The values of the + menu's tree that open had a typed "›"; they have
+  the arrow of the design package now (`ExpandCollapseIcon`), as the headings of the filters,
+  "Show variants" and "Show 10 more". Left as typed: the "›" between the levels of a place in
+  the archive, which is punctuation; the "›" of a suggestion that can be opened, which the
+  editor draws; and the "+" signs, for which the design package has no icon.
+
+### 307. The settlement of a document has the card of its place
+
+"add a hover card for the settlement place that's mentioned in the documents result list … Use
+the same hover card design as elsewhere."
+
+- The index has the settlement of a document by its name alone ("Batavia"; 37 names). Which
+  place it is, is in the record of the document: where it was made
+  (`produced_by.took_place_at`). So the card reads the record of the document when it first
+  opens, and then the record of that place: two requests, for the one document that is
+  pointed at.
+- The card is the one of the values of the filters and of the globe (`EntityPreviewCard`),
+  with the link to the full card. The name has a dotted line under it, is a stop for the
+  keyboard, and opens its card with a click, a tap or Enter too.
+- A lookup of the name in the index of the places was not used: a name is not one place
+  ("Batavia" is the town, the castle and the ship's namesake).
+
+### 308. Checks
+
+- `pnpm build` passes; unit tests, type-check, lint without new warnings.
+- End-to-end: the tests of the result list, the layout and the + menu pass, with new tests for
+  the number of hits (counted against the marked words and against the viewer), the order
+  buttons and the card of a settlement. Then a full run: all 452 passed.
+- Screenshots are in `docs/screenshots/task-18/`.
+
+### 309. The plus signs are the Material plus too (answers "left as typed" of decision 306)
+
+Lodewijk: "Yes, use material +."
+
+- `IconAdd` (the Material Symbol `add`) is new in the design package. The search has it for
+  every plus that is a sign: the button of the + menu in the search bar (which still turns
+  into a cross while the menu is open), the "+" of a value of a filter, the line "Add
+  1700–1750 to the search" of the date, and the legend above the filters.
+- Still text: the "+" in a sentence ("Press + to see search options") and in a number of
+  variants ("+29").
+- No end-to-end run for this, as agreed; two assertions that looked for the typed sign are
+  changed to the icon and were not run. Type-check, lint and the unit tests pass.
