@@ -6044,3 +6044,16 @@ the same hover card design as elsewhere."
   the number of hits (counted against the marked words and against the viewer), the order
   buttons and the card of a settlement. Then a full run: all 452 passed.
 - Screenshots are in `docs/screenshots/task-18/`.
+
+### 309. The plus signs are the Material plus too (answers "left as typed" of decision 306)
+
+Lodewijk: "Yes, use material +."
+
+- `IconAdd` (the Material Symbol `add`) is new in the design package. The search has it for
+  every plus that is a sign: the button of the + menu in the search bar (which still turns
+  into a cross while the menu is open), the "+" of a value of a filter, the line "Add
+  1700–1750 to the search" of the date, and the legend above the filters.
+- Still text: the "+" in a sentence ("Press + to see search options") and in a number of
+  variants ("+29").
+- No end-to-end run for this, as agreed; two assertions that looked for the typed sign are
+  changed to the icon and were not run. Type-check, lint and the unit tests pass.

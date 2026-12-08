@@ -1,6 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import { cn, EntityTag, IconLeftPanelClose, IconLeftPanelOpen, IconSearch, ToolButton } from '@globalise/design';
+import { cn, EntityTag, IconAdd, IconLeftPanelClose, IconLeftPanelOpen, IconSearch, ToolButton } from '@globalise/design';
 import Facets from './Facets';
 import FacetSearch, { facetSearchPlaceholder } from './FacetSearch';
 import Selection from './Selection';
@@ -111,7 +111,7 @@ function FilterLegend({ results }: { results: string }): ReactNode {
     <p className={classes.legend} data-test="filters-legend">
       <span><span className={classes.box} aria-hidden="true"/> Tick a value to filter these {results}.</span>
       {' '}
-      <span><span className={classes.plus} aria-hidden="true">+</span> adds it to the search bar, for every tab.</span>
+      <span><span className={classes.plus} aria-hidden="true"><IconAdd/></span> adds it to the search bar, for every tab.</span>
     </p>
   );
 }

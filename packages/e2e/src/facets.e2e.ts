@@ -905,7 +905,9 @@ describe('facets', () => {
       // The panel says whose filters these are, and what the box and the + of a value do
       await expect(page.getByTestId('filters-heading')).toHaveText('Filter ships');
       await expect(page.getByTestId('filters-legend'))
-        .toHaveText(/Tick a value to filter these ships\.\s*\+ adds it to the search bar, for every tab\./);
+        .toHaveText(/Tick a value to filter these ships\.\s*adds it to the search bar, for every tab\./);
+      // The plus of the legend is the icon that the values have
+      await expect(page.getByTestId('filters-legend').locator('svg')).toBeVisible();
 
       await page.mouse.move(0, 0);
       await expect(bar).not.toHaveAttribute('data-receives');
@@ -918,7 +920,7 @@ describe('facets', () => {
       await expect(tooltip(page)).toHaveClass(/tooltip/);
       await expect(bar).toHaveAttribute('data-receives');
       await expect(bar).toHaveCSS('outline-style', 'solid');
-      await expect(add.locator('span')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+      await expect(add.locator('svg')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 
       await page.mouse.move(0, 0);
       await expect(bar).not.toHaveAttribute('data-receives');

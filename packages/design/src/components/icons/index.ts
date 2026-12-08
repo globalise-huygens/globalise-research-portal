@@ -1,3 +1,4 @@
+export { IconAdd } from './IconAdd';
 export { IconArrowLeftAlt } from './IconArrowLeftAlt';
 export { IconArrowLeftSimple } from './IconArrowLeftSimple';
 export { IconArrowPauseLeft } from './IconArrowPauseLeft';
