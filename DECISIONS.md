@@ -6042,4 +6042,5 @@ the same hover card design as elsewhere."
 - `pnpm build` passes; unit tests, type-check, lint without new warnings.
 - End-to-end: the tests of the result list, the layout and the + menu pass, with new tests for
   the number of hits (counted against the marked words and against the viewer), the order
-  buttons and the card of a settlement. Then a full run: see the pull request.
+  buttons and the card of a settlement. Then a full run: all 452 passed.
+- Screenshots are in `docs/screenshots/task-18/`.
