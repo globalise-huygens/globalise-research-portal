@@ -14,3 +14,4 @@ export { getSVGElement } from './util/getSVGElement';
 export * from './linkedart';
 export * from './PresentationFamily.ts';
 export * from './document/ManifestMetadataSlice.ts';
+export { getErrorMessage, type ErrorMessage } from './util/getErrorMessage';
