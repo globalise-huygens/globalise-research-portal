@@ -1,3 +1,4 @@
+import { toPersistentUri } from '@globalise/common/uri';
 import { IconCopy, ObjectCardAction } from '@globalise/design';
 
 type CardCopyActionProps = {
@@ -7,7 +8,7 @@ type CardCopyActionProps = {
 
 export function CardCopyAction({ uri, label = 'Copy URI' }: CardCopyActionProps) {
   function handleCopy() {
-    navigator.clipboard.writeText(uri).catch(console.error);
+    navigator.clipboard.writeText(toPersistentUri(uri)).catch(console.error);
   }
 
   return (

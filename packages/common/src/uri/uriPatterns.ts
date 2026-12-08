@@ -2,6 +2,20 @@ export const handle = 'hdl:20.500.14722';
 export const idBase = `https://id.globalise.nl/${handle}`;
 export const thesaurusBase = `${idBase}/thesaurus:`;
 
+const legacyIdBase = `https://data.globalise.huygens.knaw.nl/${handle}`;
+
+/** Use the persistent host when sharing an identifier from the legacy ID host. */
+export function toPersistentUri(uri: string): string {
+  if (
+    uri === legacyIdBase
+    || uri.startsWith(`${legacyIdBase}/`)
+    || uri.startsWith(`${legacyIdBase}?`)
+    || uri.startsWith(`${legacyIdBase}#`)
+  ) {
+    return `${idBase}${uri.slice(legacyIdBase.length)}`;
+  }
+  return uri;
+}
 
 export function matchUri<T extends keyof UriGroups>(
   type: T,
