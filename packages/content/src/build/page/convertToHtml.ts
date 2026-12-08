@@ -1,12 +1,23 @@
 import { unified } from 'unified';
 import remarkRehype from 'remark-rehype';
 import rehypeRaw from 'rehype-raw';
-import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+import rehypeSanitize, { defaultSchema, type Options } from 'rehype-sanitize';
 import type { Root as HtmlRoot } from 'hast';
 import type { Root as MarkdownRoot } from 'mdast';
 import type { VFile } from 'vfile';
 
-const sanitizeSchema = { ...defaultSchema, clobberPrefix: '' };
+const sanitizeSchema: Options = {
+  ...defaultSchema,
+  clobberPrefix: '',
+  attributes: {
+    ...defaultSchema.attributes,
+    img: [
+      ...(defaultSchema.attributes?.img ?? []),
+      ['loading', 'eager', 'lazy'],
+      ['decoding', 'async', 'sync', 'auto'],
+    ],
+  },
+};
 
 const converter = unified()
   .use(remarkRehype, { allowDangerousHtml: true })

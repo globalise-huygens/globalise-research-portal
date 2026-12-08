@@ -27,6 +27,17 @@ describe(buildPage.name, () => {
     expect(issues).toEqual([]);
   });
 
+  it('keeps safe author image hints through sanitization and defaults later images to lazy', async () => {
+    const body = '<img src="/assets/first.jpg">\n\n'
+      + '<img src="/assets/second.jpg" loading="eager" decoding="sync">\n\n'
+      + '<img src="/assets/third.jpg" loading="invalid" onerror="alert(1)">';
+    const { page } = await buildPage(createSource(createMarkdown(frontMatter, body)));
+    const html = toHtml(page!.tree);
+    expect(html.match(/loading="[^"]+"/g)).toEqual(['loading="eager"', 'loading="eager"', 'loading="lazy"']);
+    expect(html).toContain('decoding="sync"');
+    expect(html).not.toContain('onerror');
+  });
+
   it('reports both error and warning', async () => {
     const fields = frontMatter.replace('slug: foo-bar', 'slug: Foo Bar');
     const body = 'Lorem [ipsum](dolor.md)';

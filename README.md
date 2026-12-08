@@ -53,6 +53,18 @@ To use an installed Google Chrome instead, run `PLAYWRIGHT_CHANNEL=chrome pnpm s
 The generator uses the existing e2e Playwright dependency; it is not needed by
 the production app. Inspect the regenerated PNG before committing it.
 
+Content pages also emit schema.org JSON-LD: `BlogPosting` for archived posts,
+`Article` for guides, tutorials and themes, and `WebPage` for other content. The
+homepage emits `WebSite`. Blog bylines and publication dates come from the same
+fields used by the page; absent facts are omitted rather than inferred.
+
+The content build reserves space for body images using local image dimensions or
+a bounded HTTPS header probe (at most a 128 KB buffer, a five-second timeout,
+four concurrent requests, and a cache shared across the build). Unreadable or
+unavailable remote dimensions produce a warning and leave the image usable.
+The first body image stays eager; later images use native lazy loading. Explicit
+author loading and decoding hints are preserved. Hero images remain eager.
+
 The repository currently disallows all crawling in `robots.txt`. Canonical URLs,
 a production XML sitemap, and production crawling rules still need an agreed
 public domain and indexing policy before launch.

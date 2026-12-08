@@ -1,3 +1,4 @@
+import { contentStructuredData } from './contentStructuredData.ts';
 import { handle } from '@globalise/common/uri';
 import type { PageMetadata, RouterSetup } from '@globalise/router';
 
@@ -50,11 +51,16 @@ export function contentPageMetadata(loaderData: unknown): PageMetadata {
   if (!meta || typeof meta !== 'object' || !('title' in meta) || typeof meta.title !== 'string') {
     return fallback;
   }
+  const title = meta.title.replaceAll('GLOBALISE', 'Globalise');
+  const description = 'summary' in meta && typeof meta.summary === 'string'
+    ? meta.summary.replaceAll('GLOBALISE', 'Globalise') : undefined;
+  const structuredData = contentStructuredData({ ...meta, title, summary: description });
   return {
-    title: `${meta.title} · Globalise`,
-    description: 'summary' in meta && typeof meta.summary === 'string' ? meta.summary : undefined,
-    type: 'type' in meta && meta.type === 'archived-post' ? 'article' : 'website',
-    ...('hero' in meta ? heroImage(meta.hero, meta.title) : {}),
+    title: `${title} · Globalise`,
+    description,
+    type: structuredData['@type'] === 'WebPage' ? 'website' : 'article',
+    ...('hero' in meta ? heroImage(meta.hero, title) : {}),
+    structuredData,
   };
 }
 
@@ -65,7 +71,7 @@ function heroImage(hero: unknown, title: string): Pick<PageMetadata, 'image'> {
   return {
     image: {
       src: hero.src,
-      alt: 'alt' in hero && typeof hero.alt === 'string' && hero.alt.trim() ? hero.alt : title,
+      alt: 'alt' in hero && typeof hero.alt === 'string' && hero.alt.trim() ? hero.alt.replaceAll('GLOBALISE', 'Globalise') : title,
     },
   };
 }
