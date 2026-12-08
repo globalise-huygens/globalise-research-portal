@@ -31,7 +31,13 @@ export function getLinkedObjectCardHref(body: EntityBody): string | undefined {
 
 export function getLinkedObjectCardUri(body: EntityBody): string | undefined {
   const subject = getEntitySubject(body);
-  const uri = getEquivalentTarget(subject)?.id ?? subject?.id;
+  // Commodity names are classifications of a Dimension. The linked commodity
+  // is recorded on that dimension's unit, rather than on the dimension itself.
+  const commodityUnit = body.classified_as.id === 'ner:cmty_name' && subject?.type === 'Dimension'
+    ? findByPath(subject, ['unit'])[0]
+    : undefined;
+  const uri = getEquivalentTarget(commodityUnit)?.id
+    ?? getEquivalentTarget(subject)?.id ?? subject?.id;
   if (!uri || uri.includes('#') || uri.includes('/annotations:')) {
     return undefined;
   }
