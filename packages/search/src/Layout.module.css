@@ -59,15 +59,8 @@
         top: calc(0px - var(--bar-height, 6rem));
     }
 
-    /* The row under the bar has room for one line, so that the page stays where it is when the
-       reading of the query comes and goes, or another tab is opened. A phone, upright or on its
-       side, keeps no room */
     .under-bar {
         min-width: 0;
-
-        @media (width >= 48rem) and (height >= 34rem) {
-            min-height: var(--s28, 28px);
-        }
     }
 
     /* The variants on a phone, under the bar */
@@ -90,6 +83,13 @@
         gap: 0 var(--s24, 24px);
         min-width: 0;
         padding-top: var(--s4, 4px);
+
+        /* The line has its height with nothing on it too, so that the page stays where it is
+           when the reading of the query comes and goes, or another tab is opened. A phone,
+           upright or on its side, keeps no room */
+        @media (width >= 48rem) and (height >= 34rem) {
+            min-height: var(--s32, 32px);
+        }
 
         > :last-child {
             margin-left: auto;

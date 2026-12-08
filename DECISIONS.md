@@ -5969,3 +5969,19 @@ example origin … it works just fine in Firefox and Safari".
   no icon says it.
 - **Downloads.** Advice given on the result set of a tab as CSV or JSON, and, outside this
   work, on the scan, the text and the annotations of the viewer.
+
+### 304. Checks of task 18, and a question about the number of snippets
+
+- `pnpm build` passes: 1,469 unit tests, type-check, lint with 16 warnings, none new.
+- **End-to-end, a full run: 448 of 449 passed.** The one that failed was right: on a tab
+  without a reading of the query, and without words to expand, the tabs were 4px higher than
+  on the Documents tab, because the line under the bar had lost its fixed height in the change
+  of decision 301. The line has its height again with nothing on it; the test and the tests
+  of the layout pass (42). No second full run.
+- **"27 snippets" in the list and "Search hits 1 of 29" in the viewer** (Lodewijk, for
+  `slav* banda`): both are right, and they count different things. A snippet is a passage of
+  about 200 characters, and hits that are close together are in one snippet (decision 243);
+  the viewer counts the marked words. In this document two snippets have two hits each
+  ("slaven … slaven", "slaven … slavinnen"): 27 passages, 29 words. Checked by counting the
+  marks in all 27 snippets. Not changed; the line under the snippets could say both
+  ("27 snippets, 29 hits") if that is wanted.
