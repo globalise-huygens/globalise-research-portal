@@ -6317,3 +6317,13 @@ changes `searchQueryOptions.ts`, which this task does not touch.
   page, the order, a filter or another tab; one for the next query; none for a query with an
   error. By hand, with `SEARCH_LOG_DB` set: the entries are in the database, and the command
   in ARCHITECTURE.md ("Reading it") copies it to one file.
+
+### 323. The log folder on the server, where Docker runs rootless
+
+- Setting up the stack (8 December 2026), `chown 1001:1001` on the folder of the log was not
+  enough: the container could not write to it. Docker on the server runs rootless as
+  `svc-docker` (host uid 1001), so root in the container is `svc-docker`, and the user of the
+  app, uid 1001 in the container, is host uid 101000 (100000 from `/etc/subuid`, plus 1000).
+  That uid got access with an ACL, the default ACL included, so that the `-wal` and `-shm`
+  files that SQLite makes are writable too. ARCHITECTURE.md ("The query log") has both ways;
+  this adds to decision 321, which assumed the uids of the container and the host are the same.

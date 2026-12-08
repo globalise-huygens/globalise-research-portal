@@ -1149,8 +1149,16 @@ packages/search/src/queryLog/
   development and the tests. The server opens it at the first search, and creates the table
   `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`). In
   `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
-  the app (uid 1001) must be able to write to. When the database can't be opened, the server
-  says so once, and the search goes on without a log.
+  the app (uid 1001 in the container) must be able to write to. When the database can't be
+  opened, the server says so once, and the search goes on without a log.
+- **The folder on the server.** Which host user uid 1001 of the container is depends on Docker:
+  with a Docker that runs as root it is uid 1001 (`sudo chown 1001:1001 logs`). The server of
+  globalise.nl runs Docker rootless, as `svc-docker`: there uid 1001 of the container is the
+  start of the range of `svc-docker` in `/etc/subuid` plus 1000 (101000 on 8 December 2026),
+  and root of the container is `svc-docker` itself. The folder
+  `/data/globalise-research-portal/logs` gives that uid access, also to new files:
+  `sudo setfacl -m u:101000:rwx -m d:u:101000:rwx logs`. Check it with
+  `docker exec <container> sh -c 'touch /logs/test && rm /logs/test'`.
 - **Four replicas at once.** Each process of the app has its own connection to the same file,
   in WAL mode: writers wait for each other, readers never wait. A writer waits at most a second
   (`timeout`); then it drops its entry with a warning, so that a search never waits for its
