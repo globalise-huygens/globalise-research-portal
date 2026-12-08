@@ -49,6 +49,15 @@
             font-family: var(--font-serif);
         }
 
+        .titleLink {
+            color: inherit;
+            text-decoration: none;
+
+            &[href]:hover {
+                text-decoration: underline;
+            }
+        }
+
         ul.metadata {
             display: inline;
             list-style-type: none;

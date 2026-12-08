@@ -1,20 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { isVisible } from './isVisible';
+import { isContained } from './isContained';
 
 const container = withBounds(100, 500);
 
-describe('isVisible', () => {
+describe('isContained', () => {
   it('is true when the element fits within the container', () => {
-    expect(isVisible(container, withBounds(200, 300))).toBe(true);
+    expect(isContained(withBounds(200, 300), container)).toBe(true);
   });
 
   it('is false when the element sticks out above or below the container', () => {
-    expect(isVisible(container, withBounds(50, 150))).toBe(false);
-    expect(isVisible(container, withBounds(450, 550))).toBe(false);
+    expect(isContained(withBounds(50, 150), container)).toBe(false);
+    expect(isContained(withBounds(450, 550), container)).toBe(false);
   });
 
   it('is false when the element is hidden behind the top inset', () => {
-    expect(isVisible(container, withBounds(120, 200), 40)).toBe(false);
+    expect(isContained(withBounds(120, 200), container, 40)).toBe(false);
   });
 });
 

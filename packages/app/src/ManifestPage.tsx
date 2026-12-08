@@ -16,21 +16,17 @@ import {
   getManifestSearchState,
   highlightDocumentQueryOptions,
 } from '@globalise/search';
-import { Spinner } from '@globalise/design';
+import { Spinner, toast } from '@globalise/design';
 import {
-  ManifestDropdown,
   ManifestViewer,
-  type ErrorMessage,
-  useCollectionManifests,
   ManifestLoader,
 } from '@globalise/manifest';
 import { ViewerProvider } from '@knaw-huc/osd-iiif-viewer';
 import {
   getRouteApi,
   toCanvasHref,
-  toManifestHref,
 } from '@globalise/router';
-import { createCanvasId, createManifestId, handle, idBase, isPageRef, parseCanvasId } from '@globalise/common/uri';
+import { createCanvasId, createManifestId, handle, isPageRef, parseCanvasId } from '@globalise/common/uri';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { annotationPageUrl, loadAnnotationPage, findTextRanges, isEntity } from '@globalise/common/annotation';
@@ -44,8 +40,6 @@ import type { ManifestRoute } from './share/ManifestRoute';
 import { useResolveManifestRoute } from './share/useResolveManifestRoute';
 
 const route = getRouteApi(`/${handle}/inventory:{$}`);
-
-const collectionUrl = `${idBase}/inventory:collection`;
 
 const noHits: HtrHit[] = [];
 
@@ -89,17 +83,23 @@ export function ManifestPage() {
   const sharedRoute: ManifestRoute = annotation && isPageRef(viewer)
     ? { type: 'scan', ref: viewer, annotation }
     : toManifestRoute(sharableRoute, browsedHitIndex);
-  const share = createShareLink(sharedRoute, window.location.origin, annotation ? 'Copy link to this corpus mention' : shareLabels[sharedRoute.type]);
+  const { href: shareHref, label: shareLabel } = createShareLink(sharedRoute, window.location.origin, annotation ? 'Copy link to this corpus mention' : shareLabels[sharedRoute.type]);
+  const share = useMemo(() => ({ href: shareHref, label: shareLabel }), [shareHref, shareLabel]);
 
-  let error: ErrorMessage | undefined = undefined;
+  const isLoading = !isResolved || isHighlighting || isReferenceLoading;
+  let error: string | undefined = undefined;
   if (annotation && !isReferenceLoading && !referenceHits.length) {
-    error = { message: 'Corpus mention could not be located. Showing the source scan.' };
+    error = 'Corpus mention could not be located. Showing the source scan.';
   } else if (searchState && locatedHitIndex === null) {
     const showing = activeHitCanvasId ? 'first hit' : 'first page in document';
-    error = { message: `Search result could not be located: showing ${showing}.` };
+    error = `Search result could not be located: showing ${showing}.`;
   }
 
-  const allManifests = useCollectionManifests(collectionUrl);
+  useEffect(() => {
+    if (!isLoading && error) {
+      toast(error);
+    }
+  }, [isLoading, error]);
 
   useEffect(() => {
     if (annotation) {
@@ -181,30 +181,13 @@ export function ManifestPage() {
     });
   }
 
-  function handleManifestChange(manifest: string) {
-    const href = toManifestHref(manifest, {});
-    if (href) {
-      void navigate({ href });
-    }
-  }
-
   return (
     <ViewerProvider>
       <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
-        {!isResolved || isHighlighting || isReferenceLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+        {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
           <ManifestViewer
-            initialCanvasId={initialCanvasId}
             showSearchHitNavigation={!annotation}
-            error={error}
             share={share}
-            onClose={() => void navigate({ to: '/' })}
-            topLeft={
-              <ManifestDropdown
-                manifests={allManifests}
-                selected={manifestUrl}
-                onChange={handleManifestChange}
-              />
-            }
           />
         )}
         <ManifestClassifiedPreview/>
