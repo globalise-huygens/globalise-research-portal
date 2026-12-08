@@ -12,10 +12,18 @@
     /* The panel of the filters, as wide as the sidebar of the viewer */
     --filters-width: clamp(17rem, var(--sidebar-width, 22rem), 22rem);
 
+    /* Where what is under the bar sticks: under the bar, or at the top of the view while the bar
+       is hidden (a small screen that scrolls down, utils/useStickyHeights.ts) */
+    --bar-offset: var(--bar-height, 6rem);
+
     display: flex;
     width: 100%;
     min-height: 100%;
     flex-direction: column;
+
+    &[data-bar-hidden] {
+        --bar-offset: 0px;
+    }
 
     @media (width >= 48rem) {
         --search-pad: var(--s24, 24px);
@@ -37,17 +45,27 @@
         padding: var(--s12, 12px) var(--search-pad) var(--s8, 8px);
         background: var(--color-neutral-900, #262626);
 
+        @media (prefers-reduced-motion: no-preference) {
+            transition: top 180ms ease-out;
+        }
+
         @media (width < 48rem) {
             padding-block: var(--s8, 8px) var(--s4, 4px);
         }
     }
 
+    /* Hidden: it sticks above the view, by its own height */
+    &[data-bar-hidden] .bar {
+        top: calc(0px - var(--bar-height, 6rem));
+    }
+
     /* The row under the bar has room for one line, so that the page stays where it is when the
-       reading of the query comes and goes, or another tab is opened. A phone keeps no room */
+       reading of the query comes and goes, or another tab is opened. A phone, upright or on its
+       side, keeps no room */
     .under-bar {
         min-width: 0;
 
-        @media (width >= 48rem) {
+        @media (width >= 48rem) and (height >= 34rem) {
             min-height: var(--s28, 28px);
         }
     }
@@ -66,10 +84,12 @@
     .about-query {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-end;
+        /* The texts of both are on one line: each is as high as the line, with its text in the middle */
+        align-items: center;
         justify-content: space-between;
         gap: 0 var(--s24, 24px);
         min-width: 0;
+        padding-top: var(--s4, 4px);
 
         > :last-child {
             margin-left: auto;

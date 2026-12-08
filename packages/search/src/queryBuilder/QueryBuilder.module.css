@@ -324,6 +324,20 @@
         }
     }
 
+    /* What the line says before an item is chosen: for a pointer, which can be on an item
+       without choosing it, and for a finger, which can't */
+    @media (hover: hover) {
+        .for-touch {
+            display: none;
+        }
+    }
+
+    @media (hover: none) {
+        .for-pointer {
+            display: none;
+        }
+    }
+
     /* "Try", and the example */
     button.example {
         gap: var(--s8, 8px);

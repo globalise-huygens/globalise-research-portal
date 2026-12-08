@@ -50,6 +50,11 @@ describe('requests', () => {
       const seconds = await secondsUntil(ofResults, since);
       expect(seconds).toBeGreaterThan(9);
       expect(seconds).toBeLessThan(notLongAfter);
+      // In the vermilion that the viewer has for an error, with a button as the viewer's "Dismiss"
+      // (Lodewijk, 8 December: "Try again" was a turquoise link)
+      await expect(ofResults).toHaveCSS('color', 'rgb(255, 118, 100)');
+      await expect(retry(ofResults)).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(retry(ofResults)).toHaveClass(/tool-button/);
 
       for (const label of facetLabels) {
         await expect(facet(page, label).getByRole('alert')).toContainText(noAnswer);

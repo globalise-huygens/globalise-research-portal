@@ -5882,3 +5882,90 @@ it was, "b + c", and "a". Lodewijk: "yes, build both as drawn".
 - Seven tests of the + menu failed on the first version of the folding, which folded at every
   key: that is how decision 296 came to fold for a value only.
 - The screenshots in `docs/screenshots/task-17/` are those of the page as it is now.
+
+## Lodewijk's comments of 8 December 2026 (task 18)
+
+Branch `search-vibe-18-scroll-and-small-screens`. GitHub Actions was back: the merge of pull
+request #37 was built 12 minutes after it (19:45 UTC) and published `:search-vibe`.
+
+### 298. Before the work
+
+- Open upstream pull requests that touch `packages/search` or `packages/searchfield`: #358,
+  #356, #340, #289, #282 and #281, as in decision 275, and #357 (BasLee, 7 December): every
+  failed query and every promise that is rejected becomes a toast, in the `Popover` of the kind
+  `warning` of the design package, and the viewer's own error message goes. It changes three
+  lines of `Facet.tsx`. Decision 301 takes the same vermilion for the messages of the search;
+  once #357 is in, a failed request of the search shows a toast as well as its message with
+  "Try again" in place, and the sync then has to decide whether both stay.
+  Upstream `main` gained #328 (the viewer); not brought in here.
+- The indexes are not touched by this task.
+
+### 299. The end of the filters could not be reached (changes the height of the panel of decision 279)
+
+"scroll in the filters doesn't always work … currently you cannot get to the lower part of the bar".
+
+- **The cause**: the panel was as high as the view under the search bar, which is right once
+  it sticks. At the top of the page it starts lower, under the tabs, so its last 60px were
+  under the screen, and 105px on a phone on its side. The page had to scroll to bring them up,
+  the list did not hand its scrolling on to the page (`overscroll-behavior: contain`), and with
+  few results the page had little to scroll.
+- **Now** the panel is as high as the view has room from where the panel is
+  (`utils/useTopInView.ts`): its end is at the end of the screen at every position of the
+  page. And at the end of the list the page scrolls on.
+- On a low screen the two lines that explain the box and the + are left out of the head of the
+  panel, and the empty line under the bar is not kept: the filters need the room.
+
+### 300. On a small screen the bars go away while the page scrolls down
+
+"on my mobile in landscape … the sticky search takes up too much room => make it disappear when
+you scroll down and reappear when you scroll up => also on mobile in portrait … the two sticky
+bars".
+
+- A small screen is one below 48rem wide (the phone layout) or below 34rem high (a phone on
+  its side, which has the layout of a large screen). There the search bar and, upright, the
+  row of the filters stick above the view while the page scrolls down, and come back when it
+  scrolls up by 12px, at the top of the page, and when something is typed in the bar.
+- The bar stays while the + menu is open. When it goes, the focus leaves it: the keyboard of a
+  phone goes with it.
+- On a phone on its side the panel of the filters gets the room of the bar.
+- A large screen keeps the bar: there it is a small part of the view.
+
+### 301. Small things
+
+- **"+ Add 1700–1750 to the search"** under the date is in the size of the values of the
+  other filters (12px; it was 14px).
+- **"Tap an item"** in the + menu on a screen without a pointer (`hover: none`), for "Point at
+  an item": a finger can't point without choosing.
+- **The reading of the query and the variants are at one height.** They were lined up by
+  their bottoms, and the variants have a checkbox that is higher than a line of text. Both are
+  as high as the line now, with their text in its middle (within a pixel, measured).
+- **A message of a request that failed is as an error in the viewer**: its text in vermilion
+  (the viewer's `Popover` of the kind `warning`), and "Try again" a plain button of the design
+  package, as the viewer's "Dismiss", with a thin line around it. It was white text with a
+  turquoise link, which is the look of a link, not of an error. The shade is `vermilion-400`
+  on the dark ground (the viewer's 500 is 4.0 to 1 on the grey of the filters) and
+  `vermilion-700` on the paper of a result.
+
+### 302. An error in Chrome in the + menu
+
+"in Chrome I get an error when in the + menu I click for example place and then click for
+example origin … it works just fine in Firefox and Safari".
+
+- In Chrome `scrollIntoView()` returns a promise since this autumn. An effect of the menu,
+  written as an arrow without a block, returned what the scrolling returns, and React takes
+  what an effect returns for its clean-up: the next click called a promise as a function, and
+  the page fell over. The effect is a block now. The bundled Chromium of the tests is older
+  and did not have it; the installed Chrome showed it.
+- A test gives the page a `scrollIntoView` that returns a promise; it fails without the fix.
+- No other effect of the search returns a value; the viewer's effects of this form return
+  nothing.
+
+### 303. Asked for advice, not built: the order buttons, and downloads
+
+- **The order of the results in less room.** Advice given: three buttons for the documents,
+  "Relevance", one for the date that turns from oldest first to newest first when pressed
+  again (with an arrow up or down), and "Inv. no."; the tabs with records get the first two.
+  The design package has no sort icon; an arrow is a letter (↑ ↓). Relevance keeps its word:
+  no icon says it.
+- **Downloads.** Advice given on the result set of a tab as CSV or JSON, and, outside this
+  work, on the scan, the text and the annotations of the viewer.

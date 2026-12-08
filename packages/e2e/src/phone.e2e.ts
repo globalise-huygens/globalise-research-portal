@@ -270,6 +270,8 @@ describe('the filters on a phone', () => {
 
     // "Add … to the search" is a line of text, without the border of a button of the browser
     await expect(date.getByTestId('add-to-search')).toHaveCSS('border-top-width', '0px');
+    // In the size of the values of the other filters (Lodewijk, 8 December: it was too big)
+    await expect(date.getByTestId('add-to-search')).toHaveCSS('font-size', '12px');
 
     // A tap on a bar selects its years: the chip and the two fields say which
     await date.locator('svg g[role="button"]').nth(4).tap();

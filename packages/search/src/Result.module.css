@@ -3,6 +3,8 @@
 .resultCard {
     --search-link: var(--interaction-teal, #125e64);
     --search-muted: var(--color-neutral-700, #4d4d4d);
+    --search-error: var(--color-vermilion-700, #b32d1d);
+    --search-on-ground: var(--color-brand-black, #0c0a09);
 
     display: flex;
     flex-direction: row;

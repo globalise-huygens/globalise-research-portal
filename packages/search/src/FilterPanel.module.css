@@ -1,15 +1,26 @@
+/* The place of the panel: the column next to the results, as high as they are */
+.place {
+    min-width: 0;
+    align-self: stretch;
+}
+
 /* The panel of the filters, as the sidebar of the viewer: grey, against the left side. It sticks
-   under the search bar and is as high as the rest of the view at most: its heading and its search
-   field stay, and the filters scroll under them */
+   under the search bar and is as high as the view has room for, from where it is on the screen
+   (`--panel-top`, utils/useTopInView.ts): its heading and its search field stay, the filters
+   scroll under them, and the last filter is always within reach */
 .panel {
     position: sticky;
     z-index: 1;
-    top: var(--bar-height, 6rem);
+    top: var(--bar-offset, 6rem);
     display: flex;
     min-width: 0;
-    max-height: calc(var(--view-height, 100dvh) - var(--bar-height, 6rem));
+    max-height: calc(var(--view-height, 100dvh) - var(--panel-top, var(--bar-offset, 6rem)));
     flex-direction: column;
     background: var(--color-neutral-800, #363636);
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: top 180ms ease-out;
+    }
 }
 
 .head {
@@ -74,11 +85,19 @@
     }
 }
 
+/* A low screen, such as a phone on its side: the head of the panel is its heading and its search
+   field, so that the filters have what room there is */
+@media (height < 34rem) {
+    .panel .legend {
+        display: none;
+    }
+}
+
+/* At the end of the list the page scrolls on, as it does at the end of a list of values */
 .list {
     min-height: 0;
     flex: 1 1 auto;
     overflow: hidden auto;
-    overscroll-behavior: contain;
     scrollbar-color: var(--color-neutral-600, #666) transparent;
     scrollbar-width: thin;
 }
@@ -88,7 +107,7 @@
 .row {
     position: sticky;
     z-index: 2;
-    top: var(--bar-height, 4rem);
+    top: var(--bar-offset, 4rem);
     display: flex;
     flex: none;
     align-items: center;
@@ -153,6 +172,17 @@
 }
 
 /* The filters come in from the left, where their button is */
+/* While the bars are hidden the row of the filters sticks above the view, as the bar does */
+[data-bar-hidden] .row {
+    top: -5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .row {
+        transition: top 180ms ease-out;
+    }
+}
+
 .drawer {
     width: min(22rem, calc(100% - var(--s32, 32px)));
     height: 100%;
@@ -186,6 +216,11 @@
     height: 100%;
     flex-direction: column;
     outline: none;
+
+    /* In the panel of a phone the list is all that scrolls */
+    .list {
+        overscroll-behavior: contain;
+    }
 }
 
 /* The chips of the selected filters (Selection.module.css), in a bar at the end of the panel, on

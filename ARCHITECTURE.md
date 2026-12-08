@@ -841,9 +841,15 @@ packages/search/src/
     in a panel is drawn once: `Tabs` of `react-aria-components` also draws its children out of
     sight, to collect the tabs, and a `Tree` can't be drawn there.
   - `utils/useStickyHeights.ts` measures the bar and the scroller and sets `--bar-height` and
-    `--view-height` on the page. The panel of the filters sticks at `--bar-height` and is
-    `--view-height` minus `--bar-height` high at most; on a phone the row with the button of
-    the filters sticks there.
+    `--view-height` on the page. On a small screen (below 48rem wide, or below 34rem high: a
+    phone on its side) it also follows the scrolling: down hides the bars (`data-bar-hidden`
+    on the page, which makes `--bar-offset` 0 and lets the bar and the row of the filters
+    stick above the view), up shows them, as does typing in the bar; the bar stays while the +
+    menu is open (`data-stays`). What sticks under the bar sticks at `--bar-offset`.
+  - `utils/useTopInView.ts` gives the panel of the filters `--panel-top`: where its place is
+    in the view, and no higher than `--bar-offset`. The panel is `--view-height` minus that
+    high at most, so it ends at the end of the screen before it sticks too. It hears of a
+    change of the bars through an event on the page (`stickyChange`).
   - **Buttons** have the corners and the colours of the viewer's. A group of which one is
     chosen is `toggle-group`/`toggle` of the design package with `Segmented.module.css`, which
     lets the group wrap on a narrow screen and keeps its round corners (the line around it is

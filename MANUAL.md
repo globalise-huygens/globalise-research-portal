@@ -44,6 +44,9 @@ glob-portal-infomodel#124) is made from this file.
    and more. See "Tabs" below.
 7. Under the tabs are the filters of the open tab, next to its results. See "Filters" below.
 
+On a small screen (a phone, upright or on its side) the bar goes away while you scroll down, to
+leave the screen to the results, and comes back as soon as you scroll up a little or type.
+
 The search bar is as wide as the page and **stays at the top** while you scroll through the
 results, with the line under it: how your query is read, and at its end the variants of your
 words that are searched too; the search field of the filters stays at the
@@ -938,7 +941,9 @@ the **+** adds the value to the search bar, for every tab (see "Add to search").
   or all with "Clear … filters"; the query stays. Every tab remembers its own filters: go to
   another tab and back, and they are still there.
 - **The panel of the filters stays on the screen** while the results scroll, under the search
-  bar. Its heading and its search field stay at its top, and the filters scroll under them.
+  bar. Its heading and its search field stay at its top, and the filters scroll under them. The
+  panel ends at the end of the screen, so its last filter is always within reach; at the end of
+  the filters the page itself scrolls on.
 - On a small screen the filters open with the button in front of their search field, under the
   tabs.
 
@@ -1056,6 +1061,9 @@ sideways.
 - **The search bar** has the **+** of the menu in front and one button behind it, the magnifying
   glass: it opens a menu with Search, Undo, Redo and Clear. The Go or Enter key of the keyboard
   searches too. Suggestions and the + menu open under the bar, over the width of the screen.
+- **The search bar and the row of the filters go away while you scroll down**, and come back
+  when you scroll up a little, or type. On a phone on its side the filters are next to the
+  results, as on a large screen, and get the room of the bar while it is away.
 - **The variants** ("Expand words") are under the search bar and scroll away with the page: the
   bar that stays is the bar itself and the line that reads your query. Which results are shown
   and their order are above the list.
