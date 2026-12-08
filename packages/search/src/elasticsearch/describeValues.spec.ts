@@ -112,7 +112,8 @@ describe(describeValues.name, () => {
 
     const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [], [asked, 'anything-94', 'https://example.org/x']);
 
-    expect(describe(asked)).toEqual({ label: 'Place types' });
+    // Its pill has its id as the index has it
+    expect(describe(asked)).toEqual({ label: 'Place types', pill: `@{collection|${encodeURIComponent(asked)}|Place%20types}` });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -130,7 +131,7 @@ describe(describeValues.name, () => {
 
     const describe = await describeValues(elasticWith([]).elastic, facetOf('concepts', 'collection'), [uri('thesaurus:scheme-1'), uri('thesaurus:scheme-2')]);
 
-    expect(describe(uri('thesaurus:scheme-1'))).toEqual({ label: 'Commodities' });
+    expect(describe(uri('thesaurus:scheme-1'))).toMatchObject({ label: 'Commodities' });
     expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();
     expect(fetch.mock.calls[0][0]).toMatch(/\/thesaurus:scheme-1$/);
   });

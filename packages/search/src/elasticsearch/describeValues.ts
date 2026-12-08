@@ -37,7 +37,11 @@ export default async function describeValues(
       return describeRecords(elastic, facet.pill, values, asked);
     case 'schemes': {
       const labels = await findSchemeLabels([...values, ...asked.filter(isThesaurusAddress)]);
-      return (value) => (labels.has(value) ? { label: labels.get(value)! } : undefined);
+      // The pill of a scheme has its id as the index has it, which is how the concepts name it
+      return (value) => {
+        const label = labels.get(value);
+        return label ? { label, pill: facet.pill && toPill(facet.pill, value, label) } : undefined;
+      };
     }
   }
 }
@@ -142,7 +146,7 @@ const isThesaurusAddress = (value: string) => /^(https:\/\/[\w.-]+\/hdl:[\d.]+\/
  * read has no label now, and is asked for again the next time. When none can be read the thesaurus
  * is not there: that is a failure, not a facet without values.
  */
-async function findSchemeLabels(ids: readonly string[]): Promise<Map<string, string>> {
+export async function findSchemeLabels(ids: readonly string[]): Promise<Map<string, string>> {
   const asked = [...new Set(ids)].slice(0, maxSchemes);
   const labels = await Promise.all(asked.map(async (id) => {
     const uuid = toRecordId(id).localId;

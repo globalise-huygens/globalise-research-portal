@@ -17,6 +17,9 @@ export type ResolvedQuery = {
   names: Record<string, string[]>;
   // The picked record, or the records with a name, for the records that name them
   records: Record<string, RecordReference[]>;
+  // The values of a field whose label has the text of the pill: the schemes of the thesaurus,
+  // which the index names by their id
+  values: Record<string, string[]>;
 };
 
 /** How other records name a record: by its own identifier, or by an address of it elsewhere */
@@ -29,4 +32,4 @@ export type RecordReference = {
   identifiers: string[];
 };
 
-export const nothingResolved: ResolvedQuery = { concepts: {}, names: {}, records: {} };
+export const nothingResolved: ResolvedQuery = { concepts: {}, names: {}, records: {}, values: {} };

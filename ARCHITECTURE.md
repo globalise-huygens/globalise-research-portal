@@ -94,14 +94,16 @@ packages/search/src/
     ResultsGlobe.tsx        the places of the results on a globe, with the card of a place
     RecordPreview.tsx, recordCard.tsx
                             the card of a record, when the pointer is on a value of a facet
-  SettlementPreview.tsx     the card of the place that a document was sent from, in its line of
-                            the result list: the place is read from the record of the document
-  ResultsHeader.tsx         query expansion
+  SettlementPreview.tsx     the settlement of a document in its line of the result list, as a
+                            place of the viewer's sidebar (`EntityTag`), with the card of that
+                            place: the place is read from the record of the document
+  ResultsHeader.tsx         what is said about how the documents are searched
   ResultTabs.tsx            the tabs with their counts; the filters and the results of the open
                             tab are inside its panel
   Results.tsx               a page of the result list of the open tab
     ResultsBar.tsx          which results are shown, and the order to pick: three buttons, of
-                            which the one for the date turns the order when pressed again
+                            which those for the date and the inventory number turn the order
+                            when pressed again (`TwoWayToggle`)
     Result.tsx              a row: date, title, one more line
     Pagination.tsx          the pages, with the browser of the viewer's scans
                             (`@globalise/manifest/navigation`), and how many results a page has
@@ -510,12 +512,12 @@ packages/search/src/
   fields/
     tabs.ts                 per tab: label, icon, Elasticsearch index, its date fields and the
                             fields of the second line of a result
-    fieldRegistry.ts        per field `search.<tab>`: how a tab with records searches it
+    fieldRegistry.ts        per field `search.<tab>`: how a tab searches it, when it can
   indices/
     index.ts                the index of every tab
+    whyNotSearched.ts       why a tab can't search a query: the reason for its dash
     records/
       index.ts              makes the index of a tab with records
-      whyNotSearched.ts     why a tab can't search a query: the reason for its dash
       compileRecordsQuery.ts
                             query tree + what was looked up + selected variants → Elasticsearch query
       toResult.ts, preferredLabel.ts
@@ -545,7 +547,12 @@ packages/search/src/
   records in another index, in their own names or as a whole value of a field), `link` (the
   records that name a record of another index: the ships with a place, or with an owner),
   `concept` (the records with the concept or a narrower one), `conceptRecord` (the concepts
-  themselves) and `years`. A field without a search for a tab can't be searched there.
+  themselves), `years` and `value` (the value as a whole value of a field: the country of a
+  place; with `labelled`, the id of a scheme or a collection of the thesaurus, which a typed
+  value is looked up for by the words of its label). A `record` search with `within` is also
+  the records within the picked one: a place on the Places tab, as `place:` is on every other
+  tab. A field without a search for a tab can't be searched there; that can be the documents
+  (`country:`, `scheme:`, `collection:` are about records alone, task 19).
 - **A concept or a place is found by the ways to it.** The ways of a record have every level
   above its own value. So a search for a concept finds the records with it or with a concept
   below it, and `place:` finds the records of a place and of the places within it, without a
@@ -557,7 +564,13 @@ packages/search/src/
   or an address elsewhere at a level of a way (`paths`).
 - **A tab searches a query only when every part of it applies** (`whyNotSearched`). That function
   runs in the browser for the dash and its reason, and on the server so that the tab is not
-  counted or searched.
+  counted or searched. It answers for every tab: a tab with records can't search what is about
+  the text of documents or a field of other records, the documents can't search a field that
+  has no `search.documents` in the registry. `readQuery` has no sentence for such a query.
+- **A place that is no record of ours** (a GeoNames address that the gazetteer does not have,
+  from the filter of places) is a pill with that address as its id (`isOwnRecord`,
+  `indices/pills.ts`). `resolveQuery` names it by that address without asking the index, so
+  the ways of the records find it; the documents search its label inside a tagged place.
 - **The lookups are per tab** (`resolveQuery(elastic, query, tab)`): a tab with records needs the
   concepts with a label and the records with a name. Only the text of the documents needs the
   concepts below a concept; those are read from the path fields that the registry names.
@@ -834,8 +847,8 @@ packages/search/src/
     (`.site-content` of the app). The page is a flex column, not a grid: a sticky part of a
     grid stays inside its own cell.
   - `ResultsHeader`: the notices about how the documents are searched. The query expansion
-    is in the bar since decision 295; its list of variants opens under the middle of the line
-    it is on (`anchorRef`). On a phone the expansion is under the bar, outside what sticks.
+    is in the bar since decision 295; its list of variants opens under the end of its own
+    line, on the right (decision 318). On a phone the expansion is under the bar, outside what sticks.
   - `ResultTabs`: the tabs, with a place at the end of their row (`ResultsBarSlotContext` in `ResultsBarSlot.ts`)
     into which `ResultsBar` draws itself with a portal: which results are shown, and their
     order. The row wraps, so on a narrower screen those are under the tabs; on a phone
@@ -843,14 +856,19 @@ packages/search/src/
     filters are inside `TabPanel` because they are of the open tab, and because only what is
     in a panel is drawn once: `Tabs` of `react-aria-components` also draws its children out of
     sight, to collect the tabs, and a `Tree` can't be drawn there.
-  - `utils/useStickyHeights.ts` measures the bar and the scroller and sets `--bar-height` and
-    `--view-height` on the page. On a small screen (below 48rem wide, or below 34rem high: a
-    phone on its side) it also follows the scrolling: down hides the bars (`data-bar-hidden`
-    on the page, which makes `--bar-offset` 0 and lets the bar and the row of the filters
-    stick above the view), up shows them, as does typing in the bar; the bar stays while the +
-    menu is open (`data-stays`). What sticks under the bar sticks at `--bar-offset`.
+  - The row of the tabs (`.tabs-row`, marked `data-sticky-row`) sticks under the bar since task
+    19 (decision 311), on the ground of the bar, with the room above the tabs inside it.
+  - `utils/useStickyHeights.ts` measures the bar, the row of the tabs and the scroller and sets
+    `--bar-height`, `--tabs-height` and `--view-height` on the page. On a small screen (below
+    48rem wide, or below 34rem high: a phone on its side) it also follows the scrolling: down
+    hides the bars (`data-bar-hidden` on the page, which makes `--bar-offset` and
+    `--tabs-offset` 0 and lets the bar, the row of the tabs and the row of the filters stick
+    above the view), up shows them, as does typing in the bar; the bar stays while the + menu
+    is open (`data-stays`). The row of the tabs sticks at `--bar-offset`; what is under it
+    (the panel of the filters, their row on a phone) at `--sticky-offset`, the sum of
+    `--bar-offset` and `--tabs-offset`.
   - `utils/useTopInView.ts` gives the panel of the filters `--panel-top`: where its place is
-    in the view, and no higher than `--bar-offset`. The panel is `--view-height` minus that
+    in the view, and no higher than where it sticks. The panel is `--view-height` minus that
     high at most, so it ends at the end of the screen before it sticks too. It hears of a
     change of the bars through an event on the page (`stickyChange`).
   - **Buttons** have the corners and the colours of the viewer's. A group of which one is
@@ -888,13 +906,14 @@ packages/search/src/
   - `Results.module.css` and `Result.module.css`: the list is the parchment that the viewer
     has around a scan (`--color-parchment-300`), a result a sheet of paper on it
     (`--color-parchment-50`) with black text. A result sets `--search-link` and
-    `--search-muted` to dark shades, so what is inside it (the snippets, "Show 3 more", a
+    `--search-muted` to dark shades, so what is inside it (the snippets, "Show all", a
     message with "Try again") can be read on paper without a rule of its own.
   - `SearchField.module.css`: the bar is a white field with the light theme of the editor (a
     dark cursor) and the dark shades of the palette for the parts of a query; its list of
     suggestions stays dark, as the menus of the viewer.
 - **The order** is by relevance, by inventory number on the tab with `archiveOrder` (the number
-  read from the text with a script, then the text, then the name of the document), or by date on
+  read from the text with a script, then the text, then the name of the document: so 1171A is
+  after 1170 and before 1172; `inventory-desc` is all three the other way round), or by date on
   the tabs with `dates`: a script sort on the
   earliest (oldest first) or latest (newest first) of the dates in both date fields, undated
   last (`indices/sorts.ts`). Both fields, because a record can have only a first or only a last

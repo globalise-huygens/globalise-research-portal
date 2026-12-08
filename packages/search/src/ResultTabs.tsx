@@ -4,14 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@globalise/router';
 import { cn, EntityTag } from '@globalise/design';
 import type { TabCount } from './elasticsearch/countTabs';
-import { defaultTab, isRecordsTab, tabDefinitions, type Tab } from './fields/tabs';
-import whyNotSearched from './indices/records/whyNotSearched';
+import { defaultTab, tabDefinitions, type Tab } from './fields/tabs';
+import whyNotSearched from './indices/whyNotSearched';
 import tabCountsQueryOptions from './queries/tabCountsQueryOptions';
 import { noSearch } from './utils/getSearchState';
 import { toCountText, toRoundedCountText, toShownTabs, toTabColumns } from './utils/shownTabs';
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
-import { stickyRowAttribute } from './utils/useStickyHeights';
 import { useAllTabsSearchState } from './utils/useGlobaliseSearchState';
 import Hint from './Hint';
 import RequestError from './RequestError';
@@ -62,13 +61,13 @@ export default function ResultTabs({ filters, children }: ResultTabsProps) {
     <Tabs className={classes.resultTabs} selectedKey={activeTab} keyboardActivation="manual"
       onSelectionChange={(key) => openTab(key as Tab)}>
       {/* The row sticks under the search bar: the page measures it (utils/useStickyHeights.ts) */}
-      <div className={classes.tabsRow} data-test="result-tabs" aria-busy={isCounting} {...{ [stickyRowAttribute]: '' }}>
+      <div className={classes.tabsRow} data-test="result-tabs" aria-busy={isCounting} data-sticky-row>
         {/* On a phone the tabs are on two rows, in so many columns (ResultTabs.module.css) */}
         <TabList aria-label="Results by type" className={cn('toggle-group', segmentedClasses.segmented, classes.tabs)}
           data-size="compact" style={{ '--tab-columns': toTabColumns(shownTabs.length) } as CSSProperties}>
           {shownTabs.map((tab) => {
             const { label, icon } = tabDefinitions[tab];
-            const reason = isRecordsTab(tab) ? whyNotSearched(searchState?.query, tab) : undefined;
+            const reason = whyNotSearched(searchState?.query, tab);
             const count = counts?.find((counted) => counted.tab === tab);
             return (
               <AriaTab key={tab} id={tab} className={cn('toggle', classes.tab)} data-size="compact"

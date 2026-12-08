@@ -6,7 +6,8 @@ type FacetBase = {
   label: string;
   // The field of the query language that "add to search" writes a value as: `status` for
   // `status:"…"`. Or `byRecordType`, for values that are records of more than one type. Without
-  // it, the values can't be added to the search: no field of the query language asks for them
+  // it, the values can't be added to the search: no field of the query language asks for them.
+  // Every facet has one since 8 December (Lodewijk: a + everywhere)
   pill?: string;
 };
 
@@ -121,8 +122,8 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
     // key is from when it was "Part of". A picked `place:` on this tab is the place with the
     // places within it (fields/fieldRegistry.ts), which is what a row of this filter is
     { type: 'recordTree', key: 'part_of', label: 'Place', field: 'place.tree', pill: 'place' },
-    // The name of the country of today that the place is in. No field of the query language asks for it
-    { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names' },
+    // The name of the country of today that the place is in
+    { type: 'terms', key: 'country', label: 'Country', field: 'placeCountry', values: 'names', pill: 'country' },
     // The place itself: a dot of the globe. `id` is the address of a record. Its chip reads as
     // that of the filter above: both say which places
     { type: 'terms', key: 'place', label: 'Place', field: 'id', values: 'records', hidden: true },
@@ -150,13 +151,13 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
     { type: 'terms', key: 'ruler', label: 'Ruler', field: 'polityRuler', values: 'records', pill: 'person' },
   ],
   concepts: [
-    // A scheme is no concept, so it is no pill. The ways of the index start at a top concept, not
-    // at its scheme, and a concept is in schemes of its own: so the schemes are a list
-    { type: 'terms', key: 'scheme', label: 'Concept scheme', field: 'conceptScheme.tree', values: 'schemes' },
+    // A scheme is no concept: it has a field of its own. The ways of the index start at a top
+    // concept, not at its scheme, and a concept is in schemes of its own: so the schemes are a list
+    { type: 'terms', key: 'scheme', label: 'Concept scheme', field: 'conceptScheme.tree', values: 'schemes', pill: 'scheme' },
     // The thesaurus itself: the concepts that have concepts below them
     { type: 'recordTree', key: 'broader', label: 'Broader concept', field: 'conceptPath.tree', pill: 'concept', ofResults: true },
     // A collection is no concept either
-    { type: 'terms', key: 'collection', label: 'Collection', field: 'conceptCollection', values: 'schemes' },
+    { type: 'terms', key: 'collection', label: 'Collection', field: 'conceptCollection', values: 'schemes', pill: 'collection' },
   ],
   conversions: [
     recordDate,

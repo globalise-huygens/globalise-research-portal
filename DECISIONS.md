@@ -6078,3 +6078,150 @@ Lodewijk: "Yes, use material +."
   variants ("+29").
 - No end-to-end run for this, as agreed; two assertions that looked for the typed sign are
   changed to the icon and were not run. Type-check, lint and the unit tests pass.
+
+## Lodewijk's design comments of 8 December, afternoon (task 19)
+
+"Couple of more small design things (start a new branch for this)": seven points, on the branch
+`search-vibe-19-small-design-things`.
+
+### 310. Open upstream pull requests
+
+Checked before the work (8 December): #367 makes the title of a found document a link to the
+viewer, in `Result.tsx`, `Results.tsx` and `Mention.tsx`; the search here has that since task
+17, and this task does not change those lines, but a later merge of `main` will conflict there
+(take ours, keep upstream's `viewerHref` helper if it is used elsewhere). #358 names the button
+of a facet heading by its label alone, and #356 forgets a failed request for facet values: both
+are one line in files that this task leaves alone, and merge cleanly. #357 (errors as toasts)
+still overlaps the inline "Try again" messages, as noted in decision 302. #368 changes the
+toolbar of the viewer, which the search does not use. Nothing to build on for these seven points.
+
+### 311. The row of the tabs stays in view too
+
+"change the scrolling behavior: both search bar and entity tabs / sort should remain sticky".
+
+- The row of the tabs, with the number and the order of the results at its end, sticks under
+  the search bar. The panel of the filters, and their row on a phone, stick under both. The
+  page measures the row as it measures the bar (`--tabs-height`), and what is under it sticks
+  at the sum (`--sticky-offset`).
+- **A small screen**: the row hides and comes back with the bar (decision 299), so a phone that
+  scrolls down still has the whole screen for the results. Scrolling up brings back the bar,
+  the tabs and the row of the filters: about 240 of the 760px of a phone. On a phone the order
+  is not in that row (it has no room there), so it is above the list, and scrolls with it.
+- **A screen narrower than about 1,340px** has the number and the order under the tabs, so the
+  row is two lines there: with the bar about 190px that stay.
+- The room above the tabs (8px) was under what is between the bar and the tabs; it is in the
+  row itself now. So the tabs are as far under the bar when the row sticks as when it does
+  not, and nothing moves at the first scroll.
+- Going to another page of the results scrolls to the top of the list under the bar and the
+  row (and on a phone under the row of the filters).
+
+### 312. An arrow for the inventory number, and how a number with a letter sorts
+
+"add arrow up down also to inv. no. sorting options; how does this filter work with inv nos with
+a letter appended (like xxxxA)?"
+
+- **"Inv. no." is a button with an arrow, as "Date"**: the first press sorts the lowest number
+  first (the order of the archive, arrow up), the next the highest first (arrow down). The url
+  has `sort=inventory` as before, and `sort=inventory-desc` for the other way. Both buttons
+  are one component now (`TwoWayToggle` in `ResultsBar.tsx`); the tooltip of "Date" starts
+  with the word "Date" since.
+- **A number with a letter.** The order is by the number that an inventory number starts with,
+  as a number (so 1053 before 10000), then by the whole inventory number as text, then by the
+  place of the document in its volume. So a volume with a letter comes right after its number
+  and before the next: 1170, 1171A, 1171B, 1172; 1457A, 1457B, 1457C, 1458; 9524I, 9524II,
+  9525 (checked in the index). The index has 6,906 volumes, of which 54 have a letter after
+  the number; none has another form.
+- The highest first is that whole order the other way round: 1172, 1171B, 1171A, 1170, and
+  within a volume the last document first. A document without an inventory number would come
+  last both ways; the index has none.
+
+### 313. The settlement looks as a place in the viewer
+
+"should be visually showing like the manifest viewer (cf the locations section in the inventory
+section in the sidebar). we don't have this dotted lines. so change this in underlined and a
+place icon."
+
+- The settlement is a tag of a place of the design package (`EntityTag`, the `.entity-tag` that
+  the sidebar of the viewer has for the locations of a document): its name underlined, with the
+  icon of a place after it. The dotted line is gone. (Overrules the dotted line of decision 307;
+  its card stays.)
+- In the viewer the underline and the icon are the light green of a place, for a dark ground.
+  A result is paper: there they have the colour of the line they are in, which reads on it.
+
+### 314. "Show all" and "Show fewer" under the snippets
+
+"show more / less under snippets: just do show all / show less (or show fewer?)"
+
+- One press lists every snippet of the document, where it was ten and then fifty at a time.
+  The other button was "Show fewer" already and stays that: snippets are counted.
+- The server finds all hits of a document for any number of snippets, so this costs nothing
+  more there. A page with thousands of lines would be slow, though: a press adds 500 at most,
+  and the few documents with more left say "Show 500 more" (the longest document has some
+  5,000 snippets for the most common word). My choice; say if it should be all, whatever the
+  number.
+
+### 315. Smaller points
+
+- **The tooltip of a +** has the term without the icon of its type; it keeps the colour.
+- **Room under the chips of the selected filters**: 12px, as above them, before the parchment
+  of the results. On a phone the line with the number of results is under the chips and has
+  that room.
+
+### 316. A + for every filter
+
+"I don't see + icons in all the filters; add those everywhere (except in the globe)". Five
+kinds of values had none (decisions 114, 271 and the facets without a field). Each has one now:
+
+- **A place outside the gazetteer** (Stockholm, 7,244 persons). It has no record, so its pill
+  has its address at GeoNames as its id. That is how the records name it: the tabs with
+  records find it by that address in the ways to their places. The documents have no id for
+  it in the text, so there it is its name inside a tagged place, as a typed `place:Stockholm`.
+  The card of the pill has its name alone. (Overrules decision 114, "has no +".)
+- **"Place" on the Places tab.** A picked `place:` is on that tab the place with the places
+  that have it in their ways (`place.tree`), the place itself first: as on every other tab,
+  where a place is also the places within it, and what a row of the filter counts (Maluku:
+  141, with Maluku). A typed `place:maluku` is searched in the names, as before. So picking
+  Batavia from the suggestions on the Places tab now also lists the places of Batavia.
+  (Overrules decision 271, "it has no +".)
+- **Country, Concept scheme, Collection.** No field of the query language asked for them, and
+  a + writes in the search bar. So three fields are new: `country:` (the places, by the name
+  of the country as a whole value, whatever its capitals; a wildcard works), `scheme:` and
+  `collection:` (the concepts; a picked one by its id in the index, a typed one by the words of
+  its label, which are read from the thesaurus as the filter reads them). In the + menu
+  `country:` is with Place and the other two with Concept.
+- **A field that the documents can't search** is new with these: until now every field had a
+  search for the documents. `search.documents` in the registry is optional, and
+  `whyNotSearched` (moved from `indices/records/` to `indices/`) answers for the documents too.
+  The Documents tab then shows "–" and "“country:” is about places, so this query is not
+  searched in the documents.", and the line under the bar, which reads how the documents are
+  searched, is empty.
+- **Not done, on purpose.** The row "not further specified" has no +: no query asks for a
+  concept without what is below it, and the + of the level above it adds the concept. The date
+  has its + once a period is selected, as before: without one there are no years to add. The
+  three new fields have no suggestions in the bar while typing (the country and the schemes
+  are short lists; the filters have them).
+- These fields are of little use by themselves: a tick does the same on their one tab. They
+  are there because a + on every value was asked for; they do combine with the rest of the
+  query (`country:Indonesia OR country:India`, `scheme:occupations koopman`).
+
+### 317. Checks
+
+- Unit tests (1,489), type-check and lint pass.
+- End-to-end: see the status in the pull request.
+- A click that a test made on a + far down a list did nothing: the test runner scrolls the
+  list, the panel and the page at once and presses in the same moment, and the list moved
+  under the press. By hand (a wheel, then a press) it works at every screen height that was
+  tried. The test finds its row with the search field of the filters instead.
+- Screenshots are in `docs/screenshots/task-19/`.
+
+### 318. The list of variants opens on the right
+
+Lodewijk, during this task: "move the query expansion menu (when opened) to the right, where
+the query expansion info is."
+
+- The list of "Show variants" opens under the line that says which variants are searched, its
+  right side at the end of that line, which is the end of the search bar. It was under the
+  middle of the bar since the feedback of the design colleague (decision 287, "more centred
+  below the search bar"); this overrules that.
+- On a phone the line is as wide as the screen, and so is the list, as before.
+

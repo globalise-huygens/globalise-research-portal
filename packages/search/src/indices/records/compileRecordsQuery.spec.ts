@@ -40,6 +40,11 @@ const resolved: ResolvedQuery = {
     'place|text|nergens': [],
     [`place|record|${stockholm}`]: [{ id: stockholm, localId: stockholm, identifiers: [] }],
   },
+  // The schemes of the thesaurus with the text in their label
+  values: {
+    'scheme|text|occupations': ['thesaurus:scheme-1'],
+    'scheme|text|nothing': [],
+  },
 };
 
 function compile(source: string, tab: RecordsTab, expansions?: Record<string, string[]>) {
@@ -170,6 +175,24 @@ describe('fields', () => {
     expect(compile('place:amsterdam', 'places')).toEqual({ match_phrase: { title: { query: 'amsterdam' } } });
   });
 
+  it('finds the places of a country by its name as a whole value, whatever its capitals, or by a wildcard', () => {
+    expect(compile('country:indonesia', 'places')).toEqual({ term: { placeCountry: { value: 'indonesia', case_insensitive: true } } });
+    expect(compile('country:"Sri Lanka"', 'places')).toEqual({ term: { placeCountry: { value: 'Sri Lanka', case_insensitive: true } } });
+    expect(compile('country:ind*', 'places')).toEqual({ wildcard: { placeCountry: { value: 'ind*', case_insensitive: true } } });
+    expect(compile('country:(India OR Japan)', 'places')).toEqual(anyOf(['India', 'Japan']
+      .map((value) => ({ term: { placeCountry: { value, case_insensitive: true } } }))));
+    expect(compile('country:*', 'places')).toEqual({ exists: { field: 'placeCountry' } });
+  });
+
+  it('finds the concepts of a scheme or a collection: a picked one by its id, a typed one by the schemes with that label', () => {
+    expect(compile('@{scheme|thesaurus:scheme-2|Commodities}', 'concepts')).toEqual({ terms: { 'conceptScheme.tree': ['thesaurus:scheme-2'] } });
+    expect(compile('scheme:occupations', 'concepts')).toEqual({ terms: { 'conceptScheme.tree': ['thesaurus:scheme-1'] } });
+    expect(compile('scheme:nothing', 'concepts')).toEqual({ match_none: {} });
+    const collection = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:collection-1';
+    expect(compile(`@{collection|${collection}|Ritual}`, 'concepts')).toEqual({ terms: { conceptCollection: [collection] } });
+    expect(compile('scheme:*', 'concepts')).toEqual({ exists: { field: 'conceptScheme' } });
+  });
+
   it('finds the records that name a picked record as a whole value: by its identifier at the end', () => {
     // The owners of a ship are named as `actor:Person_…`, the rulers of a polity by a placeholder label
     expect(compile(`@{person|${swaardecroon}|Hendrick Swaardecroon}`, 'ships')).toEqual({ regexp: { shipOwner: { value: '.*[: ]Person_26454' } } });
@@ -238,6 +261,11 @@ describe('fields', () => {
 });
 
 describe('what a tab can’t search', () => {
+  it('is a field of the records of another tab', () => {
+    expect(compile('country:Indonesia', 'persons')).toBeNull();
+    expect(compile('scheme:occupations', 'places')).toBeNull();
+  });
+
   it('is no query at all', () => {
     expect(compile('doctype:letter', 'ships')).toBeNull();
     expect(compile('ship:batavia doctype:letter', 'ships')).toBeNull();

@@ -74,7 +74,12 @@ export type RecordsSearch =
   // On the Concepts tab: the concept itself with its narrower concepts, by the ways to it in `path`
   | { by: 'conceptRecord'; path: string }
   // The records whose dates overlap the years
-  | { by: 'years'; start: string; end: string };
+  | { by: 'years'; start: string; end: string }
+  // The value as a whole value of a field of the records, whatever its capitals: the country of a
+  // place. With `labelled` the field holds the ids of records of the thesaurus that are no
+  // concepts (a scheme, a collection): a picked value is such an id, and a typed one is looked
+  // up in their labels
+  | { by: 'value'; field: string; labelled?: true };
 
 /**
  * Where the suggestions for the value of a field come from, while it is typed in the search bar.
@@ -111,8 +116,9 @@ export type FieldDefinition = QueryField & {
   shownAs?: EntityType;
   suggest?: FieldSuggestions;
   // How each tab searches the field. A tab that is not here can't search it: a query with the
-  // field has no results there, and the tab says so
-  search: { documents: DocumentsSearch } & Partial<Record<RecordsTab, RecordsSearch>>;
+  // field has no results there, and the tab says so (indices/whyNotSearched.ts). That can be the
+  // documents too: the country of a place is in no text
+  search: { documents?: DocumentsSearch } & Partial<Record<RecordsTab, RecordsSearch>>;
 };
 
 const occupationsOfDocuments: ConceptPaths = { index: 'documents', field: 'professionIdPaths.tree' };
@@ -229,6 +235,14 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Named after a place', from: 'records', index: 'place-objects' },
   },
   {
+    // The index of the places has the name of the country of today that a place is in. No text
+    // is tagged with it, and the other records name places, not countries
+    name: 'country', label: 'Country', kind: 'metadata', partOf: 'place',
+    explanation: 'The country of today that a place is in, by its English name. Only the places are searched by it.',
+    example: 'country:Indonesia',
+    search: { places: { by: 'value', field: 'placeCountry' } },
+  },
+  {
     // The index has one annotation type for ships and other objects that people made
     name: 'ship', label: 'Ship', kind: 'object', shownAs: 'ship',
     explanation: 'A ship mentioned in the text, or another object that people made. Pick a suggestion for one ship by every name of its record.',
@@ -312,6 +326,20 @@ export const fieldRegistry: readonly FieldDefinition[] = [
       from: 'concepts',
       paths: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons, typesOfDocuments],
     },
+  },
+  // What a concept is in: a scheme or a collection of the thesaurus, which are no concepts
+  // themselves. The index of the thesaurus names them by their id
+  {
+    name: 'scheme', label: 'Concept scheme', kind: 'metadata', partOf: 'concept',
+    explanation: 'A scheme of the thesaurus, such as Occupations or Commodities: the concepts that are in it. Only the concepts are searched by it.',
+    example: 'scheme:occupations',
+    search: { concepts: { by: 'value', field: 'conceptScheme.tree', labelled: true } },
+  },
+  {
+    name: 'collection', label: 'Collection', kind: 'metadata', partOf: 'concept',
+    explanation: 'A collection of the thesaurus, such as Commodities with ritual uses: the concepts that are in it. Only the concepts are searched by it.',
+    example: 'collection:ritual',
+    search: { concepts: { by: 'value', field: 'conceptCollection', labelled: true } },
   },
 
   // Document metadata
@@ -428,7 +456,7 @@ export function getAnnotationFields(fields: readonly FieldDefinition[] = fieldRe
   const firstOfType = new Map<string, FieldDefinition>();
   for (const field of fields) {
     const { documents } = field.search;
-    const type = documents.by === 'annotation' ? documents.annotationType : documents.by === 'event' ? 'event' : undefined;
+    const type = documents?.by === 'annotation' ? documents.annotationType : documents?.by === 'event' ? 'event' : undefined;
     if (type && !field.earlier && !firstOfType.has(type)) {
       firstOfType.set(type, field);
     }
@@ -444,9 +472,14 @@ export function toFieldName(nameOrAlias: string): string | undefined {
     ?.name;
 }
 
-/** How a tab searches a field, when it can */
+/** How a tab with records searches a field, when it can */
 export function findSearch(field: string, tab: RecordsTab): RecordsSearch | undefined {
   return findField(field)?.search[tab];
+}
+
+/** Whether a tab can search a field: the documents, or a tab with records */
+export function canSearch(field: string, tab: Tab): boolean {
+  return findField(field)?.search[tab] !== undefined;
 }
 
 /** The tabs that can search a field */

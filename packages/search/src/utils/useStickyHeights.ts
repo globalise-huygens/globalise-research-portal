@@ -12,9 +12,6 @@ export const stickyChange = 'search-sticky-change';
 /** The attribute of the page of the search while its bars are hidden */
 export const barHiddenAttribute = 'data-bar-hidden';
 
-/** The attribute of the row of the tabs, which sticks under the bar: its height is measured too */
-export const stickyRowAttribute = 'data-sticky-row';
-
 /**
  * The heights that what sticks to the top of the page needs, as CSS variables on the page of the
  * search: `--bar-height`, how high the bar is with what sticks to it (the + menu, the line that
@@ -45,8 +42,9 @@ export function useStickyHeights(): {
     const scroller = findScroller(page);
     const scrolls: HTMLElement | Window = scroller ?? window;
     const scrollTop = () => scroller?.scrollTop ?? window.scrollY;
-    // The row of the tabs is on the page for as long as the page is
-    const row = page.querySelector<HTMLElement>(`[${stickyRowAttribute}]`);
+    // The row of the tabs, which sticks under the bar (`data-sticky-row`, ResultTabs.tsx). It is
+    // on the page for as long as the page is
+    const row = page.querySelector<HTMLElement>('[data-sticky-row]');
     const tell = () => page.dispatchEvent(new Event(stickyChange));
 
     const measure = () => {

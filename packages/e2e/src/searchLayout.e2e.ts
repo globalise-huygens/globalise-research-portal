@@ -294,7 +294,8 @@ describe('search layout', () => {
       expect(await page.evaluate(() => document.querySelector('.site-content')!.scrollTop)).toBe(0);
     });
 
-    it('keeps the variants with the bar: their line stays, and their list opens under the middle of the bar', async ({ page }) => {
+    // Lodewijk, 8 December: the list on the right, where the line about the variants is
+    it('keeps the variants with the bar: their line stays, and their list opens under it, on the right', async ({ page }) => {
       await open(page, '/search?q=paard');
       await pageSize(page, 50).click();
       await expect(results(page)).toHaveCount(50);
@@ -305,8 +306,13 @@ describe('search layout', () => {
 
       const list = await box(page.getByRole('dialog', { name: 'Variants of the words' }));
       const bar = await box(page.getByTestId('search-field'));
-      expect(Math.abs(list.x + list.width / 2 - (bar.x + bar.width / 2))).toBeLessThanOrEqual(2);
-      expect(list.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+      const line = await box(page.getByTestId('query-expansion'));
+      // It ends where the line ends, which is where the bar ends, and is right under the line
+      expect(Math.abs(list.x + list.width - (line.x + line.width))).toBeLessThanOrEqual(2);
+      expect(Math.abs(list.x + list.width - (bar.x + bar.width))).toBeLessThanOrEqual(8);
+      expect(list.x).toBeGreaterThan(bar.x + bar.width / 3);
+      expect(list.y).toBeGreaterThanOrEqual(line.y + line.height);
+      expect(list.y - (line.y + line.height)).toBeLessThanOrEqual(12);
     });
 
     it('keeps the + menu with the bar, where it can be used, when the page is scrolled', async ({ page }) => {

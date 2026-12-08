@@ -44,13 +44,14 @@ glob-portal-infomodel#124) is made from this file.
    and more. See "Tabs" below.
 7. Under the tabs are the filters of the open tab, next to its results. See "Filters" below.
 
-On a small screen (a phone, upright or on its side) the bar goes away while you scroll down, to
-leave the screen to the results, and comes back as soon as you scroll up a little or type.
+On a small screen (a phone, upright or on its side) the bar and the tabs go away while you scroll
+down, to leave the screen to the results, and come back as soon as you scroll up a little or type.
 
 The search bar is as wide as the page and **stays at the top** while you scroll through the
 results, with the line under it: how your query is read, and at its end the variants of your
-words that are searched too; the search field of the filters stays at the
-top of the filters.
+words that are searched too. **The row of the tabs stays under it**, with the number of results
+and the buttons for their order, so you can go to another tab or another order from anywhere in
+the list. The search field of the filters stays at the top of the filters.
 
 When nothing is found, the list says "No documents found." When a search cannot be run, or gets
 no answer within ten seconds, the list says so, with "Try again" to send the same search again.
@@ -178,12 +179,15 @@ Every field of the query language:
 | `role:` | | these words inside a tagged person, whatever they are: a name, an occupation, a title | `role:koopman` |
 | `place:` | | a place mentioned in the text | `place:Batavia` |
 | `origin:` | | a word that is named after a place: *Javaan*, *Chinees*, *Bengaals* | `origin:javaan` |
+| `country:` | | no documents: the places that are in this country of today, on the Places tab | `country:Indonesia` |
 | `polity:` | | a place mention with a name of this polity, its dynasties or its rulers | `polity:Siam` |
 | `ship:` | | a ship mentioned in the text, or another object that people made | `ship:mijdrecht` |
 | `voyage:` | | these words inside a tagged voyage | `voyage:retour` |
 | `organisation:` | `organization:`, `group:` | an organisation mentioned in the text | `organisation:compagnie` |
 | `event:` | | an event of this type or category | `event:Payment` |
 | `concept:` | | this concept of the thesaurus, or a narrower one, wherever the data uses it | `concept:koopman` |
+| `scheme:` | | no documents: the concepts that are in this scheme of the thesaurus, on the Concepts tab | `scheme:occupations` |
+| `collection:` | | no documents: the concepts that are in this collection of the thesaurus, on the Concepts tab | `collection:ritual` |
 | `title:` | | these words in the title of the document | `title:missive` |
 | `year:` | | dates that overlap this year, or these years | `year:1680-1690` |
 | `doctype:` | `documenttype:` | this type of document | `doctype:letter` |
@@ -192,9 +196,16 @@ Every field of the query language:
 | `settlement:` | | this settlement as the place it was sent from | `settlement:Ternate` |
 | `translation:` | | these words in its English translation: `translation:(pepper cloves)`, and `translation:*` for a document that has a translation. Not searchable yet; see "Snippets" for what it will show | |
 
-The first twelve are about what is tagged in the text, so they can be inside `( … )~N` and after
-`NOT IN`; so can `concept:`. The fields from `title:` on are about the document as a whole.
-On the other tabs a field is searched in the records: see "Tabs".
+The fields from `person:` to `event:` are about what is tagged in the text, so they can be inside
+`( … )~N` and after `NOT IN`; so can `concept:`. The fields from `title:` on are about the
+document as a whole. On the other tabs a field is searched in the records: see "Tabs".
+
+Three fields are about the records of one tab, and about no document: `country:` (the places),
+`scheme:` and `collection:` (the concepts). They are what the **+** of the filters *Country*,
+*Concept scheme* and *Collection* writes. With one of them in the query the Documents tab shows
+"–" and says why, as every tab does for a field that is not about what it holds. A country is
+its English name as a whole (`country:"Sri Lanka"`, or `country:ind*`); a scheme or a collection
+is found by the words of its label (`scheme:occupations`).
 
 How the fields are searched:
 
@@ -665,12 +676,12 @@ everything that belongs to the open one: its filters and its results.
 | --- | --- | --- |
 | Documents | The documents of the archives, with snippets | The text and its annotations, as described under "Query language" |
 | Persons | The persons of the reference data | Their names; `person:`, `profession:`, `status:`, `identity:`, `concept:`, `place:` (the persons with that place or a place within it), `polity:` (its rulers and subjects), `year:` |
-| Places | The places | Their names; `place:`, `polity:` (the places with a name of the polity), `concept:` (the places of that type) |
+| Places | The places | Their names; `place:` (a picked place: that place and the places within it), `country:` (the places in that country of today), `polity:` (the places with a name of the polity), `concept:` (the places of that type) |
 | Ships | The ships | Their names; `ship:`, `place:` (the ships with that place or a place within it, also as a departure or an arrival), `person:` and `organisation:` (their owners), `concept:` (the ships of that type), `year:` |
 | Organisations | The organisations | Their names; `organisation:`, `place:`, `concept:` (the organisations of that type), `year:` |
 | Polities & rulers | The polities, with their dynasties and rulers | Their names and the names of their rulers; `polity:`, `place:`, `person:` (the polities that the person ruled), `concept:` (the type of the polity or of its dynasty), `year:` |
 | Conversions | The conversions of money, weights and measures | Their names; `place:`, `concept:` (the unit or the commodity), `year:` |
-| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:` |
+| Concepts | The concepts of the thesaurus | Their labels; `concept:`, `profession:`, `status:`, `identity:`, `doctype:`, `scheme:` and `collection:` (the concepts in that scheme or collection) |
 
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
   is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
@@ -691,7 +702,10 @@ everything that belongs to the open one: its filters and its results.
 - **On the tabs with records a place is also the places within it, and a concept the concepts
   below it.** The reference data knows that the island Onrust (*Pulau Onrust*) is in Jakarta:
   `place:Batavia` finds the ships of Onrust too, and `concept:watercraft` the ships of every
-  type. In the documents a place is the place itself, as it is tagged in the text.
+  type. In the documents a place is the place itself, as it is tagged in the text. On the Places
+  tab a place that you picked (from the suggestions, or with the + of the Place filter) is that
+  place, first in the list, and the places within it: *Maluku* is Maluku and its 140 places. A
+  name that you typed, `place:maluku`, is searched in the names of the places, as before.
 - **A region is found by its filter, not by its name yet.** The regions that the hierarchy of
   places adds (*Central Java*, *Maluku*, *Western Cape*) have no names to search in the index
   of 6 December, so `place:"Central Java"` finds nothing and the bar does not suggest them.
@@ -700,7 +714,10 @@ everything that belongs to the open one: its filters and its results.
   nothing about ships, so the Ships tab shows "Ships (–)". Hold the pointer on the tab, or open it,
   to read why. Every part of a query has to apply to a tab: `ship:batavia doctype:letter` shows the
   dash on Ships as well. Words near each other, `( … )~N`, and `NOT IN` are about the text of
-  documents, so every other tab shows the dash for them.
+  documents, so every other tab shows the dash for them. The Documents tab shows it for the
+  three fields that are about records alone: `country:Indonesia` is a search of places, so
+  "Documents (–)", and the line under the bar, which reads how the documents are searched, is
+  empty.
 - **0** means that the tab searched the query and found nothing.
 - **A question mark** means that the count could not be made; the other tabs still show theirs.
 - **Click the title of a record** to open its object card. A document opens in the viewer, by
@@ -766,9 +783,12 @@ other.
   is on ("Scan 939"). They come a moment after the list. When a document has more, the line under
   them says how many, and how many hits they have together ("3 of 21 snippets · 24 hits"): a hit
   is a marked word, a snippet can have more than one, and the viewer steps through the hits.
-  "Show 10 more" adds the next in place; after that
-  fifty at a time, down to the last. "Show fewer" goes back to three. Click a snippet to open the
-  document in the viewer at that place. See "Snippets" below.
+  "Show all" lists every snippet of the document in place; "Show fewer" goes back to three.
+  (A document with more than 500 snippets still to show gets them in parts: "Show 500 more".)
+  Click a snippet to open the document in the viewer at that place. See "Snippets" below.
+- **The settlement of a document** ("Batavia", after the number of scans) is underlined and has
+  the icon of a place, as a place in the sidebar of the viewer. Hold the pointer on it, or click
+  or tap it, for the small card of that place, with the link to its full card.
 - **A row is no wider than reads easily**, also on a wide screen.
 - **Where a document is in the archive** is one line: the archive and the volume, with "…" for
   the levels between them. Point at the line to see all of it, or click or tap it. On a phone
@@ -791,8 +811,11 @@ oldest first (its arrow points up); press it again for the newest first (the arr
 the row shows. Results without a date come last. The order stays when you change the query or a
 filter. Places and concepts have no dates, so no order to pick. The documents can also be put in
 the order of the archive, with **Inv. no.** (inventory number): by inventory number, and within a volume by
-scan. Sorting by name is not possible yet: the index does not hold the names in a way that can be
-sorted.
+scan. It has an arrow too: press it again for the last volume of the archive first, and within a
+volume the last document first. A volume with a letter comes right after its number: 1170,
+1171A, 1171B, 1172 (54 of the 6,906 volumes have a letter, as 1457A or 9524II; turned round
+that is 1172, 1171B, 1171A, 1170). Sorting by name is not possible yet: the index does not hold
+the names in a way that can be sorted.
 
 Examples:
 
@@ -800,6 +823,7 @@ Examples:
 | --- | --- |
 | The oldest documents that mention a horse | `/search?q=paard&sort=oldest` |
 | The documents that mention a horse, in the order of the archive | `/search?q=paard&sort=inventory` |
+| The same, from the last volume of the archive back | `/search?q=paard&sort=inventory-desc` |
 | The ships called Batavia with known years first | `/search?q=batavia&tab=ships&sort=oldest` |
 | Fifty persons on a page | `/search?q=batavia&tab=persons&size=50` |
 | The third page of the persons | `/search?q=batavia&tab=persons&page=3` |
@@ -952,8 +976,8 @@ the **+** adds the value to the search bar, for every tab (see "Add to search").
 
 ### Add to search
 
-Every value has a **+** behind its number. Hold the pointer on it: a tooltip shows the term that
-a click adds, as the search bar will show it ("Adds ⌖ Utrecht to the search bar, as place:", or
+Every value of every filter has a **+** behind its number. Hold the pointer on it: a tooltip shows the term that
+a click adds, in the colour that the search bar will show it in ("Adds Utrecht to the search bar, as place:", or
 "Adds year:1700-1710 to the search bar"), the + turns white, and the search bar lights up,
 because that is where the term goes. It
 writes the value in the search bar as a pill, empties that filter, and searches again: you get as many results as the number behind the value says (a `concept:` pill can find more, see below). Use it to combine a value with the rest of the query
@@ -968,6 +992,8 @@ its own tab, a pill is searched on every tab.
 | Occupation, Status, Identity | A `profession:`, `status:` or `identity:` pill |
 | Relation; the types of places, ships, organisations and polities; Unit and Commodity; Broader concept | A `concept:` pill |
 | Place, Voyage departure place, Voyage arrival place | A `place:` pill |
+| Country (Places tab) | `country:Indonesia` |
+| Concept scheme, Collection (Concepts tab) | A `scheme:` or a `collection:` pill |
 | Owner | A `person:` or an `organisation:` pill |
 | Ruler | A `person:` pill |
 | Polity (of a person), Dynasty | `polity:"…"` |
@@ -979,10 +1005,19 @@ its own tab, a pill is searched on every tab.
   conversions with that concept as the other of the two, and from Relation the persons with it as
   an occupation, status or identity: for a broad level that can be many more (*commodities*: 699
   conversions as a commodity, 1,210 with the pill).
-- "not further specified" has no +: a pill of a concept is always the concept with everything below it.
-- "Country", "Collection", "Concept scheme", "Place" on the Places tab, and a place outside the
-  gazetteer have no +: the query language has no field for them. `place:` on the Places tab is
-  the place itself, not the places within it.
+- "not further specified" is the one row without a +: a pill of a concept is always the concept
+  with everything below it, and the + of the level above the row adds that. The globe has none
+  either: click a dot to filter on its place.
+- **Place on the Places tab** adds a `place:` pill, which is there the place with the places
+  within it: as many as the row says.
+- **A place outside the gazetteer** (*Stockholm*, the birthplace of 7,244 persons) has a pill
+  too. It has no record, so its pill holds its address at GeoNames, which is how the records
+  name it: the persons, ships and other records with that place are found. In the documents it
+  is searched by its name inside a tagged place, as a typed `place:Stockholm` is; the pill has
+  no card of a record.
+- **Country, Concept scheme and Collection** write a field that only their own tab searches
+  (`country:`, `scheme:`, `collection:`). The other tabs, the documents too, then show a dash:
+  a country is known of places, not of documents or persons.
 - The back button returns to the search before the +.
 - The + adds to the query as it was last searched. Text that you typed in the bar after that and
   did not search is replaced; undo brings it back.
@@ -1011,8 +1046,8 @@ A plain word is also searched in its spelling variants: *paard* also finds *paer
 *peerd* and *paart*. The line under the search bar says so, at its end: "Also searching variants of **paard** +29",
 with for each word the number of variants that are searched.
 
-- **Show variants** opens a list of every word with its variants, per method, under the middle
-  of the search bar. Untick a variant, a
+- **Show variants** opens a list of every word with its variants, per method, under that line,
+  on the right. Untick a variant, a
   method or a whole word to search without it; the number in the line follows, and so do the
   results and the numbers of the facets. A variant that two methods give goes off under both.
 - **Expand words**, the checkbox in front of the line, switches all of it off and on: off, "only

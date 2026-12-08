@@ -54,8 +54,10 @@ export const isOwnRecord = (id: string) => !id.includes('://') || isInternalUri(
  * Whether "any …" (`ship:*`) can be searched for a field. Not for records that are not annotated
  * themselves, and not for a concept field that also has a place in the text: "any concept" has no meaning
  */
-export function canSearchAny(search: DocumentsSearch): boolean {
-  switch (search.by) {
+export function canSearchAny(search: DocumentsSearch | undefined): boolean {
+  switch (search?.by) {
+    // A field that the documents don't search
+    case undefined:
     case 'names':
     case 'annotationType':
     case 'token':

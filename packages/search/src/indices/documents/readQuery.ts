@@ -4,6 +4,7 @@ import {
   type DocumentsSearch, type FieldDefinition, findField, getAnnotationFields, toFieldName,
 } from '../../fields/fieldRegistry';
 import { hasWords } from '../queryParts';
+import whyNotSearched from '../whyNotSearched';
 
 type Conjunction = 'and' | 'or';
 type YearQuery = Extract<TreeQuery, { type: 'year' }>;
@@ -15,10 +16,11 @@ type PatternQuery = Extract<TreeQuery, { type: 'prefix-wildcard' | 'wildcard' | 
  * `(place:Batavia event:Payment)~5 year:1680-1690` is “Documents with “Batavia” (as a place)
  * within 5 words of a payment, from 1680–1690”. What the user wrote is in quotes; the rest says
  * how it is searched. What a field finds comes from the field registry, so a new field is read
- * without a change here. Empty for a query without words, and for one that is not read.
+ * without a change here. Empty for a query without words, for one that is not read, and for one
+ * that the documents don't search: it has a field that is about records alone (`country:`).
  */
 export default function readQuery(query: TreeQuery | undefined): string {
-  if (!query || some(query, isNotRead)) {
+  if (!query || some(query, isNotRead) || whyNotSearched(query, 'documents')) {
     return '';
   }
   const clauses = clausesOf(spreadFields(query));
@@ -309,10 +311,10 @@ function readPattern(query: PatternQuery, what: string): string {
 
 function readField({ field, clause }: FieldQuery): string {
   const definition = findField(field);
-  if (!definition) {
+  const search = definition?.search.documents;
+  if (!definition || !search) {
     return read(clause);
   }
-  const search = definition.search.documents;
   const noun = toNoun(definition);
   if (isText(search)) {
     return `${inBrackets(clause)} in the ${noun}`;
@@ -376,7 +378,7 @@ function readAny({ field }: AnyQuery): string {
   if (!definition) {
     return `any ${field}`;
   }
-  return definition.search.documents.by === 'translation'
+  return definition.search.documents?.by === 'translation'
     ? withArticle(toNoun(definition))
     : `any ${toNoun(toAnnotated(definition))}`;
 }
@@ -393,9 +395,9 @@ function readContainer(container: TreeQuery): string {
  */
 function toAnnotated(definition: FieldDefinition): FieldDefinition {
   const search = definition.search.documents;
-  const type = search.by === 'annotation' ? search.annotationType : search.by === 'concept' ? search.anyAnnotationType : undefined;
+  const type = search?.by === 'annotation' ? search.annotationType : search?.by === 'concept' ? search.anyAnnotationType : undefined;
   const ofType = getAnnotationFields().find(({ search: { documents } }) =>
-    documents.by === 'annotation' && documents.annotationType === type);
+    documents?.by === 'annotation' && documents.annotationType === type);
   return ofType ?? definition;
 }
 

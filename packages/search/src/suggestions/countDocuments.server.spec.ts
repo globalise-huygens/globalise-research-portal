@@ -48,7 +48,7 @@ describe(countDocuments.name, () => {
     const { msearch } = fakeElastic([3]);
     const pill = '@{person|person%3APerson_1|Jan%20Coen}';
 
-    const [count] = await countDocuments({ msearch, search } as unknown as Client, [pill], { concepts: {}, names: { 'person|record|person:Person_1': ['Jan Coen', 'Jan Koen'] }, records: {} });
+    const [count] = await countDocuments({ msearch, search } as unknown as Client, [pill], { concepts: {}, names: { 'person|record|person:Person_1': ['Jan Coen', 'Jan Koen'] }, records: {}, values: {} });
 
     expect(count).toBe(3);
     expect(search).not.toHaveBeenCalled();

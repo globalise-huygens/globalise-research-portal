@@ -1150,17 +1150,48 @@ describe('facets', () => {
       expect(await resultTotal(page)).toBe(ruled);
     });
 
-    it('has a "+" on every value that the query language has a field for, and on no other', async ({ page }) => {
-      // No field of the query language asks for a country. A concept scheme and a collection are no concepts
-      const withoutPill = { places: ['Country'], concepts: ['Concept scheme', 'Collection'] };
+    // Lodewijk, 8 December: "I don't see + icons in all the filters; add those everywhere (except in the globe)"
+    it('has a "+" on the values of every filter of every tab', async ({ page }) => {
       for (const [tab, labels] of Object.entries(facetsOfTabs)) {
         await open(page, `/search?tab=${tab}`);
         for (const label of labels.filter(hasValues)) {
-          const hasPill = !(withoutPill as Record<string, string[]>)[tab]?.includes(label);
           await expect(facetValues(page, label).first(), `${tab}: ${label}`).toBeVisible();
-          await expect(addToSearch(facetValues(page, label).first()), `${tab}: ${label}`).toHaveCount(hasPill ? 1 : 0);
+          await expect(addToSearch(facetValues(page, label).first()), `${tab}: ${label}`).toHaveCount(1);
         }
       }
+    });
+
+    // The country of a place and the scheme and the collection of a concept had no field in the
+    // query language. They have one each now, which only their own tab searches
+    for (const { tab, name, label, term } of [
+      { tab: 'places', name: 'Places', label: 'Country', term: /^country:/ },
+      { tab: 'concepts', name: 'Concepts', label: 'Concept scheme', term: /^@\{scheme\|/ },
+      { tab: 'concepts', name: 'Concepts', label: 'Collection', term: /^@\{collection\|/ },
+    ]) {
+      it(`adds a value of ${label} as a field of its own, and finds as many as the number behind the value`, async ({ page }) => {
+        await open(page, `/search?tab=${tab}`);
+        const value = facetValues(page, label).first();
+        const counted = await facetCount(value);
+
+        await addToSearch(value).click();
+
+        await expect.poll(() => new URL(page.url()).searchParams.get('q')).toMatch(term);
+        expect(await resultTotal(page)).toBe(counted);
+        expect(await countedTab(page, name)).toBe(counted);
+        // No other tab has such records: each says so, the documents too
+        expect(await tabCount(page, 'Documents')).toBe('–');
+        expect(await tabCount(page, 'Persons')).toBe('–');
+      });
+    }
+
+    it('finds a scheme of the thesaurus by the words of its label, when it is typed', async ({ page }) => {
+      await open(page, '/search?tab=concepts');
+      const occupations = facetValue(page, 'Concept scheme', 'Occupations');
+      const counted = await facetCount(occupations);
+
+      await open(page, '/search?tab=concepts&q=scheme:occupations');
+
+      expect(await resultTotal(page)).toBe(counted);
     });
   });
 

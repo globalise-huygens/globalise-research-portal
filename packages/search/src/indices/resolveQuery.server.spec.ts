@@ -117,6 +117,31 @@ describe(resolveQuery.name, () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('finds the schemes of the thesaurus with the words of a text in their label, for the Concepts tab', async () => {
+    const labels: Record<string, string> = { 'scheme-1': 'Occupations', 'scheme-2': 'Units of measure' };
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve({
+      ok: true, json: () => Promise.resolve({ prefLabel: [{ '@language': 'en', '@value': labels[url.slice(url.lastIndexOf(':') + 1)] }] }),
+    })));
+    const { elastic, search } = elasticWith(() => ({ values: ['thesaurus:scheme-1', 'thesaurus:scheme-2'] }));
+    const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+
+    const typed = await resolveQuery(elastic, query('scheme:occupations scheme:"measure units" scheme:meas* scheme:cloth'), 'concepts');
+
+    expect(typed.values).toEqual({
+      'scheme|text|occupations': ['thesaurus:scheme-1'],
+      'scheme|text|measure units': ['thesaurus:scheme-2'],
+      'scheme|text|meas*': ['thesaurus:scheme-2'],
+      'scheme|text|cloth': [],
+    });
+    expect(search.mock.calls[0][0]).toMatchObject({ index: 'thesaurus-objects', aggs: { values: { terms: { field: 'conceptScheme.tree' } } } });
+
+    // A picked scheme is its id: nothing is looked up
+    search.mockClear();
+    expect((await resolveQuery(elastic, query('@{scheme|thesaurus:scheme-2|Units of measure}'), 'concepts')).values).toEqual({});
+    expect(search).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it('names a picked record that is not in the index by its id, and has no record for a name that none has', async () => {
     const { elastic } = elasticWith(() => ({ hits: [] }));
     const query = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
@@ -198,7 +223,7 @@ describe(resolveQuery.name, () => {
 
     search.mockClear();
     const forPolities = await resolveQuery(elastic, getQuery('polity:Pegu', { fields: fieldRegistry }).query!, 'polities');
-    expect(forPolities).toEqual({ concepts: {}, names: {}, records: {} });
+    expect(forPolities).toEqual({ concepts: {}, names: {}, records: {}, values: {} });
     expect(search).not.toHaveBeenCalled();
   });
 });

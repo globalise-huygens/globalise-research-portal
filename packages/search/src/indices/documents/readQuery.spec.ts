@@ -58,6 +58,11 @@ describe(readQuery.name, () => {
     expect(read('concept:binna')).toBe('Documents with the concept “binna”');
   });
 
+  it('has no sentence for a query that the documents don’t search: one with a field that is about records alone', () => {
+    expect(read('country:Indonesia')).toBe('');
+    expect(read('batavia scheme:occupations')).toBe('');
+  });
+
   it('has no sentence for no query', () => {
     expect(readQuery(undefined)).toBe('');
     expect(read('')).toBe('');
@@ -256,8 +261,8 @@ describe(readQuery.name, () => {
     });
   });
 
-  it('reads every field of the registry, so a new field needs no change here', () => {
-    for (const { name, kind } of fieldRegistry) {
+  it('reads every field of the registry that the documents search, so a new field needs no change here', () => {
+    for (const { name, kind } of fieldRegistry.filter(({ search }) => search.documents)) {
       const value = kind === 'year' ? '1700' : 'iets';
       expect(read(`${name}:${value}`), name).toMatch(/^Documents (with|from) /);
       expect(read(`${name}:*`), name).toMatch(/^Documents with (any|an) /);

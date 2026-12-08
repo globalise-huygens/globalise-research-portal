@@ -49,6 +49,14 @@ describe('the facets of the tabs', () => {
     }
   });
 
+  // Lodewijk, 8 December: a + for every filter but the globe
+  it('all have a field that their values are added to the search as', () => {
+    // But the filter that is not listed: the place of a dot of the globe
+    for (const { tab, facet } of everyFacet.filter(({ facet }) => !(facet.type === 'terms' && facet.hidden))) {
+      expect(facet.pill, `${tab}: ${facet.key}`).toBeDefined();
+    }
+  });
+
   it('know the field of every type of record that a value can be', () => {
     for (const field of Object.values(pillOfRecordType)) {
       expect(findField(field), field).toBeDefined();

@@ -20,6 +20,7 @@ const resolved: ResolvedQuery = {
     'polity|text|siam': ['Ayutthaya', 'Siam'],
   },
   records: {},
+  values: {},
 };
 
 function compile(source: string, options: CompileOptions = {}) {

@@ -12,12 +12,12 @@ import { getLastPage, isWithinReach, toNumberText, toRangeText } from './utils/p
 import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
-import { isRecordsTab, tabDefinitions } from './fields/tabs';
+import { tabDefinitions } from './fields/tabs';
 import type { Period } from './indices/dateText';
 import type { DocumentIndexModel } from './indices/indexTypes';
 import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
-import whyNotSearched from './indices/records/whyNotSearched';
+import whyNotSearched from './indices/whyNotSearched';
 import Pagination from './Pagination';
 import Result from './Result';
 import ResultsBar from './ResultsBar';
@@ -76,8 +76,8 @@ function ResultsOfTab() {
     return <ResultsLoading/>;
   }
 
-  // The tab says why it has no results for a query that is not about its records
-  const reason = isRecordsTab(activeIndex) ? whyNotSearched(searchState.query, activeIndex) : undefined;
+  // The tab says why it has no results for a query that is not about what it holds
+  const reason = whyNotSearched(searchState.query, activeIndex);
   if (reason) {
     return <NotSearched reason={reason}/>;
   }

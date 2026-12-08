@@ -9,7 +9,7 @@ import { toTextField } from '../../hierarchy/paths';
 import { toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { boosted, distribute, hasWords, lower, noMatch, oneOf, patternQuery } from '../queryParts';
 import { nothingResolved, type RecordReference, type ResolvedQuery } from '../resolvedQuery';
-import whyNotSearched from './whyNotSearched';
+import whyNotSearched from '../whyNotSearched';
 
 export type CompileRecordsOptions = {
   tab: RecordsTab;
@@ -31,7 +31,7 @@ const firstBoost = 100;
  * Turns a query tree into an Elasticsearch query on the records of a tab: persons, places, ships
  * and the other object types. Plain words are searched in the names of the records; how a field is
  * searched comes from the field registry. Null when the tab can't search the query
- * (whyNotSearched.ts).
+ * (indices/whyNotSearched.ts).
  */
 export default function compileRecordsQuery(query: TreeQuery, options: CompileRecordsOptions): Query | null {
   return whyNotSearched(query, options.tab) ? null : new RecordsCompiler(options).query(query);
@@ -130,6 +130,7 @@ class RecordsCompiler {
       case 'link':
       case 'concept':
       case 'conceptRecord':
+      case 'value':
         return distribute(clause, (value) => this.valueQuery(field, search, value));
       // `year:` is a query node of its own
       default:
@@ -147,6 +148,7 @@ class RecordsCompiler {
       case 'link':
       case 'concept':
       case 'conceptRecord':
+      case 'value':
         return this.valueQuery(query.field!, search, toPillValue(query)!);
       default:
         return this.inNames(query, false);
@@ -156,21 +158,21 @@ class RecordsCompiler {
   // A record of this tab, by its id. And for a tab whose records are within each other (the
   // places) the records within it, by the ways to them: after the record itself, which is first
   private recordQuery(field: string, search: Extract<RecordsSearch, { by: 'record' }>, record: EntityQuery): Query {
-    const itself: Query = { ids: { values: [toRecordId(record.id).documentId] } };
+    const ids = { values: [toRecordId(record.id).documentId] };
     if (!search.within) {
-      return itself;
+      return { ids };
     }
     const references = this.resolved.records[toLookupKey(field, toPillValue(record)!)] ?? [];
     const { paths } = search.within;
     return oneOf([
-      { ...itself, ids: { ...itself.ids, boost: firstBoost } },
+      { ids: { ...ids, boost: firstBoost } },
       ...references.flatMap((reference) => paths.flatMap((path) => toWayQueries(path, reference))),
     ]);
   }
 
   private valueQuery(
     field: string,
-    search: Extract<RecordsSearch, { by: 'names' | 'link' | 'concept' | 'conceptRecord' }>,
+    search: Extract<RecordsSearch, { by: 'names' | 'link' | 'concept' | 'conceptRecord' | 'value' }>,
     value: PillValue,
   ): Query {
     const key = toLookupKey(field, value);
@@ -192,7 +194,16 @@ class RecordsCompiler {
         return oneOf(search.paths.flatMap((path) => this.conceptIds(key).map((id) => namesRecordQuery(path, id))));
       case 'conceptRecord':
         return oneOf(this.conceptIds(key).map((id) => namesRecordQuery(search.path, id)));
+      case 'value':
+        return search.labelled ? this.labelledQuery(search.field, key, value) : wholeValueQuery(search.field, value);
     }
+  }
+
+  // A scheme or a collection of the thesaurus, which the index names by its id: a picked one is
+  // that id, a typed one every one with the text in its label
+  private labelledQuery(field: string, key: string, value: PillValue): Query {
+    const ids = value.kind === 'record' ? [value.id] : this.resolved.values[key] ?? [];
+    return ids.length > 0 ? { terms: { [field]: ids } } : noMatch;
   }
 
   // The concepts of a pill, as the ways of the records name them
@@ -214,6 +225,9 @@ class RecordsCompiler {
         return oneOf([...(search.fields ?? []), ...(search.paths ?? []).map(toTextField)].map((linked) => ({ exists: { field: linked } })));
       case 'years':
         return oneOf([{ exists: { field: search.start } }, { exists: { field: search.end } }]);
+      // `country:*` is every place with a country
+      case 'value':
+        return { exists: { field: toTextField(search.field) } };
       default:
         return noMatch;
     }
@@ -246,3 +260,11 @@ function toWayQueries(path: string, { id, identifiers }: RecordReference): Query
 }
 
 const isAddress = (identifier: string) => identifier.includes('://');
+
+// A name as a whole value of a field, whatever its capitals, or the values that fit a wildcard pattern
+function wholeValueQuery(field: string, value: PillValue): Query {
+  if (value.kind === 'text' && value.pattern) {
+    return { wildcard: { [field]: { value: value.pattern, case_insensitive: true } } };
+  }
+  return { term: { [field]: { value: value.kind === 'record' ? value.label : value.text, case_insensitive: true } } };
+}

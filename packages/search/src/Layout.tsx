@@ -55,9 +55,6 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
     }
     barText.current = text;
   }, []);
-  // The line under the bar is as wide as the bar: the list of variants opens under its middle
-  const aboutQueryRef = useRef<HTMLDivElement>(null);
-  const variantsRef = useRef<HTMLDivElement>(null);
   // The + menu of the bar writes in the editor of the bar. Opened with the keyboard, it takes the focus
   const editorRef = useRef<SearchFieldRef>(null);
   const menuId = useId();
@@ -115,9 +112,9 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
           {/* How the query is read, and at the end of the same line which variants of its words
               are searched too: both are about the query, on every tab. Where the line is too
               short for both, the variants go under the reading */}
-          <div className={classes.aboutQuery} ref={aboutQueryRef}>
+          <div className={classes.aboutQuery}>
             <QueryReading id={readingId} ref={readingRef} />
-            {!isMobile && <QueryExpansion anchorRef={aboutQueryRef}/>}
+            {!isMobile && <QueryExpansion/>}
           </div>
           <QueryProblems id={problemsId} problems={problems} />
         </div>
@@ -125,7 +122,7 @@ export default function Layout({ autoFocus = false }: { autoFocus?: boolean }) {
 
       {/* On a phone the variants take three lines: they are under the bar, and scroll away with
           the page, so that the bar that stays is no higher than it has to be */}
-      {isMobile && <div className={classes.variants} ref={variantsRef}><QueryExpansion anchorRef={variantsRef}/></div>}
+      {isMobile && <div className={classes.variants}><QueryExpansion/></div>}
 
       {/* What is said about how the documents are searched */}
       <ResultsHeader/>
