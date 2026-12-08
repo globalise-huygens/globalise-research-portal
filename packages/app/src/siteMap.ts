@@ -72,7 +72,7 @@ export const siteMap = {
       ],
     },
     {
-      title: 'About GLOBALISE',
+      title: 'About Globalise',
       source: 'pages/about/index.md',
       pages: [
         {
