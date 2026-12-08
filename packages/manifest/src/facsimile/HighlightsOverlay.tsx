@@ -1,16 +1,13 @@
-import { memo, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { Rect } from 'openseadragon';
-import { Overlay, useManifest, useViewer } from '@knaw-huc/osd-iiif-viewer';
 import { isContained } from '@globalise/common';
 import {
   getAnnotationPages,
   loadCanvasAnnotationPages,
   useActiveCanvasSearchHits,
   useAnnotationsWithSearchHits,
-  useWordClassifications,
   useIsLayoutElementsVisible,
   useIsSelectedCanvas,
   usePages,
+  useWordClassifications,
 } from '@globalise/common/document';
 import {
   BlockHighlight,
@@ -22,31 +19,33 @@ import {
   toWordHighlightConfigs,
   WordHighlights,
 } from '@globalise/facsimile';
+import { Overlay, useManifest, useViewer } from '@knaw-huc/osd-iiif-viewer';
+import { Rect } from 'openseadragon';
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { LazyTiledImage } from './LazyCollectionViewerModel.ts';
 import { lazyCollectionViewerStore } from './LazyCollectionViewerStore.ts';
 import { panIntoView } from './util/panIntoView.ts';
 
 type HighlightsOverlayProps = {
-  lazyCanvas: LazyTiledImage,
+  lazyCanvas: LazyTiledImage;
 };
 
-export const HighlightsOverlay = memo(function HighlightsOverlay(
-  { lazyCanvas }: HighlightsOverlayProps,
-) {
+export const HighlightsOverlay = memo(function HighlightsOverlay({
+  lazyCanvas,
+}: HighlightsOverlayProps) {
   const { vault } = useManifest();
-  const viewer = useViewer();
-  const svgRef = useRef<SVGSVGElement>(null);
-  const isTileLoaded = lazyCollectionViewerStore(
-    (s) => s.loaded.has(lazyCanvas.canvasId),
+  const isTileLoaded = lazyCollectionViewerStore((s) =>
+    s.loaded.has(lazyCanvas.canvasId),
   );
-  const [tooltip, setTooltip] = useState<FacsimileTooltipProps | null>(null);
-  const annotations = useAnnotationsWithSearchHits(lazyCanvas.canvasId);
-  const classificationsByWord = useWordClassifications(lazyCanvas.canvasId);
   const showLayoutElements = useIsLayoutElementsVisible();
-  const { isReady, hasAnnotations } = usePages(lazyCanvas.canvasId);
-  const isSelectedCanvas = useIsSelectedCanvas(lazyCanvas.canvasId);
-  const isInteractive = useDeferredValue(isSelectedCanvas, false);
-  const activeHits = useActiveCanvasSearchHits(lazyCanvas.canvasId);
 
   const annotationPages = useMemo(() => {
     if (!vault) {
@@ -62,15 +61,40 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
     }
   }, [isTileLoaded, lazyCanvas.canvasId, annotationPages]);
 
+  return (
+    isTileLoaded &&
+    showLayoutElements && <ScanAnnotations lazyCanvas={lazyCanvas} />
+  );
+});
+
+function ScanAnnotations({ lazyCanvas }: HighlightsOverlayProps) {
+  const { vault } = useManifest();
+  const viewer = useViewer();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [tooltip, setTooltip] = useState<FacsimileTooltipProps | null>(null);
+  const annotations = useAnnotationsWithSearchHits(lazyCanvas.canvasId);
+  const classificationsByWord = useWordClassifications(lazyCanvas.canvasId);
+  const { isReady, hasAnnotations } = usePages(lazyCanvas.canvasId);
+  const isSelectedCanvas = useIsSelectedCanvas(lazyCanvas.canvasId);
+  const isInteractive = useDeferredValue(isSelectedCanvas, false);
+  const activeHits = useActiveCanvasSearchHits(lazyCanvas.canvasId);
 
   const scrollToActiveHit = useEffectEvent(() => {
     const activeHit = svgRef.current?.querySelector('.active-hit');
-    if (isSelectedCanvas && viewer && activeHit && !isContained(activeHit, viewer.element)) {
+    if (
+      isSelectedCanvas &&
+      viewer &&
+      activeHit &&
+      !isContained(activeHit, viewer.element)
+    ) {
       panIntoView(viewer, activeHit);
     }
   });
 
-  useEffect(() => scrollToActiveHit(), [activeHits, isTileLoaded, isReady, hasAnnotations, isSelectedCanvas]);
+  useEffect(
+    () => scrollToActiveHit(),
+    [activeHits, isReady, hasAnnotations, isSelectedCanvas],
+  );
 
   let canvasSize: { width: number; height: number } | null = null;
   if (vault) {
@@ -87,9 +111,12 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
     () => toWordHighlightConfigs(annotations, classificationsByWord),
     [annotations, classificationsByWord],
   );
-  const blocks = useMemo(() => toBlockHighlightConfigs(annotations), [annotations]);
+  const blocks = useMemo(
+    () => toBlockHighlightConfigs(annotations),
+    [annotations],
+  );
 
-  if (!isTileLoaded || !isReady || !hasAnnotations || !canvasSize) {
+  if (!isReady || !hasAnnotations || !canvasSize) {
     return null;
   }
 
@@ -101,7 +128,7 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
           viewBox={`0 0 ${canvasSize.width} ${canvasSize.height}`}
           style={{ width: '100%', height: '100%', pointerEvents: 'none' }}
         >
-          {showLayoutElements && blocks.map(({ id, path }) => (
+          {blocks.map(({ id, path }) => (
             <BlockHighlight
               key={id}
               canvasId={lazyCanvas.canvasId}
@@ -109,12 +136,22 @@ export const HighlightsOverlay = memo(function HighlightsOverlay(
               points={path}
             />
           ))}
-          <SearchHitWordHighlights canvasId={lazyCanvas.canvasId} words={words}/>
-          <SelectedWordHighlights canvasId={lazyCanvas.canvasId} words={words}/>
-          {isInteractive && <WordHighlights words={words} setTooltip={setTooltip}/>}
+          <SearchHitWordHighlights
+            canvasId={lazyCanvas.canvasId}
+            words={words}
+          />
+          <SelectedWordHighlights
+            canvasId={lazyCanvas.canvasId}
+            words={words}
+          />
+          {isInteractive && (
+            <WordHighlights words={words} setTooltip={setTooltip} />
+          )}
         </svg>
       </Overlay>
-      {tooltip && <FacsimileTooltip x={tooltip.x} y={tooltip.y} text={tooltip.text}/>}
+      {tooltip && (
+        <FacsimileTooltip x={tooltip.x} y={tooltip.y} text={tooltip.text} />
+      )}
     </>
   );
-});
+}
