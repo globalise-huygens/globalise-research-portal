@@ -6295,3 +6295,13 @@ through the 2 PR route (first into main, then into search-vibe)."
 - Open upstream PRs on `packages/search`: #379 (results with real data instead of the TODOs;
   search-vibe already shows dates, scans, settlement, archive levels and snippets, so keep ours
   when it comes), #376 (above), #340, #289, #282, #281 (known, decision 274 and earlier).
+
+### 324. The content at the content repo's main (4fefe37)
+
+- Lodewijk asked to move the content further than upstream, to the latest `main` of
+  globalise-portal-content: `4fefe37`, 11 commits after `e6d5f1d`. In it: the accessibility
+  statement (#78) and the cookie page (#79), both approved, the About, archive and footer pages
+  approved for launch, and authors with full names (#80). The pages were there already, so the
+  footer's `siteMap.ts` needs no change.
+- In the same PR as the merge of main (decision 323), as a commit of its own. search-vibe's pin is
+  now ahead of upstream's (`e6d5f1d`); the next upstream content update will be at or after it.
