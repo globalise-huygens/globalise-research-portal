@@ -6520,3 +6520,40 @@ after #49 was merged with decision 328, `search-vibe` was merged in (decision 33
   results. The search page still answers.
 - Before deploying: `MCP_LOG_DB=/logs/mcp-log.db` in the Portainer stack (the volume is there
   already), then the new image of the portal, then that of the MCP.
+
+
+## Upstream into search-vibe (8 December 2026, late evening)
+
+Lodewijk: "Bring all the new pr commits into search-vibe." The local `search-vibe` was 49 commits
+behind (#43, #49, #51 and #52, merged that day) and was moved forward. Upstream `main` had two
+pull requests more than the fork's `main`, which came in by the two PR route of decision 323.
+
+### 332. Upstream main up to 8c48c912: the reading mode and the resolved dates
+
+- PR #53 merges upstream `main` into the fork's `main`, without conflicts: #264 (the "layout
+  elements" switch of the viewer is now the reading mode, kept in the document store as
+  `isInReadingMode`; in reading mode the annotations on the scan are hidden, the layout markings
+  are softer and the transcription does not react to hovering) and #361 (a date annotation
+  shows its resolved timespan, in the locale). This PR merges that branch into search-vibe.
+- **A lint error on upstream main**: #361 left out a trailing comma in `TimespanFormat.ts`, so
+  `pnpm build` fails there. Upstream's CI only builds the image (decision 274). #53 fixes it in a
+  commit of its own (`51f42e24`), so the merge commit is as upstream made it.
+- **The content stays at `4fefe37`** (decision 324). Upstream #264 moved the submodule back from
+  `e6d5f1d` (its own #374) to `5370295`, 45 commits earlier; that looks like an accident of the
+  branch, and is not reported upstream yet. `main` follows upstream and has the older pin;
+  search-vibe keeps its own. The content repo's `main` is at `7c99148` by now (#81, the privacy
+  and MCP pages on the logs of tasks 20 and 20b); that is left for a content PR of its own.
+- Conflicts: the content (above), and `packages/object-card/src/index.ts`, where both lines are
+  kept: our `RelationValue` export and upstream's new `formatTimespan` export. Nothing in
+  `packages/search` changed upstream, and search-vibe had not changed the viewer files of #264.
+- **In reading mode the hit is no longer marked on the scan.** Before #264 the switch only hid
+  the layout blocks on the scan; the search hits and the words stayed. Now `HighlightsOverlay`
+  draws nothing in reading mode, the search hits included, and does not move the scan to the
+  active hit. The transcription still marks the hits. The viewer opens outside reading mode, so
+  from a snippet the hit is marked as before (`searchToViewer` passes). Left as upstream made
+  it, as the viewer is the dev team's; a question for them whether hits should stay on the scan.
+- Open upstream PRs near this code: #372 (the viewer opens at the scan of the hit: the manifest
+  is loaded only when the hit's canvas is known; it changes `ManifestPage` and `ManifestLoader`,
+  so it will conflict with our fix of decision 325, which can go then), #381 (fit the first scan
+  to the width), #364 (hit navigator on a phone), #363, and on `packages/search` still #379 and
+  #376 (decision 323), #340, #289, #282, #281.
