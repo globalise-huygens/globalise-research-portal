@@ -19,10 +19,8 @@ import { MetadataPanel, TocPanel } from '@globalise/metadata';
 import * as React from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import type { ManifestLayoutProps } from '../layout';
-import { ManifestCloseButton } from '../layout/ManifestCloseButton';
 import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
-import { ManifestError } from '../layout/ManifestError';
 import { ManifestTopLeft } from '../layout/ManifestTopLeft';
 import { type SidebarPanel, useSidebarPanels } from '../layout/useSidebarPanels';
 import { ReadingLayoutContext } from './ReadingLayout';
@@ -152,12 +150,10 @@ export function MobileLayout({
             <div className="top-bar-group right">
               {topRight}
               <ManifestShareButton />
-              <ManifestCloseButton />
             </div>
           </header>
 
           <main className="body" id={readingAreaId}>
-            <ManifestError />
             <ReadingLayoutContext.Provider value={{ scanFit: 'width', tools: { id: toolsId, isOpen: isToolsOpen, onClose: closeTools } }}>
               <div className="mobile-reader" data-covered={!!panel || undefined} aria-hidden={!!panel} inert={!!panel}>
                 <ViewerPane key={selectedManifestView} type={selectedManifestView === 'text' ? 'transcription' : 'scan'}>
