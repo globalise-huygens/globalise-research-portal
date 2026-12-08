@@ -167,6 +167,8 @@ export { FloatingToolbar } from './FloatingToolbar';
 export type { FloatingToolbarProps } from './FloatingToolbar';
 
 export { Popover } from './Popover';
+export { toast } from './toast';
+export { Toasts } from './Toasts';
 export type { PopoverProps } from './Popover';
 
 export { Tooltip } from './Tooltip';

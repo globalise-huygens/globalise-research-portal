@@ -22,7 +22,7 @@ export function useScrollToTranscription(
     }
 
     const child = canvasList.children[selectedIndex];
-    if (child instanceof HTMLElement && !isCentered(scrollContainer, child)) {
+    if (child instanceof HTMLElement && !isCentered(child, scrollContainer)) {
       child.scrollIntoView({ block: 'center', behavior: 'auto' });
     }
   }, [selectedIndex, containerWidth, scrollRef, canvasListRef]);

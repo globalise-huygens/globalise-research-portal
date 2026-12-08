@@ -40,7 +40,7 @@ function FacetHeader({ label, isPending }: { label: string, isPending: boolean }
   const { isExpanded } = useContext(DisclosureStateContext)!;
 
   return (
-    <Button slot="trigger" aria-label={`${isExpanded ? 'Close' : 'Open'} ${label}`} className={classes.header}>
+    <Button slot="trigger" className={classes.header}>
       <span className={classes.label}>
         {label}
         <Spinner className={cn(classes.spinner, isPending && classes.pending)}/>

@@ -6261,3 +6261,64 @@ dependabot things."
   main differ from upstream; the alerts are the same as in upstream (same lockfile), and are
   best fixed there. When they were turned on, there were 31 open alerts in `pnpm-lock.yaml`
   (1 critical: `cross-spawn`; 11 high).
+
+## Upstream into search-vibe (8 December 2026, evening)
+
+Lodewijk: "Bring new upstream commits (and the new content build, if possible) into this repo
+through the 2 PR route (first into main, then into search-vibe)."
+
+### 323. Upstream main up to e82e8f09, and the content at e6d5f1d
+
+- PR #50 merges upstream `main` into the fork's `main`, without conflicts: #374 (content
+  `e6d5f1d`), #367 (clickable titles of found documents), #357 (errors as toasts), #358 (the
+  facet header button is named by its label), #356 (no caching of rejected facet promises), #354
+  (scrolling to a page without a hit), #368 (manifest toolbar) and "allow indexing"
+  (`robots.txt`). This PR merges that branch into search-vibe, with `main`'s own #42 and #44.
+- The content comes with it: upstream moved the submodule to `e6d5f1d`, which has search-vibe's
+  `7d8bbca` (decision 310) in it. The content repo's `main` is 11 commits further (`4fefe37`,
+  with the accessibility page #78); that is left for a content PR of its own, as #39 was.
+- Conflicts in `packages/search`. search-vibe had already done most of what upstream did, so its
+  version is kept, and from upstream's only what is new:
+  - `hierarchyFacetItems.server.ts`: `cachePromise` (task 1) forgets a rejected promise, as
+    #356 does. Ours kept.
+  - `Result.tsx`, `Results.tsx`, `Mention.tsx`: titles and snippets already open the viewer
+    (`toViewerHref`, `toSnippetHref`). Ours kept, but a document's title now uses upstream's
+    new `toDocumentHref` instead of the same two lines of our own. Upstream's `.titleLink` style
+    is dropped: our `.title-link` already styles the title, with focus.
+  - `Facet.tsx`: our `RequestErrorBoundary` is kept (it says the filter could not be loaded;
+    upstream's `CatchBoundary` shows nothing). #358 is taken over: the header button is named by
+    the facet's label only, and says whether it is open with `aria-expanded`, instead of "Close
+    Place". Two end-to-end tests now look for the label and `aria-expanded`.
+- Open: #357 shows a toast for every query that fails, so a failed search or filter is now
+  reported twice, by the toast and by our message in its place. Upstream #376 (open) hides
+  duplicate toasts and changes `searchQueryOptions.ts`; see what it does once merged.
+- Open upstream PRs on `packages/search`: #379 (results with real data instead of the TODOs;
+  search-vibe already shows dates, scans, settlement, archive levels and snippets, so keep ours
+  when it comes), #376 (above), #340, #289, #282, #281 (known, decision 274 and earlier).
+
+### 324. The content at the content repo's main (4fefe37)
+
+- Lodewijk asked to move the content further than upstream, to the latest `main` of
+  globalise-portal-content: `4fefe37`, 11 commits after `e6d5f1d`. In it: the accessibility
+  statement (#78) and the cookie page (#79), both approved, the About, archive and footer pages
+  approved for launch, and authors with full names (#80). The pages were there already, so the
+  footer's `siteMap.ts` needs no change.
+- In the same PR as the merge of main (decision 323), as a commit of its own. search-vibe's pin is
+  now ahead of upstream's (`e6d5f1d`); the next upstream content update will be at or after it.
+
+### 325. The viewer opens at the scan of a snippet again
+
+- The merge also brings upstream #328 into search-vibe (its PR from main was never made after
+  #40). In it, `ManifestViewer` no longer takes `initialCanvasId`: `useInitCanvases` starts at
+  the canvas that `ManifestLoader` loaded the manifest at. The loader loads it once, as soon as
+  the manifest is fetched, and that was before the highlights said where the hit is. So a
+  snippet opened the first scan of its document: 8 of the 15 queries of "from a snippet to the
+  viewer" failed (they pass on search-vibe without the merge).
+- Fix in `ManifestPage`: the loader is rendered only when the hits are in (the spinner comes
+  first), so it loads the manifest at the right canvas. Upstream has the same order, so a search
+  hit that is not on the first scan of a document probably opens there too; not reported yet.
+- With #357, a failed highlight request also gets a toast of its error, next to our "Search
+  result could not be located" toast. The test of that message now looks for it by its text
+  (decision 323: wait for upstream #376).
+- The first full run of the end-to-end tests had 57 failures while DNS of `search.globalise.nl`
+  failed on this machine; the rerun of those had these 4 left (and 1 flaky).
