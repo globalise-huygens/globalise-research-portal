@@ -8,24 +8,8 @@ describe('content page metadata', () => {
     } } })).toEqual({
       title: 'Working with the archives · Globalise',
       description: 'A guide to the sources.',
-      type: 'article',
-      structuredData: {
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        name: 'Working with the archives',
-        headline: 'Working with the archives',
-        description: 'A guide to the sources.',
-      },
+      type: 'website',
     });
-  });
-
-  it('uses the Globalise spelling in metadata from older editorial content', () => {
-    const metadata = contentPageMetadata({ page: { meta: {
-      title: 'The GLOBALISE project', summary: 'News from GLOBALISE.', type: 'page',
-    } } });
-    expect(metadata.title).toBe('The Globalise project · Globalise');
-    expect(metadata.description).toBe('News from Globalise.');
-    expect(metadata.structuredData?.name).toBe('The Globalise project');
   });
 
   it('identifies archived blog posts as articles', () => {

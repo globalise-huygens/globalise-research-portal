@@ -1,4 +1,3 @@
-import { createRemoteImageSizer } from './page/readRemoteImageSize.ts';
 import { addIssues } from './Issue.ts';
 import { buildPage } from './page/buildPage.ts';
 import { readSources } from './readSources.ts';
@@ -14,8 +13,7 @@ export type ContentBuild = {
 
 export async function buildContent(contentDir: string): Promise<ContentBuild> {
   const sources = await readSources(contentDir);
-  const remoteImages = createRemoteImageSizer();
-  const builds = validateSlugs(await Promise.all(sources.map((source) => buildPage(source, remoteImages))));
+  const builds = validateSlugs(await Promise.all(sources.map(buildPage)));
   for (const { source, issues } of builds) {
     addIssues(source, issues);
   }

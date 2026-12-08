@@ -33,30 +33,4 @@ describe('share image metadata', () => {
     expect(meta).toContainEqual({ name: 'twitter:card', content: 'summary' });
     expect(meta.some((tag) => 'property' in tag && tag.property === 'og:image')).toBe(false);
   });
-  it('serializes JSON-LD without letting editorial text close the script tag', () => {
-    const title = '</script><img src=x onerror=alert(1)>';
-    const { scripts } = pageMetadataHead({
-      title, structuredData: { '@context': 'https://schema.org', '@type': 'WebPage', name: title },
-    }, 'https://example.org');
-    const json = scripts[0].children;
-    expect(json).not.toContain('<');
-    expect(JSON.parse(json)).toMatchObject({ name: title });
-  });
-
-  it('identifies the website using its serving origin', () => {
-    const { scripts } = pageMetadataHead({
-      title: 'Globalise', structuredData: { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Globalise' },
-    }, 'https://example.org');
-    expect(JSON.parse(scripts[0].children)).toMatchObject({ '@type': 'WebSite', name: 'Globalise', url: 'https://example.org/' });
-  });
-
-  it('resolves editorial JSON-LD images without adding a generic brand card to articles', () => {
-    const { scripts } = pageMetadataHead({
-      title: 'Guide', structuredData: { '@type': 'Article', image: '/assets/guide.jpg' },
-    }, 'https://example.org');
-    expect(JSON.parse(scripts[0].children)).toMatchObject({ image: 'https://example.org/assets/guide.jpg' });
-    const fallback = pageMetadataHead({ title: 'Guide', image, structuredData: { '@type': 'Article' } }, 'https://example.org');
-    expect(JSON.parse(fallback.scripts[0].children)).not.toHaveProperty('image');
-  });
-
 });

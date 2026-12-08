@@ -9,15 +9,7 @@ export const routerSetup: RouterSetup = {
   components: routeComponents,
   loaders: routeLoaders,
   fallbacks: { notFound: NotFoundPage, error: RouteErrorPage },
-  homeMetadata: {
-    ...landingPageContent.metadata,
-    structuredData: {
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: 'Globalise',
-      description: landingPageContent.metadata.description,
-    },
-  },
+  homeMetadata: landingPageContent.metadata,
   pageMetadata,
   shareImage: {
     src: '/og/globalise.png',

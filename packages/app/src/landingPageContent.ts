@@ -1,10 +1,10 @@
 export const landingPageContent = {
   metadata: {
-    title: 'Globalise · Explore the VOC archives',
+    title: 'Discover the VOC archives · Globalise',
     description: 'Explore the VOC archives with Globalise. Built for researchers, educators and curious audiences worldwide.',
   },
   hero: {
-    searchLabel: 'Search for words, people, places, events and more',
+    searchLabel: 'Search for a word, a person, a place or a ship in the archive',
   },
   cards: {
     featuredLabel: 'Featured',

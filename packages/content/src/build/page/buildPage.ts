@@ -1,4 +1,3 @@
-import type { RemoteImageSizer } from './readRemoteImageSize.ts';
 import { removePosition } from 'unist-util-remove-position';
 import { addImageSizes } from './addImageSizes.ts';
 import { convertToHtml } from './convertToHtml.ts';
@@ -16,7 +15,7 @@ export type PageBuild = {
   issues: Issue[];
 };
 
-export async function buildPage(source: VFile, remoteImages?: RemoteImageSizer): Promise<PageBuild> {
+export async function buildPage(source: VFile): Promise<PageBuild> {
   const markdown = parseMarkdown(source);
   const { frontMatter, issues: syntaxIssues } = readFrontMatter(markdown);
   if (!frontMatter) {
@@ -25,7 +24,7 @@ export async function buildPage(source: VFile, remoteImages?: RemoteImageSizer):
   const { meta, issues: fieldIssues } = validateFrontMatter(frontMatter, source.path);
   const tree = await convertToHtml(markdown, source);
   const linkIssues = validateLocalLinks(tree, source);
-  const imageIssues = await addImageSizes(tree, source, remoteImages);
+  const imageIssues = await addImageSizes(tree, source);
   removePosition(tree, { force: true });
   return {
     source,

@@ -2,7 +2,6 @@ export type PageMetadata = {
   title: string;
   description?: string;
   type?: 'website' | 'article';
-  structuredData?: Record<string, unknown>;
   image?: {
     src: string;
     alt: string;
@@ -12,17 +11,9 @@ export type PageMetadata = {
   };
 };
 
-export function pageMetadataHead({ title, description, type = 'website', image, structuredData }: PageMetadata, origin: string) {
+export function pageMetadataHead({ title, description, type = 'website', image }: PageMetadata, origin: string) {
   const imageUrl = image ? toImageUrl(image.src, origin) : undefined;
   return {
-    scripts: structuredData ? [{
-      type: 'application/ld+json',
-      children: JSON.stringify({
-        ...structuredData,
-        ...(typeof structuredData.image === 'string' ? { image: toImageUrl(structuredData.image, origin) } : {}),
-        ...(structuredData['@type'] === 'WebSite' ? { url: new URL('/', origin).href } : {}),
-      }).replace(/</g, '\\u003c'),
-    }] : [],
     meta: [
       { title },
       { property: 'og:site_name', content: 'Globalise' },
