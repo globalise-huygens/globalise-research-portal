@@ -6557,3 +6557,11 @@ pull requests more than the fork's `main`, which came in by the two PR route of 
   so it will conflict with our fix of decision 325, which can go then), #381 (fit the first scan
   to the width), #364 (hit navigator on a phone), #363, and on `packages/search` still #379 and
   #376 (decision 323), #340, #289, #282, #281.
+- Checks: `pnpm build` (1,514 unit tests, type-check, lint with the same 16 warnings) and
+  `pnpm content:build` (77 of 77 pages). End-to-end against the live index: 463 of 467 pass.
+  Two were flaky and passed on their retry ("highlights the hit in the diplomatic view" and the
+  snippet of `ethnicity:chinese`); the 29 tests from a snippet to the viewer then passed three
+  times in a row. Two fail on this machine tonight, with and without the merge: the Lighthouse
+  accessibility score of the search page, on a desktop and on a phone. Lighthouse's own headless
+  Chrome reports that the page did not paint (`NO_FCP`), so there is no score to compare; the
+  other five accessibility tests pass. To be run again when the machine is in use.
