@@ -17,7 +17,7 @@
     "diplomatic:screenshot": "pnpm --filter @globalise/diplomatic screenshot",
     "preview": "pnpm --filter @globalise/app build && pnpm --filter @globalise/app preview",
     "typecheck": "tsc -b --clean && tsc -b",
-    "lint": "eslint packages",
+    "lint": "eslint packages --max-warnings 0",
     "lint:fix": "eslint packages --fix --quiet",
     "test": "vitest run",
     "seo:image": "node packages/e2e/scripts/generateOgImage.mjs",
