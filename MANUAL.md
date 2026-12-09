@@ -891,6 +891,8 @@ Good to know about the translations:
   `translation:(pepper*)` for both.
 - What is between the brackets can be words, phrases, `OR`, `NOT`, wildcards and `( … )~N`. Not
   fields or `NOT IN`: the translation is not annotated.
+- `translation:*` only says which documents are meant, those with a translation: it adds no
+  snippets. `translation:* place:Batavia` shows the snippets of Batavia in the original.
 - Of a translation of more than a million characters, only that first million is marked: a hit
   after it finds the document, but is not among its snippets.
 
