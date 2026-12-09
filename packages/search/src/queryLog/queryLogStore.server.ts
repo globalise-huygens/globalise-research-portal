@@ -1,4 +1,4 @@
-import { openLog, openLogWhenPossible, type Log, type LogOptions, type LogTable } from './logStore.server.ts';
+import { openLog, type LogOptions, type LogTable } from './logStore.server.ts';
 
 export { toMinute } from './logStore.server.ts';
 
@@ -17,7 +17,8 @@ export type QueryLogOptions = LogOptions;
 
 export type QueryLog = {
   add: (entry: QueryLogEntry) => void;
-  close: () => void;
+  flush: () => Promise<void>;
+  close: () => Promise<void>;
 };
 
 export const maxQueryLength = 500;
@@ -29,24 +30,19 @@ const searchQueries: LogTable = {
   title: 'query log',
 };
 
-function toQueryLog(log: Log, { now = () => new Date() }: QueryLogOptions): QueryLog {
+/**
+ * The log of the searches, in a SQLite database that the processes of all replicas write to at
+ * the same time (logStore.server.ts). A search never waits for its log. The database is opened
+ * at the first entry, and tried again a minute after it could not be.
+ */
+export function openQueryLog(path: string, options: QueryLogOptions = {}): QueryLog {
+  const { now = () => new Date() } = options;
+  const log = openLog(path, searchQueries, options);
   return {
     add: ({ query, tab, results, filtered }) => log.add([
       { time: now(), values: [query.slice(0, maxQueryLength), tab, results, filtered ? 1 : 0] },
     ]),
+    flush: log.flush,
     close: log.close,
   };
-}
-
-/**
- * The log of the searches, in a SQLite database that the processes of all replicas write to at
- * the same time (logStore.server.ts). A search never waits for its log.
- */
-export function openQueryLog(path: string, options: QueryLogOptions = {}): QueryLog {
-  return toQueryLog(openLog(path, searchQueries, options), options);
-}
-
-/** The query log of `path`, opened at its first entry, and tried again a minute after it could not be */
-export function openQueryLogWhenPossible(path: string, options: QueryLogOptions = {}): QueryLog {
-  return toQueryLog(openLogWhenPossible(path, searchQueries, options), options);
 }

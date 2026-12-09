@@ -1189,8 +1189,11 @@ packages/search/src/queryLog/
   useLogSearchQuery.ts      once the first page of results of a new query is there, sends it
   logSearchQuery.server.ts  the server function: checks what is sent, has the log of the process
   queryLogStore.server.ts   the table search_queries, and what is kept of a search
-  logStore.server.ts        the SQLite database of a log: opening, writing, the limits, the time
-                            to the minute; shared with the MCP log (see "The MCP log")
+  logStore.server.ts        a log of the process: the limit per minute, the time to the minute,
+                            and the worker thread that writes; shared with the MCP log (see
+                            "The MCP log")
+  logWriter.server.ts       what runs in that worker: the SQLite database of a log, opening,
+                            writing, deleting the old entries
 ```
 
 - **When.** `ResultList` (`Results.tsx`) calls `useLogSearchQuery` with the query of the search
@@ -1210,14 +1213,14 @@ packages/search/src/queryLog/
   tab was on when the query was logged (1 or 0), not which one. Without it, `results = 0`
   could not be told apart from "nothing in this archive, or in these years". It is null in
   the entries from before 8 December 2026, when it was not kept; a log from before gets the
-  column when it is opened (`addMissingColumns` in `logStore.server.ts`).
+  column when it is opened (`addMissingColumns` in `logWriter.server.ts`).
 - **Where.** `SEARCH_LOG_DB` is the path of the database; without it, nothing is logged, as in
   development and the tests. The server opens it at the first search, and creates the table
   `search_queries` (`id`, `time` in UTC to the minute, `query`, `tab`, `results`, `filtered`). In
   `docker-compose.yaml` it is `/logs/search-log.db`, on the volume `./logs`, which the user of
   the app (uid 1001 in the container) must be able to write to. When the database can't be
   opened, the server says so and the search goes on without a log; the process tries again at
-  the first search after a minute (`openQueryLogWhenPossible`), so a folder that is made
+  the first search after a minute (`createLogWriter`), so a folder that is made
   writable later needs no restart. The same covers a new file that several replicas open at
   the same moment: only one can switch it to WAL mode, and SQLite tells the others at once that
   the database is locked, without the wait of a write. With four processes that start together
@@ -1231,14 +1234,25 @@ packages/search/src/queryLog/
   `sudo setfacl -m u:101000:rwx -m d:u:101000:rwx logs`. Check it with
   `docker exec <container> sh -c 'touch /logs/test && rm /logs/test'`.
 - **Four replicas at once.** Each process of the app has its own connection to the same file,
-  in WAL mode: writers wait for each other, readers never wait. A writer waits at most 50 ms
-  (`busyTimeout` in `logStore.server.ts`); then it drops its entry with a warning. Writing is synchronous, so while a
-  process waits it answers no other request, of any user: a long wait would let a log that is
-  locked (by a tool that has it open for writing, or a plain `vacuum`) hold up the portal.
-  Other replicas hold the lock for less than a millisecond, so in use nothing is dropped; when
-  four processes write 500 entries each as fast as they can, one of some thousands is. An
-  entry is written at once, not kept in memory first, so nothing is lost when a
-  container stops. WAL needs the file on a local disk that all replicas share; not on NFS.
+  in WAL mode: writers wait for each other, readers never wait. SQLite is synchronous: a process
+  that waits for the database, or writes to it, does nothing else meanwhile. So each log of a
+  process writes in a worker thread of its own (`openLog` in `logStore.server.ts`), and a
+  search or a post of the MCP only hands its entries to that thread and goes on. The writer
+  waits at most 5 seconds for another (`busyTimeout`); then it drops the entries with a warning.
+  Other replicas hold the lock for less than a millisecond, so in use nothing is dropped; four
+  processes that write 500 entries each as fast as they can lose none. A log that something
+  keeps locked (a tool that has it open for writing, or a plain `vacuum`) holds up its writer,
+  not the portal: the entries wait in the thread, no more than the limit per minute lets
+  through. An entry is in the database some milliseconds after it was added; what is still in
+  the thread when a container stops is lost. WAL needs the file on a local disk that all
+  replicas share; not on NFS, so the replicas must run on one host (DECISIONS.md, decision 347).
+- **The worker gets its code as text.** The server is one bundle (`dist/server`), in which a
+  separate file for the worker would not be: Vite only bundles workers for the browser. So
+  `createLogWriter` in `logWriter.server.ts` is a function that uses nothing from outside
+  itself, gets `node:sqlite` with `process.getBuiltinModule`, and is started in the worker from
+  its source text (`new Worker(source, { eval: true })`). What it says (could not write, could
+  not open) it posts to the process, which writes it to its output. Keep that function closed
+  when changing it: a name from outside it is not there in the worker.
 - **Limits**, because the server function can be called by anyone: a query is cut to 500
   characters, a process takes at most 120 entries a minute, and the database takes no more
   than 1 GB (`max_page_count`). The limit per minute is that of a process, not of a user:
@@ -1289,9 +1303,10 @@ packages/app/src/server.ts  sends /api/mcp-log to it, before the router
 - **Batches.** The MCP collects the calls in memory and posts them once a minute, in one request
   (none when there were none), and on `SIGTERM`. A batch that the portal does not take (no
   answer, 5xx or 429) is posted again the next minute; at most 1,000 calls wait, more are
-  dropped and counted, and the portal warns with that number. The portal answers at once,
-  writes the calls of a batch in one transaction (a few milliseconds for 1,000), and does not
-  touch Elasticsearch.
+  dropped and counted, and the portal warns with that number. The portal answers at once:
+  it checks the batch and hands it to the worker thread of the log (see "The query log", "Four
+  replicas at once"), which writes its calls in one transaction. It does not touch
+  Elasticsearch.
 - **Where.** `MCP_LOG_DB` is the path of the database; without it, posts are answered but
   nothing is kept, as in development and the tests. Its own file, not that of the query log, so
   that what anyone posts can't fill up the query log. In `docker-compose.yaml`:

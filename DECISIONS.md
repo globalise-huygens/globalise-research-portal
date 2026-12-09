@@ -6730,3 +6730,74 @@ inventory guard."
 - Checks: `pnpm build` (1,528 unit tests; type-check; lint with the same 16 warnings).
   End-to-end against the live index: 477 of 477 pass, the 10 of `openedResult` included
   (those also four times in a row).
+
+
+## Task 23: the logs write in a worker thread (9 December 2026)
+
+A developer of the team, on the logs of tasks 20 and 20b: "You can't write to a SQLite db if we
+scale horizontally, or this gets rather unstable. And if you do this 'synchronously', as you
+write, that holds up the whole app." And: "such a public log API doesn't seem a good idea
+either, as you can send it a billion messages if you mean harm." Lodewijk: "implement a worker
+thread so that writing becomes asynchronous", and asked whether anything can be done about the
+public endpoint without going to the server of the MCP.
+
+Upstream, before the task: none of the open PRs of globalise-huygens/globalise-research-portal
+touches `packages/search/src/queryLog` or `packages/app/src/server.ts`. PR #56 (task 22) is open
+in this repo and has decisions up to 346; this task starts at 347.
+
+### 347. Each log writes in a worker thread (overwrites the 50 ms of decision 328)
+
+- **Synchronous writing is gone from the requests.** `node:sqlite` has only a synchronous API,
+  so a process that waited for the log, or wrote to it, answered nobody meanwhile. Decision 328
+  kept that wait at 50 ms and dropped the entry after it; writing itself, deleting the old
+  entries and the WAL checkpoints had no limit. Now each log of a process has a worker thread
+  that does all of that. A search, or a post of the MCP, hands its entries over and goes on.
+- **The writer waits 5 seconds for another**, not 50 ms: it no longer holds up anyone. Four
+  processes that write 500 entries each at once lose none now (the test asked for 99%).
+- **The limit per minute is counted before the thread**, in the process, so that a log that is
+  locked for long gets no more entries waiting for it than that limit lets through.
+- **The worker gets its code as text**: the server is one Vite bundle, and Vite only bundles
+  workers for the browser, so a file of its own would not be in `dist/server`. The writer is a
+  function that uses nothing from outside (`createLogWriter`, `logWriter.server.ts`); checked in
+  the built server. Considered and not done: a Vite entry of its own for the worker (more build
+  configuration, for one file), and `module.stripTypeScriptTypes` on a TypeScript file read as
+  text (experimental, with a warning at every start).
+- **Opening is always "when possible"**: the writer opens the database at the first entry and
+  tries again after a minute, so `openLogWhenPossible` and `openQueryLogWhenPossible` are gone;
+  `openLog` and `openQueryLog` do it. A log has `flush()` (the tests, and `close()`).
+- **What it costs**: an entry is in the database some milliseconds after the request, and what
+  is still in the thread when a container stops is lost. Before, it was written before the
+  answer.
+- **Horizontal scaling is not solved by this.** The replicas still share one SQLite file, which
+  needs a local disk: they must run on one host, as now (four replicas, decision 321). If the
+  portal is to run on more than one host, the logs need one writer that the others post to
+  (as the MCP posts to the portal), or a database server. That is put to the developer as a
+  question: is it planned, and is there a place for logs already?
+
+### 348. The public endpoint of the MCP log: open
+
+- What it has now (decisions 329 and 330): 2 MB and 1,000 calls a batch, 2,000 calls a minute
+  per process, 1 GB in all, twelve months. So a flood can't fill the disk or the query log, but
+  it can push the calls of the MCP out of the minutes it floods, fill the MCP log with what it
+  makes up, and make the portal read and check up to 2 MB per request.
+- Only the sender can be told apart, and without the server of the MCP only by its address: the
+  MCP (`mcp.globalise.nl`) is at 195.169.88.174, the portal at 195.169.122.131. A list of
+  allowed addresses for `/api/mcp-log` in the proxy of the portal would need nothing on the MCP,
+  if the MCP sends from that address and the proxy passes on the real address of the sender.
+  Neither is known here. A shared secret (a header the MCP sends, an environment variable on
+  both sides) is surer, but needs the server of the MCP. Put to Lodewijk; nothing changed yet.
+
+### 349. Checks
+
+- Unit tests: the tests of both logs now read after `flush()`. New: an entry added while
+  another connection holds the write lock is not lost and does not wait (the lock is released by
+  the thread of the test, which can only happen when `add` returned), and four processes lose
+  none of their 2,000 entries (15 of 15 runs, with the machine at a load of 25). The database is
+  made at the first entry, so a log without entries has no file, and that test now makes it with
+  a first entry: four processes that make a new file at once lose the entries of all but one
+  until the next minute, as ARCHITECTURE.md ("Where") says of new files.
+- By hand, the built server (`node server.js`, port 5191) with `MCP_LOG_DB` and
+  `SEARCH_LOG_DB`: a batch of two calls is kept; a batch posted while another process held the
+  write lock for 2 seconds was answered in 1.2 ms (204), and its calls were in the database once
+  the lock was released.
+- `pnpm build`: 1,529 unit tests, type-check, lint with the same 16 warnings, the app build.
