@@ -1,0 +1,178 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/documents/_search",
+    "body": "{\"from\":0,\"size\":10,\"highlight\":{\"fields\":{\"annotatedText\":{\"type\":\"annotated\",\"number_of_fragments\":3}}},\"_source\":[\"identifier\",\"name\",\"scanCount\",\"archiveDescription\",\"title\",\"settlement\",\"startDate\",\"endDate\"]}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 1,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 10000,
+        "relation": "gte"
+      },
+      "max_score": 1,
+      "hits": [
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0347-0350",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0347-0350",
+            "name": "NL-HaNA_1.04.02_1968_0347-0350",
+            "title": "Specificatie en dranken onder ultimo October 1722 in Compagnies provisiemagasijn op Batavia in wesen bevonden.",
+            "settlement": "Batavia",
+            "scanCount": 4,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1722-10-31",
+            "endDate": "1722-10-31"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0354-0355",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0354-0355",
+            "name": "NL-HaNA_1.04.02_1968_0354-0355",
+            "title": "Lijste der aangekomen en vertrocken vreemde schepen tot en van Batavia sedert ultimo Maert tot primo December 1722.",
+            "settlement": "Batavia",
+            "scanCount": 2,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1722-03-31",
+            "endDate": "1722-12-01"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0609-0614",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0609-0614",
+            "name": "NL-HaNA_1.04.02_1968_0609-0614",
+            "title": "Bericht van de equippagiemeester Michel Westpalm op de consideratien bij de brief van de vergadering der heren Seventiene in dato 9 Maert 1722 ter neder gestel over de deterioratie welke Compagnies schepen door lang verblijf in Indien onderhevig sijn dato 3 Novembe 1722.",
+            "settlement": "Batavia",
+            "scanCount": 6,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1722-09-03",
+            "endDate": "1722-11-03"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0617-0665",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0617-0665",
+            "name": "NL-HaNA_1.04.02_1968_0617-0665",
+            "title": "Summier van geperpetreerde ontrouw en malversatien door de commandeur Jan Fr. Gobius gedurende sijh bestie op Jayas oostkust.",
+            "settlement": "Batavia",
+            "scanCount": 49,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1723-01-01",
+            "endDate": "1723-12-31"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0697-0697",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0697-0697",
+            "name": "NL-HaNA_1.04.02_1968_0697-0697",
+            "title": "Notitie der peper met Compagnies schepen als inlantse vaartuijgen sedert 1 Maert tot 10 October 1722 van Palembang tot Batavia aangebracht.",
+            "settlement": "Batavia",
+            "scanCount": 1,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1722-03-01",
+            "endDate": "1722-10-10"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0701-0706",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0701-0706",
+            "name": "NL-HaNA_1.04.02_1968_0701-0706",
+            "title": "Twee translaet brieven door de aan de Caap gerelegeerden Pangerung Lorring Passer aen de gouverneur generas Zwaardecroon geschreven.",
+            "settlement": "Batavia",
+            "scanCount": 6,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1723-01-01",
+            "endDate": "1723-12-31"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0713-0769",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0713-0769",
+            "name": "NL-HaNA_1.04.02_1968_0713-0769",
+            "title": "Register der getermineerde en andere processen bij de raed van Justitie tot Batavia sedert ultimo October 1721 tot primo November 1722.",
+            "settlement": "Batavia",
+            "scanCount": 57,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1721-10-31",
+            "endDate": "1722-11-01"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0779-0789",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0779-0789",
+            "name": "NL-HaNA_1.04.02_1968_0779-0789",
+            "title": "Originele missive door de kerkenraad tot Batavia aen de vergadering der Seventiene geschreven dato 9 lovember 1722.",
+            "settlement": "Batavia",
+            "scanCount": 11,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1722-12-09",
+            "endDate": "1722-12-09"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1968_0792-0792",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1968_0792-0792",
+            "name": "NL-HaNA_1.04.02_1968_0792-0792",
+            "title": "[Unknown document]",
+            "settlement": "",
+            "scanCount": 1,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1968 1723. NNNNNN. Derde boek: Batavia, derde deel 1723",
+            "startDate": "1723-01-01",
+            "endDate": "1723-12-31"
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1969_0025-0030",
+          "_score": 1,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1969_0025-0030",
+            "name": "NL-HaNA_1.04.02_1969_0025-0030",
+            "title": "Rapport van de opperhoopluijden des casteels tot Batavis vertonende de onmogelijkheijt om de suijkercanasse: en kisten tot een egaal gewicht te brengen dato 19 November 1722.",
+            "settlement": "Batavia",
+            "scanCount": 6,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1969 1723. NNNNNN. Vierde boek: Batavia, vierde deel 1723",
+            "startDate": "1722-11-19",
+            "endDate": "1722-11-19"
+          }
+        }
+      ]
+    }
+  }
+}

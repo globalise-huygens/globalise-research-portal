@@ -1,0 +1,75 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/documents/_search",
+    "body": "{\"size\":0,\"aggs\":{\"items\":{\"terms\":{\"field\":\"documentTypeIdPaths.tree\",\"size\":10000,\"order\":{\"_count\":\"desc\"}}}}}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 0,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 10000,
+        "relation": "gte"
+      },
+      "max_score": null,
+      "hits": []
+    },
+    "aggregations": {
+      "items": {
+        "doc_count_error_upper_bound": 0,
+        "sum_other_doc_count": 0,
+        "buckets": [
+          {
+            "key": "a2d39dbb-9ab0-4569-a684-6d240ae5d7d6",
+            "doc_count": 18
+          },
+          {
+            "key": "a2d39dbb-9ab0-4569-a684-6d240ae5d7d6|c75b2dbc-966d-4cfa-9d55-ff86609b65c3",
+            "doc_count": 18
+          },
+          {
+            "key": "20ea566e-4a63-4af6-bfa0-67daf607acce",
+            "doc_count": 4
+          },
+          {
+            "key": "20ea566e-4a63-4af6-bfa0-67daf607acce|ca69a176-8f59-4391-b912-4e98367d92e0",
+            "doc_count": 4
+          },
+          {
+            "key": "20ea566e-4a63-4af6-bfa0-67daf607acce|ca69a176-8f59-4391-b912-4e98367d92e0|4c45091a-f071-4c96-ae0c-8d4dbf153a52",
+            "doc_count": 4
+          },
+          {
+            "key": "20ea566e-4a63-4af6-bfa0-67daf607acce|ca69a176-8f59-4391-b912-4e98367d92e0|4c45091a-f071-4c96-ae0c-8d4dbf153a52|aae44975-3d88-4a27-832a-696f975b1538",
+            "doc_count": 4
+          },
+          {
+            "key": "20ea566e-4a63-4af6-bfa0-67daf607acce|ca69a176-8f59-4391-b912-4e98367d92e0|4c45091a-f071-4c96-ae0c-8d4dbf153a52|aae44975-3d88-4a27-832a-696f975b1538|540cede4-9ece-41f1-81af-7ee9d80e2c31",
+            "doc_count": 4
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6",
+            "doc_count": 2
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6|6707772d-3d09-47fd-9977-bcbc7eadf905",
+            "doc_count": 2
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6|6707772d-3d09-47fd-9977-bcbc7eadf905|dd75b00e-81b5-4681-9e39-a93caf787b54",
+            "doc_count": 2
+          }
+        ]
+      }
+    }
+  }
+}
