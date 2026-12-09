@@ -188,6 +188,7 @@ export function ManifestPage() {
       {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
         <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
           <ManifestViewer
+            showSearchHitNavigation={!annotation}
             share={share}
           />
           <ManifestClassifiedPreview/>

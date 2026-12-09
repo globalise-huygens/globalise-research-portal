@@ -12,7 +12,7 @@ import {
 import { ClassificationPreview } from './ClassificationPreview.tsx';
 import { getInternalConceptUri } from './ManifestEntityPreviewModel';
 
-export function getEventPreviewData(annotation: Annotation<EventBody>): EntityPreviewCardData {
+export function getEventPreviewData(annotation: Annotation<EventBody>, mentionHref?: string): EntityPreviewCardData {
   const body = getEventBody(annotation);
   const category = body.classified_as.classified_as;
   const categoryUri = category && getInternalConceptUri(category.id);
@@ -21,6 +21,9 @@ export function getEventPreviewData(annotation: Annotation<EventBody>): EntityPr
     type: 'event',
     icon: <EntityIcon type="event" />,
     title: 'Event',
+    copyLink: mentionHref
+      ? { href: mentionHref, label: 'Copy link to this mention' }
+      : undefined,
     properties: [
       {
         label: 'Event type',
