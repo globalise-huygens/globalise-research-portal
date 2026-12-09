@@ -96,7 +96,7 @@ packages/search/src/
                             the card of a record, when the pointer is on a value of a facet
   SettlementPreview.tsx     the settlement of a document in its line of the result list, as a
                             place of the viewer's sidebar (`EntityTag`), with the card of that
-                            place: the place is read from the record of the document
+                            place: the place is read from `places/settlementPlaces.ts`
   ResultsHeader.tsx         what is said about how the documents are searched
   ResultTabs.tsx            the tabs with their counts; the filters and the results of the open
                             tab are inside its panel
@@ -649,6 +649,7 @@ packages/search/src/
   queries/                  tree-, list- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
                             resultPointsQueryOptions
   utils/tabFacets.ts        the selected values of a tab among those of all tabs
+  utils/wildcards.ts        a wildcard pattern of the query language as a regular expression
 ```
 
 - **Four types** (`FacetDefinition`): `range` (a period of years over two date fields),
@@ -702,15 +703,22 @@ packages/search/src/
   can't be read, every value is looked up as before.
 - **The documents have two list filters of their own** (task 25). *Language*: the index has the
   code of a language (`nld`); `fields/languages.ts` names it in English for the list and reads
-  `language:French` back to its code. *Settlement*: the index joins the settlements of a document
-  that was sent from more than one (`Batavia,Surat`); `elasticsearch/joinedValues.ts` counts each
-  part with every joined value it is in (`countParts`) and finds a part in all of them
-  (`hasPart`), for the filter, for `settlement:` and for its suggestions.
+  `language:French` back to its code, and a wildcard to the codes of the languages whose name or
+  code fits it (`findLanguageCodes`, the `toValues` of the field in the registry). *Settlement*:
+  the index joins the settlements of a document that was sent from more than one
+  (`Batavia,Surat`); `elasticsearch/joinedValues.ts` counts each part with every joined value it
+  is in (`countParts`) and finds a part in all of them (`hasPart`), for the filter, for
+  `settlement:` and for its suggestions. `hasPart` is one regular expression, `(.*,)?part(,.*)?`,
+  in which a wildcard of the query stands for letters of one part (`[^,]*`): `b*n` is not
+  `Batavia,Ceylon`. `utils/wildcards.ts` reads a wildcard pattern for both (`rewriteWildcards`).
+  A result shows each settlement of its document as a tag of its own (`toDocumentResult`).
 - **The settlements are on the globe of the Documents tab**, each as large as its number of
   documents. The index has their names, not their places: `places/settlementPlaces.ts` reads the
   place of each from `data/settlementPlaces.json`, which `settlements:build`
   (`places/build/settlements.ts`) makes from the records of the documents. `WorldMap` of
-  `@globalise/map` takes a radius per place for it (`placeRadius` as a function).
+  `@globalise/map` takes a radius per place for it (`placeRadius` as a function). The pointer and
+  a click skip a place on the far side of the globe (`projectPlace` in `drawMap.ts`, taken from
+  the draft of upstream PR #192): the projection has a position for those too.
 - **The globe** (`ResultsGlobe.tsx`) is the last of the facets of a tab whose definition has
   `globe`, the key of its place facet. `resultPoints.server.ts` counts the places of the results as
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
@@ -1152,8 +1160,10 @@ packages/app/src/share/useResolveManifestRoute.ts
   15 seconds, and the passages in 0.2. From 400 scans on (`isLongDocument`, by the name of the
   document; 885 documents) `toHitsHighlight` asks for the passages, and `findHitsInPassages`
   finds each in the text of the document, which is asked for without marks: the same hits at
-  the same places. The snippets and the viewer both get their hits from `locateDocumentHits`,
-  so both follow (DECISIONS.md, decision 370).
+  the same places. A passage is looked for after all of the passage before it, at the first
+  place where the text also has the annotations of the passage: a text has lines more than once,
+  tagged in one place and not in another. The snippets and the viewer both get their hits from
+  `locateDocumentHits`, so both follow (DECISIONS.md, decisions 370 and 376).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet

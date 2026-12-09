@@ -7634,3 +7634,123 @@ code of task 24. The numbers 364 to 373 are those of task 25, on its own branch.
   is itself kept ten minutes): it shows as a bare id in the filter, which is a reason to add it
   to the thesaurus.
 - Not tested against a thesaurus that is away: the cache has a unit test (`timedCache.spec.ts`).
+
+## Task 25: after the code review of PRs #63 and #65 (9 December 2026)
+
+The same review (`/code-review` on PR #65) found five things in the code of task 25, and two in
+how the task was done. Decisions 374 and 375 are the fixes in the code of task 24, on its branch,
+which is merged into this one.
+
+### 376. Long documents: a passage is placed after the one before it, where its tags are (adds to decision 370)
+
+- **What went wrong**: `findHitsInPassages` looked for a passage from one character after the
+  start of the passage before it. A short passage, a line of one word, was then found inside
+  that passage. Seen on the index, in the document of 916 scans
+  (`NL-HaNA_1.04.02_7619_0023-0938`): for the word *den*, 1 of the 5,943 hits landed on a hit
+  that was already there, and the real one was lost.
+- **Now**: a passage is looked for after all of the passage before it (the passages of the index
+  do not overlap), and at the first place where the text also has the annotations of the passage
+  (`findPassage`, at most 50 places tried). The second is for a search by a tag: a text has the
+  same line more than once, tagged in one place and not in another, and the hit belongs on the
+  tagged one. Without a place where the annotations agree, the words alone decide, as before.
+- **Compared with the whole marked text** of that document, for seven kinds of search:
+
+  | Search | Passages | Hits | Before | Now |
+  | --- | --- | --- | --- | --- |
+  | the word *den* | 5,108 | 5,943 | 1 hit twice, 1 missing | the same hits |
+  | the word *a* | 346 | 352 | the same | the same |
+  | any place | 6,879 | 10,392 | the same | the same |
+  | Batavia as a place | 640 | 650 | the same | the same |
+  | any person | 7,853 | 24,586 | 1 more | 1 more |
+  | *batavia* near *casteel* | 525 | 611 | the same | the same |
+  | `s*` | 10,000 (the most) | 26,775 | 400 missing | 400 missing |
+
+  The review named "any place" as the search that failed: that one was right, the common word
+  was not. The one hit more for "any person" is no wrong place: in `maij:t` the index marks
+  `:t` in the passage and not in the whole text. It does that for a word that is written
+  against the word before it (also `gouvern„r` in another document: there the passage marks
+  `„` and the whole text `r`). The 400 of `s*` are the passages over the 10,000 that the index
+  gives (decision 370).
+- **Faster too**: the hits of 6,879 passages in 0.13 seconds, was 1.2. Every passage was also
+  looked for from the start of the text, which was only needed when it was not found.
+- Tests: the two cases in `findHitsInText.spec.ts` (both fail on the code before), and a live
+  spec that compares a document of 499 scans for four searches (`findHitsInText.live.spec.ts`).
+  The document of 916 scans can't be in that spec: its whole text takes 14 seconds and the
+  client waits ten.
+
+### 377. A wildcard of `settlement:` stays within one settlement, one of `language:` fits the name
+
+- **Settlement**: a wildcard was matched against the joined value of the index, so `*` passed
+  the comma. `settlement:b*n` found 11,635 documents, with `Batavia,Ceylon` (40), `Batavia,Japan`
+  (39) and more among them; Bengalen and Banjarmasin have 11,518, which is what it finds now.
+  `hasPart` is one regular expression, `(.*,)?part(,.*)?`, in which `*` is `[^,]*` and `?` is
+  `[^,]`. A value without a wildcard is found by the same expression: `settlement:Batavia`
+  finds 28,621 documents before and after. The filter and the suggestions use `hasPart` too.
+  The separator has to be one character, which the comma is.
+- **Language**: a wildcard was matched against the codes of the index (`fra`), while the field
+  is written by the English names: `language:Fren*` found nothing, `language:p*` Portuguese and
+  not Persian (`fas`). A wildcard now finds the languages whose name or code fits it
+  (`findLanguageCodes`), and still the codes that fit the wildcard itself, for a language that
+  is not in the list of the search. So `language:f*` is French and also Persian, by its code:
+  the field takes both, and the manual says so.
+- The index has two languages that the list did not have, Hebrew and Tamil (a document each):
+  added, so that `language:Hebrew` finds its document.
+- `utils/wildcards.ts` (new) reads a wildcard pattern for both: into a regular expression of
+  Elasticsearch for the settlements, and into one of the browser for the names of the languages.
+
+### 378. The globe: a place on the far side takes no pointer (with upstream #192)
+
+- The pointer near the edge of the globe showed the card of a place that was behind it, and a
+  click set the filter to it: the projection has a position for every place. This was so before
+  task 25, for the dots of 5 pixels; the sized dots of the settlements made the area up to 16.
+- **Upstream has the fix in a draft**: PR #192 (jonaschlegel, "Show person places on a globe",
+  open since 3 November) has `projectPlace` in `drawMap.ts`, which gives no position for a place
+  more than a quarter turn from the middle of the view. Taken as it is, with the same name, and
+  used where the pointer is read. When #192 is merged the two changes meet in the same function.
+  The rest of #192 (pins for dots, a toolbar, the keyboard) is not taken: it is a draft, and
+  another design of the globe.
+- The voyages (`overVoyage`) have the same fault and are left as they are: the search draws no
+  voyages, and #192 does not change them either.
+- Test: half a turn of the globe in three drags, and the pointer over its middle, where the
+  places of Ambon are then behind it (`facets.e2e.ts`). It fails on the code before.
+
+### 379. A result shows each settlement of its document, with the card of its own place
+
+- The line of a result showed the joined value of the index, `Batavia,Surat`, as one place with
+  one card: that of Batavia, since the record of a document names the first settlement only as
+  the place where it was made. 733 documents have a joined value.
+- **Now** a tag per settlement. The place of a settlement comes from `settlementPlaces.json`,
+  the file that puts the settlements on the globe (decision 367), so the line, the filter and
+  the globe agree, and a card needs one request, was two. A settlement that the file does not
+  have has a card with its name alone: the file is made for the index that the search names.
+
+### 380. Upstream, for the code of task 25 (the log that the task did not have)
+
+CLAUDE.md asks for this before a task; decisions 364 to 373 do not have it. Checked now, on
+9 December 2026 in the evening, against the 56 files that task 25 changes and the open PRs of
+globalise-huygens/globalise-research-portal:
+
+- **#192** (jonaschlegel, draft): `packages/map/src/drawMap.ts` and `WorldMap.tsx`. It draws
+  pins, adds a toolbar and the keyboard, and skips places on the far side. Task 25 added a
+  radius per place to the same two files (decision 367): another change, in other lines, but
+  the two will conflict when #192 is merged. Its `projectPlace` is taken (decision 378).
+- **#349** (Dependabot): `packages/search/package.json`, versions only.
+- **#296** (BasLee, draft, "Draft of vibe branch setup"): the three documents of this branch.
+- No open PR touches `packages/router/src/params/facetDefinitions.ts` or
+  `packages/searchfield/src/typing.ts`, the other files outside `packages/search` that the task
+  changes. #399 is in `router.ts`, #282 and #281 in `SearchField.ts` and `react.tsx`.
+- For the code of task 24: #403 (BasLee, draft, decision 353) builds the tree of a filter with
+  a map, in the middle of `getHierarchyFacetItems`. Decision 375 changes how that tree is kept
+  and labelled, around it. They can be merged by hand; nothing is done twice.
+- Nothing upstream does what task 25 does: no settlement or language filter, no passages.
+
+### 381. The branch of task 25 is on that of task 24, and stays there
+
+- The rule is a branch from search-vibe per task. Task 25 was built on the branch of task 24
+  because it needs the new index and PR #63 was not merged (decision 364 and the text above it).
+  So PR #65 shows the files of both tasks.
+- **Left as it is.** The way to undo it is to merge #63 first: then #65 shows task 25 alone.
+  That is for a reviewer; a PR is not merged from here. Pointing #65 at the branch of task 24
+  was considered and not done: merged there after #63 is in, its commits would not reach
+  search-vibe. A rebase is not allowed on a branch with a PR.
+- The description of PR #65 says that #63 goes first.

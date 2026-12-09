@@ -251,9 +251,13 @@ How the fields are searched:
   classes of today yet, so each type is in the category that fits it best.
 - **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
   `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
-  a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
+  a wildcard (`settlement:java*`). A wildcard of `settlement:` stands for letters of one
+  settlement: `settlement:b*n` is Bengalen and Banjarmasin, also for a document that was sent
+  from one of them and another settlement. `archive:` finds its words anywhere in the description.
   `language:` takes the English name of a language (`language:Latin`, `language:"Literary
-  Chinese"`) or its code (`language:lat`); the Language filter lists the languages there are.
+  Chinese"`) or its code (`language:lat`); the Language filter lists the languages there are. A
+  wildcard fits the name or the code: `language:Fren*` is French, `language:p*` is Portuguese
+  and Persian.
 - **`field:*`** is "any": any annotation of the kind, or for metadata any document with a value.
   `profession:*`, `status:*` and `identity:*` are any person mention. `polity:*` and `concept:*`
   can't be searched.
@@ -807,7 +811,8 @@ it. A new search opens at its top.
   Click a snippet to open the document in the viewer at that place. See "Snippets" below.
 - **The settlement of a document** ("Batavia", after the number of scans) is underlined and has
   the icon of a place, as a place in the sidebar of the viewer. Hold the pointer on it, or click
-  or tap it, for the small card of that place, with the link to its full card.
+  or tap it, for the small card of that place, with the link to its full card. A document that
+  was sent from more than one settlement shows each of them, with its own card.
 - **A row is no wider than reads easily**, also on a wide screen.
 - **Where a document is in the archive** is one line: the archive and the volume, with "…" for
   the levels between them. Point at the line to see all of it, or click or tap it. On a phone
@@ -1074,7 +1079,8 @@ Good to know:
   Batavia and Jambi together). It is a list and not a tree of places: in the hierarchy of the
   places no two settlements are below the same place.
 - On the Documents tab the Map shows the settlements: a circle per settlement, as large as its
-  number of documents for the search. A click on a circle is the Settlement filter.
+  number of documents for the search. A click on a circle is the Settlement filter. Only the
+  side of the globe that you see takes the pointer: turn the globe to reach the other places.
 - Language lists the languages of the documents by their English names. A document can have more
   than one, so the numbers add up to more than the number of documents.
 
