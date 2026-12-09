@@ -204,10 +204,21 @@ export async function expectTabsCounted(page: Page) {
   await expect(resultTabs(page)).toHaveAttribute('aria-busy', 'false');
 }
 
+// The file of the server function that a request calls, from its id in the url; empty for another request
+function serverFunctionFile(url: string): string {
+  const id = /\/_serverFn\/([^/?]+)/.exec(url)?.[1];
+  return id === undefined ? '' : Buffer.from(decodeURIComponent(id), 'base64url').toString();
+}
+
 // Whether a request is a call of the server function in this file of the search package
 export function isServerFunction(url: string, file: string): boolean {
-  const id = /\/_serverFn\/([^/?]+)/.exec(url)?.[1];
-  return id !== undefined && Buffer.from(decodeURIComponent(id), 'base64url').toString().includes(`/${file}.server`);
+  return serverFunctionFile(url).includes(`/${file}.server`);
+}
+
+// Whether a request is a call of a server function of the search package, and not of the rest of
+// the page, such as the content index of the footer
+export function isSearchServerFunction(url: string): boolean {
+  return serverFunctionFile(url).includes('/packages/search/');
 }
 
 // The date in front of each result; empty for a result without one

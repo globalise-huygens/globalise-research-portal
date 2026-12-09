@@ -7020,3 +7020,30 @@ branch into search-vibe.
   `search.globalise.nl` answered 500, or did not answer within ten seconds. Of the two that failed
   only on the merge, both passed six times out of six once the server answered again. At noon the
   server took no connections at all (DNS answers, port 443 does not). To be run when it is back.
+
+### 348. The footer on the search page: the filters end above it, and a test counts only the search's requests
+
+- With #320 the site shows a compact footer (copyright and the links to contact, privacy,
+  cookies, the accessibility statement and the colophon) on every page but the viewer, so on
+  the search page too, under the results. The end-to-end tests, run once the server answered
+  again (478 of 482), showed two things that it changes for the search:
+- **The filters were pushed up under the tabs at the end of the results.** The panel sticks in
+  its place next to the results and is as high as the view under the tabs. When the footer comes
+  into view the place ends 36 pixels above the end of the view, and the sticky panel moved up by
+  that much: the heading "Filter persons" and part of its search field went under the row of the
+  tabs (`searchLayout`, "keeps the search bar at the top…", failed every time). Fixed as the top
+  already is: `useTopInView` also sets `--panel-bottom`, how much of the view is under the end of
+  the place, and the panel is that much shorter. The footer stays on the search page: it holds
+  the accessibility statement and the privacy page, which ought to be reachable from every page;
+  hiding it there, as on the viewer, would have been the other way.
+- **The footer asks the server for the index of the content pages**, so the test that a query
+  with a mistake asks the server nothing saw one request. That test now counts only the server
+  functions of the search package (`isSearchServerFunction` in `searchPage.ts`, next to
+  `isServerFunction`, which shares the decoding of the id).
+- The other two failures of that run were the Lighthouse tests (`NO_FCP`, decision 332).
+- Checks after the fix: `pnpm build` (1,582 unit tests, type-check, lint with the same 16
+  warnings), `pnpm content:build` (77 of 77). End-to-end against the live index, with the search
+  server answering: 480 of 482 pass, both Lighthouse scores included. One was flaky (a snippet to
+  the viewer, `snippets` 159, known from decision 332) and one failed
+  (`suggestions` 374, "keeps narrowing over a space"); repeated three times, 77 of 78 pass and
+  the one flaky run passes on its retry.

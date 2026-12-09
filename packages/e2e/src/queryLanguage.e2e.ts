@@ -1,5 +1,5 @@
 import { expect, test as it, type Page } from '@playwright/test';
-import { facet, queryProblems, resultTitles, results } from './searchPage.ts';
+import { facet, isSearchServerFunction, queryProblems, resultTitles, results } from './searchPage.ts';
 
 const describe = it.describe;
 
@@ -29,10 +29,11 @@ describe('query language', () => {
   });
 
   it('does not search a query with a mistake, and says what the mistake is', async ({ page }) => {
-    // Nothing on the page asks the server anything: not the results, the tabs or a filter
+    // The search asks the server nothing: not the results, the tabs or a filter. The footer
+    // still loads the index of the content pages
     const asked: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/_serverFn/')) {
+      if (isSearchServerFunction(request.url())) {
         asked.push(request.url());
       }
     });
