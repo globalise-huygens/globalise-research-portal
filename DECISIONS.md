@@ -7754,3 +7754,18 @@ globalise-huygens/globalise-research-portal:
   was considered and not done: merged there after #63 is in, its commits would not reach
   search-vibe. A rebase is not allowed on a branch with a PR.
 - The description of PR #65 says that #63 goes first.
+
+### 382. Checks of the fixes after the review
+
+- `pnpm build` on both branches: on that of task 24, 1,594 unit tests; on that of task 25,
+  1,631. Type-check, lint with 0 errors and the same 16 warnings, the app build.
+- The live specs (`LIVE_INDEX=true`): 72 of 72 of the documents and the suggestions, and the 4
+  of the new `findHitsInText.live.spec.ts`.
+- **End-to-end**, the complete run on the branch of task 25 (which has the fixes of task 24),
+  three workers, a load of 3: 489 of 489, in 11 minutes. Three tests are new: the snippets of
+  `translation:* place:Batavia` (in an existing test), a place on the far side of the globe,
+  and a result with two settlements. Each of the three fails on the code before its fix.
+- By hand: the result line of a document from Batavia and Surat, with the card of Surat, in a
+  screenshot of the dev server.
+- Not done: a second review of these fixes in a fresh session, and the screenshots of the PRs
+  are those of before.
