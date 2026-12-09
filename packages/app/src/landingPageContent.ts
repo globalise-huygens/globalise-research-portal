@@ -13,7 +13,7 @@ export const landingPageContent = {
   },
   footer: {
     label: 'Website information',
-    copyright: 'GLOBALISE 2026',
-    informationLabel: 'Website policies and information — coming soon',
+    copyright: 'Globalise 2026',
+    informationLabel: 'Website policies and information',
   },
 } as const;
