@@ -54,39 +54,42 @@ export function getRouter(): AppRouter {
   for (const id of Object.keys(components) as RouteId[]) {
     const route: AnyRoute = router.routesById[id];
     route.options.loader = loaders[id];
-    const previousHead = route.options.head;
-    const stylesheetLinks = (stylesheets?.[id] ?? []).map((href) => ({
-      rel: 'stylesheet', href,
-    }));
-    const metadata = pageMetadata?.[id] ?? (id === '/' ? homeMetadata : undefined);
     route.update({
       component: components[id],
-      ...((metadata || stylesheetLinks.length)
-        ? {
-          head: async (context) => {
-            const { loaderData } = context;
-            const existing = await previousHead?.(context);
-            const page = typeof metadata === 'function'
-              ? metadata(loaderData) : metadata;
-            let head = existing;
-            if (page) {
-              head = {
-                ...existing,
-                ...pageMetadataHead({
-                  ...page, image: page.image ?? shareImage,
-                }, router.origin),
-              };
-            }
-            return {
-              ...head,
-              links: [...(existing?.links ?? []), ...stylesheetLinks],
-            };
-          },
-        }
-        : {}),
+      head: createRouteHead({
+        routeHead: route.options.head,
+        metadata: pageMetadata?.[id] ?? (id === '/' ? homeMetadata : undefined),
+        stylesheets: stylesheets?.[id] ?? [],
+        shareImage,
+        router,
+      }),
     });
   }
   return router;
+}
+
+function createRouteHead({ routeHead, metadata, stylesheets, shareImage, router }: {
+  routeHead: AnyRoute['options']['head'];
+  metadata: NonNullable<RouterSetup['pageMetadata']>[RouteId];
+  stylesheets: string[];
+  shareImage: RouterSetup['shareImage'];
+  router: AppRouter;
+}): AnyRoute['options']['head'] {
+  if (!metadata && !stylesheets.length) {
+    return routeHead;
+  }
+  return async (context) => {
+    const existing = await routeHead?.(context);
+    const page = typeof metadata === 'function' ? metadata(context.loaderData) : metadata;
+    return {
+      ...existing,
+      ...(page && pageMetadataHead({ ...page, image: page.image ?? shareImage }, router.origin)),
+      links: [
+        ...(existing?.links ?? []),
+        ...stylesheets.map((href) => ({ rel: 'stylesheet', href })),
+      ],
+    };
+  };
 }
 
 export function provideRouterSetup(setup: RouterSetup) {
