@@ -18,7 +18,7 @@ import './EntityHighlightMenu.css';
 export type EntityHighlightSubcategory = {
   id?: string;
   label: string;
-  family?: AnnotationPresentationFamily;
+  family?: AnnotationPresentationFamily | 'event';
   preview?: EntityCategoryPreviewData;
 };
 
@@ -26,9 +26,9 @@ export type EntityHighlightCategory = {
   id: string;
   label: string;
   icon?: React.ReactNode;
-  family?: AnnotationPresentationFamily;
+  family?: AnnotationPresentationFamily | 'event';
   preview?: EntityCategoryPreviewData;
-  subcategories?: EntityHighlightSubcategory[];
+  subcategories?: EntityHighlightCategory[];
 };
 
 export type EntityHighlightMenuProps = {
@@ -40,16 +40,15 @@ export type EntityHighlightMenuProps = {
   triggerLabel?: string;
   allLabel?: React.ReactNode;
   className?: string;
+  status?: React.ReactNode;
 };
 
-function getLeafKeys(category: EntityHighlightCategory) {
+function getLeafKeys(category: EntityHighlightCategory): string[] {
   if (!category.subcategories || category.subcategories.length === 0) {
     return [category.id];
   }
 
-  return category.subcategories.map(
-    (subcategory) => subcategory.id ?? `${category.id}::${subcategory.label}`,
-  );
+  return category.subcategories.flatMap(getLeafKeys);
 }
 
 function EntityHighlightMenu({
@@ -58,12 +57,13 @@ function EntityHighlightMenu({
   onSelectedKeysChange,
   triggerIcon,
   triggerClassName,
-  triggerLabel = 'Entity highlights',
-  allLabel = 'All entity highlights',
+  triggerLabel = 'Annotation highlighting',
+  allLabel = 'All annotation highlights',
   className,
+  status,
 }: EntityHighlightMenuProps) {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [expandedGroup, setExpandedGroup] = React.useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = React.useState(new Set<string>());
   const rootRef = React.useRef<HTMLDivElement>(null);
   const previewHintId = React.useId();
   const allLeafKeys = React.useMemo(
@@ -72,7 +72,7 @@ function EntityHighlightMenu({
   );
   const hasAnySelection = selectedKeys.size > 0;
   const areAllHighlightsSelected =
-    allLeafKeys.length > 0 && selectedKeys.size === allLeafKeys.length;
+    allLeafKeys.length > 0 && allLeafKeys.every((key) => selectedKeys.has(key));
   const areHighlightsPartiallySelected =
     hasAnySelection && !areAllHighlightsSelected;
 
@@ -115,23 +115,6 @@ function EntityHighlightMenu({
     [allLeafKeys, onSelectedKeysChange],
   );
 
-  const toggleLeafKey = React.useCallback(
-    (leafKey: string, isSelected: boolean) => {
-      onSelectedKeysChange((current) => {
-        const next = new Set(current);
-
-        if (isSelected) {
-          next.add(leafKey);
-        } else {
-          next.delete(leafKey);
-        }
-
-        return next;
-      });
-    },
-    [onSelectedKeysChange],
-  );
-
   const toggleCategory = React.useCallback(
     (category: EntityHighlightCategory, isSelected: boolean) => {
       const categoryLeafKeys = getLeafKeys(category);
@@ -154,8 +137,122 @@ function EntityHighlightMenu({
   );
 
   const toggleExpandedGroup = React.useCallback((groupName: string) => {
-    setExpandedGroup((current) => (current === groupName ? null : groupName));
+    setExpandedGroups((current) => {
+      const next = new Set(current);
+      if (!next.delete(groupName)) {next.add(groupName);}
+      return next;
+    });
   }, []);
+
+  function renderCategories(categories: EntityHighlightCategory[]): React.ReactNode {
+    return categories.map((category) => {
+      const leafKeys = getLeafKeys(category);
+      const selectedCount = leafKeys.filter((key) =>
+        selectedKeys.has(key),
+      ).length;
+      const isSelected =
+        leafKeys.length > 0 && selectedCount === leafKeys.length;
+      const isIndeterminate =
+        selectedCount > 0 && selectedCount < leafKeys.length;
+      const isExpanded = expandedGroups.has(category.id);
+      const hasSubcategories =
+        category.subcategories && category.subcategories.length > 0;
+      const label = (
+        <>
+          {category.icon && (
+            <span className="icon">
+              {category.icon}
+            </span>
+          )}
+          <span className="label-text">
+            {category.label}
+          </span>
+        </>
+      );
+
+      function renderLabel(attributes: React.AriaAttributes = {}) {
+        if (hasSubcategories) {
+          return (
+            <AriaButton
+              aria-label={`Toggle ${category.label} subcategories`}
+              aria-describedby={category.preview ? previewHintId : undefined}
+              aria-expanded={isExpanded}
+              className="label expand"
+              onPress={() => toggleExpandedGroup(category.id)}
+            >
+              {label}
+              <ExpandCollapseIcon
+                isExpanded={isExpanded}
+                className="expand-icon"
+              />
+            </AriaButton>
+          );
+        }
+        if (!category.preview) {
+          return <div className="label">{label}</div>;
+        }
+
+        return (
+          <AriaButton
+            {...attributes}
+            aria-label={`Preview ${category.label}`}
+            className="label preview-label"
+          >
+            {label}
+          </AriaButton>
+        );
+      }
+
+      let categoryLabel: React.ReactNode;
+      if (category.preview) {
+        categoryLabel = (
+          <EntityCategoryPreview
+            data={category.preview}
+            label={category.label}
+            opening={hasSubcategories ? 'action' : 'label'}
+          >
+            {renderLabel}
+          </EntityCategoryPreview>
+        );
+      } else if (hasSubcategories) {
+        const action = isExpanded ? 'Hide' : 'Show';
+        const tooltip = `${action} ${category.label} subcategories`;
+        categoryLabel = (
+          <Tooltip label={tooltip}>{renderLabel()}</Tooltip>
+        );
+      } else {
+        categoryLabel = renderLabel();
+      }
+
+      return (
+        <div key={category.id} className="category">
+          <div
+            className={cn(
+              'row',
+              category.family && `annotation-${category.family}`,
+            )}
+            data-level="category"
+          >
+            {categoryLabel}
+            <Checkbox
+              aria-label={`Toggle ${category.label} annotation highlights`}
+              isSelected={isSelected}
+              isIndeterminate={isIndeterminate}
+              onChange={(nextSelected) =>
+                toggleCategory(category, nextSelected)
+              }
+            />
+          </div>
+
+          {isExpanded && hasSubcategories && (
+            <div className="subcategories">
+              {renderCategories(category.subcategories ?? [])}
+            </div>
+          )}
+        </div>
+      );
+    });
+  }
 
   return (
     <div ref={rootRef} className={cn('entity-menu', className)}>
@@ -194,166 +291,16 @@ function EntityHighlightMenu({
             <div className="all">
               <div className="all-title">{allLabel}</div>
               <Checkbox
-                aria-label="Toggle all entity highlights"
+                aria-label="Toggle all annotation highlights"
                 isSelected={areAllHighlightsSelected}
                 isIndeterminate={areHighlightsPartiallySelected}
                 onChange={(nextSelected) => setAllHighlights(nextSelected)}
               />
             </div>
 
+            {status}
             <div className="list">
-              {categories.map((category) => {
-                const leafKeys = getLeafKeys(category);
-                const selectedCount = leafKeys.filter((key) =>
-                  selectedKeys.has(key),
-                ).length;
-                const isSelected =
-                  leafKeys.length > 0 && selectedCount === leafKeys.length;
-                const isIndeterminate =
-                  selectedCount > 0 && selectedCount < leafKeys.length;
-                const isExpanded = expandedGroup === category.id;
-                const hasSubcategories =
-                  category.subcategories && category.subcategories.length > 0;
-                const label = (
-                  <>
-                    {category.icon && (
-                      <span className="icon">
-                        {category.icon}
-                      </span>
-                    )}
-                    <span className="label-text">
-                      {category.label}
-                    </span>
-                  </>
-                );
-
-                function renderLabel(attributes: React.AriaAttributes = {}) {
-                  if (hasSubcategories) {
-                    return (
-                      <AriaButton
-                        aria-label={`Toggle ${category.label} subcategories`}
-                        aria-describedby={category.preview ? previewHintId : undefined}
-                        aria-expanded={isExpanded}
-                        className="label expand"
-                        onPress={() => toggleExpandedGroup(category.id)}
-                      >
-                        {label}
-                        <ExpandCollapseIcon
-                          isExpanded={isExpanded}
-                          className="expand-icon"
-                        />
-                      </AriaButton>
-                    );
-                  }
-                  if (!category.preview) {
-                    return <div className="label">{label}</div>;
-                  }
-
-                  return (
-                    <AriaButton
-                      {...attributes}
-                      aria-label={`Preview ${category.label}`}
-                      className="label preview-label"
-                    >
-                      {label}
-                    </AriaButton>
-                  );
-                }
-
-                let categoryLabel: React.ReactNode;
-                if (category.preview) {
-                  categoryLabel = (
-                    <EntityCategoryPreview
-                      data={category.preview}
-                      label={category.label}
-                      opening={hasSubcategories ? 'action' : 'label'}
-                    >
-                      {renderLabel}
-                    </EntityCategoryPreview>
-                  );
-                } else if (hasSubcategories) {
-                  const action = isExpanded ? 'Hide' : 'Show';
-                  const tooltip = `${action} ${category.label} subcategories`;
-                  categoryLabel = (
-                    <Tooltip label={tooltip}>{renderLabel()}</Tooltip>
-                  );
-                } else {
-                  categoryLabel = renderLabel();
-                }
-
-                return (
-                  <div key={category.id} className="category">
-                    <div
-                      className={cn(
-                        'row',
-                        category.family && `annotation-${category.family}`,
-                      )}
-                      data-level="category"
-                    >
-                      {categoryLabel}
-                      <Checkbox
-                        aria-label={`Toggle ${category.label} entity highlights`}
-                        isSelected={isSelected}
-                        isIndeterminate={isIndeterminate}
-                        onChange={(nextSelected) =>
-                          toggleCategory(category, nextSelected)
-                        }
-                      />
-                    </div>
-
-                    {isExpanded && hasSubcategories && (
-                      <div className="subcategories">
-                        {category.subcategories?.map((subcategory) => {
-                          const leafKey =
-                            subcategory.id ??
-                            `${category.id}::${subcategory.label}`;
-
-                          return (
-                            <div
-                              key={leafKey}
-                              className={cn(
-                                'row',
-                                (subcategory.family ?? category.family)
-                                  ? `annotation-${subcategory.family ?? category.family}`
-                                  : undefined,
-                              )}
-                              data-level="subcategory"
-                            >
-                              {subcategory.preview ? (
-                                <EntityCategoryPreview
-                                  data={subcategory.preview}
-                                  label={`${category.label} ${subcategory.label}`}
-                                >
-                                  {(attributes) => (
-                                    <AriaButton
-                                      {...attributes}
-                                      aria-label={`Preview ${category.label} ${subcategory.label}`}
-                                      className="label preview-label"
-                                    >
-                                      <span className="label-text">{subcategory.label}</span>
-                                    </AriaButton>
-                                  )}
-                                </EntityCategoryPreview>
-                              ) : (
-                                <div className="label">
-                                  <span className="label-text">{subcategory.label}</span>
-                                </div>
-                              )}
-                              <Checkbox
-                                aria-label={`Toggle ${subcategory.label} entity highlights`}
-                                isSelected={selectedKeys.has(leafKey)}
-                                onChange={(nextSelected) =>
-                                  toggleLeafKey(leafKey, nextSelected)
-                                }
-                              />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {renderCategories(categories)}
             </div>
           </div>
         </Popover>

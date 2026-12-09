@@ -16,7 +16,6 @@ import { ExpandedMetadataSidebar } from '../layout/ExpandedMetadataSidebar';
 import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
 import { ManifestEntityHighlightMenu } from '../layout/ManifestEntityHighlightMenu';
-import { ManifestEventsToggle } from '../layout/ManifestEventsToggle';
 import { ManifestLayoutElementsToggle } from '../layout/ManifestLayoutElementsToggle';
 import { ManifestTopLeft } from '../layout/ManifestTopLeft';
 import { SplitPaneLayout } from '../layout';
@@ -199,7 +198,6 @@ export function DesktopLayout({
 
             <div className="top-bar-group right">
               <ManifestEntityHighlightMenu />
-              <ManifestEventsToggle />
               <ManifestLayoutElementsToggle />
               {topRight}
               <ManifestShareButton />

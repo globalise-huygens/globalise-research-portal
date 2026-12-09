@@ -9,7 +9,9 @@
     right: 0;
     z-index: 40;
     box-sizing: border-box;
-    width: 216px;
+    width: min(360px, calc(100vw - var(--s32)));
+    max-height: min(70dvh, 640px);
+    overflow-y: auto;
     border-color: rgb(255 255 255 / 0.2);
     border-radius: 0;
     padding: var(--s12);
@@ -73,7 +75,7 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
   }
 
   .entity-menu .row > span {

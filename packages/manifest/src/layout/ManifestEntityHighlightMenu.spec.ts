@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,30 +28,30 @@ describe('ManifestEntityHighlightMenu', () => {
     vi.clearAllMocks();
   });
 
-  it('passes only entity selections to the menu, including when only events are enabled', () => {
+  it('includes independent entity and event selections', () => {
     vi.mocked(useHighlightCategories).mockReturnValue(
       new Set([...cidocEntityClassificationIds, eventCategory]),
     );
-    renderToStaticMarkup(createElement(ManifestEntityHighlightMenu));
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ManifestEntityHighlightMenu)));
     expect(vi.mocked(EntityHighlightMenu).mock.lastCall?.[0].selectedKeys)
-      .toEqual(new Set(cidocEntityClassificationIds));
+      .toEqual(new Set([...cidocEntityClassificationIds, eventCategory]));
 
     vi.mocked(useHighlightCategories).mockReturnValue(new Set([eventCategory]));
-    renderToStaticMarkup(createElement(ManifestEntityHighlightMenu));
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ManifestEntityHighlightMenu)));
     expect(vi.mocked(EntityHighlightMenu).mock.lastCall?.[0].selectedKeys)
-      .toEqual(new Set());
+      .toEqual(new Set([eventCategory]));
   });
 
   it('preserves event highlights when changing entity selections', () => {
     vi.mocked(useHighlightCategories).mockReturnValue(
       new Set([...cidocEntityClassificationIds, eventCategory]),
     );
-    renderToStaticMarkup(createElement(ManifestEntityHighlightMenu));
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ManifestEntityHighlightMenu)));
     const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
     expect(props).toBeDefined();
 
     props?.onSelectedKeysChange(new Set());
-    expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set([eventCategory]));
+    expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set());
 
     props?.onSelectedKeysChange((current) => {
       current.delete(cidocEntityClassificationIds[0]);
@@ -61,10 +62,28 @@ describe('ManifestEntityHighlightMenu', () => {
     );
   });
 
+  it('turns the all-events selection into independent class selections', () => {
+    const giving = 'event-class:https://w3id.org/globalise/ontology/events/Giving';
+    const taking = 'event-class:https://w3id.org/globalise/ontology/events/Taking';
+    const client = new QueryClient();
+    client.setQueryData(['event-highlight-categories'], [
+      { id: giving, label: 'Giving' }, { id: taking, label: 'Taking' },
+    ]);
+    vi.mocked(useHighlightCategories).mockReturnValue(new Set([eventCategory]));
+    renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ManifestEntityHighlightMenu)));
+    const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
+    expect(props?.selectedKeys).toEqual(new Set([giving, taking]));
+    props?.onSelectedKeysChange((current) => {
+      current.delete(taking);
+      return current;
+    });
+    expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set([giving]));
+  });
+
   it('connects each NER classification to its concept and distinguishes location-form subjects', () => {
     vi.mocked(useHighlightCategories).mockReturnValue(new Set());
-    renderToStaticMarkup(createElement(ManifestEntityHighlightMenu));
-    const categories = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0].categories ?? [];
+    renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(ManifestEntityHighlightMenu)));
+    const categories = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0].categories[0].subcategories ?? [];
     const entries = categories.flatMap((category) =>
       category.subcategories?.length ? category.subcategories : [category],
     );

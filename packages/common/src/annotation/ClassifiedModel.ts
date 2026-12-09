@@ -8,12 +8,12 @@ import {
   getEntityPresentationFamilyByClassificationId,
 } from './CidocEntityModel.ts';
 import { EntityBody, getEntityAnnotationBodyClassName, isEntity } from './EntityModel.ts';
-import { EventBody, isEvent } from './EventModel.ts';
+import { EventBody, getEventBodies, isEvent } from './EventModel.ts';
 import { toClassName } from './toClassName.ts';
 
 export type ClassifiedBody = EntityBody | EventBody;
 
-export type ClassifiedCategory = CidocEntityClassificationId | typeof eventCategory;
+export type ClassifiedCategory = CidocEntityClassificationId | typeof eventCategory | `event-class:${string}`;
 
 export type ClassifiedTone = AnnotationPresentationFamily | typeof eventCategory;
 
@@ -31,6 +31,10 @@ export function isHighlighted(
 ): boolean {
   if (!isClassified(annotation)) {
     return false;
+  }
+  if (isEvent(annotation)) {
+    return categories.has(eventCategory) || getEventBodies(annotation).some((body) =>
+      categories.has(`event-class:${body.classified_as.id}`));
   }
   const category = getClassifiedCategory(annotation);
   return !!category && categories.has(category);

@@ -1,5 +1,6 @@
 import {
   cidocEntityClassificationIds,
+  eventCategory,
   getEntityPresentationFamilyByClassificationId,
   getEntityClassificationDefinition,
   getEntityClassificationUri,
@@ -22,6 +23,8 @@ import {
 } from './EntityHighlightMenu';
 import type { EntityCategoryPreviewData } from '@globalise/object-card';
 import * as React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { loadEventHighlightCategories } from './eventHighlightCategories';
 import { TOP_BAR_BUTTON } from './buttonClasses';
 
 const iconClassName = 'toolbar-icon';
@@ -103,42 +106,48 @@ const entityCategories: EntityHighlightCategory[] =
 
 export function ManifestEntityHighlightMenu() {
   const selectedCategories = useHighlightCategories();
-  const selectedKeys = React.useMemo(
-    () => new Set<string>(
-      [...selectedCategories].filter(isCidocEntityClassificationId),
-    ),
-    [selectedCategories],
-  );
-
-  const handleSelectedKeysChange = React.useCallback(
-    (update: React.SetStateAction<Set<string>>) => {
-      const updated = typeof update === 'function'
-        ? update(new Set(selectedKeys))
-        : update;
-      const next = new Set<ClassifiedCategory>(
-        [...selectedCategories].filter((category) => !isCidocEntityClassificationId(category)),
-      );
-
-      for (const key of updated) {
-        if (isCidocEntityClassificationId(key)) {
-          next.add(key);
-        }
-      }
-
-      setHighlightCategories(next);
-    },
-    [selectedCategories, selectedKeys],
-  );
+  const eventQuery = useQuery({
+    queryKey: ['event-highlight-categories'],
+    queryFn: ({ signal }) => loadEventHighlightCategories(signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const eventCategories: EntityHighlightCategory[] = eventQuery.data ?? [];
+  const categories: EntityHighlightCategory[] = [
+    { id: 'entities', label: 'Entities', subcategories: entityCategories },
+    { id: eventCategory, label: 'Events', family: 'event', subcategories: eventCategories.length
+      ? eventCategories
+      : undefined },
+  ];
+  function leafKeys(category: EntityHighlightCategory): string[] {
+    return category.subcategories?.length
+      ? category.subcategories.flatMap(leafKeys) : [category.id];
+  }
+  const selectedKeys = new Set<string>(selectedCategories);
+  if (eventCategories.length) {selectedKeys.delete(eventCategory);}
+  if (selectedCategories.has(eventCategory)) {
+    categories[1].subcategories?.flatMap(leafKeys).forEach((key) => selectedKeys.add(key));
+  }
+  function handleSelectedKeysChange(update: React.SetStateAction<Set<string>>) {
+    const updated = typeof update === 'function' ? update(new Set(selectedKeys)) : update;
+    if (eventCategories.length && categories[1].subcategories?.flatMap(leafKeys).every((key) => updated.has(key))) {
+      updated.add(eventCategory);
+    }
+    setHighlightCategories(new Set([...updated].filter((key): key is ClassifiedCategory =>
+      isCidocEntityClassificationId(key) || key === eventCategory || key.startsWith('event-class:'))));
+  }
 
   return (
     <EntityHighlightMenu
-      categories={entityCategories}
+      categories={categories}
       selectedKeys={selectedKeys}
       onSelectedKeysChange={handleSelectedKeysChange}
       triggerIcon={<IconEntities className={iconClassName} />}
       triggerClassName={TOP_BAR_BUTTON}
-      triggerLabel="Entity highlights"
+      triggerLabel="Annotation highlighting"
       allLabel="Show all"
+      status={eventQuery.isPending ? <p role="status">Loading event classes…</p>
+        : eventQuery.isError ? <p role="status">Event classes unavailable. Events can still be toggled together.</p> : undefined}
     />
   );
 }
