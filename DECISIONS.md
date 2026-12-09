@@ -7769,3 +7769,36 @@ globalise-huygens/globalise-research-portal:
   screenshot of the dev server.
 - Not done: a second review of these fixes in a fresh session, and the screenshots of the PRs
   are those of before.
+
+### 383. Upstream main up to cbd56ad4, the content at af8848e, and the research guides page
+
+- New from upstream: #383 (references on occurrence cards, aligned reference previews on object
+  cards, fixed on mobile), only in `packages/object-card` and `ReferencePanel`. PR #66 brings it
+  into `main`, this PR into search-vibe; no conflicts, `packages/search` unchanged.
+- **The content moves from `4fefe37` to the content repo's `main`, `af8848e`** (14 commits): the
+  privacy and MCP pages on the logs of tasks 20 and 20b (#81), edits to bias and limitations and
+  the data pages (#82), and nine research guides with an index page (#83). `content:build`: 86
+  of 86 pages; its two link warnings (`/thesaurus`, `technical_documentation.md`) were there at
+  `4fefe37` too.
+- **A broken page found on the way**: the content repo deleted `pages/explore/index.md` on
+  8 December (`d9074eb`, Explore out of the navigation), so since decision 324 `/content/explore`
+  gave a 404 on search-vibe, and `/content/research-guides` redirected to it. Upstream's own pin
+  (`4c1fec5`) still has the page, so upstream main does not have the problem.
+- Upstream draft #406 (featured-guides, Jona) makes the app use the new index page. This PR takes
+  its hunks of `routeLoaders.ts`, `ContentPageView.tsx`, `ContentHome.tsx`, `siteMap.ts` and
+  `SiteFooter.tsx` line for line, so that #406 merges without conflicts later: a page of type
+  `guide-index` lists the guides, `explore` shows that page, and the research guides are in the
+  footer under "Learn & get started". Its rewrite of `GuideOverview`, the legacy paths in
+  `researchGuide.ts` and its tests stay with #406. Upstream #405 (blog in the footer) also
+  changes `siteMap.ts` and `SiteFooter.tsx`, and moves its content pin back to `5370295`; that
+  pin will be kept at ours when it comes in.
+- Other open upstream PRs: #408 (a CI check of test, type-check and lint, which would have caught
+  the lint errors of decision 352), #398, #399, #396, #390, and the drafts #403, #394, #389
+  (decision 351), #340, #282, #281.
+- Checks: `pnpm build` (1,631 unit tests, type-check, lint with 0 errors and the same 16
+  warnings, the app build); on `main`'s branch 443 unit tests. End-to-end before the guides fix,
+  three workers at a load of 18–26: 488 of 489. The failure, `facets` 95 (Settlement and
+  Language, task 25), is flaky on plain search-vibe as well: in rounds of three it failed 2, 1,
+  0 and 0 times on this branch and 0, 0, 2 times on search-vibe. After the fix: accessibility,
+  catalogue and layout 42 of 42, and by hand `/content/explore` and `/content/research-guides`
+  give the index with the nine guides, and a guide links back to it.
