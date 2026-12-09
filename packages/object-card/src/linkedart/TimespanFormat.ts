@@ -3,7 +3,7 @@ import { formatRecordedDate, getRecordedDates, getTimespan, isLinkedArtNode, typ
 export function formatTimespan(
   timespan: Timespan,
   event = false,
-  format = formatRecordedDate
+  format = formatRecordedDate,
 ): string[] {
   const options = { abbreviateYear: true, format };
   if (event) {

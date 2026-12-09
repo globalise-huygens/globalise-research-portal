@@ -49,13 +49,13 @@ export function SiteNavbar() {
             </NavLink>;
           })}
           <Tooltip label="Search this website">
-          <NavLink
-            className="content-search-link"
-            href={toHref({ to: '/content' })}
-            aria-label="Search this website"
-          >
-            <ContentSearchIcon/>
-          </NavLink>
+            <NavLink
+              className="content-search-link"
+              href={toHref({ to: '/content' })}
+              aria-label="Search this website"
+            >
+              <ContentSearchIcon/>
+            </NavLink>
           </Tooltip>
         </NavLinks>
       </Navbar>
