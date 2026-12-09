@@ -75,14 +75,22 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
     query: getSearchQuery(index, data.query, { selected: data.facets }) ?? undefined,
   });
 
-  const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)
-    ?.buckets as AggregationsStringTermsBucket[])
-    ?.reduce<HierarchyFacetItem[]>((tree, bucket) => {
+  const buckets = (result.aggregations?.items as AggregationsStringTermsAggregate)
+    ?.buckets as AggregationsStringTermsBucket[] | undefined;
+  return toHierarchyFacetTree(buckets ?? [], (id) => getLabel(data.key, id));
+}
+
+export function toHierarchyFacetTree(
+  buckets: AggregationsStringTermsBucket[],
+  getLabels: (id: string) => string[],
+) {
+  const tree = buckets
+    .reduce<HierarchyFacetItem[]>((tree, bucket) => {
       (bucket.key as string).split(separator).reduce((children, id, idx, parts) => {
         const path = parts.slice(0, idx + 1).join(separator);
         let item = children.find((x) => x.id === path);
         if (!item) {
-          const label = getLabel(data.key, id).join(' ').trim();
+          const label = getLabels(id).join(' ').trim();
           item = {
             id: path,
             label: label.length > 0 ? label : id,
@@ -100,7 +108,7 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
       }, tree);
 
       return tree;
-    }, []) ?? [];
+    }, []);
 
   countMissing(tree);
   return tree;
