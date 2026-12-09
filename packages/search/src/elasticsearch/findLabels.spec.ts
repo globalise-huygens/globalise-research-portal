@@ -1,8 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import findLabels, { findRecords } from './findLabels';
+import { maxRequestBytes, toRequestBytes } from './requestSize.server';
 
 const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
+
+// The search for the records of values: the first part of its query has their ids
+type RecordSearch = { query: { bool: { should: [{ ids: { values: string[] } }] } } };
 
 function elasticWith(hits: object[]) {
   const search = vi.fn(() => Promise.resolve({ hits: { hits } }));
@@ -129,12 +134,32 @@ describe(findRecords.name, () => {
     expect(records.get(uri('place:GLOB2_1'))).not.toHaveProperty('point');
   });
 
-  it('asks for many values in parts, which the search server takes', async () => {
-    const { elastic, search } = elasticWith([]);
+  it('asks for many values in parts, each a request that the search server takes', async () => {
+    const search = vi.fn((_request: RecordSearch) => Promise.resolve({ hits: { hits: [] } }));
+    // As many as the statuses of the persons, with ids like theirs
+    const concepts = Array.from({ length: 1600 }, () => `thesaurus:${randomUUID()}`);
 
-    await findRecords(elastic, Array.from({ length: 4500 }, (_, at) => uri(`place:GLOB2_${at}`)));
+    await findRecords({ search } as unknown as Client, concepts);
 
-    expect(search).toHaveBeenCalledTimes(3);
+    const requests = search.mock.calls.map(([request]) => request);
+    expect(requests.length).toBeGreaterThan(1);
+    expect(Math.max(...await Promise.all(requests.map(toRequestBytes)))).toBeLessThanOrEqual(maxRequestBytes);
+    // Every value is asked for, once
+    expect(requests.flatMap((request) => request.query.bool.should[0].ids.values)).toEqual(concepts);
+  });
+
+  it('finds the records of every part', async () => {
+    const concepts = Array.from({ length: 1600 }, () => `thesaurus:${randomUUID()}`);
+    // An index that has the record of every value that it is asked for
+    const search = vi.fn((request: RecordSearch) => Promise.resolve({
+      hits: { hits: request.query.bool.should[0].ids.values.map((id) => ({ _id: id, _source: { label: `label of ${id}` } })) },
+    }));
+
+    const records = await findRecords({ search } as unknown as Client, concepts);
+
+    expect(search.mock.calls.length).toBeGreaterThan(1);
+    expect(records.size).toBe(1600);
+    expect(records.get(concepts[1599])?.label).toBe(`label of ${concepts[1599]}`);
   });
 
   it('has no record for a value that no index knows, and fails when the lookup fails', async () => {

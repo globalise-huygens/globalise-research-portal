@@ -1,16 +1,14 @@
 import type { Client } from '@elastic/elasticsearch';
-import { recordsTabs, tabDefinitions } from '../fields/tabs';
+import type { SearchRequest } from '@elastic/elasticsearch/lib/api/types';
+import { recordIndexes } from '../fields/tabs';
 import type { Labels } from '../indices/indexTypes';
 import { toRecordId } from '../indices/pills';
 import { type NamedRecord, toPreferredLabel } from '../indices/records/preferredLabel';
+import { toRequestBatches } from './requestSize.server';
 import { searchTimeout } from './searchMessages';
-
-const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
 
 // As many records as Elasticsearch gives in one answer
 const maxRecords = 10000;
-// As many values as one request asks for: the server of the index refuses a request that is too large
-const maxPerRequest = 2000;
 
 /** The record that a value of a field refers to: its own address, its label, and its type (`Place`) */
 export type FoundRecord = {
@@ -32,8 +30,9 @@ type IdentifiedRecord = NamedRecord & {
 
 /**
  * The labels of records by their ids: of the concepts and places that a result names. One request
- * for all ids of a page of results. A record that is not in an index has no label, and when the
- * lookup fails none has: the labels are one line of a result, which is worth showing without it.
+ * for all ids of a page of results, or as many as their number asks for (`findRecords`). A record
+ * that is not in an index has no label, and when the lookup fails none has: the labels are one
+ * line of a result, which is worth showing without it.
  */
 export default async function findLabels(elastic: Client, ids: readonly string[]): Promise<Labels> {
   const records = await findRecords(elastic, ids).catch(() => new Map<string, FoundRecord>());
@@ -41,8 +40,10 @@ export default async function findLabels(elastic: Client, ids: readonly string[]
 }
 
 /**
- * The records that the values of a field refer to, in one request. A field names a record in one
- * of these ways (`toReferences`), and not every field in the way of the record itself:
+ * The records that the values of a field refer to. A request names every value, so the values of
+ * a facet with many are asked for in as many requests as the search server takes them in
+ * (requestSize.server.ts). A field names a record in one of these ways (`toReferences`), and not
+ * every field in the way of the record itself:
  * - by its address, of which the last part is its id in the index: `…/place:GLOB2_894`;
  * - by an address with another word before its identifier: `…/actor:Person_1` for `person:Person_1`;
  * - by an address elsewhere that the record has as an identifier: `http://sws.geonames.org/2759794/`;
@@ -50,35 +51,37 @@ export default async function findLabels(elastic: Client, ids: readonly string[]
  * A value without a record in an index is not in the answer.
  */
 export async function findRecords(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
-  const unique = [...new Set(values)];
-  const batches = Array.from({ length: Math.ceil(unique.length / maxPerRequest) }, (_, at) =>
-    unique.slice(at * maxPerRequest, (at + 1) * maxPerRequest));
+  const batches = await toRequestBatches([...new Set(values)], toRecordSearch);
   const found = await Promise.all(batches.map((batch) => findBatch(elastic, batch)));
   return new Map(found.flatMap((records) => [...records]));
 }
 
-async function findBatch(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
-  const references = new Map(values.map((value) => [value, toReferences(value)]));
-  const all = [...references.values()];
-  const found = await elastic.search<IdentifiedRecord>({
+// The search for the records of values, by each of the names that a value can have for its record
+function toRecordSearch(values: readonly string[]): SearchRequest {
+  const references = values.map(toReferences);
+  return {
     index: recordIndexes,
     // An index that is being built again is not there for a moment
     ignore_unavailable: true,
     // More hits than values: records share an address elsewhere, and a record lists identifiers
     // of other records, which finds it too
-    size: Math.min(references.size * 4 + 20, maxRecords),
+    size: Math.min(values.length * 4 + 20, maxRecords),
     _source: ['id', 'label', 'title', 'type', 'identifier', 'geoPoint'],
     timeout: searchTimeout,
     query: {
       bool: {
         should: [
-          { ids: { values: all.map(({ documentId }) => documentId) } },
-          { terms: { identifier: [...new Set(all.flatMap(({ identifiers }) => identifiers))] } },
+          { ids: { values: references.map(({ documentId }) => documentId) } },
+          { terms: { identifier: [...new Set(references.flatMap(({ identifiers }) => identifiers))] } },
         ],
         minimum_should_match: 1,
       },
     },
-  });
+  };
+}
+
+async function findBatch(elastic: Client, values: readonly string[]): Promise<Map<string, FoundRecord>> {
+  const found = await elastic.search<IdentifiedRecord>(toRecordSearch(values));
 
   const byDocumentId = new Map<string, FoundRecord>();
   const byIdentifier = new Map<string, FoundRecord>();
@@ -109,7 +112,8 @@ async function findBatch(elastic: Client, values: readonly string[]): Promise<Ma
     }
   }
 
-  return new Map([...references].flatMap(([value, { documentId, identifiers }]) => {
+  return new Map(values.flatMap((value) => {
+    const { documentId, identifiers } = toReferences(value);
     const record = byDocumentId.get(documentId) ?? identifiers.map((identifier) => byIdentifier.get(identifier)).find(Boolean);
     return record ? [[value, record] as const] : [];
   }));

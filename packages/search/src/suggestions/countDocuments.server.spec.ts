@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
+import { maxRequestBytes, RequestTooLargeError, toRequestBytes } from '../elasticsearch/requestSize.server';
 import countDocuments from './countDocuments.server';
 
 // An Elasticsearch that finds as many documents for the n-th query of a request as given
@@ -41,6 +43,21 @@ describe(countDocuments.name, () => {
 
     // Not kept as 0: the next time it is counted
     expect(await countDocuments(fakeElastic([8, 2]).elastic, ['event:Destruction', 'event:Move'])).toEqual([8, 2]);
+  });
+
+  it('counts a query that is too large for the search server as 0, and the others as they are', async () => {
+    // The connection of the client does not send such a request (requestSize.server.ts)
+    const msearch = vi.fn(async ({ searches }: { searches: unknown[] }) => {
+      if (await toRequestBytes(searches) > maxRequestBytes) {
+        throw new RequestTooLargeError();
+      }
+      return { responses: Array.from({ length: searches.length / 2 }, () => ({ hits: { total: { value: 6 } } })) };
+    });
+    // A group of occupations with hundreds of occupations below it, each of which is searched in the text
+    const broad = '@{profession|thesaurus%3Abroad-group|occupations}';
+    const known = { concepts: { 'profession|record|thesaurus:broad-group': { ids: ['broad-group'], withNarrower: Array.from({ length: 700 }, randomUUID) } }, names: {}, records: {}, values: {} };
+
+    expect(await countDocuments({ msearch } as unknown as Client, [broad, 'event:Sale'], known)).toEqual([0, 6]);
   });
 
   it('uses what the caller knows of the pills, without looking it up', async () => {

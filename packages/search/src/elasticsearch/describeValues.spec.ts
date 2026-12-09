@@ -95,6 +95,37 @@ describe(describeValues.name, () => {
     expect(search).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for every place at GeoNames when it can’t be read which have a record', async () => {
+    // An index that answers the question which addresses have a record without a list. This goes
+    // before the test below: once the list is read, the module keeps it
+    const { elastic, search } = elasticWith([]);
+
+    const describe = await describeRecords(elastic, 'place', ['http://sws.geonames.org/2988507/']);
+
+    expect(describe('http://sws.geonames.org/2988507/')?.label).toBe('Paris');
+    expect(JSON.stringify(search.mock.calls.at(-1))).toContain('2988507');
+  });
+
+  it('does not ask for the record of a place at GeoNames that no record names: the persons have thousands of them', async () => {
+    const amsterdam = { _id: 'place:GLOB_94', _source: { id: uri('place:GLOB_94'), label: 'Amsterdam', type: 'Place', identifier: ['http://sws.geonames.org/2759794'] } };
+    // The addresses at GeoNames that a record has, which is asked first, and then the records
+    const search = vi.fn((request: { aggs?: object }) => Promise.resolve(request.aggs
+      ? { _shards: { failed: 0 }, aggregations: { addresses: { sum_other_doc_count: 0, buckets: [{ key: 'http://sws.geonames.org/2759794' }] } } }
+      : { hits: { hits: [amsterdam] } }));
+    const birthplaces = ['http://sws.geonames.org/2673730/', 'http://sws.geonames.org/3099434/', 'http://sws.geonames.org/2759794/'];
+
+    const describe = await describeRecords({ search } as unknown as Client, 'place', birthplaces);
+
+    expect(describe('http://sws.geonames.org/2759794/')?.label).toBe('Amsterdam');
+    expect(describe('http://sws.geonames.org/2673730/')?.label).toBe('Stockholm');
+    expect(describe('http://sws.geonames.org/3099434/')?.label).toBe('Gdańsk');
+    expect(search).toHaveBeenCalledTimes(2);
+    const asked = JSON.stringify(search.mock.calls[1][0]);
+    expect(asked).toContain('2759794');
+    expect(asked).not.toContain('2673730');
+    expect(asked).not.toContain('3099434');
+  });
+
   it('does not keep that a value of a request has no record: a request can come with any text', async () => {
     const { elastic, search } = elasticWith([]);
 

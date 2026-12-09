@@ -526,7 +526,8 @@ packages/search/src/
       toResult.ts, preferredLabel.ts
                             a record as a result
   elasticsearch/
-    countTabs.ts            the counts of all tabs in one `_msearch`
+    countTabs.ts            the counts of all tabs in one `_msearch`, or in as many as the
+                            search server takes (requestSize.server.ts)
     tabCounts.server.ts     its server function
   ResultTabs.tsx            the tabs
   utils/
@@ -622,7 +623,8 @@ packages/search/src/
     labels.server.ts        the labels of the archive and the document types (a file of the object store)
   hierarchy/                the ways of the indexes (paths.ts), the queries for a level and for
                             a level itself (pathQueries.ts), the tree of a facet (recordTree.ts)
-  places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file
+  places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file.
+                            geonamesRecords.server.ts: which places at GeoNames have a record
   data/                     geonamesPlaces.json: made by that script
   queries/                  tree-, list- and rangeFacetItemsQueryOptions, facetValueLabelsQueryOptions,
                             resultPointsQueryOptions
@@ -673,7 +675,11 @@ packages/search/src/
   and a concept without the way to it in the url is ticked where it is. This replaces
   `Hierarchy` of `@knaw-huc/faceted-search-react`, which keeps ticks by the place of a row.
 - **Places outside the gazetteer** have their name from `data/geonamesPlaces.json`
-  (`places/build/cli.ts`, from the files of GeoNames).
+  (`places/build/cli.ts`, from the files of GeoNames). The persons name 8,275 places by their
+  address at GeoNames, and 85 of those have a record. The others are not looked up:
+  `getPlacesWithoutRecord` (`places/geonamesRecords.server.ts`) reads which addresses at GeoNames
+  the records have as an identifier, in one request without values, kept for an hour. When that
+  can't be read, every value is looked up as before.
 - **The globe** (`ResultsGlobe.tsx`) is the last of the facets of a tab whose definition has
   `globe`, the key of its place facet. `resultPoints.server.ts` counts the places of the results as
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.
@@ -714,8 +720,9 @@ packages/search/src/
 - **Counts.** Each facet asks for its own values, with the query and the selected values of the
   other facets (`withoutFacet`), so ticking a value does not ask for its own list again.
 - **Labels.** The values of the records are ids. `describeValues` gives each value of a list its
-  label: a name as it is, a record by `findRecords` (one request for all values of a list, kept
-  for ten minutes), a concept scheme by its record in the thesaurus (kept for a day). A level of
+  label: a name as it is, a record by `findRecords` (one request for all values of a list, or
+  as many as the search server takes them in: see "What the search server takes"; kept for ten
+  minutes), a concept scheme by its record in the thesaurus (kept for a day). A level of
   a tree is described the same way (`describeRecords`), by the id at the end of its way, which
   is the id of its record in its index. A value without a label is not listed; a level without
   one is shown by its id when something below it has a label.
@@ -968,6 +975,10 @@ packages/search/src/
   elasticsearch/
     searchMessages.ts       `searchTimeout` (8 s), the messages, and which errors are messages
     client.server.ts        the Elasticsearch client: ten seconds for an answer, one retry
+    requestSize.server.ts   what the search server takes in a request, and requests in parts
+                            that fit: `toRequestBatches`, `searchTogether`
+    sizedConnection.server.ts
+                            the connection of the client, which does not send a larger request
   RequestErrorBoundary.tsx, RequestError.tsx
                             a failed request as a message with "Try again", in place
 ```
@@ -1000,6 +1011,30 @@ packages/search/src/
   other errors, so that the page shows it as it is. The lookups before a search
   (`resolveQuery`), the counts of the suggestions and the hits for the viewer
   have no such limit: they end at the ten seconds of the client and of the page.
+- **What the search server takes.** Since December 2026 the server in front of the index
+  (nginx) answers a request with a body of more than some 10,000 bytes with an error page of
+  its own, within milliseconds, before Elasticsearch sees it (DECISIONS.md, task 22, has the
+  measurements). It took 1 MB before; the cause is on the server, and not ours to repair.
+  `maxRequestBytes` (`requestSize.server.ts`) is that size, of the body as the client zips it.
+  Until the server takes more again, which is when that number changes:
+  - **A request that names many values is sent in parts.** `toRequestBatches(items, toRequest)`
+    divides the items over requests of 9,000 bytes at most, measured by zipping them: the
+    records of the values of a filter (`findRecords`: the 703 concepts of the statuses are four
+    requests), the counts of the levels of a tree by themselves (`countItself` of
+    `recordTreeFacetItems.server.ts`), and the searches of an `_msearch` (`searchTogether`: the
+    counts of the tabs and of the suggestions). The parts are sent at once and their answers
+    put together, so the callers get what they got from one request.
+  - **A request that is still too large is not sent.** `SizedConnection`, the connection of
+    the client, fails with `RequestTooLargeError`, whose message is `searchTooLargeMessage`: a
+    message for the user, where the page would otherwise show the HTML of the error page. One
+    search is known to be that large: the top group of the occupations on the Documents tab
+    (some 600 occupations, each searched in the text; an id is 16 bytes however it is zipped).
+    `searchTogether` gives such a search no answer: its tab has "?" as its count, a suggestion
+    its number of persons only.
+  - **The file is loaded in the browser too**, through the indexes (`indices/index.ts` →
+    `resolveQuery.server.ts` → `describeValues.ts` → `findLabels.ts`). So it has nothing of
+    Node alone (it zips with `CompressionStream`) and does not load the client; the
+    connection, which does, is a file of its own that only `client.server.ts` loads.
 - **Where a failure shows.** The result list and each facet are inside a `RequestErrorBoundary`,
   which shows the message of the error when it is one for the user, and else its own ("This
   search could not be run. …"). The tabs, the snippets of a document and the tree of the + menu

@@ -2,7 +2,9 @@ import type { Client } from '@elastic/elasticsearch';
 import { getValue } from '@globalise/common';
 import { byRecordType, pillOfRecordType, type TermsFacet } from '../fields/facets';
 import { toRecordId } from '../indices/pills';
+import { toGeonamesId } from '../places/geonames';
 import { getGeonamesPlaces } from '../places/geonamesPlaces.server';
+import { getPlacesWithoutRecord } from '../places/geonamesRecords.server';
 import { toFieldText, toPill } from '../suggestions/pillText';
 import type { FacetItem } from './facetItems';
 import { findRecords, type FoundRecord } from './findLabels';
@@ -103,7 +105,8 @@ const maxKeptRecords = 100_000;
 let keptSince = Date.now();
 
 // The record of each value that has one. That a value has none is only kept for the values of the
-// index: a request can ask for any text, and as many of them as it likes
+// index: a request can ask for any text, and as many of them as it likes. A place at GeoNames that
+// no record has as an identifier is not asked for: the persons name thousands of them
 async function lookUpRecords(
   elastic: Client,
   values: readonly string[],
@@ -116,7 +119,9 @@ async function lookUpRecords(
   }
   const kept = keptRecords;
   const all = [...new Set([...values, ...asked])];
-  const unknown = all.filter((value) => !kept.has(value));
+  const notKept = all.filter((value) => !kept.has(value));
+  const hasNoRecord = await findPlacesWithoutRecord(elastic, notKept);
+  const unknown = notKept.filter((value) => !hasNoRecord(value));
   const found = unknown.length > 0 ? await findRecords(elastic, unknown) : new Map<string, FoundRecord>();
   const ofIndex = new Set(values);
   unknown.forEach((value) => {
@@ -129,6 +134,15 @@ async function lookUpRecords(
     const record = found.get(value) ?? kept.get(value);
     return record ? [[value, record] as const] : [];
   }));
+}
+
+// Which of the values are places at GeoNames without a record. That is asked only when a value is
+// a place there. When it can't be read none is taken to be one, and every value is looked up
+async function findPlacesWithoutRecord(elastic: Client, values: readonly string[]): Promise<(value: string) => boolean> {
+  const none = () => false;
+  return values.some((value) => toGeonamesId(value) !== undefined)
+    ? getPlacesWithoutRecord(elastic).catch(() => none)
+    : none;
 }
 
 // A scheme has many concepts, so its record is large: it is given time, and kept for a day

@@ -6801,3 +6801,174 @@ in this repo and has decisions up to 346; this task starts at 347.
   write lock for 2 seconds was answered in 1.2 ms (204), and its calls were in the database once
   the lock was released.
 - `pnpm build`: 1,529 unit tests, type-check, lint with the same 16 warnings, the app build.
+## Task 22: requests that the search server takes (9 December 2026)
+
+Lodewijk, on 9 December: a tab that is opened without a search (`/search?tab=persons`,
+`?tab=polities`) showed error messages with the HTML of an nginx error page, and filters without
+values. The cause is on the search server (decision 340), which is not ours to repair, so he
+agreed to a workaround in the app: the filters must work meanwhile. Not part of it, he said: a
+readable text in the toast, which is `packages/app/src/useErrorToasts.ts` of the dev team.
+Branch `search-vibe-22-request-size`, built in the worktree `../grp-experimental-request-size`
+with its own dev server (port 5189), because other sessions were at work.
+
+### 340. What was there: upstream, the indexes, and what the search server refuses
+
+- **Upstream.** `main` is at 8c48c912, which search-vibe has (decision 332). Open PRs that touch
+  this code: #376 (BasLee: a better message when the results can't be fetched, and no double
+  toasts; `useErrorToasts.ts`, `toast.ts`, `searchQueryOptions.ts`), #340 (BasLee: the address of
+  Elasticsearch from a config file; two lines of `client.server.ts`, next to the one line that
+  this task adds there) and #379 (BasLee: the fields of a result; not touched here). None is
+  about the size of requests. The toast is left to #376.
+- **The indexes** are those of decision 259: the same indexes, aliases and numbers of records.
+- **What the server refuses**, measured with requests of a chosen size to
+  `https://search.globalise.nl/place-objects/_search`: nginx (1.31.6) answers a body that is too
+  large with its own "500 Internal Server Error" page within some 50 ms, before Elasticsearch
+  sees it. The size is that of the body as it is sent, so zipped for our client.
+
+  | Request | Largest body that is taken |
+  | --- | --- |
+  | curl, HTTP/1.1 or HTTP/2, some 150 bytes of headers | 10,882 bytes |
+  | with 300 bytes more of headers | 10,573 |
+  | with 600 bytes more | 10,273 |
+  | with 900 bytes more (the headers are over 1 kB) | 17,520 |
+  | with 2,000 bytes more | 16,420 |
+  | with 6,000 bytes more | 12,420 |
+  | the headers first, the body 0.4 s later | 10,919 |
+  | zipped, 10,406 bytes (16,043 unzipped) | taken |
+
+  So headers and body together have some 11,000 bytes, or some 18,500 once the headers are over
+  1 kB: the two sizes of the buffers in which nginx reads the headers, plus some 10,000 bytes
+  for the body. That is what nginx does when it can keep a body in memory but can't write a
+  larger one to its temporary file. **A guess, not confirmed** (no access to its log): the
+  folder for those files (`client_body_temp_path`) is not writable for the user that nginx runs
+  as, which fits a server that runs Docker rootless (decision 326 had the same kind of problem
+  for the log folder). A body of 10,000 bytes is taken whatever the headers are; that is the
+  number the app goes by. The comment in `client.server.ts` said 1 MB, which was measured on
+  3 December (decision 123).
+- **No other way in**: a body in chunks (`Transfer-Encoding: chunked`), HTTP/2 and the query in
+  the address (`?source=`) are refused the same, or sooner.
+- **What was too large**, from a log of every request of the client during the end-to-end
+  tests. On search-vibe as it was, 57 of 477 failed, all of them for this. The third row is
+  from the runs after the lookups were repaired: before, the page did not get that far.
+
+  | Request | Largest, zipped | Why |
+  | --- | --- | --- |
+  | The records of the values of a filter (`findRecords`) | 60,985 bytes | 2,000 values in a request; the persons have 8,838 places, 1,583 levels of statuses, 1,493 of occupations |
+  | The counts of the levels of a tree by themselves (`countItself`) | 11,672 | 300 levels in a request |
+  | The counts of the tabs, with a group of concepts as a pill | 14,068 | The documents are searched for every concept below it, in their text |
+  | The counts of the suggestions, with such groups among them | 25,339 | The same, for several suggestions in one request |
+
+### 341. Requests that name many values are sent in parts that fit
+
+- **By their size, not by a number of values.** `toRequestBatches(items, toRequest)`
+  (`elasticsearch/requestSize.server.ts`) zips the request of the items as the client does, and
+  divides them over as many requests as that size asks for, of 9,000 bytes at most: a tenth
+  under what the server takes. A part that is still too large, because its items are larger
+  than the others, is divided again. A fixed number (the plan had 400 values and 100 levels)
+  is right for ids of one length only: the address of a place is three times the id of a
+  concept, and zips to a third.
+- **Where**: the records of values (`findRecords`: the 703 concepts of the statuses are four
+  requests of 4,900 bytes), the counts of levels by themselves (`countItself`), and the
+  searches of an `_msearch` (`searchTogether`: the counts of the tabs, and of the suggestions).
+  The parts are sent at once, and their answers put together.
+- **Dividing costs little**: 14 ms for the statuses, 42 ms for all 8,835 places of the persons
+  when they are all asked for (decision 342 is why they are not). The records are kept ten
+  minutes, as before.
+- `recordIndexes`, the indexes in which a record is looked up, was written out in
+  `findLabels.ts` and `findParents.ts`; it is one line of `fields/tabs.ts` now, and the new
+  lookup of decision 342 uses it too.
+
+### 342. A place at GeoNames without a record is not looked up
+
+- The persons name 8,275 places by their address at GeoNames. 85 of those have a record in the
+  gazetteer; the others are shown by their name at GeoNames (decision 114). All were looked up
+  with every list of the Place filter and for the globe: 8,835 values, which would be 13
+  requests now.
+- **Which have a record is read from the index, not written in the file.** The plan was to let
+  `places:build` write it into `geonamesPlaces.json`. But the records name their address at
+  GeoNames as an `identifier`, so one request without values lists them all (1,518 addresses,
+  7 ms): `getPlacesWithoutRecord` (`places/geonamesRecords.server.ts`), kept for an hour. That
+  follows a new index by itself; the file would be wrong until someone runs the script with
+  the 1.8 GB of GeoNames again, and a place that got a record would be shown without it.
+- The Place filter of the persons now asks for the records of 645 values in one request of
+  6,043 bytes. A list that is not whole (cut off, stopped, a shard that failed) is no list:
+  then every value is looked up, as before.
+
+### 343. A request that is still too large is not sent, and says so
+
+- **One search can't be made smaller**: the top group of the occupations, *occupations by
+  activity group*, on the Documents tab. The documents are searched for every occupation below
+  it in their text (`personId:<id>`): 610 occupations, of which 535 are in the text of a
+  document. An id is 16 bytes however it is zipped, so 535 of them are 12,018 bytes. The group
+  below it in size (222 concepts, 5,044 bytes) fits. Tried and dropped: only the concepts that
+  the text has (535 of 610, still too large), and the ways of the documents alone
+  (`professionIdPaths` finds 313,218 documents, but 817 others have such an occupation in their
+  text only, and `status:` has no such field).
+- **The client does not send it.** `SizedConnection` (`sizedConnection.server.ts`), the
+  connection of the Elasticsearch client, fails a request with a body of more than 10,000
+  bytes with `RequestTooLargeError`. Its message is one of the messages for the user
+  (`searchMessages.ts`): "This search is too large for the search server. Pick a narrower
+  concept, or search with fewer words or spelling variants." So the result list and the
+  filters say that, where they showed the HTML of nginx. It also holds for what nobody
+  measured: a request that grows over the size later fails with a sentence.
+- **The counts go on without it.** `searchTogether` gives a search that is too large by itself
+  no answer: its tab has "?" as its count (as for a count that failed, decision 79),
+  and the suggestion of the group says its persons only, because a count of 0 documents
+  is not shown next to a number of persons. That suggestion is the first one after
+  `profession:`, so the test for it now takes "documents" or "persons".
+- **What this gives up**: the documents of the one group can't be searched until the server
+  takes more. It finds 313,218 of the 337,817 documents, so it narrows little. The persons and
+  the other tabs search the group as one value, and the groups below it work on every tab.
+- **When the server takes 1 MB again**: `maxRequestBytes` is the one number to change. The last
+  test of `requests.e2e.ts` ("are not sent for the one search that can't be made smaller")
+  then fails and can go, and the test of the suggestion can ask for "documents" again.
+
+### 344. The new file is loaded in the browser too
+
+The first version made every page fail with "Class extends value undefined": the browser was
+loading the Elasticsearch client. The indexes that the pages use (`indices/index.ts`) load
+`resolveQuery.server.ts`, which loads `describeValues.ts` and `findLabels.ts`, and so whatever
+those load, `.server` in the name or not. Until now that was types only. So
+`requestSize.server.ts` has nothing of Node alone (it zips with `CompressionStream`, which Node
+and the browsers have; the result differs from the client's by a few bytes of header) and loads
+no client; the connection, which extends a class of the client, is a file of its own that only
+`client.server.ts` loads. The built page for the browser has no client in it (checked in
+`dist/client`). Type-check, lint and the unit tests did not see this; the end-to-end tests did.
+
+### 345. The script for the names of GeoNames reads the ways of the index
+
+`places:build` asked for the values of `place`, which is text since the new indexes of
+6 December (decision 259): Elasticsearch refused, and the script stopped. It now lists
+`place.tree` (and `.tree` of the departure and arrival of a voyage), and takes the last level
+of a way, so a place of GeoNames below another place is found too (there is none now). Run
+with a stand-in for the file of GeoNames, made from the names we have: 8,275 addresses in the
+records, 8,266 with a name, and the same file as before, so the file is not made again.
+
+### 346. Checks, and what is left
+
+- `pnpm build`: 1,553 unit tests (25 new: the sizes and the parts, the connection, the searches
+  that are sent together, the places without a record, the counts with a search that is too
+  large); type-check; lint with the same 16 warnings; the app builds.
+- End-to-end against the live index, with the server as it is. Before, on search-vibe: 57 of
+  477 failed. After, three full runs of the 482 tests: 479, 477 and 481 passed. No test failed
+  twice: the eight that failed in one run (one of them a mistake in a new test, corrected
+  after the first run) each passed three times in a row when run by themselves, and one more
+  passed at its second try within the first run. They were
+  about other things (the card of a place, a snippet in the viewer, a translation, the
+  suggestions of `hendrick swaa`) and failed on a wait: other sessions were running their
+  tests on the same machine (a load of 13 to 16). The run of 481 had three tests at a time in
+  place of eight. So no run was clean, and none failed on this task.
+- Five tests are new, in `requests.e2e.ts`: the filters of the persons and of the polities
+  without a search, the globe of the persons, the message for the search that is too large with
+  the other tabs counted, and the documents of a group below the top.
+- No request of these runs was sent with more than 8,934 bytes (the log of decision 340, on
+  again). The larger ones, of 14,068 to 14,200 bytes, were the searches of the documents for
+  the one group, which are not sent.
+- **For the server's keeper**, to pass on: decision 340 has the measurements and the guess. A
+  body of 11 kB to any path of `search.globalise.nl` shows it:
+  `curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @body.json https://search.globalise.nl/place-objects/_search`
+  gives 500 where it gave 200.
+- **Known, and left**: the toast of the dev team shows every failed request, so the message of
+  decision 343 is there four times on the Documents tab (the results and three filters), on top
+  of the same message in the page; #376 is about that. The content page "Searching" does not
+  say this: it is of the server as it is now, not of the search.

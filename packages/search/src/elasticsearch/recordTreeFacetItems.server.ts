@@ -9,17 +9,13 @@ import {
   validateFacets, getSearchQuery, GlobaliseSearchStateSchema, maxFacetValueLength, maxFacetValues,
 } from './elastic.server';
 import type { FacetItemList } from './facetItems';
+import { toRequestBatches } from './requestSize.server';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { findFacet, type RecordTreeFacet } from '../fields/facets';
 import { itselfQuery, maxLevels } from '../hierarchy/pathQueries';
 import { toLastLevel, toParentPath, toTreeLevel } from '../hierarchy/paths';
 import { buildRecordTree, listTree, withSelected } from '../hierarchy/recordTree';
 import { indexKeys, indices } from '../indices';
-import { toBatches } from '../utils/toBatches';
-
-// As many levels as one request counts by themselves: a count is a query with the way to the
-// level in it, and the search server takes a request of 1 MB at most
-const maxLevelsPerRequest = 300;
 
 const RecordTreeFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
@@ -79,7 +75,9 @@ const recordTreeFacetItems = createServerFn({ method: 'POST' })
 const toParents = (paths: Iterable<string>) => [...new Set([...paths].flatMap((path) => toParentPath(path) ?? []))];
 
 // The number of results with a level itself as a value, for the levels with levels below them
-// that are one: the others need no row of their own. A ticked row stays without results
+// that are one: the others need no row of their own. A ticked row stays without results. A count
+// is a query with the way to the level in it: the levels of a large tree are counted in as many
+// requests as the search server takes them in (requestSize.server.ts)
 async function countItself(
   search: object,
   field: string,
@@ -87,10 +85,12 @@ async function countItself(
   selected: readonly string[],
   stopped: () => Error,
 ): Promise<Map<string, number>> {
-  const answers = await Promise.all(toBatches(toParents(counted.keys()), () => 1, maxLevelsPerRequest).map((batch) => elastic.search({
+  const toCount = (paths: readonly string[]) => ({
     ...search,
-    aggs: { itself: { filters: { filters: Object.fromEntries(batch.map((path) => [path, itselfQuery(field, path)])) } } },
-  })));
+    aggs: { itself: { filters: { filters: Object.fromEntries(paths.map((path) => [path, itselfQuery(field, path)])) } } },
+  });
+  const batches = await toRequestBatches(toParents(counted.keys()), toCount);
+  const answers = await Promise.all(batches.map((batch) => elastic.search(toCount(batch))));
   const ticked = selected.map(toTreeLevel).filter(({ itself }) => itself).map(({ path }) => [path, 0] as const);
   return new Map([...ticked, ...answers.flatMap((answer) => {
     if (answer.timed_out) {
