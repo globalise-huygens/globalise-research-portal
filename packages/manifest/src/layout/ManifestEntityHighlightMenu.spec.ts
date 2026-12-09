@@ -1,7 +1,13 @@
+import { getHighlightKeys } from './getHighlightKeys';
+import {
+  eventHighlightKey,
+  eventVocabulary,
+  loadEventHighlightCategories,
+} from './eventHighlightCategories';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cidocEntityClassificationIds,
   eventCategory,
@@ -19,9 +25,10 @@ vi.mock('@globalise/common/document', () => ({
   useHighlightCategories: vi.fn(),
 }));
 
-vi.mock('./EntityHighlightMenu', () => ({
-  EntityHighlightMenu: vi.fn(() => null),
-}));
+vi.mock('./EntityHighlightMenu', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./EntityHighlightMenu')>();
+  return { ...actual, EntityHighlightMenu: vi.fn(() => null) };
+});
 
 describe('ManifestEntityHighlightMenu', () => {
   beforeEach(() => {
@@ -116,5 +123,63 @@ describe('ManifestEntityHighlightMenu', () => {
     expect(persons?.preview?.conceptUri).toBeUndefined();
     expect(persons?.preview?.uri).toBe(`${thesaurusBase}${expected['ner:per_name']}`);
     expect(persons?.preview?.classificationIds).toContain('ner:per_name');
+  });
+});
+
+describe('event class hierarchy', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function mockVocabulary(nodes: object[]) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ '@graph': nodes }),
+    }));
+  }
+
+  it('selects broad classes with their descendants without duplicate rows', async () => {
+    mockVocabulary([
+      { '@id': `${eventVocabulary}Action`, '@type': 'owl:Class',
+        'rdfs:label': 'Action', 'rdfs:comment': 'An action definition.' },
+      { '@id': `${eventVocabulary}Giving`, '@type': 'owl:Class',
+        'rdfs:label': 'Giving',
+        'rdfs:subClassOf': { '@id': `${eventVocabulary}Action` } },
+      { '@id': 'https://example.org/Other', '@type': 'owl:Class' },
+    ]);
+    const categories = await loadEventHighlightCategories();
+    expect(categories).toHaveLength(1);
+    expect(categories[0].label).toBe('Action');
+    expect(categories[0].previewCard).toMatchObject({
+      type: 'event',
+      title: 'Action',
+      properties: [{ label: 'Definition', value: 'An action definition.' }],
+    });
+    expect(categories[0].previewCard?.openFullCardHref)
+      .toBe('/content/event-ontology');
+    expect(categories[0].subcategories?.[0].previewCard?.openFullCardHref)
+      .toBe('/content/event-ontology#Giving');
+    expect(categories[0].previewCard?.openFullCardExternal).not.toBe(true);
+    expect(categories[0].subcategories?.map(({ id }) => id)).toEqual([
+      eventHighlightKey(`${eventVocabulary}Giving`),
+    ]);
+    expect(getHighlightKeys(categories[0])).toEqual([
+      eventHighlightKey(`${eventVocabulary}Action`),
+      eventHighlightKey(`${eventVocabulary}Giving`),
+    ]);
+  });
+
+  it('flattens the generic Event root while retaining other roots', async () => {
+    mockVocabulary([
+      { '@id': `${eventVocabulary}Event`, '@type': 'owl:Class',
+        'rdfs:label': 'Event' },
+      { '@id': `${eventVocabulary}Giving`, '@type': 'owl:Class',
+        'rdfs:label': 'Giving',
+        'rdfs:subClassOf': { '@id': `${eventVocabulary}Event` } },
+      { '@id': `${eventVocabulary}Mention`, '@type': 'owl:Class',
+        'rdfs:label': 'Mention' },
+    ]);
+    const categories = await loadEventHighlightCategories();
+    expect(categories.map(({ label }) => label)).toEqual(['Giving', 'Mention']);
+    expect(categories.every(({ icon, family }) => icon && family === 'event'))
+      .toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+import { getHighlightKeys } from './getHighlightKeys';
 import {
   cidocEntityClassificationIds,
   eventCategory,
@@ -83,6 +84,10 @@ const entityCategories: EntityHighlightCategory[] =
   entityCategoryConfigs.map((category) => {
     const subcategories = category.subcategories?.map((subcategory) => ({
       ...subcategory,
+      icon: <EntityIcon
+        type={getEntityClassificationDefinition(subcategory.id).presentationType}
+        className={iconClassName}
+      />,
       family: getEntityPresentationFamilyByClassificationId(subcategory.id),
       preview: {
         uri: getEntityClassificationUri(subcategory.id),
@@ -112,29 +117,44 @@ export function ManifestEntityHighlightMenu() {
     staleTime: Infinity,
     retry: false,
   });
-  const eventCategories: EntityHighlightCategory[] = eventQuery.data ?? [];
+  const eventCategories = eventQuery.data ?? [];
+  const hasEventClasses = eventCategories.length > 0;
   const categories: EntityHighlightCategory[] = [
     { id: 'entities', label: 'Entities', subcategories: entityCategories },
-    { id: eventCategory, label: 'Events', family: 'event', subcategories: eventCategories.length
-      ? eventCategories
-      : undefined },
+    {
+      id: eventCategory,
+      label: 'Events',
+      subcategories: hasEventClasses ? eventCategories : undefined,
+    },
   ];
-  function leafKeys(category: EntityHighlightCategory): string[] {
-    return category.subcategories?.length
-      ? category.subcategories.flatMap(leafKeys) : [category.id];
-  }
+  const eventKeys = eventCategories.flatMap(getHighlightKeys);
   const selectedKeys = new Set<string>(selectedCategories);
-  if (eventCategories.length) {selectedKeys.delete(eventCategory);}
-  if (selectedCategories.has(eventCategory)) {
-    categories[1].subcategories?.flatMap(leafKeys).forEach((key) => selectedKeys.add(key));
+  if (hasEventClasses) {
+    selectedKeys.delete(eventCategory);
   }
+  if (selectedCategories.has(eventCategory)) {
+    eventKeys.forEach((key) => selectedKeys.add(key));
+  }
+
   function handleSelectedKeysChange(update: React.SetStateAction<Set<string>>) {
-    const updated = typeof update === 'function' ? update(new Set(selectedKeys)) : update;
-    if (eventCategories.length && categories[1].subcategories?.flatMap(leafKeys).every((key) => updated.has(key))) {
+    const updated = typeof update === 'function'
+      ? update(new Set(selectedKeys)) : new Set(update);
+    const allEventsSelected = hasEventClasses
+      && eventKeys.every((key) => updated.has(key));
+    if (allEventsSelected) {
       updated.add(eventCategory);
     }
-    setHighlightCategories(new Set([...updated].filter((key): key is ClassifiedCategory =>
-      isCidocEntityClassificationId(key) || key === eventCategory || key.startsWith('event-class:'))));
+    const next = [...updated].filter(isHighlightKey);
+    setHighlightCategories(new Set(next));
+  }
+
+  let status: React.ReactNode;
+  if (eventQuery.isPending) {
+    status = <p role="status">Loading event classes…</p>;
+  } else if (eventQuery.isError) {
+    status = <p role="status">
+      Event classes unavailable. Events can still be toggled together.
+    </p>;
   }
 
   return (
@@ -146,8 +166,7 @@ export function ManifestEntityHighlightMenu() {
       triggerClassName={TOP_BAR_BUTTON}
       triggerLabel="Annotation highlighting"
       allLabel="Show all"
-      status={eventQuery.isPending ? <p role="status">Loading event classes…</p>
-        : eventQuery.isError ? <p role="status">Event classes unavailable. Events can still be toggled together.</p> : undefined}
+      status={status}
     />
   );
 }
@@ -173,4 +192,10 @@ function getCategoryPreview(
     uri: getEntityCategoryConceptUri(firstSubcategory.id),
     classificationIds: subcategories.map(({ id }) => id),
   };
+}
+
+function isHighlightKey(key: string): key is ClassifiedCategory {
+  return isCidocEntityClassificationId(key)
+    || key === eventCategory
+    || key.startsWith('event-class:');
 }

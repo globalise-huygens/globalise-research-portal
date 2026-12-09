@@ -110,13 +110,19 @@
     outline-offset: -2px;
   }
 
-  .entity-menu .row[data-level="subcategory"] {
-    padding-left: var(--s20);
+  .entity-menu .subcategories {
+    padding-left: var(--s12);
   }
 
   .entity-menu .icon {
     color: var(--annotation-family-color, currentColor);
     flex-shrink: 0;
+
+    svg {
+      display: block;
+      width: var(--s16);
+      height: var(--s16);
+    }
   }
 
   .entity-menu .expand-icon {

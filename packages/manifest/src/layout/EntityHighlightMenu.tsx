@@ -2,6 +2,9 @@ import * as React from 'react';
 import type { AnnotationPresentationFamily } from '@globalise/common/annotation';
 import {
   Checkbox,
+  EntityPreviewCard,
+  type EntityPreviewCardData,
+  WrappingPopoverCard,
   cn,
   ExpandCollapseIcon,
   isInsidePopoverCard,
@@ -14,20 +17,16 @@ import {
   EntityCategoryPreview, type EntityCategoryPreviewData,
 } from '@globalise/object-card';
 import './EntityHighlightMenu.css';
-
-export type EntityHighlightSubcategory = {
-  id?: string;
-  label: string;
-  family?: AnnotationPresentationFamily | 'event';
-  preview?: EntityCategoryPreviewData;
-};
+import { getHighlightKeys } from './getHighlightKeys';
 
 export type EntityHighlightCategory = {
   id: string;
+  highlightKey?: string;
   label: string;
   icon?: React.ReactNode;
   family?: AnnotationPresentationFamily | 'event';
   preview?: EntityCategoryPreviewData;
+  previewCard?: EntityPreviewCardData;
   subcategories?: EntityHighlightCategory[];
 };
 
@@ -42,14 +41,6 @@ export type EntityHighlightMenuProps = {
   className?: string;
   status?: React.ReactNode;
 };
-
-function getLeafKeys(category: EntityHighlightCategory): string[] {
-  if (!category.subcategories || category.subcategories.length === 0) {
-    return [category.id];
-  }
-
-  return category.subcategories.flatMap(getLeafKeys);
-}
 
 function EntityHighlightMenu({
   categories,
@@ -66,13 +57,13 @@ function EntityHighlightMenu({
   const [expandedGroups, setExpandedGroups] = React.useState(new Set<string>());
   const rootRef = React.useRef<HTMLDivElement>(null);
   const previewHintId = React.useId();
-  const allLeafKeys = React.useMemo(
-    () => categories.flatMap((category) => getLeafKeys(category)),
+  const allHighlightKeys = React.useMemo(
+    () => categories.flatMap((category) => getHighlightKeys(category)),
     [categories],
   );
   const hasAnySelection = selectedKeys.size > 0;
   const areAllHighlightsSelected =
-    allLeafKeys.length > 0 && allLeafKeys.every((key) => selectedKeys.has(key));
+    allHighlightKeys.length > 0 && allHighlightKeys.every((key) => selectedKeys.has(key));
   const areHighlightsPartiallySelected =
     hasAnySelection && !areAllHighlightsSelected;
 
@@ -110,19 +101,19 @@ function EntityHighlightMenu({
 
   const setAllHighlights = React.useCallback(
     (isSelected: boolean) => {
-      onSelectedKeysChange(isSelected ? new Set(allLeafKeys) : new Set());
+      onSelectedKeysChange(isSelected ? new Set(allHighlightKeys) : new Set());
     },
-    [allLeafKeys, onSelectedKeysChange],
+    [allHighlightKeys, onSelectedKeysChange],
   );
 
   const toggleCategory = React.useCallback(
     (category: EntityHighlightCategory, isSelected: boolean) => {
-      const categoryLeafKeys = getLeafKeys(category);
+      const categoryHighlightKeys = getHighlightKeys(category);
 
       onSelectedKeysChange((current) => {
         const next = new Set(current);
 
-        categoryLeafKeys.forEach((key) => {
+        categoryHighlightKeys.forEach((key) => {
           if (isSelected) {
             next.add(key);
           } else {
@@ -139,22 +130,27 @@ function EntityHighlightMenu({
   const toggleExpandedGroup = React.useCallback((groupName: string) => {
     setExpandedGroups((current) => {
       const next = new Set(current);
-      if (!next.delete(groupName)) {next.add(groupName);}
+      if (!next.delete(groupName)) {
+        next.add(groupName);
+      }
       return next;
     });
   }, []);
 
-  function renderCategories(categories: EntityHighlightCategory[]): React.ReactNode {
+  function renderCategories(
+    categories: EntityHighlightCategory[],
+  ): React.ReactNode {
     return categories.map((category) => {
-      const leafKeys = getLeafKeys(category);
-      const selectedCount = leafKeys.filter((key) =>
+      const highlightKeys = getHighlightKeys(category);
+      const selectedCount = highlightKeys.filter((key) =>
         selectedKeys.has(key),
       ).length;
       const isSelected =
-        leafKeys.length > 0 && selectedCount === leafKeys.length;
+        highlightKeys.length > 0 && selectedCount === highlightKeys.length;
       const isIndeterminate =
-        selectedCount > 0 && selectedCount < leafKeys.length;
+        selectedCount > 0 && selectedCount < highlightKeys.length;
       const isExpanded = expandedGroups.has(category.id);
+      const hasPreview = Boolean(category.preview || category.previewCard);
       const hasSubcategories =
         category.subcategories && category.subcategories.length > 0;
       const label = (
@@ -175,7 +171,7 @@ function EntityHighlightMenu({
           return (
             <AriaButton
               aria-label={`Toggle ${category.label} subcategories`}
-              aria-describedby={category.preview ? previewHintId : undefined}
+              aria-describedby={hasPreview ? previewHintId : undefined}
               aria-expanded={isExpanded}
               className="label expand"
               onPress={() => toggleExpandedGroup(category.id)}
@@ -188,7 +184,7 @@ function EntityHighlightMenu({
             </AriaButton>
           );
         }
-        if (!category.preview) {
+        if (!hasPreview) {
           return <div className="label">{label}</div>;
         }
 
@@ -214,6 +210,16 @@ function EntityHighlightMenu({
             {renderLabel}
           </EntityCategoryPreview>
         );
+      } else if (category.previewCard) {
+        categoryLabel = (
+          <WrappingPopoverCard
+            label={`${category.label} preview`}
+            content={<EntityPreviewCard data={category.previewCard} />}
+            placement="beside"
+            opening={hasSubcategories ? 'action' : 'label'}
+            trigger={renderLabel}
+          />
+        );
       } else if (hasSubcategories) {
         const action = isExpanded ? 'Hide' : 'Show';
         const tooltip = `${action} ${category.label} subcategories`;
@@ -231,7 +237,7 @@ function EntityHighlightMenu({
               'row',
               category.family && `annotation-${category.family}`,
             )}
-            data-level="category"
+            data-presentation-family={category.family}
           >
             {categoryLabel}
             <Checkbox
