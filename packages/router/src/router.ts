@@ -1,3 +1,4 @@
+import { pageMetadataHead, type PageMetadata } from './pageMetadata.ts';
 import { orThrow } from '@globalise/common';
 import { QueryClient } from '@tanstack/react-query';
 import {
@@ -31,7 +32,9 @@ export type RouterSetup = {
   components: RouteComponents;
   loaders: RouteLoaders;
   fallbacks: FallbackComponents;
-  homeMetadata?: { title: string; description: string };
+  homeMetadata?: PageMetadata;
+  shareImage?: PageMetadata['image'];
+  pageMetadata?: Partial<Record<RouteId, PageMetadata | ((loaderData: unknown) => PageMetadata)>>;
 };
 
 type FallbackComponents = {
@@ -40,23 +43,22 @@ type FallbackComponents = {
 };
 
 export function getRouter(): AppRouter {
-  const { components, loaders, fallbacks, homeMetadata } =
+  const { components, loaders, fallbacks, homeMetadata, pageMetadata, shareImage } =
     routerSetup ??
     orThrow('Provide the router setup before creating the router');
   const router = createAppRouter(fallbacks);
   for (const id of Object.keys(components) as RouteId[]) {
     const route: AnyRoute = router.routesById[id];
     route.options.loader = loaders[id];
+    const metadata = pageMetadata?.[id] ?? (id === '/' ? homeMetadata : undefined);
     route.update({
       component: components[id],
-      ...(id === '/' && homeMetadata
+      ...(metadata
         ? {
-          head: () => ({
-            meta: [
-              { title: homeMetadata.title },
-              { name: 'description', content: homeMetadata.description },
-            ],
-          }),
+          head: ({ loaderData }) => {
+            const page = typeof metadata === 'function' ? metadata(loaderData) : metadata;
+            return pageMetadataHead({ ...page, image: page.image ?? shareImage }, router.origin);
+          },
         }
         : {}),
     });

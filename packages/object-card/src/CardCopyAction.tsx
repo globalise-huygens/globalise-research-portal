@@ -1,4 +1,4 @@
-import { IconCopy, ObjectCardAction } from '@globalise/design';
+import { copyToClipboard, IconCopy, ObjectCardAction } from '@globalise/design';
 
 type CardCopyActionProps = {
   uri: string;
@@ -7,7 +7,7 @@ type CardCopyActionProps = {
 
 export function CardCopyAction({ uri, label = 'Copy URI' }: CardCopyActionProps) {
   function handleCopy() {
-    navigator.clipboard.writeText(uri).catch(console.error);
+    void copyToClipboard(uri);
   }
 
   return (

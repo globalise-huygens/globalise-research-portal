@@ -12,7 +12,7 @@ import {
 import { Button as AriaButton, VisuallyHidden } from 'react-aria-components';
 import {
   EntityCategoryPreview, type EntityCategoryPreviewData,
-} from './EntityCategoryPreview';
+} from '@globalise/object-card';
 import './EntityHighlightMenu.css';
 
 export type EntityHighlightSubcategory = {

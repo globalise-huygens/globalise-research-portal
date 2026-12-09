@@ -8,10 +8,10 @@ import { ManifestCanvasNavigation, ManifestLayout, type ManifestViewerComponents
 import { ManifestFacsimileViewer } from './facsimile/ManifestFacsimileViewer';
 import { ManifestTranscriptionViewer } from './transcription/ManifestTranscriptionViewer';
 
-export type ManifestViewerProps = ManifestViewerComponents;
+export type ManifestViewerProps = ManifestViewerComponents & { showSearchHitNavigation?: boolean };
 
 export function ManifestViewer(
-  { topLeft, share }: ManifestViewerProps,
+  { topLeft, share, showSearchHitNavigation = true }: ManifestViewerProps,
 ) {
 
   const components = useMemo(
@@ -21,7 +21,7 @@ export function ManifestViewer(
 
   return (
     <ManifestViewerComponentsContext value={components}>
-      <StableManifestViewer />
+      <StableManifestViewer showSearchHitNavigation={showSearchHitNavigation} />
     </ManifestViewerComponentsContext>
   );
 }
@@ -30,7 +30,7 @@ export function ManifestViewer(
  * Stable wrapper preventing any additional rerendering of heavy viewers
  * Changing components reach their location via {@link ManifestViewerComponentsContext}.
  */
-const StableManifestViewer = memo(function StableManifestViewer() {
+const StableManifestViewer = memo(function StableManifestViewer({ showSearchHitNavigation }: { showSearchHitNavigation: boolean }) {
   const isInitCanvases = useInitCanvases();
   useSyncSelectedDocument();
 
@@ -53,7 +53,7 @@ const StableManifestViewer = memo(function StableManifestViewer() {
       bottom={
         <>
           <ManifestCanvasNavigation />
-          <NavigateSearchHits />
+          {showSearchHitNavigation && <NavigateSearchHits />}
         </>
       }
     />

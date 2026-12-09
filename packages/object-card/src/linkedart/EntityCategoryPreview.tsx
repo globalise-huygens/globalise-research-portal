@@ -10,7 +10,8 @@ import {
   type EntityPreviewCardProperty,
   type PopoverCardOpening,
 } from '@globalise/design';
-import { entityResourceQueryOptions, RelationLink } from '@globalise/object-card';
+import { entityResourceQueryOptions } from './RelationValueResolver.ts';
+import { RelationLink } from './RelationLink.tsx';
 import { createObjectCardPath } from '@globalise/common/uri';
 import { useQuery } from '@tanstack/react-query';
 import type { AriaAttributes, ReactNode } from 'react';
@@ -26,20 +27,27 @@ export function EntityCategoryPreview({
   data,
   label,
   opening = 'label',
+  resolveTriggerLabel = false,
   children,
 }: {
   data: EntityCategoryPreviewData;
   label: string;
   opening?: PopoverCardOpening;
-  children: (attributes: AriaAttributes) => ReactNode;
+  resolveTriggerLabel?: boolean;
+  children: (attributes: AriaAttributes, resolvedLabel: string) => ReactNode;
 }) {
+  const { data: resource } = useQuery({
+    ...entityResourceQueryOptions(data.uri),
+    enabled: resolveTriggerLabel,
+  });
+  const resolvedLabel = getValue(resource?.prefLabel) || data.uri;
   return (
     <WrappingPopoverCard
       label={`${label} preview`}
       content={<EntityCategoryPreviewContent data={data} />}
       placement="beside"
       opening={opening}
-      trigger={children}
+      trigger={(attributes) => children(attributes, resolvedLabel)}
     />
   );
 }
@@ -83,11 +91,13 @@ function EntityCategoryPreviewContent({
     properties.push({ label, value: <RelationLink node={concept} /> });
   }
 
+  const objectCardPath = createObjectCardPath(data.uri);
   return <EntityPreviewCard data={{
     type: 'concept',
     icon: <EntityIcon type="concept" />,
     title,
-    openFullCardHref: createObjectCardPath(data.uri) ?? data.uri,
+    openFullCardHref: objectCardPath ?? data.uri,
+    openFullCardExternal: !objectCardPath,
     properties,
   }} />;
 }
