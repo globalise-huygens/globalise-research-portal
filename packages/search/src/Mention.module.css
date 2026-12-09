@@ -7,6 +7,12 @@
         background: var(--color-parchment-100, #f0ebe5);
     }
 
+    /* The snippet that was opened in the viewer, when the page comes back to it: white, as what
+       is selected on this page. The bar before it is in Result.module.css */
+    &:has([aria-current]) {
+        background: var(--color-brand-white, #fff);
+    }
+
     /* What the search found, in the orange that the viewer gives the hit it is on: the hit of a
        snippet is the one that the viewer opens on */
     mark {

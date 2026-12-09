@@ -76,6 +76,24 @@
             line-height: 1.25;
         }
 
+        /* What was opened, when the page comes back to it: the title of a result, or a snippet
+           of a document, has a bar before it in the orange of the hit that the viewer opens on.
+           A snippet is white too (Mention.module.css), which is fainter than the snippet that
+           the pointer is on */
+        h2:has([aria-current]),
+        ul.mentions > li:has([aria-current]) {
+            position: relative;
+
+            &::before {
+                content: "";
+                position: absolute;
+                inset-block: 0;
+                left: -0.75rem;
+                width: 0.1875rem;
+                background: var(--search-hit-active, #ff9632);
+            }
+        }
+
         .title-link {
             color: inherit;
             text-decoration: none;

@@ -14,6 +14,7 @@ import { useActiveIndex } from './utils/useActiveIndex';
 import { useCanBeSearched } from './utils/useCanBeSearched';
 import { useResultPage } from './utils/useResultPage';
 import { useLogSearchQuery } from './queryLog/useLogSearchQuery';
+import { useOpenedResult, useRememberOpened } from './openedResult/useOpenedResult';
 import { tabDefinitions } from './fields/tabs';
 import type { Period } from './indices/dateText';
 import type { DocumentIndexModel } from './indices/indexTypes';
@@ -197,20 +198,30 @@ type ResultItemProps = {
   keepsRoomForYears: boolean;
 };
 
-function ResultItem({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
-  return isDocument(result)
-    ? <DocumentResult result={result}/>
-    : (
-      <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
-        title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}/>
-    );
+function ResultItem(props: ResultItemProps) {
+  return isDocument(props.result) ? <DocumentResult result={props.result}/> : <RecordResult {...props}/>;
 }
 
-// The title of a document opens the viewer, with the search, so that its hits are marked there
+// The title of a record opens its object card. The way back from the card leads to the record again
+function RecordResult({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
+  const opened = useOpenedResult(result.id);
+  const rememberOpened = useRememberOpened(result.id);
+  return (
+    <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
+      title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}
+      onOpen={() => rememberOpened()} isOpened={opened !== undefined}/>
+  );
+}
+
+// The title of a document opens the viewer, with the search, so that its hits are marked there.
+// The way back from the viewer leads to the document again
 function DocumentResult({ result }: { result: DocumentSearchResult }) {
   const urlParams = route.useSearch();
+  const opened = useOpenedResult(result.name);
+  const rememberOpened = useRememberOpened(result.name);
   return (
     <Result type={result.type} period={result.period} title={result.title}
+      onOpen={() => rememberOpened()} isOpened={opened !== undefined && !opened.snippet}
       // The settlement that the document was sent from has the card of that place
       subline={result.subline.map((part) => (part === result.settlement
         ? <SettlementPreview key={part} document={result.name} label={part}/>

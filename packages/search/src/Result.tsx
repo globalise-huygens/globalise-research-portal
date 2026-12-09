@@ -4,6 +4,7 @@ import type { LinkedArtEntityType } from '@globalise/common';
 import { cn, EntityBadge, EntityIcon, type EntityTagType } from '@globalise/design';
 import { EntityTypeBadge } from '@globalise/object-card';
 import type { Period } from './indices/dateText';
+import { useShowOpened } from './openedResult/useOpenedResult';
 import classes from './Result.module.css';
 
 export type ResultProps = {
@@ -17,6 +18,10 @@ export type ResultProps = {
   title: string;
   // Where the title leads: the object card of a record, the viewer for a document
   href?: string;
+  // Called when the title is followed
+  onOpen?: () => void;
+  // The page comes back to this result: it is brought into view, with the focus on its title
+  isOpened?: boolean;
   // The parts of the line under the title: texts, or a text with a card of its own
   subline?: ReactNode[];
   children?: ReactNode;
@@ -46,9 +51,10 @@ function TypeBadge({ type }: { type: EntityTagType }) {
  * with its dates under it, then the title and one more line. Every tab has the same.
  */
 export default function Result({
-  type, period, periodLabel, keepsRoomForPeriod = false, title, href, subline = [], children,
+  type, period, periodLabel, keepsRoomForPeriod = false, title, href, onOpen, isOpened = false, subline = [], children,
 }: ResultProps): JSX.Element {
   const [begin, end] = period;
+  const titleRef = useShowOpened<HTMLAnchorElement>(isOpened);
   return (
     <li className={classes.resultCard} data-test="result">
       <div className={cn(classes.aside, keepsRoomForPeriod && classes.roomForPeriod)}>
@@ -66,7 +72,9 @@ export default function Result({
 
       <div className={classes.main}>
         <h2 data-test="result-title">
-          {href ? <Link href={href} className={classes.titleLink}>{title}</Link> : title}
+          {href
+            ? <Link ref={titleRef} href={href} onPress={onOpen} aria-current={isOpened || undefined} className={classes.titleLink}>{title}</Link>
+            : title}
         </h2>
 
         {subline.length > 0 && (

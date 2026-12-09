@@ -6,6 +6,7 @@ import Mention from '../../Mention';
 import mentionClasses from '../../Mention.module.css';
 import documentSnippetsQueryOptions from '../../queries/documentSnippetsQueryOptions';
 import Hint from '../../Hint';
+import { useOpenedResult, useRememberOpened } from '../../openedResult/useOpenedResult';
 import RequestError from '../../RequestError';
 import classes from '../../Result.module.css';
 import { useGlobaliseSearchState } from '../../utils/useGlobaliseSearchState';
@@ -67,16 +68,20 @@ function ArchivePath({ levels }: { levels: string[] }) {
  * viewer shows), and a button for all of them, and then one for the first three again
  * (Lodewijk, 8 December: "just do show all / show less"). Those of its translation come
  * first, and then every snippet says which text it is from. They are asked per document, when it
- * comes into view; until they are there, their room is kept.
+ * comes into view; until they are there, their room is kept. A document that the page comes back
+ * to at one of its snippets lists as many as it did, and asks for them at once: the snippet is
+ * what the page shows.
  */
 function Snippets({ result }: { result: DocumentSearchResult }) {
   const searchState = useGlobaliseSearchState();
   const [listRef, isInView] = useInView<HTMLUListElement>();
-  const [listed, setListed] = useState(shownSnippets);
+  const openedSnippet = useOpenedResult(result.name)?.snippet;
+  const rememberOpened = useRememberOpened(result.name);
+  const [listed, setListed] = useState(openedSnippet?.listed ?? shownSnippets);
   const listId = useId();
   const { data, isFetching, isError, refetch } = useQuery({
     ...documentSnippetsQueryOptions(searchState ?? noSearch, result.name, listed),
-    enabled: isInView && searchState !== undefined,
+    enabled: (isInView || openedSnippet !== undefined) && searchState !== undefined,
   });
 
   const shown = data?.snippets.length ?? 0;
@@ -98,7 +103,10 @@ function Snippets({ result }: { result: DocumentSearchResult }) {
   return (
     <>
       <ul id={listId} ref={listRef} className={classes.mentions} aria-busy={isFetching || (!data && !isError)}>
-        {data?.snippets.map((snippet, idx) => <Mention key={idx} document={result} snippet={snippet} namesText={namesText}/>)}
+        {data?.snippets.map((snippet, idx) => (
+          <Mention key={idx} document={result} snippet={snippet} namesText={namesText}
+            isOpened={idx === openedSnippet?.index} onOpen={() => rememberOpened({ index: idx, listed })}/>
+        ))}
         {/* The room of the snippets that are on their way */}
         {!data && !isError && Array.from({ length: result.shownSnippets }, (_, idx) =>
           <li key={idx} className={cn(mentionClasses.mention, mentionClasses.pending)} aria-hidden="true"/>)}
