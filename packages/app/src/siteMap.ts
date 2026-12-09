@@ -8,7 +8,7 @@ export const siteMap = {
       pages: [
         {
           title: 'Research guides',
-          source: 'pages/explore/research-guides/README.md',
+          source: 'pages/explore/research-guides/index.md',
         },
         {
           title: 'Searching & browsing',

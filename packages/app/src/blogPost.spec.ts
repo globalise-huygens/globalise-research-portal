@@ -212,7 +212,7 @@ describe(isBlogPost.name, () => {
         ...page,
         type: 'guide-index',
         slug: 'research-guides',
-        path: 'pages/explore/research-guides/README.md',
+        path: 'pages/explore/research-guides/index.md',
       },
       tree: { type: 'root', children: [] },
     };
@@ -239,7 +239,6 @@ describe(isBlogPost.name, () => {
     it('loads the guide index for the former explore page', async () => {
       vi.mocked(getContentPageServer).mockResolvedValueOnce(index);
       vi.mocked(getContentIndexServer).mockResolvedValueOnce([index.meta]);
-
       const loader = routeLoaders['/content/$slug']!;
       expect(await loader({ params: { slug: 'explore' } }))
         .toEqual({ page: index, relatedPosts: [], guides: [] });
@@ -250,6 +249,90 @@ describe(isBlogPost.name, () => {
   });
 
   describe(GuideOverview.name, () => {
+    it('preserves guide lists that cannot be matched to the index', () => {
+      const tree: Root = {
+        type: 'root',
+        children: [{
+          type: 'element',
+          tagName: 'ul',
+          properties: {},
+          children: [{
+            type: 'element',
+            tagName: 'li',
+            properties: {},
+            children: [{
+              type: 'element',
+              tagName: 'a',
+              properties: { href: '/content/missing-guide' },
+              children: [{ type: 'text', value: 'Missing guide' }],
+            }],
+          }],
+        }],
+      };
+
+      const markup = renderToStaticMarkup(createElement(GuideOverview, {
+        tree,
+        guides: [],
+      }));
+      expect(markup).toContain('href="/content/missing-guide"');
+      expect(markup).toContain('Missing guide');
+    });
+
+    it('renders grouped guide cards and keeps related guide links', () => {
+      const guide = {
+        ...page,
+        title: 'Theme',
+        slug: 'theme',
+        type: 'theme',
+        path: 'pages/explore/research-guides/theme.md',
+      };
+      const collection = {
+        ...guide,
+        title: 'Collection',
+        slug: 'collection',
+        type: 'collection',
+      };
+      const tree: Root = {
+        type: 'root',
+        children: [
+          { type: 'element', tagName: 'h3', properties: {}, children: [
+            { type: 'text', value: 'Themes' },
+          ] },
+          { type: 'element', tagName: 'ul', properties: {}, children: [
+            { type: 'element', tagName: 'li', properties: {}, children: [
+              { type: 'element', tagName: 'a', properties: {
+                href: '/content/theme',
+              }, children: [{ type: 'text', value: 'Theme' }] },
+              { type: 'text', value: '; see also ' },
+              { type: 'element', tagName: 'a', properties: {
+                href: '/content/collection',
+              }, children: [{ type: 'text', value: 'Collection' }] },
+            ] },
+          ] },
+          { type: 'element', tagName: 'h3', properties: {}, children: [
+            { type: 'text', value: 'Collections' },
+          ] },
+          { type: 'element', tagName: 'ul', properties: {}, children: [
+            { type: 'element', tagName: 'li', properties: {}, children: [
+              { type: 'element', tagName: 'a', properties: {
+                href: '/content/collection',
+              }, children: [{ type: 'text', value: 'Collection' }] },
+            ] },
+          ] },
+        ],
+      };
+
+      const markup = renderToStaticMarkup(createElement(GuideOverview, {
+        tree,
+        guides: [guide, collection],
+      }));
+      expect(markup.match(/class="content-cards"/g)).toHaveLength(2);
+      expect(markup).toContain('Themes');
+      expect(markup).toContain('Collections');
+      expect(markup).toContain('see also');
+      expect(markup).toContain('href="/content/collection"');
+    });
+
     it('hides contributor templates without hiding following sections', () => {
       const tree: Root = {
         type: 'root',

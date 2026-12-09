@@ -197,7 +197,7 @@
         }
 
         .heading,
-        .guide-overview > .introduction,
+        .guide-overview .introduction,
         .guide-overview > .section-overview {
             max-width: 45rem;
             margin-inline: auto;
