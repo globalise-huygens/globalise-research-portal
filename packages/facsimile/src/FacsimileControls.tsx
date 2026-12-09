@@ -177,9 +177,10 @@ export function FacsimileControls(
       const { viewport } = viewer;
       const initialView = getInitialView();
       const baseZoom = initialView?.zoom ?? viewport.getZoom();
-      const requestedZoom = Math.max(
+      const requestedZoom = clamp(
+        baseZoom * (value / 100),
         viewport.getMinZoom(),
-        Math.min(viewport.getMaxZoom(), baseZoom * (value / 100)),
+        viewport.getMaxZoom(),
       );
       viewport.zoomTo(requestedZoom, undefined, true);
       viewport.applyConstraints(true);
@@ -201,7 +202,7 @@ export function FacsimileControls(
 
   function commitZoomInput() {
     const parsed = Number.parseInt(zoomInputValue, 10);
-    if (!Number.isFinite(parsed)) {
+    if (Number.isNaN(parsed)) {
       setZoomInput(null);
       return;
     }
