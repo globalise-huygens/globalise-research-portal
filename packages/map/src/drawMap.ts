@@ -2,7 +2,7 @@ import { zoom, type D3ZoomEvent } from 'd3-zoom';
 import { transition } from 'd3-transition';
 import { interpolate } from 'd3-interpolate';
 import { pointer, select } from 'd3-selection';
-import { geoPath, geoOrthographic, GeoSphere } from 'd3-geo';
+import { geoPath, geoOrthographic, geoDistance, GeoSphere } from 'd3-geo';
 import { feature } from 'topojson-client';
 import handleDrag from './handleDrag';
 
@@ -101,13 +101,24 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
       });
   }
 
+  // Where a place is on the canvas, when it is on the side of the globe that is in view: the
+  // projection also gives a position for a place behind it. As upstream PR #192 has it
+  function projectPlace(place: Feature<Point, P>) {
+    const rotation = projection.rotate();
+    const point = place.geometry.coordinates as [number, number];
+    if (geoDistance(point, [-rotation[0], -rotation[1]]) > Math.PI / 2) {
+      return null;
+    }
+    return projection(point);
+  }
+
   function overPlace(e: MouseEvent) {
     const [mx, my] = pointer(e, canvas);
 
     if (places) {
       // The smallest dots first: the one on top where dots of a size of their own overlap
       for (const place of sizedPlaces ? [...sizedPlaces].reverse() : places.features) {
-        const coordinates = projection(place.geometry.coordinates as [number, number]);
+        const coordinates = projectPlace(place);
         if (!coordinates) {
           continue;
         }

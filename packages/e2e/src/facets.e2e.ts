@@ -637,6 +637,35 @@ describe('facets', () => {
       await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/place:/);
     });
 
+    it('leaves a place on the far side of the globe alone: the pointer above it shows no card', async ({ page }) => {
+      await open(page, '/search?tab=places&q=ambon');
+      const canvas = globe(page).locator('canvas');
+      await canvas.scrollIntoViewIfNeeded();
+      // Until it has turned to the places of Ambon, which are then in its middle
+      await page.waitForTimeout(2500);
+      const { x, y, width, height } = (await canvas.boundingBox())!;
+      const [middleX, middleY] = [x + width / 2, y + height / 2];
+
+      // Half a turn, in three drags of a sixth: the places of Ambon are right behind the middle now
+      const sixthOfATurn = (width / 2 - 1) * Math.sin(Math.PI / 3);
+      for (let drag = 0; drag < 3; drag++) {
+        await page.mouse.move(middleX, middleY);
+        await page.mouse.down();
+        await page.mouse.move(middleX + sixthOfATurn, middleY, { steps: 12 });
+        await page.mouse.up();
+      }
+
+      // The pointer goes over the middle of the globe, as it does to find a dot
+      const steps = [-12, -8, -4, 0, 4, 8, 12];
+      for (const down of steps) {
+        for (const right of steps) {
+          await page.mouse.move(middleX + right, middleY + down);
+          await page.waitForTimeout(80);
+          expect(await page.getByTestId('place-card').count()).toBe(0);
+        }
+      }
+    });
+
     it('filters the places on the place of a dot, and shows that as a chip', async ({ page }) => {
       await open(page, '/search?tab=places&q=ambon');
       const all = await resultTotal(page);
