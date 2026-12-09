@@ -1,5 +1,4 @@
 import type { Client } from '@elastic/elasticsearch';
-import type { MsearchRequestItem } from '@elastic/elasticsearch/lib/api/types';
 import { tabs, type Tab } from '../fields/tabs';
 import { indices } from '../indices';
 import whyNotSearched from '../indices/whyNotSearched';
@@ -7,6 +6,7 @@ import type { SearchIndexQuery } from '../indices/indexTypes';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
 import { toTabFacets } from '../utils/tabFacets';
 import { getSearchQuery } from './elastic.server';
+import { type JoinedSearch, searchTogether } from './requestSize.server';
 import { searchTimeout } from './searchMessages';
 import { createTimedCache, oneHour } from './timedCache';
 
@@ -19,9 +19,10 @@ export type TabCount = {
 };
 
 /**
- * The number of results of a search on each tab, counted in one request, so that the counts
- * appear together. `facets` are the selected values of all tabs: each tab is counted with its own.
- * A tab whose index has no records at all is left out: it is not shown.
+ * The number of results of a search on each tab, counted together (in one request, when the
+ * search server takes that), so that the counts appear together. `facets` are the selected values
+ * of all tabs: each tab is counted with its own. A tab whose index has no records at all is left
+ * out: it is not shown.
  */
 export default async function countTabs(
   elastic: Client,
@@ -44,9 +45,7 @@ export default async function countTabs(
   }));
 
   const counted = searches.flatMap((search) => (typeof search === 'string' ? [] : [search]));
-  const totals = counted.length > 0
-    ? (await elastic.msearch({ searches: counted.flat() })).responses.map(toTotal)
-    : [];
+  const totals = (await searchTogether(elastic, counted)).map(toTotal);
 
   let position = 0;
   return shown.map((tab, at): TabCount => {
@@ -68,14 +67,15 @@ async function findTabsWithRecords(elastic: Client): Promise<Tab[]> {
   return tabs.filter((_tab, at) => toTotal(responses[at]) !== 0);
 }
 
-function toCount({ esIndex }: SearchIndexQuery, query: object): [MsearchRequestItem, MsearchRequestItem] {
+function toCount({ esIndex }: SearchIndexQuery, query: object): JoinedSearch {
   // Elasticsearch stops a count that takes too long, as it does for the results
   return [{ index: esIndex }, { size: 0, track_total_hits: true, timeout: searchTimeout, query }];
 }
 
-// The number of hits of one search of the request, or null when that search failed or was stopped
+// The number of hits of one search of the request, or null when that search failed, was stopped,
+// or was too large to send
 function toTotal(response: unknown): number | null {
-  const { error, timed_out: timedOut, hits } = response as {
+  const { error, timed_out: timedOut, hits } = (response ?? {}) as {
     error?: unknown; timed_out?: boolean; hits?: { total?: number | { value: number } };
   };
   if (error || timedOut || hits?.total === undefined) {

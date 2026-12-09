@@ -1,12 +1,10 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
-import { recordsTabs, tabDefinitions } from '../fields/tabs';
+import { recordIndexes } from '../fields/tabs';
 import { toLevels } from '../hierarchy/paths';
 import { toBatches } from '../utils/toBatches';
 import { escapeRegex } from './escapeRegex';
 import { searchTimeout } from './searchMessages';
-
-const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
 
 // As many ids as fit in the pattern of one aggregation: Elasticsearch takes 1,000 characters
 const maxPatternLength = 900;

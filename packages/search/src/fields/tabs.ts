@@ -108,3 +108,6 @@ export const recordsTabs = tabs.filter((tab): tab is RecordsTab => tab !== defau
 export const defaultTab: Tab = defaultSearchTab;
 
 export const isRecordsTab = (tab: Tab): tab is RecordsTab => tab !== defaultSearchTab;
+
+/** The indexes with the records of the object types: where a record that a value names is looked up */
+export const recordIndexes = recordsTabs.map((tab) => tabDefinitions[tab].index);
