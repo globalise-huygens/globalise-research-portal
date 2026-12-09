@@ -10,7 +10,7 @@ const pointer = { id: 'https://example.org/annotations#annotation:190', type: 'A
 describe('reference row data', () => {
   it('shows a readable source citation before the preview is fetched', () => {
     const item = getEntityReferenceItem(pointer);
-    expect(item.title).toBe('p.260');
+    expect(item.title).toBeUndefined();
     expect(item.metadata).toBe('NL-HaNA 1.04.02 · 10071 · 0260');
     expect(item.href.split('?')[0]).toBe('/hdl:20.500.14722/inventory:10071/0260');
     expect(item.internal).toBe(true);
@@ -37,6 +37,7 @@ describe('reference row data', () => {
 
   it('preserves an annotation link when there is no known canvas', () => {
     const item = getEntityReferenceItem({ id: pointer.id });
+    expect(item.title).toBe('Corpus mention');
     expect(item.href).toBe(pointer.id);
     expect(item.internal).toBe(false);
     expect(item.metadata).toBeUndefined();
