@@ -4,7 +4,7 @@ import {
   useLoadManifest,
   useManifest,
 } from '@knaw-huc/osd-iiif-viewer';
-import { fetchPatchManifest } from '@globalise/facsimile';
+import { manifestQueryOptions } from './manifestQueryOptions';
 
 
 type ManifestLoaderProps = {
@@ -20,11 +20,7 @@ export function ManifestLoader(
 
   const manifest = useManifest();
 
-  const { data: patched } = useQuery({
-    queryKey: ['manifest', url],
-    queryFn: ({ signal }) => fetchPatchManifest(url, signal),
-    staleTime: Infinity,
-  });
+  const { data: patched } = useQuery(manifestQueryOptions(url));
 
   useEffect(() => {
     if (patched && manifest.url !== url) {
