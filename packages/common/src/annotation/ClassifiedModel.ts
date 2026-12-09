@@ -13,13 +13,25 @@ import { toClassName } from './toClassName.ts';
 
 export type ClassifiedBody = EntityBody | EventBody;
 
-export type ClassifiedCategory = CidocEntityClassificationId | typeof eventCategory | `event-class:${string}`;
+export type EventClassCategory = `event-class:${string}`;
+
+export type ClassifiedCategory = CidocEntityClassificationId | typeof eventCategory | EventClassCategory;
 
 export type ClassifiedTone = AnnotationPresentationFamily | typeof eventCategory;
 
 export type ClassifiedType = 'entity' | 'event';
 
 export const eventCategory = 'event';
+
+const eventClassCategoryPrefix = 'event-class:';
+
+export function getEventClassCategory(eventClassUri: string): EventClassCategory {
+  return `${eventClassCategoryPrefix}${eventClassUri}`;
+}
+
+export function isEventClassCategory(key: string): key is EventClassCategory {
+  return key.startsWith(eventClassCategoryPrefix);
+}
 
 export const isClassified = (
   annotation: Annotation,
@@ -34,7 +46,7 @@ export function isHighlighted(
   }
   if (isEvent(annotation)) {
     return categories.has(eventCategory) || getEventBodies(annotation).some((body) =>
-      categories.has(`event-class:${body.classified_as.id}`));
+      categories.has(getEventClassCategory(body.classified_as.id)));
   }
   const category = getClassifiedCategory(annotation);
   return !!category && categories.has(category);

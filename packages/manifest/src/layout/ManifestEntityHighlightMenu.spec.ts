@@ -1,6 +1,5 @@
 import { getHighlightKeys } from './getHighlightKeys';
 import {
-  eventHighlightKey,
   eventVocabulary,
   loadEventHighlightCategories,
 } from './eventHighlightCategories';
@@ -11,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cidocEntityClassificationIds,
   eventCategory,
+  getEventClassCategory,
 } from '@globalise/common/annotation';
 import {
   setHighlightCategories,
@@ -159,11 +159,11 @@ describe('event class hierarchy', () => {
       .toBe('/content/event-ontology#Giving');
     expect(categories[0].previewCard?.openFullCardExternal).not.toBe(true);
     expect(categories[0].subcategories?.map(({ id }) => id)).toEqual([
-      eventHighlightKey(`${eventVocabulary}Giving`),
+      getEventClassCategory(`${eventVocabulary}Giving`),
     ]);
     expect(getHighlightKeys(categories[0])).toEqual([
-      eventHighlightKey(`${eventVocabulary}Action`),
-      eventHighlightKey(`${eventVocabulary}Giving`),
+      getEventClassCategory(`${eventVocabulary}Action`),
+      getEventClassCategory(`${eventVocabulary}Giving`),
     ]);
   });
 

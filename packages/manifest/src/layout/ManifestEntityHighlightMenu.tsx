@@ -7,6 +7,7 @@ import {
   getEntityClassificationUri,
   getEntityCategoryConceptUri,
   isCidocEntityClassificationId,
+  isEventClassCategory,
   type CidocEntityClassificationId,
   type ClassifiedCategory,
 } from '@globalise/common/annotation';
@@ -197,5 +198,5 @@ function getCategoryPreview(
 function isHighlightKey(key: string): key is ClassifiedCategory {
   return isCidocEntityClassificationId(key)
     || key === eventCategory
-    || key.startsWith('event-class:');
+    || isEventClassCategory(key);
 }

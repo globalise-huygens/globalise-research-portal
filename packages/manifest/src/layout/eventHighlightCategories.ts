@@ -1,10 +1,10 @@
 import { fetchJson } from '@globalise/common';
+import { getEventClassCategory } from '@globalise/common/annotation';
 import { IconEvents } from '@globalise/design';
 import { createElement } from 'react';
 import type { EntityHighlightCategory } from './EntityHighlightMenu';
 
 export const eventVocabulary = 'https://w3id.org/globalise/ontology/events/';
-export const eventHighlightKey = (uri: string) => `event-class:${uri}` as const;
 
 type EventClass = {
   '@id': string;
@@ -26,7 +26,7 @@ export async function loadEventHighlightCategories(
   const ids = new Set(classes.map((node) => node['@id']));
   const roots = classes.filter((node) => !parentIds(node, ids).length);
   const categories = roots.map((node) => buildCategory(node, classes, ids));
-  const genericEventKey = eventHighlightKey(`${eventVocabulary}Event`);
+  const genericEventKey = getEventClassCategory(`${eventVocabulary}Event`);
 
   // The menu's Events group already represents the ontology's generic root.
   return categories.flatMap((category) => {
@@ -57,8 +57,8 @@ function buildCategory(
   const label = node['rdfs:label'] ?? id.slice(eventVocabulary.length);
   const definition = node['rdfs:comment'];
   const category: EntityHighlightCategory = {
-    id: eventHighlightKey(id),
-    highlightKey: eventHighlightKey(id),
+    id: getEventClassCategory(id),
+    highlightKey: getEventClassCategory(id),
     label,
     family: 'event',
     icon: createElement(IconEvents, { 'aria-hidden': true }),
