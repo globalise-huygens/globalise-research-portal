@@ -1,5 +1,5 @@
-// Snapshot of globalise-portal-content/SITEMAP.md. Source paths identify
-// editorial files, not published URLs; the final URL structure is undecided.
+// Snapshot of globalise-portal-content/SITEMAP.md. Source paths resolve
+// through content metadata so navigation does not have to guess URLs.
 export const siteMap = {
   sections: [
     {
@@ -22,7 +22,7 @@ export const siteMap = {
               source: 'pages/learn-get-started/searching-browsing/searching.md',
             },
             {
-              title: 'Facets',
+              title: 'Filters & facets',
               source: 'pages/learn-get-started/searching-browsing/facets.md',
             },
             {
@@ -30,13 +30,13 @@ export const siteMap = {
               source: 'pages/learn-get-started/searching-browsing/browsing.md',
             },
             {
-              title: 'Results',
+              title: 'Understanding results',
               source: 'pages/learn-get-started/searching-browsing/results.md',
             },
           ],
         },
         {
-          title: 'AI assistant',
+          title: 'Using Globalise with an AI assistant',
           source: 'pages/learn-get-started/ai-assistant.md',
         },
         {
@@ -44,11 +44,11 @@ export const siteMap = {
           source: 'pages/learn-get-started/research-workflow.md',
         },
         {
-          title: 'Citation',
+          title: 'Citation guide',
           source: 'pages/learn-get-started/citation.md',
         },
         {
-          title: 'Licences',
+          title: 'Licences & reuse',
           source: 'pages/learn-get-started/licences.md',
         },
         {
@@ -60,7 +60,7 @@ export const siteMap = {
               source: 'pages/learn-get-started/resources/bibliography.md',
             },
             {
-              title: 'Related projects',
+              title: 'Related projects & databases',
               source: 'pages/learn-get-started/resources/related-projects.md',
             },
             {
@@ -75,36 +75,16 @@ export const siteMap = {
       title: 'About Globalise',
       source: 'pages/about/index.md',
       pages: [
+        { title: 'What is Globalise?', source: 'pages/about/what-is-globalise.md' },
+        { title: 'Ambitions', source: 'pages/about/ambitions.md' },
+        { title: 'Position', source: 'pages/about/position.md' },
+        { title: 'Methods', source: 'pages/about/methods.md' },
+        { title: 'Outputs', source: 'pages/about/outputs.md' },
+        { title: 'Team & partners', source: 'pages/about/team.md' },
         {
-          pages: [
-            {
-              title: 'Ambitions',
-              source: 'pages/about/project/ambitions.md',
-            },
-            { title: 'Team', source: 'pages/about/project/team.md' },
-            {
-              title: 'Archive',
-              source: 'pages/about/project/archive/index.md',
-              pages: [
-                {
-                  title: 'Mission & research themes',
-                  source: 'pages/about/project/mission-research-themes.md',
-                },
-                {
-                  title: 'Blog',
-                  to: '/content/blog',
-                  source: 'pages/about/project/blog.md',
-                },
-              ],
-            },
-          ],
-        },
-        {
-          title: 'Methods & outputs',
-          pages: [
-            { title: 'Methods', source: 'pages/about/methods.md' },
-            { title: 'Outputs', source: 'pages/about/outputs.md' },
-          ],
+          title: 'Archive',
+          source: 'pages/about/archive/index.md',
+          pages: [{ title: 'Blog', to: '/content/blog' }],
         },
       ],
     },
@@ -113,11 +93,11 @@ export const siteMap = {
       source: 'pages/research-responsibly/index.md',
       pages: [
         {
-          title: 'Ethics',
+          title: 'Ethics & colonial context',
           source: 'pages/research-responsibly/ethics/index.md',
           pages: [
             {
-              title: 'Policy',
+              title: 'Ethics policy',
               source: 'pages/research-responsibly/ethics/policy.md',
             },
             {
@@ -140,24 +120,28 @@ export const siteMap = {
           source: 'pages/research-responsibly/voc-archives-guide.md',
         },
         {
-          title: 'Data',
+          title: 'Data & documentation',
           source: 'pages/research-responsibly/data/index.md',
           pages: [
             {
-              title: 'Overview',
+              title: 'What’s in the data',
               source: 'pages/research-responsibly/data/overview.md',
             },
             {
-              title: 'Production',
+              title: 'How the data was produced',
               source: 'pages/research-responsibly/data/production.md',
             },
             {
-              title: 'Reference data',
+              title: 'Reference data & entity linking',
               source: 'pages/research-responsibly/data/reference-data.md',
             },
             {
-              title: 'Data model',
+              title: 'Data model & ontologies',
               source: 'pages/research-responsibly/data/data-model.md',
+            },
+            {
+              title: 'Event ontology',
+              source: 'pages/research-responsibly/data/event-ontology.md',
             },
             {
               title: 'Technical documentation',
@@ -165,7 +149,7 @@ export const siteMap = {
                 'pages/research-responsibly/data/technical-documentation.md',
             },
             {
-              title: 'Access',
+              title: 'Accessing the data',
               source: 'pages/research-responsibly/data/access.md',
             },
           ],
@@ -174,11 +158,11 @@ export const siteMap = {
     },
   ],
   footer: [
-    { title: 'Contact', source: 'pages/footer/contact.md' },
+    { title: 'Contact & feedback', source: 'pages/footer/contact.md' },
     { title: 'Release notes', source: 'pages/footer/release-notes.md' },
     { title: 'Privacy', source: 'pages/footer/privacy.md' },
     { title: 'Cookies', source: 'pages/footer/cookies.md' },
-    { title: 'Accessibility', source: 'pages/footer/accessibility.md' },
+    { title: 'Accessibility statement', source: 'pages/footer/accessibility.md' },
     { title: 'Disclaimer', source: 'pages/footer/disclaimer.md' },
     { title: 'Colophon', source: 'pages/footer/colophon.md' },
   ],

@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { usePagination, useSearchState } from '@knaw-huc/faceted-search-react';
+import { toDocumentHref, useSearch } from '@globalise/router';
 import searchQueryOptions from './queries/searchQueryOptions';
 import getSearchState from './utils/getSearchState';
 import Result from './Result';
@@ -61,20 +62,29 @@ function ResultPages() {
 }
 
 function ResultItems({ items }: { items: DocumentIndexModel[] }) {
+  const urlParams = useSearch({ from: '/search' });
   return (
     <>
-      {items.map((result) => (
-        <Result
-          key={result.id}
-          type={result.type}
-          begin="TODO"
-          end="TODO"
-          title={result.title}
-          subline={['scan(s): TODO', 'location(s): TODO']}
-        >
-          {isDocument(result) && <DocumentResultContent result={result}/>}
-        </Result>
-      ))}
+      {items.map((result) => {
+        const href = isDocument(result)
+          ? toDocumentHref(result.name, urlParams)
+          : undefined;
+
+        return (
+          <Result
+            key={result.id}
+            type={result.type}
+            begin={result.begin}
+            end={result.end}
+            title={result.title}
+            href={href}
+            subline={result.subline}
+          >
+            {isDocument(result) && <DocumentResultContent result={result}/>}
+          </Result>
+        );
+      })}
     </>
   );
 }
+

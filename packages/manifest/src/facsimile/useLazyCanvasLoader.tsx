@@ -53,8 +53,7 @@ export function useLazyCanvasLoader(
 }
 
 const widthFitMargin = 1.1;
-const maxWidthFittedHeight = 0.8;
 
 function widthFittedHeight(canvas: LazyTiledImage, viewer: Viewer): number {
-  return Math.min(maxWidthFittedHeight, canvas.height * viewer.viewport.getAspectRatio() / widthFitMargin);
+  return canvas.height * viewer.viewport.getAspectRatio() / widthFitMargin;
 }

@@ -1,8 +1,9 @@
 export { useDocumentStore, type DocumentState } from './DocumentStore';
 export * from './ClassifiedHighlightSlice';
-export * from './LayoutElementsSlice';
+export * from './ReadingModeSlice.ts';
 export * from './ManifestViewerSlice';
 export * from './SearchHitSlice';
+export * from './activeHitClass';
 export * from './SelectionAttribute';
 export * from './SelectionSlice';
 export * from './TocSlice';

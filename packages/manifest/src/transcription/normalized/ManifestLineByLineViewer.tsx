@@ -13,14 +13,14 @@ import { useManifestCanvases } from '../common/useManifestCanvases.ts';
 import { LazyLineByLineCanvas } from './LazyLineByLineCanvas.tsx';
 
 type Props = {
-  showLayoutElements: boolean;
+  isInReadingMode: boolean;
   onCanvasChange: (canvasId: string) => void;
 };
 
 const noAnnotationPages: CanvasAnnotationPage[] = [];
 
 export function ManifestLineByLineViewer({
-  showLayoutElements,
+  isInReadingMode,
   onCanvasChange,
 }: Props) {
   const { vault } = useManifest();
@@ -57,7 +57,7 @@ export function ManifestLineByLineViewer({
           annotationPages={getPages(canvasId)}
           canvasDocuments={canvasDocuments.get(canvasId)}
           scale={transcriptionScale}
-          showLayoutElements={showLayoutElements}
+          isInReadingMode={isInReadingMode}
           isCurrentCanvas={isCurrentCanvas}
         />
       )}

@@ -10,6 +10,7 @@ export { toHref } from './href/toHref.ts';
 export {
   defaultInventory,
   toCanvasHref,
+  toDocumentHref,
   toManifestHref,
   toViewerHref,
 } from './href/viewerHref.ts';

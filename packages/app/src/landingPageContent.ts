@@ -14,6 +14,6 @@ export const landingPageContent = {
   footer: {
     label: 'Website information',
     copyright: 'Globalise 2026',
-    informationLabel: 'Website policies and information — coming soon',
+    informationLabel: 'Website policies and information',
   },
 } as const;

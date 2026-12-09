@@ -5,6 +5,7 @@ import {
   setTranscriptionMode,
   type TranscriptionMode,
   useMobileSettings,
+  useSearchHitCount,
   useTranscriptionMode,
 } from '@globalise/common/document';
 import {
@@ -19,10 +20,8 @@ import { MetadataPanel, TocPanel } from '@globalise/metadata';
 import * as React from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import type { ManifestLayoutProps } from '../layout';
-import { ManifestCloseButton } from '../layout/ManifestCloseButton';
 import { ManifestShareButton } from '../layout/ManifestShareButton';
 import { ManifestContentWarning } from '../layout/ManifestContentWarning';
-import { ManifestError } from '../layout/ManifestError';
 import { ManifestTopLeft } from '../layout/ManifestTopLeft';
 import { type SidebarPanel, useSidebarPanels } from '../layout/useSidebarPanels';
 import { ReadingLayoutContext } from './ReadingLayout';
@@ -83,12 +82,19 @@ export function MobileLayout({
   const mobilePanels = useMobilePanels();
   const menuItems = [...mobileViewerMenuItems, ...mobilePanels.map(toMenuItem)];
   const { selectedView, selectedManifestView } = useMobileSettings();
+  const hitCount = useSearchHitCount();
   const transcriptionMode = useTranscriptionMode();
   const [isToolsOpen, setIsToolsOpen] = React.useState(false);
   const [isScanNavigationOpen, setIsScanNavigationOpen] = React.useState(false);
+  const [previousHitCount, setPreviousHitCount] = React.useState(0);
   const toolsId = React.useId();
   const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
   const panel = mobilePanels.find((panel) => panel.id === selectedView);
+
+  if (hitCount !== previousHitCount) {
+    setIsScanNavigationOpen(hitCount > 0);
+    setPreviousHitCount(hitCount);
+  }
 
   function isSelected(item: MenuItem) {
     const {
@@ -152,12 +158,10 @@ export function MobileLayout({
             <div className="top-bar-group right">
               {topRight}
               <ManifestShareButton />
-              <ManifestCloseButton />
             </div>
           </header>
 
           <main className="body" id={readingAreaId}>
-            <ManifestError />
             <ReadingLayoutContext.Provider value={{ scanFit: 'width', tools: { id: toolsId, isOpen: isToolsOpen, onClose: closeTools } }}>
               <div className="mobile-reader" data-covered={!!panel || undefined} aria-hidden={!!panel} inert={!!panel}>
                 <ViewerPane key={selectedManifestView} type={selectedManifestView === 'text' ? 'transcription' : 'scan'}>
