@@ -752,6 +752,13 @@ one more line. Click the title to open the object card of a
 record, or the viewer for a document. A period is shown as its first and last date, under each
 other.
 
+**The way back leads to the result.** Go back with the back button of the browser, and the
+results open where you left them, on every tab: the result that you opened is in the middle of
+the page, with an orange bar before its title. For a document that you opened by a snippet, it
+is the snippet (see "Snippets"). This is for the search that you opened the result from, in the
+same tab of the browser, and once: after another tab, filter or page the list is where you put
+it. A new search opens at its top.
+
 | Tab | Date | Title | Line under the title |
 | --- | --- | --- | --- |
 | Documents | The date of the document: "1734", "11 Feb 1694", or its first and last date | Its title | The number of scans and where it was sent from (point at that place, or click it, for its card, with the link to its full card). Below it: where it is in the archive, on one line (the archive and the volume, with "…" for the levels between them; point at the line to see all of it, or click it), and the snippets |
@@ -856,9 +863,7 @@ A snippet is a piece of the text of a document that shows why the document match
   browser, and the results open where you left them: the snippet that you opened is in the
   middle of the page, white with an orange bar before it, and a document that listed all its
   snippets lists them again. A document that you opened by its title has the bar before its
-  title. This is for the search that you opened the document from, in the same tab of the
-  browser, and once: after another tab, filter or page the list is where you put it. A new
-  search opens at its top.
+  title, as a result of any tab has (see "The result list").
 
 Try `(place:Batavia event:Payment)~5`, `slav*` or `person:"Hendrick Swaardecroon"`, and click the
 first snippet.
@@ -1147,7 +1152,7 @@ inside a part the arrow keys move.
 | The + menu | See the keys under "The + menu" | A toolbar; the line under the items is the description of the item that has the focus |
 | Suggestions | ↓ ↑, Enter or Tab, → ←, Escape | A list of options in groups; a line of a tree says its level |
 | Tabs | ← →, Enter | A list of tabs, each named with its name and its count, also where the screen shows only an icon; a tab that can't search the query is described by the reason |
-| Results | Tab, Enter. Back from the viewer, the focus is on the snippet or the title that you opened | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear. The snippet or title that you come back to is the current one of the list |
+| Results | Tab, Enter. Back from the viewer or an object card, the focus is on the snippet or the title that you opened | A list; each title is a heading and a link. How many results a search has ("1–10 of 92 ships"), that it has none, and why a tab is not searched are read out when they appear. The snippet or title that you come back to is the current one of the list |
 | Filters | Tab to the heading of a filter (Enter or Space opens and closes it) and on to its values. ↓ ↑ go through the values, and Space ticks the one that has the focus. → opens a level, and → again goes to the checkbox of the value and on to its +; ← goes back, and closes the level | Each filter is a button that opens a group of checkboxes; a row says whether it is ticked. A bar of the date histogram is named by its years and its number of results, the two ends of the slider are "From year" and "To year", and the × of a chip says which filter it removes |
 | Pages and order | Tab, ← →, Enter; in the number of the page: type a number and Enter. On another page the focus is at the top of the list | "Pages of results" with "First page", "Previous page", "Current page number, 1 to 9", "Next page" and "Last page"; "Order of the results", "Results per page" |
 | The date | Tab to a bar, Enter or Space | Each bar is a button named by its years and its number of results; pressing it selects its years |
@@ -1209,8 +1214,8 @@ order in which they were run: when few people search, searches right after each 
 likely those of one visit, though nothing says whose. What you type in the search bar is kept
 as you typed it, a name too. The searches are deleted after twelve months.
 
-Your own browser remembers which result you opened in the viewer last, and from which search,
-to bring you back to it (see "Snippets"). That stays in your browser, and is gone when you close
+Your own browser remembers which result you opened last, and from which search, to bring you
+back to it (see "The result list"). That stays in your browser, and is gone when you close
 its tab.
 
 ## What the search does not do yet

@@ -1,17 +1,16 @@
-import { parseDocumentName } from '@globalise/common/uri';
 import { maxSnippets, shownSnippets } from '../indices/documents/snippets';
 
 /**
- * The document that was opened in the viewer last, and the search that it is a result of: where
- * the way back from the viewer leads. Kept for the tab of the browser (the session storage), so
- * that the viewer can read it, and a reload keeps it.
+ * The result that was opened last, and the search that it is a result of: where the way back
+ * leads, from the viewer for a document and from its object card for a record. Kept for the tab
+ * of the browser (the session storage), so that the viewer can read it, and a reload keeps it.
  */
 export type OpenedResult = {
   // The address of the search: its path with its parameters, as "/search?q=rijst&page=2"
   search: string;
-  // The name of the document
-  document: string;
-  // The snippet that was opened; without it, the document was opened by its title
+  // Which result: the name of a document, or the id of a record
+  result: string;
+  // The snippet of a document that was opened; without it, the result was opened by its title
   snippet?: OpenedSnippet;
 };
 
@@ -37,19 +36,14 @@ function toOpenedSnippet(stored: unknown): OpenedSnippet | undefined {
 /** Reads what was stored: undefined for a text that is not an opened result */
 export function parseOpenedResult(stored: string | null): OpenedResult | undefined {
   try {
-    const { search, document, snippet } = JSON.parse(stored ?? 'null') as Partial<OpenedResult>;
-    if (typeof search !== 'string' || typeof document !== 'string') {
+    const { search, result, snippet } = JSON.parse(stored ?? 'null') as Partial<OpenedResult>;
+    if (typeof search !== 'string' || typeof result !== 'string') {
       return undefined;
     }
-    return { search, document, snippet: toOpenedSnippet(snippet) };
+    return { search, result, snippet: toOpenedSnippet(snippet) };
   } catch {
     return undefined;
   }
-}
-
-/** Whether the document that was opened is of this inventory number: the one that the viewer shows */
-export function isOfInventory({ document }: OpenedResult, inventory: string): boolean {
-  return parseDocumentName(document)?.inventory === inventory;
 }
 
 // A browser can refuse the storage (its settings, a private window): the page then opens at its
@@ -71,11 +65,10 @@ export function readOpenedResult(): OpenedResult | undefined {
 }
 
 /**
- * The address of the search that the viewer was opened from, for a link back to its results: the
- * search opens at the result that was opened. Undefined when the document of this inventory
- * number was not opened from a search in this tab of the browser.
+ * The address of the search that a result was opened from last, for a link back to its results
+ * in the viewer or on an object card: the search opens at the result that was opened. Undefined
+ * when no result was opened from a search in this tab of the browser.
  */
-export function getOpenedSearchHref(inventory: string): string | undefined {
-  const opened = readOpenedResult();
-  return opened && isOfInventory(opened, inventory) ? opened.search : undefined;
+export function getOpenedSearchHref(): string | undefined {
+  return readOpenedResult()?.search;
 }

@@ -57,7 +57,7 @@ async function expectInMiddle(element: Locator) {
   expect(await placeInPage(element)).toBeLessThan(0.75);
 }
 
-// The way back from the viewer to the result that was opened (task 21)
+// The way back to the result that was opened: from the viewer, or from an object card (task 21)
 describe('the result that was opened', () => {
   it('comes back to the snippet that was opened, with the back button', async ({ page }) => {
     await openSearch(page);
@@ -121,6 +121,29 @@ describe('the result that was opened', () => {
     await expect(opened(page)).toBeFocused();
     await expectInMiddle(opened(page));
   });
+
+  // A record opens its object card, on every tab but the documents
+  for (const tab of ['persons', 'places', 'ships']) {
+    it(`comes back to a record of the ${tab} that was opened`, async ({ page }) => {
+      const address = `/search?q=batavia&tab=${tab}&page=2`;
+      await page.goto(address);
+      await expectResultsLoaded(page);
+      const title = titleOf(results(page).nth(7));
+      const text = await textOf(title);
+      await title.click();
+      await expect(page).toHaveURL(/\/hdl:[^?]+\/[a-z]+:/);
+      // Until the card is drawn, the list is still on the page: going back then leaves it as it is
+      await expect(page.getByTestId('result-page')).toHaveCount(0);
+
+      await page.goBack();
+
+      await expect(page).toHaveURL(address);
+      await expect(opened(page)).toHaveCount(1);
+      await expect(opened(page)).toHaveText(text);
+      await expect(opened(page)).toBeFocused();
+      await expectInMiddle(opened(page));
+    });
+  }
 
   it('comes back to it from a link to the address of the search, as the viewer can have', async ({ page }) => {
     await openSearch(page);

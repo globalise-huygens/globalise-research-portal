@@ -198,13 +198,19 @@ type ResultItemProps = {
   keepsRoomForYears: boolean;
 };
 
-function ResultItem({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
-  return isDocument(result)
-    ? <DocumentResult result={result}/>
-    : (
-      <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
-        title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}/>
-    );
+function ResultItem(props: ResultItemProps) {
+  return isDocument(props.result) ? <DocumentResult result={props.result}/> : <RecordResult {...props}/>;
+}
+
+// The title of a record opens its object card. The way back from the card leads to the record again
+function RecordResult({ result, datesLabel, period, keepsRoomForYears }: ResultItemProps) {
+  const opened = useOpenedResult(result.id);
+  const rememberOpened = useRememberOpened(result.id);
+  return (
+    <Result type={result.type} period={period} periodLabel={datesLabel} keepsRoomForPeriod={keepsRoomForYears}
+      title={result.title} subline={result.subline} href={createObjectCardPath(result.id) ?? undefined}
+      onOpen={() => rememberOpened()} isOpened={opened !== undefined}/>
+  );
 }
 
 // The title of a document opens the viewer, with the search, so that its hits are marked there.

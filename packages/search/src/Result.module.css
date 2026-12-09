@@ -76,10 +76,10 @@
             line-height: 1.25;
         }
 
-        /* What was opened in the viewer, when the page comes back to it: the title of a
-           document, or one of its snippets, has a bar before it in the orange of the hit that
-           the viewer opens on. A snippet is white too (Mention.module.css), which is fainter
-           than the snippet that the pointer is on */
+        /* What was opened, when the page comes back to it: the title of a result, or a snippet
+           of a document, has a bar before it in the orange of the hit that the viewer opens on.
+           A snippet is white too (Mention.module.css), which is fainter than the snippet that
+           the pointer is on */
         h2:has([aria-current]),
         ul.mentions > li:has([aria-current]) {
             position: relative;

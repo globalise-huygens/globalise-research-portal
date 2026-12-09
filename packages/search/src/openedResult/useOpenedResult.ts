@@ -12,21 +12,21 @@ function useSearchHref(): string {
 }
 
 /**
- * What of this document was opened, when the page comes back to it: only in the search that it
- * was opened from. As it was when the document came onto the page, so that its mark stays after
- * it is shown.
+ * What of this result was opened, when the page comes back to it: only in the search that it
+ * was opened from. As it was when the result came onto the page, so that its mark stays after
+ * it is shown. A result is known by the name of a document, or the id of a record.
  */
-export function useOpenedResult(document: string): OpenedResult | undefined {
+export function useOpenedResult(result: string): OpenedResult | undefined {
   const { opened } = useContext(ArrivalContext);
   const search = useSearchHref();
-  const [atFirst] = useState(() => (opened?.document === document && opened.search === search ? opened : undefined));
+  const [atFirst] = useState(() => (opened?.result === result && opened.search === search ? opened : undefined));
   return atFirst;
 }
 
-/** Remembers that this document is opened in the viewer: by one of its snippets, or by its title */
-export function useRememberOpened(document: string): (snippet?: OpenedSnippet) => void {
+/** Remembers that this result is opened: by its title, or a document by one of its snippets */
+export function useRememberOpened(result: string): (snippet?: OpenedSnippet) => void {
   const search = useSearchHref();
-  return (snippet) => storeOpenedResult({ search, document, snippet });
+  return (snippet) => storeOpenedResult({ search, result, snippet });
 }
 
 /**

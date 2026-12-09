@@ -6683,3 +6683,50 @@ second: build what is the search's, and an issue for the button in the viewer.
   snippet 0.9 s, from a snippet to the hit in the viewer 2.2 to 2.5 s, and with the back button
   the results are drawn after 0.2 s and the snippet is marked 20 ms later. Coming back asks for
   nothing more than the snippets of the document that was opened.
+
+### 338. The other tabs too, and the error messages of an object card
+
+Lodewijk, after trying it: "So this works only for the documents? Not for the other tabs?" and
+then: "implement it also for the other result tabs, in this PR".
+
+- **Every tab comes back to the result that was opened.** A record is known by its id, as a
+  document by its name; what is stored says `result` for both (decision 335 had `document`).
+  `RecordResult` in Results.tsx does for the title of a record what `DocumentResult` does for
+  that of a document, with the same hooks, mark and focus. Opening a record replaces a
+  document that was remembered: one result is remembered, the one that was opened last.
+- **"An error occured: NetworkError when attempting to fetch resource"** on an object card,
+  which Lodewijk saw when he followed a result of another tab, is not of the search: the card
+  shows it when it is opened by its address too. The card reads every link of a record to
+  find its label (`fetchEntityResource` in the object-card package), also the link to the
+  source on zotero.org, which a browser may not read from another site; and since upstream
+  #357 every request that fails shows a message. The same on upstream main. The records have
+  the labels of their Getty terms themselves (52 of 52 in a place, 20 of 20 in a ship), so
+  nothing outside the portal has to be read. An issue for the dev team, drafted for Lodewijk.
+
+### 339. The way back is offered wherever the reader is (overwrites the inventory number of decision 337)
+
+Lodewijk: "what happens when you click a search result and then explore a few things and after
+some clicks you hit 'back to search results': where do you go then?" And then: "drop the
+inventory guard."
+
+- **Where it leads**: to the search that the reader started from, at the result that was
+  opened there. Only a click in the result list is remembered; other scans and hits, an entity
+  in the viewer, the links of an object card write nothing. So it does not matter whether what
+  was explored is in the results.
+- **`getOpenedSearchHref()` has no inventory number any more.** In decision 337 it gave the
+  address only while the viewer showed the inventory number of the document that was opened,
+  against a link to an old search in a viewer that was reached in another way. That left out
+  what exploring is: another inventory number, the viewer from a reference of an object card,
+  a card itself. Now it gives the address whenever a result was opened from a search in this
+  tab of the browser, so the dev team can offer the way back in the viewer and on the cards.
+  What is given up: the link is also there in a viewer that is reached in another way later,
+  and then leads to the search before that.
+- **A test that went back too soon.** In the full end-to-end run the way back to a person and a
+  place failed one time in three: the test went back as soon as the address was that of the
+  card. Until the card is drawn the list is still on the page, and going back then leaves it
+  as it is, where it was: nothing to come back to, so no mark. The tests now wait until the
+  list is gone (40 of 40 in four runs). A first guess, that the list is drawn twice after
+  arriving, was wrong, and the change for it was taken out again.
+- Checks: `pnpm build` (1,528 unit tests; type-check; lint with the same 16 warnings).
+  End-to-end against the live index: 477 of 477 pass, the 10 of `openedResult` included
+  (those also four times in a row).

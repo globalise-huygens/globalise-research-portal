@@ -133,8 +133,8 @@ packages/search/src/
                             their facets (facets.ts); the annotation types, event types and
                             categories
   queryLog/                 the log of the searches that are run (see "The query log")
-  openedResult/             the result that was opened in the viewer last, and the way back to
-                            it (see "The way back from the viewer")
+  openedResult/             the result that was opened last, and the way back to it (see "The
+                            way back from the viewer")
   url/                      url parameters ↔ search state
   utils/                    getSearchState, useGlobaliseSearchState, getManifestSearchState,
                             getQueryErrors, useActiveIndex (the open tab), tabFacets, shownTabs,
@@ -1113,8 +1113,8 @@ packages/app/src/share/useResolveManifestRoute.ts
 
 ### The way back from the viewer
 
-The search opens again at the result that was opened in the viewer (task 21; DECISIONS.md,
-decisions 334 to 337).
+The search opens again at the result that was opened: a document in the viewer, or a record of
+another tab in its object card (task 21; DECISIONS.md, decisions 334 to 339).
 
 ```text
 packages/search/src/openedResult/
@@ -1126,25 +1126,26 @@ packages/search/src/openedResult/
                             this document?) and `useShowOpened` (bring its link into view)
 ```
 
-- **What is remembered.** Following a snippet or the title of a document writes one value in
-  the session storage of the browser, under `opened-search-result`: the address of the search
-  (`/search?q=rijst&page=2`), the name of the document, and for a snippet its place in the list
-  and how many snippets the document was asked for. The address is written from the url
+- **What is remembered.** Following a snippet of a document or the title of a result writes one
+  value in the session storage of the browser, under `opened-search-result`: the address of the
+  search (`/search?q=rijst&page=2`), the result (the name of a document, the id of a record),
+  and for a snippet its place in the list and how many snippets the document was asked for. The address is written from the url
   parameters of the search route (`toHref`), so it is the same text for the same search, and
   not read from the address of the page: when a snippet is followed with the Enter key, the
   press is handled after the router has moved to the viewer. One value:
-  the next document that is opened replaces it. The session storage is of one tab of the
+  the next result that is opened replaces it. The session storage is of one tab of the
   browser and outlives a reload, and the viewer can read it; the url of the viewer has nothing
   of the search left (`useResolveManifestRoute` replaces it by the path of the scan).
 - **Coming back.** `OpenedResultProvider` reads the value once, when the search page is put on
-  the screen. A document in the list takes it (`useOpenedResult`) when it is that document and
-  the address of the page is that search. `Snippets` then asks for as many snippets as were
-  listed, without waiting until it is in view, and the snippet at that place
-  (`Mention`), or else the title (`Result`), is scrolled to the middle of the page
+  the screen. A result in the list (`DocumentResult` and `RecordResult` in Results.tsx) takes it
+  (`useOpenedResult`) when it is that result and the address of the page is that search. For a
+  snippet, `Snippets` then asks for as many snippets as were listed, without waiting until it is
+  in view. The snippet at that place (`Mention`), or else the title (`Result`), is scrolled to
+  the middle of the page
   (`scrollIntoView`, `block: 'center'`), gets the focus unless something else on the page has
   it, and is the current one of the list (`aria-current`, which its mark is styled on). Then the
   provider drops the value: a list that is drawn again on the same visit (another tab and
-  back, a filter on and off) does not move the page. The document keeps what it took, so its
+  back, a filter on and off) does not move the page. The result keeps what it took, so its
   mark stays.
 - **Why not the scroll position.** The page is built again when it is opened, and the snippets
   of a document are asked for when it comes into view, so a remembered position would be of
@@ -1152,10 +1153,12 @@ packages/search/src/openedResult/
   `scrollToTopSelectors` name the content pages only (`packages/router/src/router.ts`). The
   snippets above the opened one keep their room while they load, so it stays near the middle;
   one of them can be a line longer or shorter.
-- **For the viewer.** `getOpenedSearchHref(inventory)` gives the address of the search when the
-  document that was opened is of that inventory number, for a "back to the results" link in
-  the viewer. A link to that address, the back button and a reload all come back the same way.
-  The viewer does not have that link yet: it is the dev team's (decision 337).
+- **For the viewer and the object cards.** `getOpenedSearchHref()` gives the address of the
+  search that a result was opened from last in this tab of the browser, for a "back to the
+  results" link. A link to that address, the back button and a reload all come back the same
+  way. Exploring from the result (other scans, an object card, another inventory number)
+  writes nothing, so the link keeps leading to the result that was opened in the list. Neither
+  the viewer nor the cards have that link yet: it is the dev team's (decisions 337 and 339).
 - A browser that refuses the session storage remembers nothing, and the page opens at its top.
 
 ## What is used from other packages
@@ -1346,8 +1349,9 @@ packages/app/src/server.ts  sends /api/mcp-log to it, before the router
     snippet to the highlighted hit in the viewer for every kind of query, the translation view
     from a link, and the viewer with a search that it can't show.
   - `openedResult`: the way back of task 21: back from the viewer to the snippet that was
-    opened, in a list that "Show all" made longer, to a document opened by its title, from a
-    link to the address of the search, not in another search, and once per visit.
+    opened, in a list that "Show all" made longer, to a document opened by its title, back
+    from an object card to a person, a place and a ship, from a link to the address of the
+    search, not in another search, and once per visit.
   - `queryBuilder`: the + menu of task 9: what it lists, the second level of a thing with its
     fields, ways and tree, what an item writes at the cursor and around a selection, the
     suggestions that follow, a query built by clicking, the examples, the search guide, the
