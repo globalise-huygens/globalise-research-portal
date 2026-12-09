@@ -6,7 +6,7 @@ import { referenceHasType, referenceResource, referenceUri, type ReferenceResour
 export type ReferenceQuote = { prefix: string; exact: string; suffix: string };
 export type EntityReferenceItem = {
   uri: string;
-  title: string;
+  title?: string;
   metadata?: string;
   href: string;
   internal: boolean;
@@ -39,7 +39,7 @@ export function getEntityReferenceItem(pointer: ReferenceResource, annotation = 
   const href = canvasUri ? toCanvasHref(canvasUri, { annotation: uri }) : undefined;
   return {
     uri,
-    title: scan ? `p.${scan.page.replace(/^0+(?=\d)/u, '')}` : 'Corpus mention',
+    title: scan ? undefined : 'Corpus mention',
     metadata: scan ? `NL-HaNA 1.04.02 · ${scan.inventory} · ${scan.page}` : undefined,
     href: href ?? uri,
     internal: !!href,

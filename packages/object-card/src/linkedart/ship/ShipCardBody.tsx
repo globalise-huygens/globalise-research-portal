@@ -58,14 +58,14 @@ export function ShipCardBody({
           </ObjectCardSection>
         )}
         {!!notes.length && (
-          <ObjectCardSection title="Notes" collapsible>
+          <ObjectCardSection title="Notes" className="evidence-section" collapsible>
             {notes.map((note) => (
               <p key={note}>{note}</p>
             ))}
           </ObjectCardSection>
         )}
         {!!sources.length && (
-          <ObjectCardSection title="Sources" collapsible>
+          <ObjectCardSection title="Sources" className="evidence-section" collapsible>
             <SourceList
               sources={sources}
               includeInternalLabels
