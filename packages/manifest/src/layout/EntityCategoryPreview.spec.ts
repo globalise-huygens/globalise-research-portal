@@ -51,7 +51,7 @@ describe('EntityCategoryPreview', () => {
 
     expect(markup).toContain('Derived location form');
     expect(markup).toContain('A form derived from a place name.');
-    expect(markup).toContain('Appellative subject concept');
+    expect(markup).toContain('Name of');
     expect(markup).toContain('Place');
     expect(markup).toContain('href="/hdl:20.500.14722/thesaurus:loc_adj"');
     expect(markup).toContain('href="/hdl:20.500.14722/thesaurus:179d998f-e0aa-41b7-ac8b-437c21d2d6de"');
