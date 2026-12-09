@@ -1,9 +1,8 @@
 import { Client } from '@elastic/elasticsearch';
-
-const url = 'https://search.globalise.nl';
+import { readConfig } from '@globalise/common/config';
 
 const elastic = new Client({
-  node: url,
+  node: readConfig().elasticsearchUrl,
   headers: { 'accept-encoding': 'gzip' },
 });
 
