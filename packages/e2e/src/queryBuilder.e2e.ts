@@ -9,7 +9,7 @@ const rows = {
   Keywords: ['"exact phrase"', '"loose phrase"~1', '* any letters', '? one letter', 'similar~1'],
   Combine: ['AND', 'OR', 'NOT', '( )', 'within N words', 'not as a …'],
   Mentions: ['Person', 'Place', 'Ship', 'Organisation', 'Event', 'Concept'],
-  'Document metadata': ['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:'],
+  'Document metadata': ['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:', 'language:'],
   Translation: ['translation:( … )'],
 };
 
