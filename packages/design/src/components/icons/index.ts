@@ -7,6 +7,7 @@ export { IconArrowRight } from './IconArrowRight';
 export { IconArrowRightSimple } from './IconArrowRightSimple';
 export { IconArrowTopRight } from './IconArrowTopRight';
 export { IconArrowUpward } from './IconArrowUpward';
+export { IconQuestionMark } from './IconQuestionMark';
 export { IconBrightness } from './IconBrightness';
 export { IconClose } from './IconClose';
 export { default as IconConcept } from './iconConcept.svg?react';

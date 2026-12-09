@@ -37,7 +37,7 @@ export function ManifestDropdown(
         title={selectedLabel}
         type="text"
         value={open ? search : selectedLabel}
-        placeholder="Search manifests..."
+        placeholder="Search inventories…"
         onFocus={() => {
           setOpen(true);
           setSearch('');

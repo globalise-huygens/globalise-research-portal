@@ -7076,3 +7076,56 @@ branch into search-vibe.
 - Checks: `pnpm build` (1,582 unit tests, type-check, lint with 0 errors and the same 16
   warnings, the app build), `pnpm content:build`. End-to-end: `catalog` and `resultTabs`, 28
   of 28.
+
+## Upstream into search-vibe (9 December 2026, afternoon)
+
+Lodewijk asked to pull in the upstream commits "through the usual two PRs" before the documents
+index of 9 December is taken up. PR #61 brings upstream `main` up to `706b40f1` into the fork's
+`main`, and this PR brings that branch into search-vibe.
+
+### 352. Upstream main up to 706b40f1: query expansion, the launch nav bar, a guard against overload
+
+- New from upstream: #289 (query expansion, Sebastiaan, merged after two weeks), #382 (the nav bar
+  of the launch, decision 351), #391 (plainer wording in the viewer), #392 (labels of place
+  relationships), #393 (an empty concept card opens the classification concept), #395 (the
+  viewer's sidebar choices kept for the session), #402 (a note on disambiguating entities), #404
+  (the server refuses work when busy) and two dependency updates (#229, #277).
+- **Upstream `main` failed its own test and lint**, which its image build does not run. PR #61
+  fixes both in commits of their own: the test of `EntityCategoryPreview` still expected
+  "Appellative subject concept", which #391 renamed to "Name of", and #382 and #392 left nine
+  lint errors (indentation, a needless escape, an optional chain).
+- **`packages/search`: search-vibe's side kept**, in all twenty conflicting files; after the
+  merge the package is unchanged from search-vibe. The three files it deleted
+  (`parseQuery.server.ts`, `annotationTypeFields.ts`, `hierarchyFacetItemsQueryOptions.ts`) stay
+  deleted.
+  - #289 is the design that search-vibe's own query expansion follows, with the same names
+    (decision 29): `queryExpansions` in the state, `getExpandableTerms`, `TermSelectionProvider`,
+    each variant searched as a phrase, also inside `near`. Its one difference stays a
+    difference: #289 also expands the value of `person:adriaan` and the clause of
+    `containing(type:person, adriaan)`, which decision 29 leaves as written (the values of pills).
+  - #404 removes the wrapper "Could not load new results: " from `searchQueryOptions`, which
+    search-vibe had already left out (decision 347).
+- **#404 in `server.js` comes in as it is**: when the event loop lags more than `MAX_LAG` ms
+  (default 70), a server function gets a 503 with "The server is busy, please try again later."
+  Every search request is a server function. The search page should show its general message
+  for it, not this text, as `RequestErrorBoundary` shows only the search's own messages
+  (`isSearchMessage`); not tried, as it needs a busy production server. Only the production
+  server (`node server.js`) has the guard, not the dev server of the end-to-end tests. To watch
+  on search-vibe's server: the snippets and the highlights read the offset database
+  synchronously.
+- **The content stays at `4fefe37`** (decision 324). Upstream moved its pin to `4c1fec5`, which
+  is 85 commits behind `4fefe37` with nothing of its own; in it the front matter of the blog post
+  "Echoes of genocidal erasure" misses a quote, so `content:build` fails without `--force` on
+  upstream main. The content repo's `main` has it fixed.
+- `packages/design/src/components/icons/index.ts`: both kept, our `IconArrowUpward` and upstream's
+  `IconQuestionMark`.
+- Open upstream PRs on `packages/search`: #403 (facet tree performance, BasLee, a draft of
+  9 December, in `hierarchyFacetItems.server.ts`, which search-vibe has rewritten), #340, #282,
+  #281 (decision 332), and the dependency update #349.
+- Checks: `pnpm build` (1,583 unit tests, type-check, lint with 0 errors and the same 16
+  warnings, the app build) and `pnpm content:build` (77 of 77 pages). End-to-end, with three
+  workers at a load of 8 to 12: 481 of 484 passed. `snippets` 159 was flaky twice (known,
+  decision 332). `facets` 1025 (Stockholm, a place outside the gazetteer, added from the
+  filters) failed: its pill did not appear within 20 seconds. Repeated three times it passed
+  twice, and on plain search-vibe (`84c277c7`) it did the same, two of three, so it is flaky on
+  both, not a change of this merge.

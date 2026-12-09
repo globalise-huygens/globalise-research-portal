@@ -33,7 +33,7 @@ export const TranslationCanvas = memo(function TranslationCanvas(
       )}
       {!text && (
         <CanvasCardPlaceholder error={error} isLoading={isLoading}>
-          No translation
+          No translation for this scan.
         </CanvasCardPlaceholder>
       )}
     </CanvasCard>
