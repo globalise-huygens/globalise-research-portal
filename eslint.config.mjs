@@ -118,4 +118,9 @@ export default tseslint.config(
     files: ['**/*.spec.{ts,tsx}'],
     rules: {},
   },
+  {
+    ...tseslint.configs.disableTypeChecked,
+    files: ['packages/e2e/scripts/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 );
