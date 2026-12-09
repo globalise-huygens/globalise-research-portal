@@ -34,6 +34,8 @@ export type EntityHighlightMenuProps = {
   categories: EntityHighlightCategory[];
   selectedKeys: Set<string>;
   onSelectedKeysChange: React.Dispatch<React.SetStateAction<Set<string>>>;
+  isOpen: boolean;
+  onOpenChange: React.Dispatch<React.SetStateAction<boolean>>;
   triggerIcon?: React.ReactNode;
   triggerClassName?: string;
   triggerLabel?: string;
@@ -46,6 +48,8 @@ function EntityHighlightMenu({
   categories,
   selectedKeys,
   onSelectedKeysChange,
+  isOpen,
+  onOpenChange: setIsOpen,
   triggerIcon,
   triggerClassName,
   triggerLabel = 'Annotation highlighting',
@@ -53,7 +57,6 @@ function EntityHighlightMenu({
   className,
   status,
 }: EntityHighlightMenuProps) {
-  const [isOpen, setIsOpen] = React.useState(false);
   const [expandedGroups, setExpandedGroups] = React.useState(new Set<string>());
   const rootRef = React.useRef<HTMLDivElement>(null);
   const previewHintId = React.useId();
@@ -97,7 +100,7 @@ function EntityHighlightMenu({
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, setIsOpen]);
 
   const setAllHighlights = React.useCallback(
     (isSelected: boolean) => {

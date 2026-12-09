@@ -112,9 +112,12 @@ const entityCategories: EntityHighlightCategory[] =
 
 export function ManifestEntityHighlightMenu() {
   const selectedCategories = useHighlightCategories();
+  const [isOpen, setIsOpen] = React.useState(false);
   const eventQuery = useQuery({
     queryKey: ['event-highlight-categories'],
     queryFn: ({ signal }) => loadEventHighlightCategories(signal),
+    // Download the event classes when the menu opens, not on every viewer page load
+    enabled: isOpen,
     staleTime: Infinity,
     retry: false,
   });
@@ -163,6 +166,8 @@ export function ManifestEntityHighlightMenu() {
       categories={categories}
       selectedKeys={selectedKeys}
       onSelectedKeysChange={handleSelectedKeysChange}
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
       triggerIcon={<IconEntities className={iconClassName} />}
       triggerClassName={TOP_BAR_BUTTON}
       triggerLabel="Annotation highlighting"
