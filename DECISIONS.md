@@ -7478,3 +7478,53 @@ is below them is not the typology: the index has 28 older event types, the typol
   has the classes themselves, the tree is the typology as it is.
 - Not built: it renames what users write (`event:"Speech act"`) and the next index may bring
   the classes. For Lodewijk to decide.
+
+### 370. Long documents: the hits from the passages around them (overwrites "left as it is" of decision 362)
+
+Lodewijk, after decision 362: build the snippets for the very large documents.
+
+- **Not a fallback of three snippets: all of them.** The index gives the passages around the
+  hits of a document (`number_of_fragments: 10000`) in 0.04 to 0.2 seconds, also of a document
+  of 2,826 scans, and they have every hit; all of the text with its hits marked takes 1 to 15
+  seconds for the same documents. The text without marks comes with the request, as before.
+- **Each passage is found in the text** (`findHitsInPassages`): its words in the text of the
+  document, after the passage before it, and its hits counted from there. Compared with the
+  hits of the whole marked text in four documents, for a word, a phrase, a wildcard,
+  `place:Batavia`, any ship and two words near each other: 19 comparisons, up to 6,256 hits in
+  4,413 passages, the same places every time, and no passage that the text did not have.
+- **From 400 scans on** (`longDocumentScans`), read from the name of a document, which has its
+  first and its last scan: 885 of the 337,830 documents (413 have 600 scans or more, the
+  longest 2,826). How long the marking takes follows the length of the text and its
+  annotations, not the scans alone (916 scans: 14 seconds; 2,826 scans: 7), so the number is
+  low: a document of 499 scans takes 1.6 seconds the old way. Below it nothing changes.
+- **What it gives**: the document of 916 scans that got no answer lists its 663 snippets for
+  *batavia* with their scans in 3.4 seconds, and the viewer opens a snippet of it with its hits
+  marked. The time that is left is reading a text of five million characters and its lines in
+  the offset database.
+- **Not for every document**, though the result is the same and it is faster: asked was the
+  large ones, and the way of decision 243 is the tested one. A candidate for later.
+- More than 10,000 passages of one document, for a search that marks nearly every word, are
+  not all given: the list has 10,000 snippets at most as it is.
+
+### 371. The event classes are not approximated (answers decision 369)
+
+Lodewijk: people must be able to search by the 75 classes of the typology below its seven
+categories; is there a workaround while the index has the 28 types? And, on the one that was
+measured: "event classes should not be approximated."
+
+- **There is no exact way in the app.** A class is in the annotation pages of the scans, 4.8
+  million files, and not in the index: nothing that is searched knows whether a tagged word is
+  an Arriving or a Leaving.
+- **Measured and not built**: the class by the word that is tagged, inside its type. From
+  54,324 annotations of 5,035 scans, a list of words made from half of the scans and tried on
+  the other half: 54% of the annotations get their class, 4% a wrong one, and 42% have a word
+  that the list does not know. The spellings are too many.
+- **So it waits for the index**, and is a request for the indexing: the class of an event as a
+  token of its own in `annotatedText`, next to the type (`event:Voyage`), for instance
+  `eventClass:Arriving`, and its category if that is cheap. The annotation pages have both for
+  every event (`classified_as`). With it the search can show the typology as it is: seven
+  categories, their classes below them, each searched as itself; `annotationTypes.ts` and
+  `toAnnotationToken` are where it goes.
+- Until then the search has the seven categories with the types of the index below them. The
+  five types in the wrong category (decision 369) can be moved by themselves; not done without
+  his word, as it changes what `event:"Relations, employment, leadership"` finds.

@@ -1142,10 +1142,13 @@ packages/app/src/share/useResolveManifestRoute.ts
   (`.pending` in `Mention.module.css`, by the width of the list). The three snippets that the search of the list
   counts, and the snippets of the translation, are still cut by the index (`fragment_size` of
   `snippetSize`).
-- **The largest documents get no answer in time.** Marking every hit in a text of four to five
-  million characters (some 900 scans and more) takes the index of 9 December 11 to 15 seconds,
-  and the page waits ten: such a document says that its snippets could not be loaded, and the
-  viewer shows it without marked hits (DECISIONS.md, decision 362, with a way out).
+- **A long document is asked for the passages around its hits**, not for all of its text with
+  the hits marked: the index writes a marked text of four to five million characters in 7 to
+  15 seconds, and the passages in 0.2. From 400 scans on (`isLongDocument`, by the name of the
+  document; 885 documents) `toHitsHighlight` asks for the passages, and `findHitsInPassages`
+  finds each in the text of the document, which is asked for without marks: the same hits at
+  the same places. The snippets and the viewer both get their hits from `locateDocumentHits`,
+  so both follow (DECISIONS.md, decision 370).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
