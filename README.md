@@ -31,6 +31,7 @@ Start: `docker compose up -d`, and open http://127.0.0.1:3000.
 
 - `globalise-research-portal` is build by CI, pushed to public `ghcr.io/globalise-huygens/globalise-research-portal:latest` 
 - sqlite db is mounted from `./data/globalise.db` to `/data/globalise.db`, and configured with `GLOBALISE_DB`
+- server functions return a 503 when event loop lags more than `MAX_LAG` ms; default `70`
 - `nginx` is published on port 3000
 
 ## Social sharing images

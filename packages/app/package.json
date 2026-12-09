@@ -36,7 +36,8 @@
     "react-aria-components": "^1.22.1",
     "react-dom": "^19.3.1",
     "react-virtuoso": "^4.18.19",
-    "srvx": "^1.0.6"
+    "srvx": "^1.0.6",
+    "toobusy-js": "^0.5.1"
   },
   "msw": {
     "workerDirectory": [
