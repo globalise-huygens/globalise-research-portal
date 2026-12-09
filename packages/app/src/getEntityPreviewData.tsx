@@ -3,6 +3,7 @@ import {
   getEntityClassificationUri,
   getEntityCategoryConceptUri,
   getEntityClassificationDefinition,
+  getEntitySubject,
   getPrimaryEntityBody,
   type Annotation,
   type CidocEntityClassificationId,
@@ -25,6 +26,7 @@ import { createObjectCardPath } from '@globalise/common/uri';
 import {
   getEquivalentDates,
   getEquivalentTarget,
+  getUnresolvedMgenreLabel,
   getInternalConceptUri,
   getLinkedObjectCardHref,
 } from './ManifestEntityPreviewModel';
@@ -39,6 +41,15 @@ export function getEntityPreviewData(
   const conceptReference = getClassificationConceptReference(body);
   const typeLabel = definition.typeLabel ?? getEntityTypeLabel(definition.type);
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
+  const disambiguationLabel = getUnresolvedMgenreLabel(getEntitySubject(body));
+  const note = disambiguationLabel
+    ? (
+      <>
+        This mention could not be linked because multiple candidates were found for{' '}
+        <em>{disambiguationLabel}</em>.
+      </>
+    )
+    : undefined;
   const isPlace = definition.type === 'place';
   const resource = isPlace ? options?.resource : undefined;
   const mentionedName = getNamedPreviewTitle(body);
@@ -75,6 +86,7 @@ export function getEntityPreviewData(
     type: definition.type,
     icon: <EntityIcon type={definition.type} />,
     openFullCardHref: getLinkedObjectCardHref(body),
+    note,
     title,
     description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
     copyLink: options?.mentionHref
