@@ -103,7 +103,7 @@ type LinkedConceptReference = {
   fallbackLabel: string;
 };
 
-function getClassificationConceptReference(
+export function getClassificationConceptReference(
   body: EntityBody,
 ): LinkedConceptReference | undefined {
   const recordedClassification = body.ascribes_classification;
