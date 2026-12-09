@@ -2,6 +2,7 @@ import type { Client } from '@elastic/elasticsearch';
 import { getValue } from '@globalise/common';
 import { byRecordType, pillOfRecordType, type TermsFacet } from '../fields/facets';
 import { toRecordId } from '../indices/pills';
+import { toConceptUri } from '../hierarchy/paths';
 import { toGeonamesId } from '../places/geonames';
 import { getGeonamesPlaces } from '../places/geonamesPlaces.server';
 import { getPlacesWithoutRecord } from '../places/geonamesRecords.server';
@@ -69,6 +70,23 @@ export async function describeRecords(
     const [name] = toGeonamesPlace(value) ?? [];
     return name ? { label: name, pill: toRecordPill(pill, { id: value, label: name, type: 'Place' }) } : undefined;
   };
+}
+
+/**
+ * How the concepts are shown that ways lead to, by the way, for an index that names a concept by
+ * its id alone: the document types of the documents. `paths` are ways of the index, `asked` ways
+ * that a request came with. A concept without a record in the thesaurus is not in the answer.
+ */
+export async function describeConcepts(
+  elastic: Client,
+  paths: readonly string[],
+  asked: readonly string[] = [],
+): Promise<Map<string, ShownValue>> {
+  const describe = await describeRecords(elastic, undefined, paths.map(toConceptUri), asked.map(toConceptUri));
+  return new Map([...paths, ...asked].flatMap((path) => {
+    const shown = describe(toConceptUri(path));
+    return shown ? [[path, shown] as const] : [];
+  }));
 }
 
 /** A value of a field of places on the globe: its name, where it is, and the address of its record when it has one */

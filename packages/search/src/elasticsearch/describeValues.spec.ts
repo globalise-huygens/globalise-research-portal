@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { findFacet, type TermsFacet } from '../fields/facets';
 import type { Tab } from '../fields/tabs';
-import describeValues, { describeRecords, locateValues } from './describeValues';
+import describeValues, { describeConcepts, describeRecords, locateValues } from './describeValues';
 
 const uri = (id: string) => `https://id.globalise.nl/hdl:20.500.14722/${id}`;
 const facetOf = (tab: Tab, key: string) => findFacet(tab, key) as TermsFacet;
@@ -165,6 +165,28 @@ describe(describeValues.name, () => {
     expect(describe(uri('thesaurus:scheme-1'))).toMatchObject({ label: 'Commodities' });
     expect(describe(uri('thesaurus:scheme-2'))).toBeUndefined();
     expect(fetch.mock.calls[0][0]).toMatch(/\/thesaurus:scheme-1$/);
+  });
+});
+
+describe(describeConcepts.name, () => {
+  it('shows the concept at the end of a way by the label of its record, for an index that names concepts by their id alone', async () => {
+    const letter = { _id: 'thesaurus:letter-1', _source: { id: uri('thesaurus:letter-1'), label: 'letter', title: ['brief', 'letter'], type: 'Concept' } };
+    const { elastic, search } = elasticWith([letter]);
+
+    const concepts = await describeConcepts(elastic, ['document-1|letter-1', 'document-1|gone-1']);
+
+    expect(concepts.get('document-1|letter-1')).toMatchObject({ label: 'letter', names: ['brief'] });
+    // Its record is not in the thesaurus: it keeps what the tree has for it
+    expect(concepts.has('document-1|gone-1')).toBe(false);
+    expect(JSON.stringify(search.mock.calls)).toContain('thesaurus:letter-1');
+  });
+
+  it('describes the ways that a request came with too: the selected values', async () => {
+    const missive = { _id: 'thesaurus:missive-1', _source: { id: uri('thesaurus:missive-1'), label: 'missive', type: 'Concept' } };
+
+    const concepts = await describeConcepts(elasticWith([missive]).elastic, [], ['document-1|missive-1']);
+
+    expect(concepts.get('document-1|missive-1')?.label).toBe('missive');
   });
 });
 

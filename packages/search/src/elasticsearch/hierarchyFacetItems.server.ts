@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import { toJsonResponse, stringifyTyped, type JsonString } from '../utils/toJsonResponse.ts';
 import elastic from './client.server';
+import { describeConcepts } from './describeValues';
 import { getPathLabel } from './labels.server';
 import { cachePromise } from './cachePromise';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
@@ -48,9 +49,26 @@ function countMissing(items: FacetItem[]) {
   }
 }
 
+// The levels that are concepts have the label of their record in the thesaurus, as the concepts of
+// the other tabs have, and its other labels to be found by. The file of labels (labels.server.ts)
+// is that of the archive: it has a Dutch label for some document types, and none for others
+async function labelConcepts(tree: FacetItem[]) {
+  const items = flatten(tree);
+  const concepts = await describeConcepts(elastic, items.map(({ id }) => id));
+  for (const item of items) {
+    const { label, names } = concepts.get(item.id) ?? {};
+    if (label) {
+      item.label = label;
+      item.names = names && [...names];
+    }
+  }
+}
+
+const flatten = (items: FacetItem[]): FacetItem[] => items.flatMap((item) => [item, ...flatten(item.children ?? [])]);
+
 async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
   const index = indices[data.index];
-  const { tree: field } = findFacet(data.index, data.key) as HierarchyFacet;
+  const { tree: field, ofConcepts } = findFacet(data.index, data.key) as HierarchyFacet;
   const result = await elastic.search({
     index: index.esIndex,
     size: 0,
@@ -101,6 +119,9 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
     }, []) ?? [];
 
   countMissing(tree);
+  if (ofConcepts) {
+    await labelConcepts(tree);
+  }
   return tree;
 }
 
