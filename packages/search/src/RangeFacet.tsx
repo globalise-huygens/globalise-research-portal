@@ -8,6 +8,7 @@ import getSearchState, { type GlobaliseSearchState } from './utils/getSearchStat
 import Facet from './Facet';
 import Histogram from './Histogram';
 import classes from './RangeFacet.module.css';
+import { useTermSelection } from './queryExpansion/TermSelectionProvider';
 import { useActiveIndex } from './utils/useActiveIndex';
 
 export default function RangeFacet({ facetKey }: { facetKey: string }) {
@@ -25,7 +26,9 @@ export default function RangeFacet({ facetKey }: { facetKey: string }) {
 function RangeSlider({ facetKey }: { facetKey: string }) {
   const state = useSearchState();
   const activeIndex = useActiveIndex();
-  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state), [state]);
+  // The expansions are added here to keep the counts in sync with the expanded query
+  const { selectedExpansions } = useTermSelection();
+  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state, selectedExpansions), [state, selectedExpansions]);
   const { data: terms } = useSuspenseQuery(rangeFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
 
   const min = terms[0].start;

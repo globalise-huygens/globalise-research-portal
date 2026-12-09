@@ -5,6 +5,7 @@ import {
   setTranscriptionMode,
   type TranscriptionMode,
   useMobileSettings,
+  useSearchHitCount,
   useTranscriptionMode,
 } from '@globalise/common/document';
 import {
@@ -49,15 +50,15 @@ const mobileViewerMenuItems: MenuItem[] = [
     icon: <IconScan/>,
   },
   {
-    description: 'Diplomatic transcription',
-    label: 'Diplomatic',
+    description: 'Text placed as on the page',
+    label: 'Page layout',
     mobile: { selectedView: 'viewer', selectedManifestView: 'text' },
     transcriptionMode: 'diplomatic',
     icon: <IconTranscriptionDiplomatic/>,
   },
   {
-    description: 'Normalized transcription',
-    label: 'Normalized',
+    description: 'Text line by line',
+    label: 'Line by line',
     mobile: { selectedView: 'viewer', selectedManifestView: 'text' },
     transcriptionMode: 'line-by-line',
     icon: <IconTranscriptionNormalised/>,
@@ -81,12 +82,19 @@ export function MobileLayout({
   const mobilePanels = useMobilePanels();
   const menuItems = [...mobileViewerMenuItems, ...mobilePanels.map(toMenuItem)];
   const { selectedView, selectedManifestView } = useMobileSettings();
+  const hitCount = useSearchHitCount();
   const transcriptionMode = useTranscriptionMode();
   const [isToolsOpen, setIsToolsOpen] = React.useState(false);
   const [isScanNavigationOpen, setIsScanNavigationOpen] = React.useState(false);
+  const [previousHitCount, setPreviousHitCount] = React.useState(0);
   const toolsId = React.useId();
   const toolsButtonRef = React.useRef<HTMLButtonElement>(null);
   const panel = mobilePanels.find((panel) => panel.id === selectedView);
+
+  if (hitCount !== previousHitCount) {
+    setIsScanNavigationOpen(hitCount > 0);
+    setPreviousHitCount(hitCount);
+  }
 
   function isSelected(item: MenuItem) {
     const {

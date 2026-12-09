@@ -11,17 +11,26 @@ import type { DocumentSearchResult } from './indices/documents/documentsTypes';
 import { DocumentResultContent } from './indices/documents/DocumentResultContent';
 import { useActiveIndex } from './utils/useActiveIndex';
 
+import { useTermSelection } from './queryExpansion/TermSelectionProvider';
+
 const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
+  const { selectedExpansions } = useTermSelection();
+
+  // Wait for the query expansions, so the search does not run twice (first without and then with expansions)
+  if (!selectedExpansions) {
+    return 'Loading...';
+  }
+
   return (
     <Suspense fallback={'Loading...'}>
-      <ResultPages/>
+      <ResultPages selectedExpansions={selectedExpansions}/>
     </Suspense>
   );
 }
 
-function ResultPages() {
+function ResultPages({ selectedExpansions }: { selectedExpansions: Record<string, string[]> }) {
   const { pageSize } = usePagination();
   const state = useSearchState();
   const activeIndex = useActiveIndex();
@@ -29,7 +38,7 @@ function ResultPages() {
     data: { pages },
     fetchNextPage,
     isFetchingNextPage,
-  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state), pageSize));
+  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state, selectedExpansions), pageSize));
   const loadingResultsRef = useRef<HTMLDivElement>(null);
 
   const observerCallback = useCallback((entries: IntersectionObserverEntry[]) => {
@@ -74,11 +83,11 @@ function ResultItems({ items }: { items: DocumentIndexModel[] }) {
           <Result
             key={result.id}
             type={result.type}
-            begin="TODO"
-            end="TODO"
+            begin={result.begin}
+            end={result.end}
             title={result.title}
             href={href}
-            subline={['scan(s): TODO', 'location(s): TODO']}
+            subline={result.subline}
           >
             {isDocument(result) && <DocumentResultContent result={result}/>}
           </Result>
@@ -87,4 +96,3 @@ function ResultItems({ items }: { items: DocumentIndexModel[] }) {
     </>
   );
 }
-

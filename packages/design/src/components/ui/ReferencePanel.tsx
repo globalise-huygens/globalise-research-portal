@@ -1,4 +1,4 @@
-import { cn } from '../../lib';
+import { cn, copyMessages, copyToClipboard, type CopyResult } from '../../lib';
 import * as React from 'react';
 import {
   Button as AriaButton,
@@ -44,6 +44,12 @@ export type ReferencePanelItemProps = {
   'title'
 >;
 
+const uriCopyMessages: Record<CopyResult, string> = {
+  ...copyMessages,
+  copied: 'Reference URI copied.',
+  failed: 'Could not copy the reference URI.',
+};
+
 function ReferencePanelItem({
   className,
   isActive = false,
@@ -72,13 +78,7 @@ function ReferencePanelItem({
     }
 
     setCopyMessage('');
-    if (!navigator.clipboard) {
-      setCopyMessage('Copy is unavailable in this browser.');
-      return;
-    }
-    void navigator.clipboard.writeText(uri)
-      .then(() => setCopyMessage('Reference URI copied.'))
-      .catch(() => setCopyMessage('Could not copy the reference URI.'));
+    void copyToClipboard(uri).then((result) => setCopyMessage(uriCopyMessages[result]));
   };
 
   return (

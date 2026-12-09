@@ -20,6 +20,7 @@ import { Spinner, toast } from '@globalise/design';
 import {
   ManifestViewer,
   ManifestLoader,
+  manifestQueryOptions,
 } from '@globalise/manifest';
 import { ViewerProvider } from '@knaw-huc/osd-iiif-viewer';
 import {
@@ -27,11 +28,12 @@ import {
   toCanvasHref,
 } from '@globalise/router';
 import { createCanvasId, createManifestId, handle, isPageRef, parseCanvasId } from '@globalise/common/uri';
-import { useQuery } from '@tanstack/react-query';
+import { usePrefetchQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { annotationPageUrl, loadAnnotationPage, findTextRanges, isEntity } from '@globalise/common/annotation';
 import { asArray } from '@globalise/common';
 import { ManifestClassifiedPreview } from './ManifestClassifiedPreview.tsx';
+import { getClassificationConceptReference } from './getEntityPreviewData';
 import { useSharableRouteState } from './share/useSharableRouteState';
 import { createShareLink } from './share/createShareLink';
 import { shareLabels } from './share/shareLabels';
@@ -73,6 +75,7 @@ export function ManifestPage() {
   const { data: highlights, isLoading: isHighlighting } = useQuery(
     highlightDocumentQueryOptions(searchState),
   );
+  usePrefetchQuery(manifestQueryOptions(manifestUrl));
   const hits = annotation ? referenceHits : highlights?.hits ?? noHits;
   const locatedHitIndex = annotation ? (referenceHits.length ? 0 : null) : highlights?.locatedHitIndex ?? null;
   const activeHitIndex = toActiveHitIndex(hits, locatedHitIndex);
@@ -173,8 +176,8 @@ export function ManifestPage() {
       const entityBody = entity
         ? asArray(entity.body)[0]
         : undefined;
-      const ascribes_classification = entityBody?.ascribes_classification;
-      const uri = ascribes_classification?.id;
+      const reference = entityBody && getClassificationConceptReference(entityBody);
+      const uri = reference?.uri;
       if (uri) {
         void navigate({ to: `/${handle}/$`, params: { uri } });
       }
@@ -183,14 +186,15 @@ export function ManifestPage() {
 
   return (
     <ViewerProvider>
-      <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
-        {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+      {isLoading ? <Spinner label={annotation ? 'Loading corpus mention' : 'Loading search result'}/> : (
+        <ManifestLoader url={manifestUrl} canvasId={initialCanvasId}>
           <ManifestViewer
+            showSearchHitNavigation={!annotation}
             share={share}
           />
-        )}
-        <ManifestClassifiedPreview/>
-      </ManifestLoader>
+          <ManifestClassifiedPreview/>
+        </ManifestLoader>
+      )}
     </ViewerProvider>
   );
 }
