@@ -10,7 +10,7 @@ import {
   type EntityPreviewStrategy,
 } from '@globalise/common/annotation';
 import { EntityCategoryPreview, getPreferredEntityLabel, RelationLink } from '@globalise/object-card';
-import { findByPath, getStatusValues, getValue, type LinkedArtNode } from '@globalise/common';
+import { findByPath, getStatusValues, getValue, isHttpUri, type LinkedArtNode } from '@globalise/common';
 import {
   EntityIcon,
   EntityTag,
@@ -57,7 +57,7 @@ export function getEntityPreviewData(
       value: [...new Set(placeClassifications)].map((uri, index) => (
         <span key={uri}>
           {index > 0 && ', '}
-          {/^https?:\/\//i.test(uri) ? conceptLink(uri, 'Classification') : uri}
+          {isHttpUri(uri) ? conceptLink(uri, 'Classification') : uri}
         </span>
       )),
     });
@@ -98,7 +98,7 @@ function getClassifiedBy(
   const uri = classificationId
     ? getEntityClassificationUri(classificationId)
     : body.classified_as.id;
-  if (!/^https?:\/\//i.test(uri)) {
+  if (!isHttpUri(uri)) {
     return uri;
   }
   return conceptLink(uri, 'NER classification', classificationId);
@@ -196,7 +196,7 @@ const dimensionPreview: EntityPreviewBehavior = {
   getProperties: ({ body }) => [
     { label: 'Value', value: body.value ?? '-' },
     { label: 'Unit', value: body.unit
-      ? /^https?:\/\//i.test(body.unit.id)
+      ? isHttpUri(body.unit.id)
         ? <RelationLink node={{ id: body.unit.id, type: body.unit.type }} />
         : body.unit.id
       : '-' },
