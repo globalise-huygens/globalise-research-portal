@@ -12,7 +12,7 @@ globalise.db-> select * from facet_value_titles;
 ╰──┴────────────────────────────────────┴───────────────────────────────────────────────────────────────╯
  */
 
-const url = 'https://objectstore.surf.nl/87435b768620494e8e911c83d1997f24:globalise-data/objects/inventory/facets.json';
+const url = process.env.GLOBALISE_FACETS_URL ?? 'https://objectstore.surf.nl/87435b768620494e8e911c83d1997f24:globalise-data/objects/inventory/facets.json';
 // const facets: Map<string, string[]> = Record<string, Facet> = {};
 let facets = new Map<string, string[]>();
 
