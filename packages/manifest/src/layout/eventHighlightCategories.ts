@@ -80,31 +80,7 @@ function buildCategory(
   return category;
 }
 
+// Classes without an anchor in the event-ontology content page open at the top of the page
 function getEventDefinitionHref(uri: string): string {
-  const page = '/content/event-ontology';
-  const className = uri.slice(eventVocabulary.length);
-  return documentedEventClasses.has(className) ? `${page}#${className}` : page;
+  return `/content/event-ontology#${uri.slice(eventVocabulary.length)}`;
 }
-
-// Explicit class anchors in content/pages/research-responsibly/data/event-ontology.md.
-const documentedEventClasses = new Set([
-  'AlteringARelationship', 'Arriving', 'Attacking', 'BeginningARelationship',
-  'BeginningContractualAgreement', 'BeingAtAPlace', 'BeingAtPeace',
-  'BeingDamaged', 'BeingDead', 'BeingDestroyed', 'BeingEmployed',
-  'BeingInARelationship', 'BeingInConflict', 'BeingInDebt', 'BeingLeader',
-  'Besieging', 'Buying', 'ChangeOfPossession', 'Collaboration',
-  'Communication', 'Damaging', 'Decreasing', 'Destroying', 'Dying',
-  'Encounter', 'EndingARelationship', 'EndingConflict',
-  'EndingContractualAgreement', 'Enslaving', 'ExtendingContractualAgreement',
-  'FallingIll', 'FinancialTransaction', 'ForceToAct', 'Getting', 'Giving',
-  'HavingAMedicalCondition', 'HavingContractualAgreement',
-  'HavingInPossession', 'Healing', 'Increasing', 'InternalChange',
-  'Invasion', 'JoiningAnOrganization', 'Killing', 'Leaving',
-  'LeavingAnOrganization', 'LosingPossession', 'Mismanagement', 'Mutiny',
-  'Occupation', 'Production', 'Punishing', 'QuantityChange',
-  'RelationshipChange', 'Repairing', 'Replacing', 'Request', 'ScalarChange',
-  'Selling', 'Sinking', 'SocialInteraction', 'StartingAWar',
-  'StartingConflict', 'TakingUnderControl', 'Trade', 'Translocation',
-  'Transportation', 'Unrest', 'Uprising', 'ViolentContest', 'Visit',
-  'Voyage',
-]);

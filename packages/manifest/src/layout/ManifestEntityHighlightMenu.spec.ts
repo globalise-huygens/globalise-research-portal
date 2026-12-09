@@ -154,7 +154,7 @@ describe('event class hierarchy', () => {
       properties: [{ label: 'Definition', value: 'An action definition.' }],
     });
     expect(categories[0].previewCard?.openFullCardHref)
-      .toBe('/content/event-ontology');
+      .toBe('/content/event-ontology#Action');
     expect(categories[0].subcategories?.[0].previewCard?.openFullCardHref)
       .toBe('/content/event-ontology#Giving');
     expect(categories[0].previewCard?.openFullCardExternal).not.toBe(true);
