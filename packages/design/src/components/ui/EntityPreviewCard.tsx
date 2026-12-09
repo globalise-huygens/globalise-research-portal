@@ -22,7 +22,7 @@ export type EntityPreviewCardData = {
   openFullCardLabel?: string;
   openFullCardHref?: string;
   openFullCardExternal?: boolean;
-  copyLink?: { href?: string; label: string };
+  copyLink?: { href: string; label: string };
 };
 
 export type EntityPreviewCardProps = {

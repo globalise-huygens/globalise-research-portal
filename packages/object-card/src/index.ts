@@ -25,4 +25,5 @@ export {
 export { RelationLink } from './linkedart/RelationLink.tsx';
 export { EntityCategoryPreview, type EntityCategoryPreviewData } from './linkedart/EntityCategoryPreview.tsx';
 export { getPreferredEntityLabel } from './linkedart/PreferredEntityLabel.ts';
+export { formatTimespan } from './linkedart/TimespanFormat.ts';
 export { entityResourceQueryOptions } from './linkedart/RelationValueResolver.ts';
