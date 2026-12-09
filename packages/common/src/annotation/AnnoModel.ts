@@ -56,7 +56,7 @@ export type TextualBody = {
 
 export type SpecificResourceTarget = {
   type: 'SpecificResource';
-  source: string;
+  source: AnnotationResourceTarget;
   selector: Selector;
 };
 export type Selector = ValueSelector | TextPositionSelector;

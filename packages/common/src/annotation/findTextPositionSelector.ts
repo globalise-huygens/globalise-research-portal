@@ -1,4 +1,4 @@
-import { Annotation, SpecificResourceTarget } from './AnnoModel';
+import { Annotation } from './AnnoModel';
 import { isSpecificResourceTarget } from './isSpecificResourceTarget';
 import { TextPositionSelector } from '@iiif/parser/presentation-3/types';
 import { Id } from './Id.ts';
@@ -8,8 +8,10 @@ export function findTextPositionSelector(
   annotation: Annotation,
   targetId: Id,
 ): TextPositionSelector | undefined {
-  const targets = asArray(annotation.target);
-  const resourceTarget = targets.find((t) => isSpecificResourceTarget(t) && t.source.id === targetId) as SpecificResourceTarget | undefined;
+  const targets: unknown[] = asArray(annotation.target);
+  const resourceTarget = targets
+    .filter(isSpecificResourceTarget)
+    .find((t) => t.source.id === targetId);
   if(!resourceTarget) {
     return;
   }
