@@ -242,7 +242,6 @@
     font-size: var(--text-sm);
     line-height: var(--s20);
     text-align: left;
-    cursor: pointer;
   }
 
   .toc-document > .header:has(button[data-hovered]) {
