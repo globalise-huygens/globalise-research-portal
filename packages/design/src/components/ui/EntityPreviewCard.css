@@ -165,16 +165,20 @@
       gap: var(--s8);
     }
 
-    .icon-action {
+    .icon-action,
+    .disambiguation-icon {
       display: inline-flex;
       width: var(--s24);
       height: var(--s24);
-      padding: 0;
-      border: 0;
-      background: transparent;
       align-items: center;
       justify-content: center;
       color: var(--color-brand-white);
+    }
+
+    .icon-action {
+      padding: 0;
+      border: 0;
+      background: transparent;
       cursor: pointer;
       font: inherit;
       transition:
@@ -204,6 +208,16 @@
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
       font: 400 0.75rem / 1rem var(--font-sans);
+    }
+
+    .note {
+      margin: 0;
+      color: var(--color-neutral-300);
+      font: 400 0.75rem / 1rem var(--font-sans);
+    }
+
+    .disambiguation-icon {
+      pointer-events: none;
     }
 
     .copy-message {
@@ -257,6 +271,7 @@
         align-items: baseline;
         font: inherit;
       }
+
     }
 
     &.entity-preview-card-place {

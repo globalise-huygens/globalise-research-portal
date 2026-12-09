@@ -3,6 +3,7 @@ import {
   getEntityClassificationUri,
   getEntityCategoryConceptUri,
   getEntityClassificationDefinition,
+  getEntitySubject,
   getPrimaryEntityBody,
   type Annotation,
   type CidocEntityClassificationId,
@@ -25,6 +26,7 @@ import { createObjectCardPath } from '@globalise/common/uri';
 import {
   getEquivalentDates,
   getEquivalentTarget,
+  getUnresolvedMgenreLabel,
   getInternalConceptUri,
   getLinkedObjectCardHref,
 } from './ManifestEntityPreviewModel';
@@ -39,6 +41,15 @@ export function getEntityPreviewData(
   const conceptReference = getClassificationConceptReference(body);
   const typeLabel = definition.typeLabel ?? getEntityTypeLabel(definition.type);
   const strategyProperties = definition.getProperties?.({ body, conceptReference }) ?? [];
+  const disambiguationLabel = getUnresolvedMgenreLabel(getEntitySubject(body));
+  const note = disambiguationLabel
+    ? (
+      <>
+        This mention could not be linked because multiple candidates were found for{' '}
+        <em>{disambiguationLabel}</em>.
+      </>
+    )
+    : undefined;
   const isPlace = definition.type === 'place';
   const resource = isPlace ? options?.resource : undefined;
   const mentionedName = getNamedPreviewTitle(body);
@@ -75,6 +86,7 @@ export function getEntityPreviewData(
     type: definition.type,
     icon: <EntityIcon type={definition.type} />,
     openFullCardHref: getLinkedObjectCardHref(body),
+    note,
     title,
     description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
     copyLink: options?.mentionHref
@@ -86,9 +98,9 @@ export function getEntityPreviewData(
         ? [{ label: 'Alt label', value: mentionedName }]
         : []),
       {
-        label: isPlace ? 'Type' : 'Entity type',
+        label: 'Type',
         value: classificationId
-          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Entity type')
+          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Type')
           : typeLabel,
       },
       ...placeProperties,
@@ -97,7 +109,7 @@ export function getEntityPreviewData(
         label: 'Date',
         value: dates.join('; '),
       }] : []),
-      { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
+      { label: 'Recognised as', value: getClassifiedBy(body, classificationId) },
     ],
   };
 }
@@ -121,7 +133,7 @@ function getClassifiedBy(
   if (!isHttpUri(uri)) {
     return uri;
   }
-  return conceptLink(uri, 'NER classification', classificationId);
+  return conceptLink(uri, 'Automatically recognised category', classificationId);
 }
 
 function conceptLink(
@@ -202,7 +214,7 @@ const namedPreview: EntityPreviewBehavior = {
 const classificationPreview: EntityPreviewBehavior = {
   getTitle: () => 'Unknown',
   getProperties: ({ body, conceptReference }) => [{
-    label: 'Classified as',
+    label: 'Classification',
     value: conceptReference ? (
       <RelationLink node={{ id: conceptReference.uri, type: 'Concept' }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',

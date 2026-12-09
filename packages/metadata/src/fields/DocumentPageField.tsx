@@ -10,7 +10,7 @@ import type { FieldProps } from './FieldProps';
 
 export function DocumentPageField({
   url,
-  label = 'Handle',
+  label = 'Permanent link',
   fallback,
   path = ['subject_of'],
 }: FieldProps) {
