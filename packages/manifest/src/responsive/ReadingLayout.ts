@@ -14,7 +14,7 @@ export type ReadingTools = {
 };
 
 const defaultReadingLayout: ReadingLayout = {
-  scanFit: 'height',
+  scanFit: 'width',
   tools: null,
 };
 

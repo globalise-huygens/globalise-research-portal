@@ -3,6 +3,7 @@ export { noop } from './util/noop.ts';
 export { orThrow } from './util/orThrow';
 export { fetchJson } from './util/fetchJson';
 export { isUrl } from './util/isUrl';
+export { isHttpUri } from './util/isHttpUri.ts';
 export { asArray } from './util/asArray.ts';
 export { truncate } from './util/truncate.ts';
 export { isCentered } from './util/isCentered.ts';
