@@ -222,6 +222,25 @@ describeLive('pills', () => {
     expect(await count(await compile('settlement:*'))).toBeLessThan(await count(await compile('year:*')));
   }, timeout);
 
+  it('marks the words of the query in the translation, and none of it for "any translation"', async () => {
+    const translationMarks = async (source: string) => {
+      const result = await elastic.search({
+        index, size: 5, _source: false, query: await compile(source),
+        highlight: { fields: { translation: { max_analyzed_offset: 999_999 } } },
+      });
+      expect(result.hits.hits.length).toBeGreaterThan(0);
+      return result.hits.hits.flatMap((hit) => hit.highlight?.translation ?? []);
+    };
+
+    expect((await translationMarks('translation:(pepper) place:Batavia')).length).toBeGreaterThan(0);
+    expect(await translationMarks('translation:* place:Batavia')).toEqual([]);
+    // All but the documents with an empty translation
+    const all = await count({ match_all: {} });
+    const translated = await count(await compile('translation:*'));
+    expect(translated).toBeLessThan(all);
+    expect(translated).toBeGreaterThan(all * 0.99);
+  }, timeout);
+
   it('finds a status and an identity by the concept ids in the text', async () => {
     expect(await count(await compile('status:weduwe'))).toBeGreaterThan(0);
     expect(await count(await compile('ethnicity:Chinees'))).toBeGreaterThan(0);

@@ -33,6 +33,9 @@ describe('documents query', () => {
     await searchFor(page, 'translation:* place:Batavia');
     await expect(results(page)).toHaveCount(10);
     expect(toNumber(await tabCount(page, 'Documents'))).toBeGreaterThan(50 * toNumber(found));
+    // Its snippets are those of the place: no word of the translation is a hit
+    await expect(marks(page).first()).toBeVisible();
+    await expect(page.getByTestId('snippet-scan').filter({ hasText: 'English translation' })).toHaveCount(0);
   });
 
   it('says how a polity is searched, and finds place mentions with its names', async ({ page }) => {

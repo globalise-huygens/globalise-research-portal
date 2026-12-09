@@ -20,6 +20,15 @@ export function boosted(query: Query, boost: number | undefined): Query {
   return boost === undefined ? query : { bool: { must: [query], boost } };
 }
 
+/**
+ * A query that finds the same, but of which the index marks nothing as a hit: it marks what a
+ * query asks for, not what it excludes, so the query is excluded twice. For a part that says
+ * which documents are meant and not which words, such as "has a translation".
+ */
+export function unmarked(query: Query): Query {
+  return { bool: { must_not: [{ bool: { must_not: [query] } }] } };
+}
+
 /** A term of only punctuation (`peper - nagelen`) is no word in the index, so it would match nothing */
 export function hasWords(query: TreeQuery): boolean {
   return query.type !== 'term' || /[\p{L}\p{N}]/u.test(query.value);
