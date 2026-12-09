@@ -1188,6 +1188,7 @@ longer than ten seconds without a message.
 | An orange line, and a message marked "Note" | The query is searched, in the way the note says | Nothing, unless you meant something else |
 | "This query has an error, so it is not searched. Correct it in the search bar and press Enter." | The address of the page has a query with an error | Correct it in the bar |
 | "This wildcard is too broad to search quickly; add more letters." or "This search takes too long. Make it more specific, for example with a year or an extra word." | The search server worked on the search for eight seconds and stopped | Change the search as the message says. "Try again" searches the same again |
+| "This search is too large for the search server. Pick a narrower concept, or search with fewer words or spelling variants." | The search holds more than the search server takes in one request at the moment. One search is known to: the top group of the occupations, *occupations by activity group*, on the Documents tab, where each of the 600 occupations below it is searched in the text. Very many words with all their spelling variants could too | Pick a group or a concept below it, or use fewer words. The tabs with records search such a group as one value: they show their results, and the Documents tab has "?" as its count |
 | "No answer within ten seconds." | The page asked, asked again, and after ten seconds stopped waiting: the network or the server is slow or down | "Try again", right behind the message |
 | "This search could not be run. Check the query, or try again." | The server answered with an error, or the request did not reach it three times in a row: also when your own connection is gone | "Try again", once the connection is back; when it keeps failing, try a simpler query |
 | "This filter could not be loaded.", "The number of results per tab could not be loaded.", "The snippets of this document could not be loaded." | That part of the page failed; the other parts are there | "Try again" in that part |
@@ -1224,6 +1225,7 @@ Collected from the sections above, with what causes it.
 
 | What | Why | See |
 | --- | --- | --- |
+| Find the documents of the top group of the occupations (*occupations by activity group*) | The search server takes small requests only at the moment, and this search names some 600 occupations. The groups below it are found, and so are the persons of the top group | When something goes wrong |
 | Find a region of the place hierarchy by its name (`place:"Central Java"`) | The regions have no names to search in the index yet; their filter and its + do find them | Tabs |
 | Search the English translations | The search index does not have them yet; `translation:( … )` is ready for when it does | Snippets |
 | Search the headers or the margins of a page separately | Not part of the search: `header:` and `margin:` are not fields, and are searched as text with a note | Mistakes in a query |
