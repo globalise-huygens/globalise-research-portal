@@ -1,3 +1,4 @@
+import { useSidebarPreferences } from './useSidebarPreferences';
 import {
   IconLeftPanelClose,
   IconLeftPanelOpen,
@@ -30,31 +31,28 @@ export function DesktopLayout({
   transcription,
   bottom,
 }: ManifestLayoutProps) {
-  const [isSidebarExpanded, setIsSidebarExpanded] = React.useState(true);
+  const [sidebar, setSidebar] = useSidebarPreferences();
+  const isSidebarExpanded = sidebar.isExpanded;
+  const expandedSections = new Set(sidebar.sections);
   const [isScanVisible, setIsScanVisible] = React.useState(true);
   const [isTextVisible, setIsTextVisible] = React.useState(true);
   const [isViewerOrderSwapped, setIsViewerOrderSwapped] =
     React.useState(false);
-  const [expandedSections, setExpandedSections] = React.useState<Set<string>>(
-    () => new Set(['inventory', 'toc']),
-  );
+  const toggleSidebarSection = (sectionId: string) => {
+    setSidebar((current) => ({
+      ...current,
+      sections: current.sections.includes(sectionId)
+        ? current.sections.filter((id) => id !== sectionId)
+        : [...current.sections, sectionId],
+    }));
+  };
 
-  const toggleSidebarSection = React.useCallback((sectionId: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(sectionId)) {
-        next.delete(sectionId);
-      } else {
-        next.add(sectionId);
-      }
-      return next;
-    });
-  }, []);
-
-  const expandSidebarSection = React.useCallback((sectionId: string) => {
-    setExpandedSections((prev) => new Set(prev).add(sectionId));
-    setIsSidebarExpanded(true);
-  }, []);
+  const expandSidebarSection = (sectionId: string) => {
+    setSidebar((current) => ({
+      isExpanded: true,
+      sections: [...new Set([...current.sections, sectionId])],
+    }));
+  };
 
   const scanPane = isScanVisible ? (
     <ViewerPane type="scan" isBordered={isTextVisible}>
@@ -122,7 +120,7 @@ export function DesktopLayout({
                 icon={isSidebarExpanded
                   ? <IconLeftPanelClose aria-hidden="true" className="toolbar-icon" />
                   : <IconLeftPanelOpen aria-hidden="true" className="toolbar-icon" />}
-                onPress={() => setIsSidebarExpanded((v) => !v)}
+                onPress={() => setSidebar((current) => ({ ...current, isExpanded: !current.isExpanded }))}
               />
 
               <span className="top-bar-divider">
