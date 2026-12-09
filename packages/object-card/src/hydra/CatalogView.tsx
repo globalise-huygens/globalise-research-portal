@@ -123,13 +123,13 @@ const catalogEntityTypes: LinkedArtEntityType[] = [
   'conversion',
 ];
 
-const schemaTitles: Partial<Record<LinkedArtEntityType, string>> = {
-  person: 'Person',
-  place: 'Place',
-  organization: 'Organisation',
-  polity: 'Polity',
-  ship: 'Ship',
-  conversion: 'Conversion',
+const catalogDestinations: Partial<Record<LinkedArtEntityType, { title: string; href: string }>> = {
+  person: { title: 'Persons', href: '/search?tab=persons' },
+  place: { title: 'Places', href: '/search?tab=places' },
+  organization: { title: 'Organisations', href: '/search?tab=organisations' },
+  polity: { title: 'Polities and rulers', href: '/search?tab=polities' },
+  ship: { title: 'Ships', href: '/search?tab=ships' },
+  conversion: { title: 'Conversions', href: '/search?tab=conversions' },
 };
 
 function SchemaCatalog({
@@ -164,8 +164,10 @@ function SchemaGroup({
     <section className='catalog-schema-group' aria-label='Dataset types'>
       <div className='catalog-schema-grid'>
         {schemas.map(({ member, type }) => {
-          const schemaTitle =
-            schemaTitles[type] ?? member.title ?? member['@id'];
+          const destination = member['@id'].includes('/document:index/')
+            ? { title: 'Documents', href: '/search' }
+            : catalogDestinations[type];
+          const schemaTitle = destination?.title ?? member.title ?? member['@id'];
           const actionIcon = member['@id'].includes('/document:index/')
             ? <IconEntityDocument aria-hidden="true" />
             : getEntityTypeIcon(type);
@@ -174,7 +176,7 @@ function SchemaGroup({
           return (
             <CardArticle
               key={member['@id']}
-              href={toHydraHref(member)}
+              href={destination?.href ?? toHydraHref(member)}
               actionText='Browse'
               actionIcon={actionIcon}
               title={schemaTitle}
@@ -185,6 +187,13 @@ function SchemaGroup({
             />
           );
         })}
+        <CardArticle
+          href='/thesaurus'
+          actionText='Browse'
+          actionIcon={getEntityTypeIcon('concept')}
+          title='Thesaurus'
+          className='catalog-schema-tile'
+        />
       </div>
     </section>
   );
