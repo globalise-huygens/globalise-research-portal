@@ -7,7 +7,6 @@ import { isBlogPost, recentBlogPosts, sortBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import type { RouteLoaders } from '@globalise/router';
 import { isResearchGuide } from './researchGuide.ts';
-import { redirect } from '@tanstack/react-router';
 
 export type ContentPageLoaderData = {
   page: ContentPage;
@@ -41,17 +40,10 @@ export const routeLoaders: RouteLoaders = {
   },
   '/content/': () => getContentIndexServer(),
   '/content/$slug': async ({ params }): Promise<ContentPageLoaderData> => {
-    if (params.slug === 'research-guides') {
-      redirect({
-        to: '/content/$slug',
-        params: { slug: 'explore' },
-        hash: 'research-guides',
-        throw: true,
-      });
-    }
-    const page = await getContentPageServer({ data: params.slug });
+    const slug = params.slug === 'explore' ? 'research-guides' : params.slug;
+    const page = await getContentPageServer({ data: slug });
     const relatedPosts = await getRelatedBlogPosts(page.meta);
-    const guides = page.meta.path === 'pages/explore/index.md'
+    const guides = page.meta.type === 'guide-index'
       ? (await getContentIndexServer()).filter(isResearchGuide)
       : [];
     return { page, relatedPosts, guides };

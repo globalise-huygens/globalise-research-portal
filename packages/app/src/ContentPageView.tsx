@@ -46,10 +46,10 @@ export function ContentPageView({
     ? { ...page.tree, children: page.tree.children.slice(1) }
     : page.tree;
   const isSection = page.meta.type === 'section';
-  const isExploreIndex = page.meta.path === 'pages/explore/index.md';
+  const isGuideIndex = page.meta.type === 'guide-index';
   const isGuide = isResearchGuide(page.meta);
   let layout = 'article';
-  if (isExploreIndex) {
+  if (isGuideIndex) {
     layout = 'explore';
   } else if (isSection) {
     layout = 'section';
@@ -57,7 +57,7 @@ export function ContentPageView({
     layout = 'guide';
   }
   let content;
-  if (isExploreIndex) {
+  if (isGuideIndex) {
     content = (
       <GuideOverview
         tree={body}
@@ -82,7 +82,7 @@ export function ContentPageView({
       <article ref={articleRef}>
         <header className="heading">
           <Link href={isGuide
-            ? `${toContentHref('explore')}#research-guides`
+            ? toContentHref('research-guides')
             : toHref({ to: '/content' })}
           >
             <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/>
