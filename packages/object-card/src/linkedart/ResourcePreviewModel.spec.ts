@@ -1,6 +1,6 @@
 import * as common from '@globalise/common';
 import { loadObjectCard } from '../CardSlice';
-import { ObjectCardView } from '../ObjectCardView';
+import { loadingRecordLabel, ObjectCardView } from '../ObjectCardView';
 import { useObjectCardStore } from '../ObjectCardStore';
 import { emptyCardState } from '../CardState';
 import { createElement } from 'react';
@@ -454,7 +454,7 @@ describe('record card loading', () => {
     const markup = renderToStaticMarkup(
       createElement(ObjectCardView, { uri: uri('B') }),
     );
-    expect(markup).toContain('Loading record');
+    expect(markup).toContain(loadingRecordLabel);
     expect(markup).not.toContain('Error:');
   });
 

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { getRouteApi } from '@globalise/router';
 import { Container, Grid, PageLoading } from '@globalise/design';
 import { handle } from '@globalise/common/uri';
-import { loadObjectCard, ObjectCardView } from '@globalise/object-card';
+import { loadingRecordLabel, loadObjectCard, ObjectCardView } from '@globalise/object-card';
 import { useResolveObjectCardRoute } from './share/useResolveObjectCardRoute';
 
 const route = getRouteApi(`/${handle}/$`);
@@ -26,7 +26,7 @@ export function ObjectCardPage() {
           <div className="slot-content-band">
             {isResolved
               ? <ObjectCardView uri={uri} focused={focused}/>
-              : <PageLoading label="Loading record…"/>}
+              : <PageLoading label={loadingRecordLabel}/>}
           </div>
         </Grid>
       </Container>

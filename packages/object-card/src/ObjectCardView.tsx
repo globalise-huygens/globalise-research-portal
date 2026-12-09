@@ -3,6 +3,8 @@ import { useCard } from './CardSlice.ts';
 import { ConceptCard } from './skos';
 import { EntityCard } from './linkedart';
 
+export const loadingRecordLabel = 'Loading record…';
+
 export function ObjectCardView({ uri, focused }: {
   uri: string;
   focused?: string;
@@ -11,13 +13,13 @@ export function ObjectCardView({ uri, focused }: {
 
   // Route changes render before the loading effect runs.
   if (loadedUri !== uri) {
-    return <PageLoading label="Loading record…"/>;
+    return <PageLoading label={loadingRecordLabel}/>;
   }
   if (error) {
     return <div>Error: {error}</div>;
   }
   if (!isReady) {
-    return <PageLoading label="Loading record…"/>;
+    return <PageLoading label={loadingRecordLabel}/>;
   }
   if (type === 'skos') {
     return <ConceptCard/>;
