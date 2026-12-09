@@ -1248,6 +1248,7 @@ Collected from the sections above, with what causes it.
 | Find a region of the place hierarchy by its name (`place:"Central Java"`) | The regions have no names to search in the index yet; their filter and its + do find them | Tabs |
 | Find a word of a translation in its other forms (*peppers* for *pepper*) | The index holds the words of the translations as they are written; use a wildcard, `translation:(pepper*)` | Snippets |
 | See the hit of a translation snippet marked in the viewer | The translation view of the viewer shows the text without marks | Snippets |
+| See the snippets of the very largest documents (some 900 scans and more), or their hits marked in the viewer | The search index takes more than ten seconds to mark the hits in a text of that length: the document is found, and says "The snippets of this document could not be loaded." | When something goes wrong |
 | Search the headers or the margins of a page separately | Not part of the search: `header:` and `margin:` are not fields, and are searched as text with a note | Mistakes in a query |
 | Find a tagged person, ship or organisation by its record, as a place is | Only places have the id of their record in the text. A picked person, ship or organisation is found by every spelling of its record | Fields |
 | Find a polity as such in the text | Polities are not tagged; `polity:` finds place mentions with a name of the polity | Fields |
