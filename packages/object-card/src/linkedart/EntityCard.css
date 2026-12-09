@@ -1,5 +1,13 @@
 @layer components {
   .entity-card {
+    .evidence-summary {
+      font-family: var(--font-sans);
+    }
+
+    .evidence-section .section-heading {
+      font-family: var(--font-sans);
+    }
+
     .inactive .section-heading {
       color: var(--color-neutral-500);
     }
@@ -348,7 +356,15 @@
   }
 
   @media (max-width: 1023px) {
-    .entity-card:is(.polity-card, .organisation-card) > .body {
+    .entity-card:is(
+      .person-card,
+      .place-card,
+      .ship-card,
+      .polity-card,
+      .organisation-card,
+      .occurrence-card,
+      .conversion-card
+    ) > .body {
       grid-auto-rows: max-content;
       align-content: start;
     }

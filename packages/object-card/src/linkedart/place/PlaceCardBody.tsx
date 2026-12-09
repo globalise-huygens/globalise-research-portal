@@ -116,12 +116,16 @@ export function PlaceCardBody({ entity }: { entity: LinkedArtNode }) {
         title="Further information" collapsible
       >
         <div className="person-status-list">
-          {!!notes.length && <ObjectCardDisclosure summary="Notes">
+          {!!notes.length && <ObjectCardDisclosure summary={
+            <span className="evidence-summary">Notes</span>
+          }>
             <ObjectCardPropertyList className="person-status-details">
               <ObjectCardProperty label="Notes" value={notes.join('\n\n')} />
             </ObjectCardPropertyList>
           </ObjectCardDisclosure>}
-          {!!sources.length && <ObjectCardDisclosure summary="Sources">
+          {!!sources.length && <ObjectCardDisclosure summary={
+            <span className="evidence-summary">Sources</span>
+          }>
             <ObjectCardPropertyList className="person-status-details">
               <ObjectCardProperty
                 label="Sources" value={<SourceList sources={sources} />}
