@@ -686,6 +686,9 @@ everything that belongs to the open one: its filters and its results.
 - **A search opens on Documents.** Click a tab to see its results; the query stays. The open tab
   is in the url (`/search?q=batavia&tab=ships`), so the back button returns to the tab before, and
   a link opens the same tab. A new query keeps the tab you are on.
+- **Without a query a tab lists all its records.** The tiles of the catalogue (`/catalog`,
+  "Browse by type") open these lists: *Ships* is `/search?tab=ships`, all 23,395 ships, which
+  the filters narrow down. *Documents* opens `/search`, *Thesaurus* the Concepts tab.
 - **Plain words are searched in the names of the records.** `batavia` finds the documents with
   that word, and the ships, places and persons called Batavia. `title:batavia` does the same on
   the tabs with records.
