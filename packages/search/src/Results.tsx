@@ -222,9 +222,9 @@ function DocumentResult({ result }: { result: DocumentSearchResult }) {
   return (
     <Result type={result.type} period={result.period} title={result.title}
       onOpen={() => rememberOpened()} isOpened={opened !== undefined && !opened.snippet}
-      // The settlement that the document was sent from has the card of that place
-      subline={result.subline.map((part) => (part === result.settlement
-        ? <SettlementPreview key={part} document={result.name} label={part}/>
+      // A settlement that the document was sent from has the card of that place
+      subline={result.subline.map((part) => (result.settlements?.includes(part)
+        ? <SettlementPreview key={part} label={part}/>
         : part))}
       href={toDocumentHref(result.name, urlParams)}>
       <DocumentResultContent result={result}/>
