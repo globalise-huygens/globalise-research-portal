@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { WrappingPopoverCardProps } from '@globalise/design';
 import { describe, expect, it, vi } from 'vitest';
-import { EntityCategoryPreview } from './EntityCategoryPreview';
+import { EntityCategoryPreview } from '@globalise/object-card';
 
 vi.mock('@globalise/design', async (importOriginal) => ({
   ...await importOriginal<typeof import('@globalise/design')>(),
@@ -76,5 +76,27 @@ describe('EntityCategoryPreview', () => {
 
     expect(markup).toContain('Unable to load concept details.');
     expect(markup).toContain('href="/hdl:20.500.14722/thesaurus:missing"');
+  });
+
+  it('resolves a trigger label without using embedded labels', () => {
+    const uri = 'https://data.globalise.huygens.knaw.nl/hdl:20.500.14722/thesaurus:per_name';
+    const client = new QueryClient();
+    client.setQueryData(['entity-resource', uri], {
+      id: uri, type: 'Concept', prefLabel: 'Name of Person', _label: 'Untrusted label',
+    });
+
+    const markup = renderToStaticMarkup(createElement(
+      QueryClientProvider,
+      { client },
+      createElement(EntityCategoryPreview, {
+        data: { uri },
+        label: 'Classification',
+        resolveTriggerLabel: true,
+        children: (_, label) => createElement('span', null, label),
+      }),
+    ));
+
+    expect(markup).toContain('Name of Person');
+    expect(markup).not.toContain('Untrusted label');
   });
 });

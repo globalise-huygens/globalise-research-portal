@@ -20,6 +20,7 @@
     "lint": "eslint packages",
     "lint:fix": "eslint packages --fix --quiet",
     "test": "vitest run",
+    "seo:image": "node packages/e2e/scripts/generateOgImage.mjs",
     "e2e": "E2E_URL=http:localhost:5173 pnpm --filter @globalise/e2e e2e"
   },
   "dependencies": {
