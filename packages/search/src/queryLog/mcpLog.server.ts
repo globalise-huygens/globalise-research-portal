@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { openLogWhenPossible, type Log, type LogOptions, type LogTable } from './logStore.server.ts';
+import { openLog, type Log, type LogOptions, type LogTable } from './logStore.server.ts';
 
 /**
  * The MCP log: the tool calls of the Globalise MCP server (mcp.globalise.nl), which runs on
@@ -108,6 +108,6 @@ let handler: ((request: Request) => Promise<Response>) | undefined;
 
 export function handleMcpLog(request: Request): Promise<Response> {
   const path = process.env[logPathEnvKey];
-  handler ??= createMcpLogHandler(path ? openLogWhenPossible(path, mcpToolCalls, { maxPerMinute: 2 * maxCalls }) : undefined);
+  handler ??= createMcpLogHandler(path ? openLog(path, mcpToolCalls, { maxPerMinute: 2 * maxCalls }) : undefined);
   return handler(request);
 }

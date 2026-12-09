@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { indexKeys } from '../indices';
-import { openQueryLogWhenPossible, type QueryLog } from './queryLogStore.server';
+import { openQueryLog, type QueryLog } from './queryLogStore.server';
 
 const QueryLogEntrySchema = z.object({
   query: z.string().trim().min(1),
@@ -18,7 +18,7 @@ let queryLog: QueryLog | undefined;
 function getQueryLog(): QueryLog | undefined {
   const path = process.env[logPathEnvKey];
   if (path) {
-    queryLog ??= openQueryLogWhenPossible(path);
+    queryLog ??= openQueryLog(path);
   }
   return queryLog;
 }
