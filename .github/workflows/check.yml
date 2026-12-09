@@ -31,3 +31,61 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: pnpm lint
+
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GLOBALISE_DB: ${{ github.workspace }}/data/globalise.db
+      GLOBALISE_CONTENT: ${{ github.workspace }}/packages/app/dist/content
+      GLOBALISE_ELASTICSEARCH_URL: http://localhost:9200
+      GLOBALISE_FACETS_URL: http://localhost:9201/facets.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Set up pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+
+      - name: Install Playwright browser
+        run: pnpm --filter @globalise/e2e exec playwright install --with-deps chromium
+
+      - name: Build app and content
+        run: |
+          pnpm build:app
+          pnpm content:build --force
+
+      - name: Create globalise.db from fixture
+        run: |
+          mkdir -p data
+          node packages/e2e/scripts/createGlobaliseDb.ts packages/e2e/fixtures/globalise.sql "$GLOBALISE_DB"
+
+      - name: Start mock server and app
+        run: |
+          node packages/e2e/scripts/mockServer.ts > mock-server.log 2>&1 &
+          # MAX_LAG: Prevent server.js from rejecting requests as "busy" on slow runners
+          NODE_ENV=production PORT=3000 MAX_LAG=10000 NODE_OPTIONS="--import ./packages/e2e/scripts/blockNetwork.ts" \
+            node packages/app/server.js > app-server.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf http://localhost:3000/ > /dev/null; do sleep 1; done'
+
+      - name: Run Playwright tests
+        run: pnpm --filter @globalise/e2e e2e
+        env:
+          E2E_URL: http://localhost:3000
+
+      - name: Upload test results, server logs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: |
+            packages/e2e/test-results
+            mock-server.log
+            app-server.log
