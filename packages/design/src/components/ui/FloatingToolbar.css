@@ -81,7 +81,7 @@
     box-sizing: border-box;
     min-width: var(--s64);
     height: var(--s32);
-    grid-template-columns: 3ch 1ch;
+    grid-template-columns: auto 1ch;
     align-items: center;
     justify-content: center;
     column-gap: var(--s2);

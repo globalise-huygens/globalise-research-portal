@@ -2,31 +2,20 @@ import {
   getEventBody,
   type Annotation,
   type EventBody,
-  type EventClassification,
 } from '@globalise/common/annotation';
+import { RelationLink } from '@globalise/object-card';
 import {
   EntityIcon,
   type EntityPreviewCardData,
   IconExternalLink,
 } from '@globalise/design';
 import { ClassificationPreview } from './ClassificationPreview.tsx';
+import { getInternalConceptUri } from './ManifestEntityPreviewModel';
 
 export function getEventPreviewData(annotation: Annotation<EventBody>, mentionHref?: string): EntityPreviewCardData {
   const body = getEventBody(annotation);
-  const classifiedAsLabels = getNestedClassifiedAsLabels(body.classified_as);
-  const eventType = (
-    <>
-      <ClassificationPreview
-        label={body.classified_as._label}
-        data={getEventClassificationPreviewData(body)}
-      />
-      {classifiedAsLabels.map((label) => ` > ${label}`)}
-    </>
-  );
-
-  const properties = [
-    { label: 'Event type', value: eventType },
-  ];
+  const category = body.classified_as.classified_as;
+  const categoryUri = category && getInternalConceptUri(category.id);
 
   return {
     type: 'event',
@@ -35,21 +24,24 @@ export function getEventPreviewData(annotation: Annotation<EventBody>, mentionHr
     copyLink: mentionHref
       ? { href: mentionHref, label: 'Copy link to this mention' }
       : undefined,
-    properties,
+    properties: [
+      {
+        label: 'Event type',
+        value: (
+          <ClassificationPreview
+            label={body.classified_as._label}
+            data={getEventClassificationPreviewData(body)}
+          />
+        ),
+      },
+      ...(category ? [{
+        label: 'Category',
+        value: categoryUri
+          ? <RelationLink node={{ id: categoryUri, type: 'Concept' }} />
+          : category._label,
+      }] : []),
+    ],
   };
-}
-
-function getNestedClassifiedAsLabels(
-  classification: EventClassification,
-): string[] {
-  const child = classification.classified_as;
-  if (!child) {
-    return [];
-  }
-  return [
-    child._label,
-    ...getNestedClassifiedAsLabels(child),
-  ];
 }
 
 function getEventClassificationPreviewData(body: EventBody): EntityPreviewCardData {

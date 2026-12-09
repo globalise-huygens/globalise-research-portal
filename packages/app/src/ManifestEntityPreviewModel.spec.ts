@@ -300,6 +300,52 @@ describe('recorded equivalent targets', () => {
     });
   });
 
+  describe('date annotation previews', () => {
+    function previewDate(start: string, end: string) {
+      const subject = {
+        id: `${idBase}/annotations:entities#date`,
+        type: 'TimeSpan',
+        is_similarity_subject_of: [{
+          type: 'SimilarityStatus',
+          ascribes_similarity_relation: 'la:equivalent',
+          ascribes_similarity_target: {
+            type: 'TimeSpan',
+            begin_of_the_begin: start,
+            end_of_the_end: end,
+          },
+        }],
+      };
+      const body: EntityBody = {
+        ...createBody(subject.id),
+        classified_as: { id: 'ner:date', type: 'Type', _label: 'Date' },
+        label: 'Recorded date',
+        has_appellative_subject: subject,
+      };
+      const annotation: Annotation<EntityBody> = { id: 'annotation', type: 'Annotation', body, target: [] };
+      return getEntityPreviewData(annotation);
+    }
+
+    const dateFormat = new Intl.DateTimeFormat(undefined, {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    });
+
+    it('displays an exact date in the browser locale', () => {
+      const preview = previewDate('1616-08-04T00:00:00Z', '1616-08-04T23:59:59Z');
+      expect(preview.title).toBe('Recorded date');
+      expect(preview.properties).toContainEqual({
+        label: 'Date',
+        value: dateFormat.format(new Date('1616-08-04T00:00:00Z')),
+      });
+    });
+
+    it('displays both dates in a range', () => {
+      const preview = previewDate('1616-08-04T00:00:00Z', '1616-08-06T23:59:59Z');
+      const start = dateFormat.format(new Date('1616-08-04T00:00:00Z'));
+      const end = dateFormat.format(new Date('1616-08-06T00:00:00Z'));
+      expect(preview.properties).toContainEqual({ label: 'Date', value: `${start} – ${end}` });
+    });
+  });
+
   it('does not choose between different equivalent targets', () => {
     const other = { ...match, ascribes_similarity_target: {
       ...target, id: `${publicConceptUri}-other`,

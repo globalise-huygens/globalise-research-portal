@@ -1,4 +1,4 @@
-import { findByPath, type LinkedArtNode } from '@globalise/common';
+import { findByPath, getTimespan, type LinkedArtNode, type Timespan } from '@globalise/common';
 import {
   getEntitySubject,
   type EntityBody,
@@ -56,13 +56,29 @@ export function getEquivalentTarget(node?: LinkedArtNode): LinkedArtNode | undef
   if (!node) {
     return undefined;
   }
-  const matches = findByPath(node, ['is_similarity_subject_of'])
-    .filter((status) => status.ascribes_similarity_relation === 'la:equivalent')
-    .flatMap((status) => findByPath(status, ['ascribes_similarity_target']))
-    .filter((target) => !!target.id);
+  const matches = getEquivalentTargets(node).filter((target) => !!target.id);
   const targets = new Map(matches.map((target) => [target.id, target]));
   if (targets.size !== 1) {
     return undefined;
   }
   return targets.values().next().value;
+}
+
+export function getEquivalentDates(body: EntityBody): Timespan[] {
+  const subject = getEntitySubject(body);
+  if (!subject) {
+    return [];
+  }
+  return getEquivalentTargets(subject)
+    .filter((target) => target.type === 'TimeSpan')
+    .flatMap((target) => {
+      const timespan = getTimespan(target);
+      return timespan ? [timespan] : [];
+    });
+}
+
+function getEquivalentTargets(node: LinkedArtNode): LinkedArtNode[] {
+  return findByPath(node, ['is_similarity_subject_of'])
+    .filter((status) => status.ascribes_similarity_relation === 'la:equivalent')
+    .flatMap((status) => findByPath(status, ['ascribes_similarity_target']));
 }

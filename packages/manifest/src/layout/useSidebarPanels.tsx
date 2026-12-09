@@ -2,8 +2,6 @@ import * as React from 'react';
 import {
   IconInventory,
   IconTableOfContent,
-  IconEntities,
-  IconEvents,
 } from '@globalise/design';
 import { ReactNode } from 'react';
 import { useManifest } from '@knaw-huc/osd-iiif-viewer';
@@ -38,6 +36,7 @@ const sidebarPanels: SidebarPanel[] = [
       'Browse the documents in this inventory in archival order. Select a document to explore its metadata and scans',
     icon: <IconTableOfContent className="sidebar-icon" />,
   },
+  /* Hidden until tag panels have content.
   {
     id: 'entities',
     label: 'Entity tags',
@@ -54,6 +53,7 @@ const sidebarPanels: SidebarPanel[] = [
       'Explore actions and events recognised in the current document. Use these tags to find related passages',
     icon: <IconEvents className="sidebar-icon" />,
   },
+  */
 ];
 
 export function useSidebarPanels(): SidebarPanel[] {

@@ -9,7 +9,7 @@ import {
   type EntityBody,
   type EntityPreviewStrategy,
 } from '@globalise/common/annotation';
-import { EntityCategoryPreview, getPreferredEntityLabel, RelationLink } from '@globalise/object-card';
+import { EntityCategoryPreview, getPreferredEntityLabel, formatTimespan, RelationLink } from '@globalise/object-card';
 import { findByPath, getStatusValues, getValue, isHttpUri, type LinkedArtNode } from '@globalise/common';
 import {
   EntityIcon,
@@ -23,6 +23,7 @@ import {
 import type { ReactNode } from 'react';
 import { createObjectCardPath } from '@globalise/common/uri';
 import {
+  getEquivalentDates,
   getEquivalentTarget,
   getInternalConceptUri,
   getLinkedObjectCardHref,
@@ -65,6 +66,10 @@ export function getEntityPreviewData(
   if (isPlace && options?.unavailable) {
     placeProperties.push({ label: 'Details', value: 'Linked place details are unavailable.' });
   }
+  const dates = classificationId === 'ner:date'
+    ? [...new Set(getEquivalentDates(body).flatMap((timespan) =>
+      formatTimespan(timespan, false, formatLocaleDay)))]
+    : [];
 
   return {
     type: definition.type,
@@ -88,9 +93,22 @@ export function getEntityPreviewData(
       },
       ...placeProperties,
       ...strategyProperties,
+      ...(dates.length ? [{
+        label: 'Date',
+        value: dates.join('; '),
+      }] : []),
       { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
     ],
   };
+}
+
+function formatLocaleDay(day: string): string {
+  return new Date(day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 function getClassifiedBy(
