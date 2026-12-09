@@ -24,7 +24,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
     <footer className="site-footer" data-compact={compact || undefined} aria-label={footer.label}>
       <Container>
         {!compact && <div className="footer-groups">
-          {siteMap.sections.filter((section) => section.title !== 'Explore').map((section) => (
+          {siteMap.sections.map((section) => (
             <section key={section.title}>
               <h2>
                 <FooterLink
@@ -33,9 +33,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 />
               </h2>
               <ul>
-                {footerPages(section.title === 'Learn & get started'
-                  ? [...(siteMap.sections.find((group) => group.title === 'Explore')?.pages ?? []), ...section.pages]
-                  : section.pages).map((entry) => (
+                {footerPages(section.pages).map((entry) => (
                   <li key={entry.title}>
                     <FooterLink entry={entry} pagesBySource={pagesBySource}/>
                   </li>
