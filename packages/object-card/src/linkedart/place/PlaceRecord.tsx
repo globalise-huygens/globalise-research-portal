@@ -21,6 +21,7 @@ import { PlaceValues } from './PlaceValues.tsx';
 import { getPlaceEvidence } from './PlaceEvidence.ts';
 import {
   getPlaceRelationship,
+  readablePlaceRelationship,
   type PlaceRelationship,
 } from './PlaceRelationship.ts';
 import { SummaryProperty } from './SummaryProperty.tsx';
@@ -93,14 +94,14 @@ export function PlaceRecord({
           key={property.keys.join(',')}
           label={property.label}
           value={<PlaceValues
-            values={property.values}
+            values={isRelationship ? property.values.map(readablePlaceRelationship) : property.values}
             linked={!isRelationship}
           />}
         />;
       })}
       {!!classifications.length && <ObjectCardProperty
         label={classificationLabel}
-        value={<PlaceValues values={classifications} />}
+        value={<PlaceValues values={classifications.map(readablePlaceRelationship)} />}
       />}
       {timespan && <ObjectCardProperty
         label="Date bounds"
@@ -167,7 +168,7 @@ function RelationshipLabel({ types }: { types: StatusValue[] }) {
   if (!types.length) {
     return 'Related to';
   }
-  return <PlaceValues values={types} linked={false} />;
+  return <PlaceValues values={types.map(readablePlaceRelationship)} linked={false} />;
 }
 
 function hasClassification(record: LinkedArtNode) {
