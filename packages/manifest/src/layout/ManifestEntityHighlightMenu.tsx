@@ -3,6 +3,7 @@ import {
   getEntityPresentationFamilyByClassificationId,
   getEntityClassificationDefinition,
   getEntityClassificationUri,
+  getEntityCategoryConceptUri,
   isCidocEntityClassificationId,
   type CidocEntityClassificationId,
   type ClassifiedCategory,
@@ -19,10 +20,9 @@ import {
   EntityHighlightMenu,
   type EntityHighlightCategory,
 } from './EntityHighlightMenu';
-import type { EntityCategoryPreviewData } from './EntityCategoryPreview';
+import type { EntityCategoryPreviewData } from '@globalise/object-card';
 import * as React from 'react';
 import { TOP_BAR_BUTTON } from './buttonClasses';
-import { getEntityCategoryConceptUri } from './entityCategoryConcepts';
 
 const iconClassName = 'toolbar-icon';
 

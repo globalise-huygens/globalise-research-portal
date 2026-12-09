@@ -3,14 +3,13 @@ import { Link } from 'react-aria-components';
 import { EntityBadge, EntityTag, EntityTagType } from '@globalise/design';
 import classes from './Result.module.css';
 
-
 export type ResultProps = {
   type: EntityTagType;
   begin: string;
   end: string;
   title: string;
   href?: string;
-  subline: ReactNode[];
+  subline: string[];
   children: ReactNode;
 };
 
@@ -25,14 +24,10 @@ export default function Result(
           {type}
         </EntityBadge>
 
-        <div className={classes.labels}>
-          <span className={classes.label}>beginning of the begin</span>
-          <span>{begin}</span>
-
-          <span>-</span>
-
-          <span className={classes.label}>end of the end</span>
-          <span>{end}</span>
+        <div className={classes.period}>
+          {begin && <span>{begin}</span>}
+          {end && <span>–</span>}
+          {end && <span>{end}</span>}
         </div>
       </div>
 
