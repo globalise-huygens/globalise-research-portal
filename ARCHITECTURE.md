@@ -699,6 +699,17 @@ packages/search/src/
   `getPlacesWithoutRecord` (`places/geonamesRecords.server.ts`) reads which addresses at GeoNames
   the records have as an identifier, in one request without values, kept for an hour. When that
   can't be read, every value is looked up as before.
+- **The documents have two list filters of their own** (task 25). *Language*: the index has the
+  code of a language (`nld`); `fields/languages.ts` names it in English for the list and reads
+  `language:French` back to its code. *Settlement*: the index joins the settlements of a document
+  that was sent from more than one (`Batavia,Surat`); `elasticsearch/joinedValues.ts` counts each
+  part with every joined value it is in (`countParts`) and finds a part in all of them
+  (`hasPart`), for the filter, for `settlement:` and for its suggestions.
+- **The settlements are on the globe of the Documents tab**, each as large as its number of
+  documents. The index has their names, not their places: `places/settlementPlaces.ts` reads the
+  place of each from `data/settlementPlaces.json`, which `settlements:build`
+  (`places/build/settlements.ts`) makes from the records of the documents. `WorldMap` of
+  `@globalise/map` takes a radius per place for it (`placeRadius` as a function).
 - **The globe** (`ResultsGlobe.tsx`) is the last of the facets of a tab whose definition has
   `globe`, the key of its place facet. `resultPoints.server.ts` counts the places of the results as
   the facet does, and `locateValues` gives each its coordinates: of its record, or of GeoNames.

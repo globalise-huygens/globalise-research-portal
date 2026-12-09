@@ -7381,3 +7381,100 @@ filters are left as they are: they don't mark text, and have not failed in part.
   it (inventory 1077, scan 292); the labels of the Document type filter.
 - Not done: the code review in a fresh session (`/code-review`, the definition of done of
   TASKS.md), and the screenshots are of the dev server, not of the built app.
+
+## Task 25: filters of the documents: settlement, language, and the settlements on the globe (9 December 2026)
+
+Lodewijk, on the evening of 9 December, after trying task 24 on the dev server: build the
+Language filter (the question of decision 361), add a filter for the settlement that a document
+was sent from, split the settlements that the index joins and count their parts, and show a globe
+on the Documents tab with circles sized by the number of documents. He also asked for the
+settlements in the hierarchy of the places, and took that back when he saw it (decision 366).
+Branch `search-vibe-25-document-filters`, on top of the branch of task 24 (PR #63 is not merged
+yet: this task needs the new index), in the same worktree.
+
+### 364. The Language filter, and `language:`
+
+- The index has the languages of a document as codes of ISO 639-3 (`nld` 335,654, `fra` 1,700,
+  `eng` 971, `lat` 789, `msa` 192, `por` 189 and 14 more; 1,992 documents have none). The filter
+  is a list of them by their English names, from the runtime (`Intl.DisplayNames`), so no table
+  of names: `fields/languages.ts`.
+- `language:French` and `language:fra` both search the code. The names that are read are those
+  of the twenty codes that the index has now; a language that the index gets later is shown by
+  its name, found by its code, and added to the search by its code.
+- No suggestions after `language:` yet: the filter lists the languages there are.
+
+### 365. The Settlement filter: a list, with the joined settlements split
+
+- **What the index has**: 35 settlements, and 132 values that join two or three of them with a
+  comma (`Batavia,Surat`), for 733 documents sent from more than one settlement. `settlementId`
+  is empty.
+- **A settlement is found in the joined values too.** `settlement:Jambi` found 1,880 documents
+  and finds 1,894: Jambi alone, or first, last or in between (`hasPart`, four patterns on the
+  field, which is fast: it has 167 values). The filter lists the 35 settlements, each counted
+  with every value it is a part of (`countParts`), and filters the same way. The suggestions
+  after `settlement:` offered the joined values, and offer the settlements now.
+- **In the app, not in the index** (his preference): no field with the parts was asked for.
+
+### 366. The settlements as a tree of places: built, and undone at his word
+
+Built as he asked: each settlement under the places that the hierarchy of the Places tab has
+above its place. In that hierarchy 19 settlements have a place of today above them (Jakarta ›
+Batavia, Western Cape › Kaap de Goede Hoop, Kerala › Malabar) and 16 have none, and no two
+settlements are below the same place. The tree only added a level with other names. Lodewijk,
+on seeing it: "place hierarchy doesn't make sense for the settlements, since they're not grouped
+by it"; undo. The filter is the list of decision 365.
+
+### 367. The globe of the Documents tab: the settlements, sized by their documents
+
+- **The place of a settlement** is not in the index. It is in the record of a document: where
+  it was made (`produced_by.took_place_at`), which is what the settlement of a result already
+  reads for its card (`SettlementPreview`). `settlements:build` reads three documents of each
+  settlement and writes the place that they name to `src/data/settlementPlaces.json`: 35 of 35
+  have one. A file and not a lookup while searching: 35 names that change with a new index, read
+  from another server. To run again for a new index; to drop when `settlementId` is filled.
+- **The dots are sized**: the area of a circle is its share of the documents of the largest
+  one, between 3 and 16 pixels of radius. For that `WorldMap` of `@globalise/map` takes
+  `placeRadius` as a function of the place; with a number it draws as before, so the globes of
+  the other tabs are unchanged. Sized dots are drawn largest first, see-through with a rim, and
+  the smallest dot under the pointer is the one that is clicked.
+- A click on a circle sets the Settlement filter, as a dot sets the Place filter on the other
+  tabs.
+- A settlement that the file does not have is in the list and not on the globe.
+
+### 368. No suggestions inside `translation:( … )`
+
+Lodewijk: the translation has no annotations, so what are suggestions for there? Inside the
+brackets the bar offered persons and fields, of which a pick is an error (decision 357), and
+said that the word is searched "in the text of the documents". `getTyping` of the search bar
+now has nothing to suggest for inside a search in the translation; after the closing bracket it
+suggests again. What can be written inside is in the manual: words, phrases, `OR`, `NOT`,
+wildcards and `( … )~N`, also `amsterdam translation:(amsterdam)` for a word in both texts.
+
+### 369. The events and the typology: what the data says, and a proposal (not built)
+
+Lodewijk asked whether the suggestions and the + menu can follow the event typology: its seven
+categories with the events below them. They have the seven categories since decision 186. What
+is below them is not the typology: the index has 28 older event types, the typology 75 classes.
+
+- **Every event annotation has all three**: the type of the index (`Voyage`), its class of the
+  typology (`Arriving`) and its category, in the annotation pages of the scans
+  (`annotations:events:<scan>`; 5,929 annotations of 691 scans were counted). The index has the
+  type alone, also the index of 9 December.
+- **A type is a group of classes**, mostly of one category: `Voyage` is Translocation, Arriving,
+  Leaving and Voyage; `Purchase` is Buying and Selling; `Move` is Transportation; `Payment` is
+  Financial transaction; `CorrespondenceEvent` is Communication and Request.
+- **Five types are in the wrong category in the search**, by this count: `ExerciseOfAuthority`
+  (Taking under control) and `ActOfAuthority` (Force to act) are Coercion, control, punishment,
+  which the search shows as a category without events; `IntentionalDestruction` is Killing and
+  `SymbolicAct` is Unrest and Uprising, both Conflict & violence; `Event` is Change of
+  possession. And two are of more than one category: `SocialRelationStatus` (being employed, in
+  a relationship, in conflict, leader) and `SpeechAct`, which is no speech at all: replacing
+  someone, altering a relationship, starting a war, ending a conflict.
+- **Proposal**: keep what is searched (a type of the index), and name and place it by what it
+  is in the typology: each type in the category of its events, labelled by its classes
+  ("Buying and selling"), found by the name of each class in English and Dutch (typing
+  *aankomst* offers the type that Arriving is in), and saying which classes it covers. Not a row
+  per class: Arriving and Leaving would be the same search with the same number. When the index
+  has the classes themselves, the tree is the typology as it is.
+- Not built: it renames what users write (`event:"Speech act"`) and the next index may bring
+  the classes. For Lodewijk to decide.
