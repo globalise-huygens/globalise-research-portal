@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findAnnotationType, findEventCategory, findEventType, findEventTypes } from './annotationTypes';
+import { findAnnotationType, findEventCategory, findEventType, findEventTypes, toAnnotationToken } from './annotationTypes';
 
 describe(findEventTypes.name, () => {
   it('finds an event type by its name or label, regardless of case', () => {
@@ -45,5 +45,15 @@ describe(findAnnotationType.name, () => {
   it('finds an annotation type regardless of case', () => {
     expect(findAnnotationType('humanmadeobject')).toBe('HumanMadeObject');
     expect(findAnnotationType('constructor')).toBeUndefined();
+  });
+});
+
+describe(toAnnotationToken.name, () => {
+  it('writes a thing that is named and an event as the index has them in the text', () => {
+    expect(toAnnotationToken('Place')).toBe('ner:Place');
+    expect(toAnnotationToken('HumanMadeObject')).toBe('ner:HumanMadeObject');
+    expect(toAnnotationToken('Payment')).toBe('event:Payment');
+    // An event, although `voyage:` reads as a thing
+    expect(toAnnotationToken('Voyage')).toBe('event:Voyage');
   });
 });

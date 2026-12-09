@@ -3,6 +3,7 @@ import { getQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import elastic from '../../elasticsearch/client.server';
 import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
+import { toAnnotationToken } from '../../fields/annotationTypes';
 import { fieldRegistry } from '../../fields/fieldRegistry';
 import { getItems, getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
@@ -16,7 +17,7 @@ import resolveQuery from '../resolveQuery.server';
 //   LIVE_INDEX=true pnpm vitest run packages/search/src/indices/documents/documentsQuery.live.spec.ts
 const describeLive = describe.skipIf(process.env.LIVE_INDEX !== 'true');
 
-const index = 'documents';
+const index = documents.esIndex;
 const timeout = 30_000;
 
 async function compile(source: string, expansions?: Record<string, string[]>) {
@@ -48,14 +49,14 @@ function outsideYears(query: QueryDslQueryContainer, from: number, to: number): 
   return {
     bool: {
       must: [query],
-      should: [{ range: { startDate: { gt: `${to}-12-31` } } }, { range: { endDate: { lt: `${from}-01-01` } } }],
+      should: [{ range: { dateBegin: { gt: `${to}-12-31` } } }, { range: { dateEnd: { lt: `${from}-01-01` } } }],
       minimum_should_match: 1,
     },
   };
 }
 
 const isMarked = (segment: AnnotatedSegment) => segment.annotations.some((annotation) => annotation.startsWith('_hit_term='));
-const hasType = (segment: AnnotatedSegment, type: string) => segment.annotations.includes(`type:${type}`);
+const hasType = (segment: AnnotatedSegment, type: string) => segment.annotations.includes(toAnnotationToken(type));
 
 describeLive('the worked examples of #122, section 4', () => {
   it('finds payments near Batavia in 1680-1690', async () => {
@@ -239,7 +240,7 @@ describeLive('spelling variants from kweepeer', () => {
 
 describeLive('the examples of the + menu', () => {
   const examples = getItems(getMenu())
-    .flatMap(({ example, unavailable }) => (example && !unavailable ? [example] : []));
+    .flatMap(({ example }) => example ?? []);
 
   it.each(examples)('finds documents with %s', async (example) => {
     expect(await count(await compile(example))).toBeGreaterThan(0);

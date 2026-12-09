@@ -2,11 +2,11 @@ import { parseSearchQuery } from '../fields/parseSearchQuery';
 import type { Client } from '@elastic/elasticsearch';
 import { searchTogether } from '../elasticsearch/requestSize.server';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
+import { documentsIndex } from '../fields/tabs';
 import compileQuery from '../indices/documents/compileQuery.server';
 import resolveQuery from '../indices/resolveQuery.server';
 import type { ResolvedQuery } from '../indices/resolvedQuery';
 
-const documents = 'documents';
 
 const cached = createTimedCache({ maxAge: oneHour, maxEntries: 5000, maxKeyLength: 300 });
 
@@ -42,7 +42,7 @@ async function countAll(elastic: Client, sources: string[], known?: ResolvedQuer
   if (countable.length === 0) {
     return sources.map(() => 0);
   }
-  const responses = await searchTogether(elastic, countable.map(({ query }) => [{ index: documents }, { size: 0, track_total_hits: true, query }]));
+  const responses = await searchTogether(elastic, countable.map(({ query }) => [{ index: documentsIndex }, { size: 0, track_total_hits: true, query }]));
   const counts = sources.map(() => 0);
   countable.forEach(({ index }, position) => {
     counts[index] = toTotal(responses[position]);

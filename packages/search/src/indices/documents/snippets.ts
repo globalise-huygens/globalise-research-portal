@@ -31,6 +31,12 @@ export const snippetSize = 200;
 export const hitStart = '\uE000';
 export const hitEnd = '\uE001';
 
+// As far into a translation as the index marks hits: one character under what it reads of a text
+// to mark it (`index.highlight.max_analyzed_offset`). Without it a search fails on the part of the
+// index that has a translation of more than a million characters among its hits, and loses the
+// results of that part. The text of a document is not read again to be marked, and has no limit
+const maxMarkedTranslation = 999_999;
+
 /**
  * What the index is asked to mark, for at most `count` snippets of each text of a document: its
  * own text and, when the index has it, its English translation. The index marks each with the
@@ -48,7 +54,12 @@ export function toSnippetHighlight(count: number, translationField?: string): Se
 /** What the index is asked for at most `count` snippets of the translation, when it has it, with its hits marked */
 export function toTranslationHighlight(count: number, translationField?: string): Record<string, SearchHighlightField> {
   return translationField
-    ? { [translationField]: { number_of_fragments: count, fragment_size: snippetSize, pre_tags: [hitStart], post_tags: [hitEnd] } }
+    ? {
+      [translationField]: {
+        number_of_fragments: count, fragment_size: snippetSize, pre_tags: [hitStart], post_tags: [hitEnd],
+        max_analyzed_offset: maxMarkedTranslation,
+      },
+    }
     : {};
 }
 

@@ -1,7 +1,7 @@
 import { escapePattern, type AnyQuery, type EntityQuery, type FieldQuery, type TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elastic/elasticsearch/api/types';
-import { eventTypes, findAnnotationType, findEventTypes } from '../../fields/annotationTypes';
-import { type DocumentsSearch, type FieldDefinition, findField, toFieldName } from '../../fields/fieldRegistry';
+import { eventTypes, findAnnotationType, findEventTypes, toAnnotationToken } from '../../fields/annotationTypes';
+import { type DocumentsSearch, findField, toFieldName } from '../../fields/fieldRegistry';
 import { overlapsYears } from '../../elasticsearch/yearRange';
 import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery } from '../queryParts';
 import { canSearchAny, isOwnRecord, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
@@ -12,8 +12,6 @@ export type CompileOptions = {
   resolved?: ResolvedQuery;
   // The selected spelling variants per plain word of the query
   expansions?: Record<string, string[]>;
-  // The fields of the query language; those of the field registry unless given
-  findField?: (name: string) => FieldDefinition | undefined;
 };
 
 type Query = QueryDslQueryContainer;
@@ -33,8 +31,9 @@ const noConcepts: ResolvedConcepts = { ids: [], withNarrower: [] };
  * comes from the field registry.
  *
  * The text with its annotations is in `annotatedText`. An annotation is indexed as tokens at the
- * positions of its words (`type:Place`, `placeId:GLOB2_894`, `personId:<concept id>`), so "inside an
- * annotation", "near" and NOT IN are `intervals` queries on that one field.
+ * position of each of its words (`ner:Place`, `event:Payment`, `placeId:GLOB2_894`,
+ * `personId:<concept id>`), so "inside an annotation", "near" and NOT IN are `intervals` queries
+ * on that one field.
  */
 export default function compileQuery(query: TreeQuery, options: CompileOptions = {}): Query {
   return new Compiler(options).query(query, { field: annotatedText, expand: true });
@@ -43,12 +42,15 @@ export default function compileQuery(query: TreeQuery, options: CompileOptions =
 class Compiler {
   private readonly resolved: ResolvedQuery;
   private readonly expansions: Map<string, string[]>;
-  private readonly searchOf: (field: string) => DocumentsSearch | undefined;
 
-  constructor({ resolved = nothingResolved, expansions = {}, findField: find = findField }: CompileOptions) {
+  constructor({ resolved = nothingResolved, expansions = {} }: CompileOptions) {
     this.resolved = resolved;
-    this.searchOf = (field) => find(field)?.search.documents;
     this.expansions = new Map(Object.entries(expansions).map(([term, variants]) => [term.toLowerCase(), variants]));
+  }
+
+  // How the registry says the documents search a field
+  private searchOf(field: string): DocumentsSearch | undefined {
+    return findField(field)?.search.documents;
   }
 
   query(query: TreeQuery, scope: Scope): Query {
@@ -189,7 +191,7 @@ class Compiler {
       case 'keyword':
         return this.metadataQuery(query.field, clause);
       case 'translation':
-        return search.available ? this.query(clause, { field: search.field, expand: false }) : noMatch;
+        return this.query(clause, { field: search.field, expand: false });
       // `year:` is a query node of its own
       case 'years':
         return noMatch;
@@ -228,7 +230,7 @@ class Compiler {
         return anyOf(leaves(clause).map((value) => (value.kind === 'text' && value.pattern
           ? { wildcard: { pattern: `${search.key}:${value.pattern}`, analyzer: 'keyword' } }
           : token(`${search.key}:${textOf(value)}`))));
-      // The page says that translations can't be searched yet (queryMessages.ts)
+      // The translation is another text: the parser reports it inside ( … )~N and after NOT IN
       case 'translation':
         return nowhere;
       default:
@@ -319,8 +321,9 @@ class Compiler {
         return { bool: { must: [{ exists: { field: search.field } }], must_not: [{ term: { [search.field]: '' } }] } };
       case 'years':
         return { exists: { field: search.start } };
+      // Any word: 1,090 documents have an empty translation, which the index counts as a value
       case 'translation':
-        return search.available ? { exists: { field: search.field } } : noMatch;
+        return { wildcard: { [search.field]: { value: '*' } } };
       case 'concept':
         return search.anyAnnotationType
           ? typeTerm(search.anyAnnotationType)
@@ -332,7 +335,7 @@ class Compiler {
 
   private anyInterval(query: AnyQuery): Interval {
     const search = this.searchOf(query.field);
-    // The page says which "any" can't be searched, and that translations can't yet (queryMessages.ts)
+    // The page says which "any" can't be searched (queryMessages.ts); the translation is another text
     if (!search || !canSearchAny(search) || search.by === 'translation') {
       return nowhere;
     }
@@ -390,14 +393,14 @@ function keywordQuery(field: string, match: 'exact' | 'contains', value: PillVal
     : { term: { [field]: { value: text, case_insensitive: true } } };
 }
 
-const typeTerm = (annotationType: string): Query => ({ term: { [annotatedText]: { value: `type:${annotationType}` } } });
+const typeTerm = (annotationType: string): Query => ({ term: { [annotatedText]: { value: toAnnotationToken(annotationType) } } });
 
 // An annotation token, which is one exact token in the text
 const token = (value: string): Interval => ({ match: { query: value, analyzer: 'keyword' } });
-const typeToken = (annotationType: string): Interval => token(`type:${annotationType}`);
+const typeToken = (annotationType: string): Interval => token(toAnnotationToken(annotationType));
 
 // A token that no text has
-const nowhere = token('type:');
+const nowhere = token('ner:');
 
 function anyOf(intervals: Interval[]): Interval {
   if (intervals.length === 0) {

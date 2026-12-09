@@ -17,9 +17,9 @@ describe(getQueryMessages.name, () => {
     expect(messages('')).toEqual({ errors: [], notices: [] });
   });
 
-  it('says that translations are not searchable yet', () => {
-    expect(messages('translation:((pepper cloves)~5) place:Batavia').errors).toEqual(['Translations are not searchable yet.']);
-    expect(messages('translation:* place:Batavia').errors).toEqual(['Translations are not searchable yet.']);
+  it('has nothing to say about a search in the translations', () => {
+    expect(messages('translation:((pepper cloves)~5) place:Batavia')).toEqual({ errors: [], notices: [] });
+    expect(messages('translation:* place:Batavia')).toEqual({ errors: [], notices: [] });
   });
 
   it('says how a polity is searched, with its name', () => {

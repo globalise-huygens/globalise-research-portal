@@ -7,7 +7,7 @@ import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './el
 import { allHitsOfText, locateDocumentHits } from './documentHits.server';
 import { toDocumentSnippets } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
-import { searchTimeout, toTimeoutMessage } from './searchMessages';
+import { failIfNotWhole, searchTimeout, toTimeoutMessage } from './searchMessages';
 import { createTimedCache } from './timedCache';
 import { toTranslationSnippet } from './toTranslationSnippet';
 import { findTranslationField } from '../fields/fieldRegistry';
@@ -59,6 +59,7 @@ const documentSnippets = createServerFn({ method: 'POST' })
     if (found.timed_out) {
       throw new Error(toTimeoutMessage(data.query));
     }
+    failIfNotWhole(found);
     const [hit] = found.hits.hits;
     const highlight = hit?.highlight ?? {};
     const ofTranslation = translationField ? highlight[translationField] ?? [] : [];

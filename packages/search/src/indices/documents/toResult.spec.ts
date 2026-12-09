@@ -8,8 +8,8 @@ const source = {
   settlement: 'Malakka',
   scanCount: 16,
   archiveDescription: 'NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • 1557 1695 IIIII. Vijftiende boek',
-  startDate: '1694-02-11',
-  endDate: '1694-02-11',
+  dateBegin: '1694-02-11',
+  dateEnd: '1694-02-11',
 };
 const hit = (changes: object = {}, highlight?: Record<string, string[]>) =>
   ({ _index: 'documents', _id: '1', _source: { ...source, ...changes }, highlight });
@@ -33,11 +33,11 @@ describe(toDocumentResult.name, () => {
   });
 
   it('shows the year of a document that is dated to a year', () => {
-    expect(toDocumentResult(hit({ startDate: '1736-01-01', endDate: '1736-12-31' })).period).toEqual(['1736']);
+    expect(toDocumentResult(hit({ dateBegin: '1736-01-01', dateEnd: '1736-12-31' })).period).toEqual(['1736']);
   });
 
   it('leaves out what a document does not have', () => {
-    const result = toDocumentResult(hit({ settlement: '', scanCount: undefined, archiveDescription: undefined, startDate: undefined, endDate: undefined }));
+    const result = toDocumentResult(hit({ settlement: '', scanCount: undefined, archiveDescription: undefined, dateBegin: undefined, dateEnd: undefined }));
 
     expect(result).toMatchObject({ period: [], subline: [], archive: [], shownSnippets: 0 });
   });

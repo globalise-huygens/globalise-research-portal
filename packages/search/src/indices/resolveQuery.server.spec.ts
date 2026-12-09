@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../fields/fieldRegistry';
+import { documentsIndex } from '../fields/tabs';
 import resolveQuery from './resolveQuery.server';
 
 type Request = { index: string; query?: object; aggs?: object };
@@ -43,9 +44,14 @@ describe(resolveQuery.name, () => {
     const { concepts } = await resolve(elastic, 'profession:officier');
 
     expect(concepts['profession|text|officier']).toEqual({ ids: ['officer'], withNarrower: ['officer', 'captain', 'sea-captain'] });
+    // From the documents, and from the persons: the index of 9 December has no ways to the occupations of a document
     expect(search.mock.calls[1][0]).toMatchObject({
-      index: 'documents',
+      index: documentsIndex,
       aggs: { paths: { terms: { field: 'professionIdPaths.tree', include: '.*(officer).*' } } },
+    });
+    expect(search.mock.calls[2][0]).toMatchObject({
+      index: 'person-objects',
+      aggs: { paths: { terms: { field: 'personOccupation.tree', include: '.*(officer).*' } } },
     });
   });
 

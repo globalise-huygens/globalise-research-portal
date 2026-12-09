@@ -6,12 +6,12 @@ import { shownSnippets } from './snippets';
 const archiveSeparator = '•';
 
 export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearchResult {
-  const { identifier, name, title, settlement, scanCount, archiveDescription = '', startDate, endDate } = hit._source!;
+  const { identifier, name, title, settlement, scanCount, archiveDescription = '', dateBegin, dateEnd } = hit._source!;
   return {
     id: identifier,
     type: 'document',
     title,
-    period: toPeriod(startDate, endDate),
+    period: toPeriod(dateBegin, dateEnd),
     subline: [
       ...(scanCount ? [`${scanCount} ${scanCount === 1 ? 'scan' : 'scans'}`] : []),
       ...(settlement ? [settlement] : []),

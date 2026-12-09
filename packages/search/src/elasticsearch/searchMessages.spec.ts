@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getQuery } from '@knaw-huc/searchfield';
-import { isSearchMessage, searchTooSlowMessage, toTimeoutMessage, wildcardTooBroadMessage } from './searchMessages';
+import { failIfNotWhole, isSearchMessage, searchTooSlowMessage, toTimeoutMessage, wildcardTooBroadMessage } from './searchMessages';
 
 const query = (source: string) => getQuery(source).query ?? undefined;
 
@@ -21,5 +21,18 @@ describe(isSearchMessage.name, () => {
     expect(isSearchMessage(new Error(wildcardTooBroadMessage))).toBe(true);
     expect(isSearchMessage(new Error('search_phase_execution_exception'))).toBe(false);
     expect(isSearchMessage(wildcardTooBroadMessage)).toBe(false);
+  });
+});
+
+describe(failIfNotWhole.name, () => {
+  it('takes an answer of every part of the index', () => {
+    expect(() => failIfNotWhole({ _shards: { failed: 0 } })).not.toThrow();
+  });
+
+  it('fails for an answer that a part of the index did not give, with the reason', () => {
+    const shards = { failed: 1, failures: [{ reason: { reason: 'The length [2129534] of field [translation] exceeds the limit' } }] };
+
+    expect(() => failIfNotWhole({ _shards: shards })).toThrow('A part of the index failed: The length [2129534] of field [translation] exceeds the limit');
+    expect(() => failIfNotWhole({ _shards: { failed: 2 } })).toThrow('A part of the index failed: unknown reason');
   });
 });

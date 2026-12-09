@@ -14,7 +14,6 @@ describe(getQueryErrors.name, () => {
   });
 
   it('has what the documents index can’t search', () => {
-    expect(messages('translation:(pepper)')).toEqual(['Translations are not searchable yet.']);
     expect(messages('event:feest')).toEqual(['“feest” is not an event type or an event category.']);
   });
 

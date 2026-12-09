@@ -129,21 +129,19 @@ describe('the worked examples of #122', () => {
     await expect(page.getByText(/marriage/i).first()).toBeVisible();
   });
 
-  it('letters from Ternate that mention slaves: each part finds documents, and the query as a whole is searched', async ({ page }) => {
+  it('letters from Ternate that mention slaves: the query as a whole finds documents, and so does each part', async ({ page }) => {
     await searchFromBar(page, 'doctype:letter settlement:Ternate slav*');
 
-    // 24 documents have a document type in the index, none of them from Ternate: the query is
-    // read and searched, and says that it finds nothing
     await expect(queryProblems(page)).toHaveCount(0);
     await expect(queryReading(page)).toHaveText('Documents with the document type “letter”, the settlement “Ternate” and words starting with “slav”');
-    await expect(page.getByTestId('no-results')).toHaveText('No documents found.');
+    await expect(results(page)).toHaveCount(10);
+    await expect(marks(page).first()).toHaveText(/^slav/i);
+    await expect(results(page).first()).toContainText('Ternate');
 
     await search(page, 'doctype:letter');
     await expect(results(page)).toHaveCount(10);
 
     await search(page, 'settlement:Ternate slav*');
     await expect(results(page)).toHaveCount(10);
-    await expect(marks(page).first()).toHaveText(/^slav/i);
-    await expect(results(page).first()).toContainText('Ternate');
   });
 });

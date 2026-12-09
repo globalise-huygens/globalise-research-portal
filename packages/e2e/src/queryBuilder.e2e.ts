@@ -471,7 +471,7 @@ describe('query builder', () => {
     // The wording for a finger is for a screen without a pointer
     await expect(detail(page).getByText('Tap an item')).toBeHidden();
     await expect(detail(page)).toContainText('A keyword is searched in all of the text. A mention is what is tagged in it');
-    for (const item of items.filter((label) => !label.startsWith('translation'))) {
+    for (const item of items) {
       await menuItem(page, item).focus();
 
       // A thing is told about as its field is written
@@ -516,17 +516,16 @@ describe('query builder', () => {
     expect(await textOf(page)).toBe('slav*');
   });
 
-  it('shows the translation as not searchable yet, and leaves the bar as it is', async ({ page }) => {
+  it('writes the translation with its brackets, for the words to search in it', async ({ page }) => {
     await openMenu(page);
     const translation = menuItem(page, 'translation:( … )');
 
-    await expect(translation).toHaveAttribute('aria-disabled', 'true');
     await translation.focus();
     await page.keyboard.press('Enter');
+    await page.keyboard.type('pepper cloves');
 
-    await expect(detail(page)).toContainText('Translations are not searchable yet.');
-    await expect(detail(page).getByRole('button')).toBeHidden();
-    await expect(searchField(page)).toHaveText('');
+    expect(await textOf(page)).toBe('translation:(pepper cloves)');
+    await expect(detail(page).getByRole('button', { name: 'Try translation:(pepper cloves)' })).toBeVisible();
   });
 
   it('links to the search guide', async ({ page }) => {

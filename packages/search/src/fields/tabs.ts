@@ -38,7 +38,17 @@ export type TabDefinition = {
   archiveOrder?: { number: string; within: string };
 };
 
-const recordDates = { begin: 'dateBegin', end: 'dateEnd' };
+/**
+ * The index of the documents: the one of 9 December 2026, with a token per word for its annotations
+ * (`ner:Place`, `event:Payment`), the translations and the document types. The alias `documents`
+ * stays on the index before it until the portal is ready for this one, and a next version is
+ * announced (DECISIONS.md, decision 353): this is the one name to change, to that version or back
+ * to the alias.
+ */
+export const documentsIndex = 'annotated-documents.2026.12.09';
+
+// Every index holds the dates of a document or record in the same two fields
+const dates = { begin: 'dateBegin', end: 'dateEnd' };
 
 /**
  * The tabs of the search results (glob-portal-infomodel#141): the object types that the reference
@@ -47,14 +57,14 @@ const recordDates = { begin: 'dateBegin', end: 'dateEnd' };
  */
 export const tabDefinitions: Record<Tab, TabDefinition> = {
   documents: {
-    label: 'Documents', results: 'documents', icon: 'document', index: 'documents',
-    dates: { begin: 'startDate', end: 'endDate' },
+    label: 'Documents', results: 'documents', icon: 'document', index: documentsIndex,
+    dates,
     // The name of a document has its inventory number and its first scan: the order in a volume
     archiveOrder: { number: 'inventoryNumber', within: 'name' },
   },
   persons: {
     label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',
-    dates: recordDates,
+    dates,
     // The dates of a person are those of what the sources say of them: mostly when they held an
     // occupation or status, so when they appear in the archive. Not when they lived
     datesLabel: 'active',
@@ -70,7 +80,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   },
   ships: {
     label: 'Ships', results: 'ships', icon: 'ship', index: 'ship-objects',
-    dates: recordDates,
+    dates,
     // The index has few of the dates of a ship: not its wreck, and not its voyages, which are
     // records of their own. The years are the first and the last of all of them, read from the records
     datesLabel: 'active',
@@ -81,7 +91,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   // Of the two indexes with organisations, this one has the records as the other object indexes have them
   organisations: {
     label: 'Organisations', results: 'organisations', icon: 'organisation', index: 'organization-objects',
-    dates: recordDates,
+    dates,
     datesLabel: 'active',
     globe: 'place',
     details: ['organizationClassification'],
@@ -90,7 +100,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     label: 'Polities & rulers', results: 'polities', icon: 'polity', index: 'polity-objects',
     // `related` has the names of the rulers of a polity
     alsoNamed: 'related',
-    dates: recordDates,
+    dates,
     globe: 'place',
     details: ['polityType'],
   },
@@ -98,7 +108,7 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
   concepts: { label: 'Concepts', results: 'concepts', icon: 'concept', index: 'thesaurus-objects', otherNames: true },
   conversions: {
     label: 'Conversions', results: 'conversions', icon: 'conversion', index: 'conversion-objects',
-    dates: recordDates,
+    dates,
     globe: 'place',
   },
 };

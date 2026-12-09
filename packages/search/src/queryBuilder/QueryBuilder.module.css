@@ -210,12 +210,6 @@
             outline: 2px solid var(--color-ring, #29bfcc);
             outline-offset: -2px;
         }
-
-        &[aria-disabled="true"] {
-            background: transparent;
-            color: var(--color-neutral-300, #b3b3b3);
-            cursor: default;
-        }
     }
 
     /* The second level: the fields of a thing, the ways to search with a field, and its values as a tree */

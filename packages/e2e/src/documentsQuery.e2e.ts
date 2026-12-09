@@ -1,9 +1,10 @@
 import { expect, test as it, type Locator, type Page } from '@playwright/test';
-import { facetCount as countOf, facetValue, queryProblems, results, snippets } from './searchPage.ts';
+import { facetCount as countOf, facetValue, queryProblems, results, snippets, tabCount } from './searchPage.ts';
 
 const describe = it.describe;
 
 const marks = (page: Page): Locator => snippets(page).locator('mark');
+const toNumber = (count: string) => Number(count.replace(/\D/g, ''));
 
 async function searchFor(page: Page, query: string, urlParams = '') {
   await page.goto(`/search?q=${encodeURIComponent(query)}${urlParams}`);
@@ -20,11 +21,18 @@ describe('documents query', () => {
     await expect(marks(page).first()).toHaveText(/javaans/i);
   });
 
-  it('says that translations are not searchable yet, instead of failing', async ({ page }) => {
+  it('searches the English translation, with the rest of the query in the original', async ({ page }) => {
     await searchFor(page, 'translation:((pepper cloves)~5) place:Batavia');
 
-    await expect(queryProblems(page)).toContainText('Translations are not searchable yet.');
-    await expect(results(page)).toHaveCount(0);
+    await expect(queryProblems(page)).toHaveCount(0);
+    await expect(results(page)).toHaveCount(10);
+    await expect(marks(page).first()).toHaveText(/^(pepper|cloves)$/i);
+    const found = await tabCount(page, 'Documents');
+
+    // A document that has a translation: all but the few whose translation is empty
+    await searchFor(page, 'translation:* place:Batavia');
+    await expect(results(page)).toHaveCount(10);
+    expect(toNumber(await tabCount(page, 'Documents'))).toBeGreaterThan(50 * toNumber(found));
   });
 
   it('says how a polity is searched, and finds place mentions with its names', async ({ page }) => {

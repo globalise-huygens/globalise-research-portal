@@ -1,6 +1,6 @@
 import type { EntityType } from '@globalise/design';
 import type { QueryField } from '@knaw-huc/searchfield';
-import type { RecordsTab, Tab } from './tabs';
+import { documentsIndex, type RecordsTab, type Tab } from './tabs';
 
 /** The reference indexes with the records of persons, places, ships, organisations and polities */
 export type RecordIndex = 'person-objects' | 'place-objects' | 'ship-objects' | 'organization-objects' | 'polity-objects';
@@ -10,13 +10,14 @@ export type RecordIndex = 'person-objects' | 'place-objects' | 'ship-objects' | 
  * documents name a concept by its id alone, the records with `thesaurus:` before it
  */
 export type ConceptPaths = {
-  index: 'documents' | 'person-objects';
+  index: typeof documentsIndex | 'person-objects';
   field: string;
 };
 
 /**
  * How the Documents index searches a field. The annotations of the text are in `annotatedText`,
- * at the positions of their words: `type:Place`, `placeId:GLOB2_894`, `personId:<concept id>`.
+ * as tokens at each of their words: `ner:Place`, `event:Payment` (`toAnnotationToken`),
+ * `placeId:GLOB2_894`, `personId:<concept id>`.
  */
 export type DocumentsSearch =
   // The value as words inside an annotation of this type. A picked record is found by its id in the
@@ -43,8 +44,8 @@ export type DocumentsSearch =
   | { by: 'keyword'; field: string; match: 'exact' | 'contains'; picked?: string }
   // Documents whose dates overlap the years
   | { by: 'years'; start: string; end: string }
-  // The English translation. `available` goes to true when the index has the field
-  | { by: 'translation'; field: string; available: boolean }
+  // The words of the value in the English translation of the document, which has no annotations
+  | { by: 'translation'; field: string }
   // The earlier query language: `type:place`, and `placeId:GLOB2_894`
   | { by: 'annotationType' }
   | { by: 'token'; key: string };
@@ -121,14 +122,14 @@ export type FieldDefinition = QueryField & {
   search: { documents?: DocumentsSearch } & Partial<Record<RecordsTab, RecordsSearch>>;
 };
 
-const occupationsOfDocuments: ConceptPaths = { index: 'documents', field: 'professionIdPaths.tree' };
+const occupationsOfDocuments: ConceptPaths = { index: documentsIndex, field: 'professionIdPaths.tree' };
 const occupationsOfPersons: ConceptPaths = { index: 'person-objects', field: 'personOccupation.tree' };
-const typesOfDocuments: ConceptPaths = { index: 'documents', field: 'documentTypeIdPaths.tree' };
+const typesOfDocuments: ConceptPaths = { index: documentsIndex, field: 'documentTypeIdPaths.tree' };
 const statusesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personStatus.tree' };
 const identitiesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personIdentity.tree' };
 
-// The object indexes hold the dates of a record in the same two fields
-const recordYears: RecordsSearch = { by: 'years', start: 'dateBegin', end: 'dateEnd' };
+// Every index holds the dates of a document or record in the same two fields
+const recordYears = { by: 'years', start: 'dateBegin', end: 'dateEnd' } as const;
 const recordName: RecordsSearch = { by: 'name' };
 const ownRecord: RecordsSearch = { by: 'record' };
 // The records of every object type but the places and the concepts name the places they have to do
@@ -164,9 +165,12 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     explanation: 'An occupation of a person. Pick a suggestion for the occupation or a whole group of them: narrower occupations are included.',
     example: 'profession:koopman',
     search: {
+      // The index of 9 December 2026 has no ways to the occupations of a document
+      // (`professionIdPaths` is empty), so the occupations below one are read from the persons
+      // too, as those of a status are. The field is asked as before, for an index that fills it
       documents: {
-        by: 'concept', paths: ['professionIdPaths'], token: 'personId', narrower: [occupationsOfDocuments],
-        anyAnnotationType: 'Person',
+        by: 'concept', paths: ['professionIdPaths'], token: 'personId',
+        narrower: [occupationsOfDocuments, occupationsOfPersons], anyAnnotationType: 'Person',
       },
       persons: { by: 'concept', paths: ['personOccupation.tree'] },
       concepts: conceptItself,
@@ -310,7 +314,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     search: {
       documents: {
         by: 'concept', paths: ['professionIdPaths', 'documentTypeIdPaths'], token: 'personId',
-        narrower: [occupationsOfDocuments, statusesOfPersons, identitiesOfPersons],
+        narrower: [occupationsOfDocuments, occupationsOfPersons, statusesOfPersons, identitiesOfPersons],
       },
       persons: { by: 'concept', paths: ['personOccupation.tree', 'personStatus.tree', 'personIdentity.tree', 'personRelation.tree'] },
       concepts: conceptItself,
@@ -364,7 +368,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     explanation: 'A year, or a period as 1680-1690: the documents and records whose dates overlap it.',
     example: 'year:1680-1690',
     search: {
-      documents: { by: 'years', start: 'startDate', end: 'endDate' },
+      documents: recordYears,
       // The places and the concepts have no dates
       persons: recordYears,
       ships: recordYears,
@@ -375,7 +379,7 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'doctype', aliases: ['documenttype'], label: 'Document type', kind: 'metadata', shownAs: 'concept',
-    explanation: 'A type of document, such as a letter. Few documents have a type in the index yet.',
+    explanation: 'A type of document, such as a letter. Narrower types are included.',
     example: 'doctype:letter',
     search: {
       documents: { by: 'concept', paths: ['documentTypeIdPaths'] },
@@ -405,14 +409,13 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     suggest: { heading: 'Settlements', from: 'values', field: 'settlement' },
   },
 
-  // The English translation (#122, section 1.6). The index has no field for it yet (2 December 2026):
-  // `translation` is the name this code assumes. When the field is there, give it its name and set
-  // `available` to true
+  // The English translation (#122, section 1.6): a machine translation of every document, as one
+  // text in the index since 9 December 2026
   {
     name: 'translation', label: 'English translation', kind: 'translation',
     explanation: 'Words in the English translation of a document. What is between the brackets is searched in the translation, the rest of the query in the original.',
     example: 'translation:(pepper cloves)',
-    search: { documents: { by: 'translation', field: 'translation', available: false } },
+    search: { documents: { by: 'translation', field: 'translation' } },
   },
 
   // The fields of the earlier query language, so that old links keep working
@@ -440,10 +443,10 @@ export function findField(name: string): FieldDefinition | undefined {
   return fieldsByName.get(name);
 }
 
-/** The field of the documents index with the English translation, once the index has it */
+/** The field of the documents index with the English translation */
 export function findTranslationField(): string | undefined {
   const search = findField('translation')?.search.documents;
-  return search?.by === 'translation' && search.available ? search.field : undefined;
+  return search?.by === 'translation' ? search.field : undefined;
 }
 
 /**

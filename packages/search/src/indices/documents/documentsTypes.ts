@@ -21,6 +21,6 @@ export type ElasticDocument = {
   scanCount?: number;
   // The levels of the archive above the document, with a bullet between them
   archiveDescription?: string;
-  startDate?: string;
-  endDate?: string;
+  dateBegin?: string;
+  dateEnd?: string;
 };

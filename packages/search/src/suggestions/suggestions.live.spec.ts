@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getQuery } from '@knaw-huc/searchfield';
 import elastic from '../elasticsearch/client.server';
 import { fieldRegistry } from '../fields/fieldRegistry';
+import { documentsIndex } from '../fields/tabs';
 import compileQuery from '../indices/documents/compileQuery.server';
 import resolveQuery from '../indices/resolveQuery.server';
 import findSuggestions from './findSuggestions.server';
@@ -37,7 +38,7 @@ describeLive('suggestions on the live indexes', () => {
       const { query } = getQuery(toPill('person', first.id, first.label), { fields: fieldRegistry });
       const compiled = compileQuery(query!, { resolved: await resolveQuery(elastic, query!) });
 
-      expect(first.documents).toBe((await elastic.count({ index: 'documents', query: compiled! })).count);
+      expect(first.documents).toBe((await elastic.count({ index: documentsIndex, query: compiled! })).count);
     }, timeout);
 
     it('keeps the words of a name together, and falls back to the last word', async () => {
