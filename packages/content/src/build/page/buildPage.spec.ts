@@ -138,6 +138,24 @@ describe(buildPage.name, () => {
     expect(toHtml(page!.tree)).toBe('<p><sup>1</sup></p>');
   });
 
+  it('keeps video controls, source, poster and preload', async () => {
+    const body = '<video controls preload="metadata" '
+      + 'poster="https://example.com/poster.jpg" '
+      + 'src="https://example.com/video.mp4"></video>';
+    const { page } = await buildPage(createSource(createValidMarkdown(body)));
+
+    expect(toHtml(page!.tree)).toBe(`<p>${body}</p>`);
+  });
+
+  it('removes unsafe video URLs, scripts and event handlers', async () => {
+    const body = '<video controls autoplay onerror="alert(1)" '
+      + 'src="javascript:alert(1)" poster="javascript:alert(2)">'
+      + '<script>alert(3)</script></video>';
+    const { page } = await buildPage(createSource(createValidMarkdown(body)));
+
+    expect(toHtml(page!.tree)).toBe('<p><video controls></video></p>');
+  });
+
   it('links footnote references to their footnotes', async () => {
     const source = createSource(createValidMarkdown('A[^1]\n\n[^1]: B'));
     const { page } = await buildPage(source);
