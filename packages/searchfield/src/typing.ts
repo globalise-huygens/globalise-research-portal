@@ -27,15 +27,38 @@ const breaks = ['(', ')', '"', '}', ','];
  * Reads what is being typed from the text before the cursor, and checks the text after it. A name
  * can have spaces, so the words since the last thing that is no word belong together, as does all
  * that follows a field. Null when there is nothing to suggest for: in a phrase, in the middle of a
- * word or of a quoted value, in a word with a wildcard, a `~` or a `^`, or after two spaces.
+ * word or of a quoted value, in a word with a wildcard, a `~` or a `^`, after two spaces, or in
+ * a search in the translation.
  */
 export function getTyping(before: string, fields?: readonly QueryField[], after = ''): Typing | null {
-  if (word.test(after.charAt(0))) {
+  const known = new FieldList(fields);
+  if (word.test(after.charAt(0)) || isInTranslation(before, known)) {
     return null;
   }
   return getContainerTyping(before)
-    ?? getValueTyping(before, after, new FieldList(fields))
+    ?? getValueTyping(before, after, known)
     ?? (isInPhrase(before) ? null : getWordsTyping(before, 0));
+}
+
+// In a search in the translation, `translation:( … )` or `translation:word`: that text has no
+// annotations, so nothing in it is a record, a concept or a field to suggest
+function isInTranslation(before: string, fields: FieldList): boolean {
+  return [...before.matchAll(fieldPrefix)].some((prefix) => {
+    const value = before.slice(prefix.index + prefix[0].length);
+    return fields.find(prefix[2])?.kind === 'translation' && (value.startsWith('(') ? isOpen(value) : !/\s/.test(value));
+  });
+}
+
+// Whether the bracket that a text starts with is not closed in it
+function isOpen(text: string): boolean {
+  let depth = 0;
+  for (const sign of text) {
+    depth += sign === '(' ? 1 : sign === ')' ? -1 : 0;
+    if (depth === 0) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // `NOT IN` is that operator after a term, as the parser reads it; elsewhere it is NOT and the word IN

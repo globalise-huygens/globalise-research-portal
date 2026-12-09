@@ -6,6 +6,7 @@ const fields: QueryField[] = [
   { name: 'person', kind: 'object' },
   { name: 'profession', aliases: ['occupation'], kind: 'property' },
   { name: 'event', kind: 'category' },
+  { name: 'translation', kind: 'translation' },
 ];
 
 // What is typed before the cursor, with the part of the text that a pick replaces. The value of a
@@ -89,6 +90,16 @@ describe(getTyping.name, () => {
     expect(typing('"generale batav')).toBeNull();
     expect(typing('peper "generale missive van batav')).toBeNull();
     expect(typing('"generale missive" batav')).toEqual({ kind: 'words', text: 'batav', covers: 'batav' });
+  });
+
+  it('has nothing in a search in the translation, which has no annotations to suggest', () => {
+    expect(typing('translation:(pep')).toBeNull();
+    expect(typing('translation:(pepper clo')).toBeNull();
+    expect(typing('translation:((pepper cloves)~5 nutm')).toBeNull();
+    expect(typing('paard translation:pep')).toBeNull();
+    // After its brackets the text of the documents is searched again
+    expect(typing('translation:(pepper) batav')).toMatchObject({ kind: 'words', text: 'batav' });
+    expect(typing('translation:(pepper) person:adr')).toMatchObject({ kind: 'value', field: 'person', text: 'adr' });
   });
 
   it('has nothing in the middle of a word', () => {
