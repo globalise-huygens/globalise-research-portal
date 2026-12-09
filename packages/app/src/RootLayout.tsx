@@ -7,6 +7,7 @@ import { SiteFooter } from './SiteFooter.tsx';
 import { SiteNavbar } from './SiteNavbar.tsx';
 import { useErrorToasts } from './useErrorToasts.ts';
 import './index.css';
+import './ObjectCardPage.css';
 import { handle } from '@globalise/common/uri';
 
 export function RootLayout() {

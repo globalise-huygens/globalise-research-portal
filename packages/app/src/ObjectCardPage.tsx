@@ -1,8 +1,7 @@
 import '@globalise/design/styles.css';
-import './ObjectCardPage.css';
 import { useEffect } from 'react';
 import { getRouteApi } from '@globalise/router';
-import { Container, Grid, Spinner } from '@globalise/design';
+import { Container, Grid, PageLoading } from '@globalise/design';
 import { handle } from '@globalise/common/uri';
 import { loadObjectCard, ObjectCardView } from '@globalise/object-card';
 import { useResolveObjectCardRoute } from './share/useResolveObjectCardRoute';
@@ -25,7 +24,9 @@ export function ObjectCardPage() {
       <Container>
         <Grid>
           <div className="slot-content-band">
-            {isResolved ? <ObjectCardView focused={focused}/> : <Spinner label="Loading record"/>}
+            {isResolved
+              ? <ObjectCardView uri={uri} focused={focused}/>
+              : <PageLoading label="Loading record…"/>}
           </div>
         </Grid>
       </Container>
