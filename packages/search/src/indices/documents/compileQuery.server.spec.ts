@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../../fields/fieldRegistry';
+import { hasPart } from '../../elasticsearch/joinedValues';
 import compileQuery, { type CompileOptions } from './compileQuery.server';
 import type { ResolvedQuery } from '../resolvedQuery';
 
@@ -258,20 +259,28 @@ describe('pills', () => {
   });
 
   it('takes a field over the values in its brackets', () => {
-    expect(compile('settlement:(Ternate OR Ambon)')).toEqual({
+    expect(compile('inventory:(1053 OR 1054)')).toEqual({
       bool: {
         should: [
-          { term: { settlement: { value: 'Ternate', case_insensitive: true } } },
-          { term: { settlement: { value: 'Ambon', case_insensitive: true } } },
+          { term: { inventoryNumber: { value: '1053', case_insensitive: true } } },
+          { term: { inventoryNumber: { value: '1054', case_insensitive: true } } },
         ],
         minimum_should_match: 1,
       },
     });
+    expect(compile('settlement:(Ternate OR Ambon)')).toEqual({
+      bool: { should: [hasPart('settlement', 'Ternate', ','), hasPart('settlement', 'Ambon', ',')], minimum_should_match: 1 },
+    });
+  });
+
+  it('finds a settlement also in the documents that were sent from more than one: Batavia,Jambi', () => {
+    expect(compile('settlement:Jambi')).toEqual(hasPart('settlement', 'Jambi', ','));
+    expect(compile('settlement:java*')).toEqual(hasPart('settlement', 'java*', ',', { isPattern: true }));
   });
 
   it('finds a value of a field as it is, regardless of case, or as a part of it', () => {
     expect(compile('inventory:1053')).toEqual({ term: { inventoryNumber: { value: '1053', case_insensitive: true } } });
-    expect(compile('settlement:java*')).toEqual({ wildcard: { settlement: { value: 'java*', case_insensitive: true } } });
+    expect(compile('inventory:105*')).toEqual({ wildcard: { inventoryNumber: { value: '105*', case_insensitive: true } } });
     expect(compile('archive:"kamer zeeland"')).toEqual({
       wildcard: { archiveDescription: { value: '*kamer zeeland*', case_insensitive: true } },
     });
@@ -279,6 +288,16 @@ describe('pills', () => {
 
   it('finds a picked part of the archive, from the archive facet, by its path', () => {
     expect(compile('@{archive|a%7Cb%7Cc|Deel II Kamer Zeeland}')).toEqual({ term: { 'eadIdPaths.tree': 'a|b|c' } });
+  });
+
+  it('finds a language by its code, however it is written: by its English name or by the code itself', () => {
+    const french = { term: { language: { value: 'fra', case_insensitive: true } } };
+    expect(compile('language:French')).toEqual(french);
+    expect(compile('language:fra')).toEqual(french);
+    expect(compile('language:"Literary Chinese"')).toEqual({ term: { language: { value: 'lzh', case_insensitive: true } } });
+    expect(compile('language:*')).toEqual({
+      bool: { must: [{ exists: { field: 'language' } }], must_not: [{ term: { language: '' } }] },
+    });
   });
 
   it('finds "any" of a metadata field as the documents with a value in it', () => {

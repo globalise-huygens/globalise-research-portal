@@ -50,7 +50,7 @@ async function countedTab(page: Page, label: string): Promise<number> {
 
 // The facets of each tab, in their order (fields/facets.ts; DECISIONS.md lists the ones that are left out)
 const facetsOfTabs = {
-  documents: ['Date', 'Archive', 'Document type'],
+  documents: ['Date', 'Archive', 'Document type', 'Settlement', 'Language'],
   persons: ['Date', 'Place', 'Occupation', 'Status', 'Identity', 'Relation', 'Polity', 'Map'],
   places: ['Place type', 'Place', 'Country', 'Map'],
   ships: ['Date', 'Place', 'Ship type', 'Owner', 'Voyage departure place', 'Voyage arrival place', 'Map'],
@@ -90,6 +90,30 @@ describe('facets', () => {
           expect(shown.filter((value) => looksLikeId.test(value)), `${tab}: ${label}`).toEqual([]);
         }
       }
+    });
+
+    it('filters the documents by the settlement they were sent from and by their language, and adds each to the search', async ({ page }) => {
+      await open(page, '/search?q=slav*');
+
+      // A settlement by its name, a language by its English name and not by its code
+      expect(await facetValueLabels(page, 'Settlement')).toContain('Ternate');
+      const languages = await facetValueLabels(page, 'Language');
+      expect(languages[0]).toBe('Dutch');
+      expect(languages).toContain('French');
+      expect(languages).not.toContain('fra');
+
+      const french = facetValue(page, 'Language', 'French');
+      const count = await facetCount(french);
+      await tick(french);
+      await expectUrlParams(page, { language: 'fra' });
+      await expect(resultRange(page)).toContainText(`of ${count.toLocaleString('en-US')} documents`);
+
+      await addToSearch(facetValue(page, 'Settlement', 'Ternate')).click();
+      await expectUrlParams(page, { q: 'slav* settlement:Ternate', language: 'fra' });
+      await expect(results(page).first()).toContainText('Ternate');
+
+      await addToSearch(facetValue(page, 'Language', 'French')).click();
+      await expectUrlParams(page, { q: 'slav* settlement:Ternate language:French', language: null });
     });
 
     it('names the owners of ships and the rulers of polities: an organisation by its label, a person by a name', async ({ page }) => {

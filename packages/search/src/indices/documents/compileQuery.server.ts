@@ -2,6 +2,7 @@ import { escapePattern, type AnyQuery, type EntityQuery, type FieldQuery, type T
 import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elastic/elasticsearch/api/types';
 import { eventTypes, findAnnotationType, findEventTypes, toAnnotationToken } from '../../fields/annotationTypes';
 import { type DocumentsSearch, findField, toFieldName } from '../../fields/fieldRegistry';
+import { hasPart } from '../../elasticsearch/joinedValues';
 import { overlapsYears } from '../../elasticsearch/yearRange';
 import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery } from '../queryParts';
 import { canSearchAny, isOwnRecord, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
@@ -205,7 +206,7 @@ class Compiler {
       case 'text':
         return this.query(clause, { field: search.field, expand: false });
       case 'keyword':
-        return distribute(clause, (value) => keywordQuery(search.field, search.match, value));
+        return distribute(clause, (value) => keywordQuery(search, value));
       default:
         return noMatch;
     }
@@ -252,7 +253,7 @@ class Compiler {
       // By its id where the index has one, as a part of the archive has; else by its label
       return search.picked
         ? { term: { [search.picked]: query.id } }
-        : keywordQuery(search.field, search.match, toPillValue(query)!);
+        : keywordQuery(search, toPillValue(query)!);
     }
     return { intervals: { [annotatedText]: this.pickedInterval(query) } };
   }
@@ -383,11 +384,18 @@ function eventTypesOf(value: PillValue): string[] {
   return findEventTypes(labelOf(value)) ?? [];
 }
 
-function keywordQuery(field: string, match: 'exact' | 'contains', value: PillValue): Query {
-  if (value.kind === 'text' && value.pattern) {
-    return { wildcard: { [field]: { value: value.pattern, case_insensitive: true } } };
+function keywordQuery(
+  { field, match, toValue = (written) => written, separator }: Extract<DocumentsSearch, { by: 'keyword' }>,
+  value: PillValue,
+): Query {
+  const pattern = value.kind === 'text' ? value.pattern : undefined;
+  if (separator !== undefined) {
+    return hasPart(field, pattern ?? toValue(labelOf(value)), separator, { isPattern: pattern !== undefined });
   }
-  const text = labelOf(value);
+  if (pattern) {
+    return { wildcard: { [field]: { value: pattern, case_insensitive: true } } };
+  }
+  const text = toValue(labelOf(value));
   return match === 'contains'
     ? { wildcard: { [field]: { value: `*${escapePattern(text)}*`, case_insensitive: true } } }
     : { term: { [field]: { value: text, case_insensitive: true } } };

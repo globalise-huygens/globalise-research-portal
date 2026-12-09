@@ -1,7 +1,7 @@
 export type Facet = {
   key: string,
   label: string,
-  type: 'hierarchy' | 'range',
+  type: 'hierarchy' | 'range' | 'list',
 };
 
 export const facets = [
@@ -17,6 +17,14 @@ export const facets = [
     key: 'document_type',
     label: 'Document type',
     type: 'hierarchy',
+  }, {
+    key: 'settlement',
+    label: 'Settlement',
+    type: 'list',
+  }, {
+    key: 'language',
+    label: 'Language',
+    type: 'list',
   },
 ] as const satisfies readonly Facet[];
 

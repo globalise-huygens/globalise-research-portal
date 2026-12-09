@@ -1,5 +1,6 @@
 import type { EntityType } from '@globalise/design';
 import type { QueryField } from '@knaw-huc/searchfield';
+import { toLanguageCode } from './languages';
 import { documentsIndex, type RecordsTab, type Tab } from './tabs';
 
 /** The reference indexes with the records of persons, places, ships, organisations and polities */
@@ -40,8 +41,14 @@ export type DocumentsSearch =
   // The words of the value in a text field of the document
   | { by: 'text'; field: string }
   // The value as it is in a field, regardless of case; `contains` for a value that is part of the field.
-  // A picked value is found by its id in the field `picked`
-  | { by: 'keyword'; field: string; match: 'exact' | 'contains'; picked?: string }
+  // A picked value is found by its id in the field `picked`. `toValue`: what the field holds for a
+  // value as it is written, where that is not the same: the code of a language for its name.
+  // `separator`: the field joins several values with this between them (`Batavia,Surat`), and a
+  // value is found as any of them
+  | {
+    by: 'keyword'; field: string; match: 'exact' | 'contains'; picked?: string; toValue?: (written: string) => string;
+    separator?: string;
+  }
   // Documents whose dates overlap the years
   | { by: 'years'; start: string; end: string }
   // The words of the value in the English translation of the document, which has no annotations
@@ -99,8 +106,8 @@ export type FieldSuggestions = {
   | { from: 'events' }
   // The titles of the documents
   | { from: 'titles' }
-  // The values of a field of the documents
-  | { from: 'values'; field: string }
+  // The values of a field of the documents; with `separator`, the parts of its joined values
+  | { from: 'values'; field: string; separator?: string }
 );
 
 export type FieldDefinition = QueryField & {
@@ -121,6 +128,12 @@ export type FieldDefinition = QueryField & {
   // documents too: the country of a place is in no text
   search: { documents?: DocumentsSearch } & Partial<Record<RecordsTab, RecordsSearch>>;
 };
+
+/**
+ * What the index writes between the settlements of a document that was sent from more than one:
+ * `Batavia,Surat` (733 documents, in 132 combinations of the 35 settlements)
+ */
+export const settlementSeparator = ',';
 
 const occupationsOfDocuments: ConceptPaths = { index: documentsIndex, field: 'professionIdPaths.tree' };
 const occupationsOfPersons: ConceptPaths = { index: 'person-objects', field: 'personOccupation.tree' };
@@ -404,10 +417,17 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   },
   {
     name: 'settlement', label: 'Settlement', kind: 'metadata',
-    explanation: 'The settlement that a document was sent from, such as Batavia or Ternate.',
+    explanation: 'The settlement that a document was sent from, such as Batavia or Ternate. A document of more than one settlement is found by each of them.',
     example: 'settlement:Ternate',
-    search: { documents: { by: 'keyword', field: 'settlement', match: 'exact' } },
-    suggest: { heading: 'Settlements', from: 'values', field: 'settlement' },
+    search: { documents: { by: 'keyword', field: 'settlement', match: 'exact', separator: settlementSeparator } },
+    suggest: { heading: 'Settlements', from: 'values', field: 'settlement', separator: settlementSeparator },
+  },
+  {
+    // The index has the code of a language (`nld`); it is written by its English name or its code
+    name: 'language', label: 'Language', kind: 'metadata',
+    explanation: 'The language of a document, by its English name or its code, such as French or fra. Nearly all documents are Dutch; a document can have more than one language.',
+    example: 'language:French',
+    search: { documents: { by: 'keyword', field: 'language', match: 'exact', toValue: toLanguageCode } },
   },
 
   // The English translation (#122, section 1.6): a machine translation of every document, as one

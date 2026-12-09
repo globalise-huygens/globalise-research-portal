@@ -83,7 +83,7 @@ tags it as a place. Everything below can be combined. "Query language" has the d
 | A concept of the thesaurus, with everything below it | `concept:` | `concept:koopman` |
 | A word where it is not a place (or a person, a ship) | `NOT IN` and the field | `batavia NOT IN place` |
 | Mentions near each other | Fields inside `( … )~N` | `(place:Batavia event:Payment)~5` |
-| Documents by their title, year, type, archive, inventory number or settlement | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | `title:missive year:1680-1690` |
+| Documents by their title, year, type, archive, inventory number, settlement or language | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` `language:` | `title:missive year:1680-1690` |
 
 Three things to remember:
 
@@ -169,6 +169,8 @@ don't care about capitals. A value in brackets is each of its parts: `settlement
 | `doctype:letter` | a letter, or a type of letter below it in the thesaurus. 292,250 of the 337,830 documents have a document type | 181,542 |
 | `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 142,406 |
 | `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 226,263 · 292,250 |
+| `language:French` · `language:fra` | a document in French: by the English name of the language or by its code | 1,700 · 1,700 |
+| `language:French NOT language:Dutch` | a document in French that is not also in Dutch | 102 |
 | `translation:(pepper cloves)` | *pepper* and *cloves* in the English translation of the document (see "Snippets") | 17,387 |
 | `translation:((pepper cloves)~5) place:Batavia` | *pepper* within 5 words of *cloves* in the translation, and Batavia tagged as a place in the original | 2,192 |
 | `translation:*` | a document that has a translation: all but 1,090 | 336,740 |
@@ -199,6 +201,7 @@ Every field of the query language:
 | `archive:` | | these words in the description of the part of the archive it is in | `archive:"kamer zeeland"` |
 | `inventory:` | `inventoryNumber:` | this inventory number | `inventory:1053` |
 | `settlement:` | | this settlement as the place it was sent from | `settlement:Ternate` |
+| `language:` | | this language, by its English name or its code of three letters (ISO 639-3). 335,654 of the 337,830 documents are Dutch; a document can have more than one language | `language:French` |
 | `translation:` | | these words in its English translation, between brackets, and `translation:*` for a document that has a translation. The words are searched as written: no spelling variants, and *peppers* is not *pepper*. See "Snippets" for what a result shows | `translation:(pepper cloves)` |
 
 The fields from `person:` to `event:` are about what is tagged in the text, so they can be inside
@@ -249,6 +252,8 @@ How the fields are searched:
 - **Document metadata** is about the whole document, so it can't be inside `( … )~N` or after
   `NOT IN`. `settlement:` and `inventory:` take the value as it is, regardless of capitals, or with
   a wildcard (`settlement:java*`). `archive:` finds its words anywhere in the description.
+  `language:` takes the English name of a language (`language:Latin`, `language:"Literary
+  Chinese"`) or its code (`language:lat`); the Language filter lists the languages there are.
 - **`field:*`** is "any": any annotation of the kind, or for metadata any document with a value.
   `profession:*`, `status:*` and `identity:*` are any person mention. `polity:*` and `concept:*`
   can't be searched.
@@ -468,7 +473,7 @@ You see how a query is written while you put it together.
 | Keywords | `"exact phrase"` · `"loose phrase"~1` · `* any letters` · `? one letter` · `similar~1` | How words are matched, anywhere in the text |
 | Combine | `AND` · `OR` · `NOT` · `( )` · within N words · not as a … | How keywords and mentions go together |
 | Mentions | Person · Place · Ship · Organisation · Event · Concept | What is tagged in the text. A thing opens a second level with its fields, the ways to search it, and its values |
-| Document metadata | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | What is known about a document as a whole: its title, dates, type and place in the archive |
+| Document metadata | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` `language:` | What is known about a document as a whole: its title, dates, type, place in the archive, settlement and language |
 | Translation | `translation:( … )` | Words in the English translation of a document |
 
 - **Point at an item** (or move to it with the keyboard) and the line under the groups says
@@ -915,7 +920,7 @@ the **+** adds the value to the search bar, for every tab (see "Add to search").
 
 | Tab | Filters |
 | --- | --- |
-| Documents | Date, Archive, Document type |
+| Documents | Date, Archive, Document type, Settlement, Language |
 | Persons | Date, Place, Map, Occupation, Status, Identity, Relation, Polity |
 | Places | Place type, Place, Country, Map |
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
@@ -1020,6 +1025,8 @@ its own tab, a pill is searched on every tab.
 | Date, once a period is selected ("+ Add 1680–1690 to the search") | `year:1680-1690` |
 | Archive | A pill for that part of the archive |
 | Document type | A `doctype:` pill |
+| Settlement | `settlement:Ternate` |
+| Language | `language:French` |
 | Occupation, Status, Identity | A `profession:`, `status:` or `identity:` pill |
 | Relation; the types of places, ships, organisations and polities; Unit and Commodity; Broader concept | A `concept:` pill |
 | Place, Voyage departure place, Voyage arrival place | A `place:` pill |
@@ -1059,6 +1066,11 @@ Good to know:
   Stockholm, has its name from GeoNames.
 - Document type is the tree of the thesaurus, with the English label of each type. 45,580 documents
   have no type.
+- Settlement is the settlement that a document was sent from, as a list of names: 168 of them,
+  for 226,263 documents. It is not a tree of places: the index has the name of a settlement, not
+  its place.
+- Language lists the languages of the documents by their English names. A document can have more
+  than one, so the numbers add up to more than the number of documents.
 
 Example filters (7 December 2026):
 
@@ -1114,6 +1126,8 @@ changes the query, so it is a step.
 | `q` | The query | `/search?q=paard` |
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
 | `document_type` | Document type | |
+| `settlement` | Settlement, by its name | `/search?q=slav*&settlement=Ternate` |
+| `language` | Language, by its code | `/search?q=slav*&language=fra` |
 | `date` | Years, as `from:to`, the earlier year first. For every tab that has dates. Anything else is no filter | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `conversions` or `concepts`. Without it: the documents | `/search?q=batavia&tab=ships` |
 | `<tab>.<filter>` | A filter of a tab other than the documents, one per selected value: `persons.occupation`, `ships.type`, `ships.owner`, `polities.dynasty_type`, `concepts.scheme`, … The value is what the index holds, mostly the address of a record | `/search?tab=concepts&concepts.scheme=https://id.globalise.nl/hdl:20.500.14722/thesaurus:225cef07-5b8e-4a8b-a141-2471a0cffce8` |

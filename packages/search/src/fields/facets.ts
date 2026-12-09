@@ -1,3 +1,4 @@
+import { settlementSeparator } from './fieldRegistry';
 import { defaultTab, tabs, type Tab } from './tabs';
 
 type FacetBase = {
@@ -40,14 +41,18 @@ export const pathSeparator = '|';
  * - `records`: the id of a place, concept, person or organisation, shown by the label of its record;
  * - `names`: a name, shown as it is;
  * - `schemes`: the id of a concept scheme or collection, which are not in an index: shown by the
- *   label of its record in the thesaurus.
+ *   label of its record in the thesaurus;
+ * - `languages`: the code of a language (`nld`), shown by its English name (fields/languages.ts).
  */
 export type TermsFacet = FacetBase & {
   type: 'terms';
   field: string;
-  values: 'records' | 'names' | 'schemes';
+  values: 'records' | 'names' | 'schemes' | 'languages';
   // Not listed next to the results: its values are too many to be a list, and the globe sets it
   hidden?: boolean;
+  // The field joins several values with this between them (`Batavia,Surat`): each is listed by
+  // itself, with the results of every joined value that it is a part of
+  separator?: string;
 };
 
 /**
@@ -103,6 +108,14 @@ export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
     { type: 'range', key: 'date', label: 'Date', start: 'dateBegin', end: 'dateEnd', pill: 'year' },
     { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive', pillOfPath: true },
     { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype', ofConcepts: true },
+    // The settlement that a document was sent from, by its name: the index has no record of the
+    // place for it (`settlementId` is empty), so it is a list and not a tree of places
+    {
+      type: 'terms', key: 'settlement', label: 'Settlement', field: 'settlement', values: 'names', pill: 'settlement',
+      separator: settlementSeparator,
+    },
+    // A document can have more than one language
+    { type: 'terms', key: 'language', label: 'Language', field: 'language', values: 'languages', pill: 'language' },
   ],
   persons: [
     recordDate,
