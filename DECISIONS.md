@@ -6972,3 +6972,78 @@ records, 8,266 with a name, and the same file as before, so the file is not made
   decision 343 is there four times on the Documents tab (the results and three filters), on top
   of the same message in the page; #376 is about that. The content page "Searching" does not
   say this: it is of the server as it is now, not of the search.
+
+
+## Upstream into search-vibe (9 December 2026)
+
+Lodewijk asked to test upstream #335 and #369 (and later #389) on search-vibe, and then: "turn it
+into the merge main PR". By then upstream had merged #369 too. The two PR route of decision 323:
+PR #58 brings upstream `main` up to `3218fa1f` into the fork's `main`, and this PR brings that
+branch into search-vibe.
+
+### 347. Upstream main up to 3218fa1f: entity previews, the viewer at the hit's scan, page metadata
+
+- New from upstream: #335 and #362 (entity and event previews, labels of classifications from the
+  linked records, a link to copy for a single mention; the preview moves to `object-card`), #372
+  (the viewer loads the manifest once the hit's canvas is known), #381 (the first scan fits the
+  width), #364, #363, #371, #388 (viewer details), #376 (a toast that is already shown is not
+  shown again; a failed fetch of results says so), #379 (the document results of upstream's own
+  list without the TODOs), #320 (footer links) and #369 (titles, descriptions and a share image
+  of every page; the search page is "Search the VOC archives · Globalise").
+- **`packages/search`: search-vibe's side kept**, in all nine files that conflicted. #379 fills
+  in upstream's older result list with the dates, the scans, the settlement, the archive levels
+  and three snippets, which search-vibe shows in its own list already (with "1 scan", the card
+  of the settlement and its own snippet sizes). From #376 the wrapper of `searchQueryOptions` is
+  left out: it puts "Could not load new results: " before the message of a failed search, and
+  `RequestErrorBoundary` recognises the search's own messages by their exact text
+  (`isSearchMessage`), so the page would say something more general. #376's other change, no
+  second toast with the same text, comes in, so the message of decision 343 should be shown
+  once and not four times on the Documents tab. That was not seen while testing, as the search
+  server did not answer (below).
+- **Our fix of decision 325 goes.** #372 does the same in `ManifestPage`: the spinner until the
+  hits are in, then the loader at the hit's canvas. Only our comment differed; `ManifestPage` and
+  `ManifestLoader` are now as upstream has them.
+- `packages/object-card/src/index.ts`: both kept, our `RelationValue` and upstream's
+  `EntityCategoryPreview` and `getPreferredEntityLabel`. The content stays at `4fefe37`
+  (decision 324); upstream did not move its pin this time.
+- #389 (draft, still open) links the catalogue tiles to the tabs of the search with `?tab=`. It
+  was tested on top of this merge: every tile goes to a tab that exists and opens it. Its
+  Thesaurus tile goes to `/search?tab=concepts`, where issue #387 asks for `/thesaurus`; for its
+  author to choose. Not in this merge, as it is not merged upstream.
+- Open upstream PRs near this code: #389, #390, #392, #384 and #383 (object cards), #391
+  (plainer wording in the viewer), #395 and #394 (viewer sidebar and highlight controls), #393,
+  and on `packages/search` still #340, #289, #282, #281 (decision 332).
+- Checks: `pnpm build` (1,582 unit tests, type-check, lint with 0 errors and the same 16
+  warnings, the app build) and `pnpm content:build` (77 of 77 pages). The end-to-end tests could
+  not be judged today. A test merge of upstream main, #369 and #389 that morning had 55 of 477
+  failing, and search-vibe alone failed the same tests (57) in the same way: nginx of
+  `search.globalise.nl` answered 500, or did not answer within ten seconds. Of the two that failed
+  only on the merge, both passed six times out of six once the server answered again. At noon the
+  server took no connections at all (DNS answers, port 443 does not). To be run when it is back.
+
+### 348. The footer on the search page: the filters end above it, and a test counts only the search's requests
+
+- With #320 the site shows a compact footer (copyright and the links to contact, privacy,
+  cookies, the accessibility statement and the colophon) on every page but the viewer, so on
+  the search page too, under the results. The end-to-end tests, run once the server answered
+  again (478 of 482), showed two things that it changes for the search:
+- **The filters were pushed up under the tabs at the end of the results.** The panel sticks in
+  its place next to the results and is as high as the view under the tabs. When the footer comes
+  into view the place ends 36 pixels above the end of the view, and the sticky panel moved up by
+  that much: the heading "Filter persons" and part of its search field went under the row of the
+  tabs (`searchLayout`, "keeps the search bar at the top…", failed every time). Fixed as the top
+  already is: `useTopInView` also sets `--panel-bottom`, how much of the view is under the end of
+  the place, and the panel is that much shorter. The footer stays on the search page: it holds
+  the accessibility statement and the privacy page, which ought to be reachable from every page;
+  hiding it there, as on the viewer, would have been the other way.
+- **The footer asks the server for the index of the content pages**, so the test that a query
+  with a mistake asks the server nothing saw one request. That test now counts only the server
+  functions of the search package (`isSearchServerFunction` in `searchPage.ts`, next to
+  `isServerFunction`, which shares the decoding of the id).
+- The other two failures of that run were the Lighthouse tests (`NO_FCP`, decision 332).
+- Checks after the fix: `pnpm build` (1,582 unit tests, type-check, lint with the same 16
+  warnings), `pnpm content:build` (77 of 77). End-to-end against the live index, with the search
+  server answering: 480 of 482 pass, both Lighthouse scores included. One was flaky (a snippet to
+  the viewer, `snippets` 159, known from decision 332) and one failed
+  (`suggestions` 374, "keeps narrowing over a space"); repeated three times, 77 of 78 pass and
+  the one flaky run passes on its retry.

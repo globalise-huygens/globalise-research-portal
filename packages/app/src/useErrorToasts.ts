@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '@globalise/common';
 import { toast } from '@globalise/design';
 
-const intro = 'An error occured:';
+const intro = 'An error occurred: ';
 
 export function useErrorToasts(queryClient: QueryClient) {
   useEffect(() => {

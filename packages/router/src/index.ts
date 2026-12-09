@@ -45,3 +45,5 @@ export {
   useRouter,
   useSearch,
 } from '@tanstack/react-router';
+
+export type { PageMetadata } from './pageMetadata.ts';

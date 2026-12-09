@@ -6,7 +6,9 @@ import { findScroller, stickyChange } from './useStickyHeights';
  * `--panel-top` on the place that the panel is in: so far down the view as the place is, and no
  * higher than where the panel sticks (under `--bar-offset` and `--tabs-offset`). With it the panel is as high as the rest of the view, also
  * before the page has scrolled so far that the panel sticks: its end is always on the screen.
- * Returns the ref of the place.
+ * And `--panel-bottom`, how much of the view is under the end of the place: at the end of the
+ * results the footer of the site comes up, and the panel gets shorter by that much, where it
+ * would otherwise be pushed up under the tabs. Returns the ref of the place.
  */
 export function useTopInView(): (element: HTMLElement | null) => void {
   const [place, setPlace] = useState<HTMLElement | null>(null);
@@ -23,8 +25,12 @@ export function useTopInView(): (element: HTMLElement | null) => void {
     const read = (name: string) => Number.parseFloat(getComputedStyle(place).getPropertyValue(name)) || 0;
     const update = () => {
       const sticksAt = read('--bar-offset') + read('--tabs-offset');
-      const top = place.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0);
-      place.style.setProperty('--panel-top', `${Math.max(sticksAt, Math.round(top))}px`);
+      const scrollerTop = scroller?.getBoundingClientRect().top ?? 0;
+      const { top, bottom } = place.getBoundingClientRect();
+      place.style.setProperty('--panel-top', `${Math.max(sticksAt, Math.round(top - scrollerTop))}px`);
+      // What the view shows under the place, such as the footer of the site at the end of the results
+      const viewHeight = scroller?.clientHeight ?? window.innerHeight;
+      place.style.setProperty('--panel-bottom', `${Math.max(0, Math.round(viewHeight - (bottom - scrollerTop)))}px`);
     };
     // After the page has followed the scrolling: it may hide its bars with it
     const later = () => {

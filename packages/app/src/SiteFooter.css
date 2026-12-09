@@ -12,8 +12,16 @@
   }
 
   a {
-    color: var(--color-brand-white);
+    color: var(--color-neutral-300);
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--color-neutral-700);
     text-underline-offset: 0.2em;
+  }
+
+  a:hover,
+  a:focus-visible {
+    color: var(--color-brand-white);
+    text-decoration-color: currentColor;
   }
 
   ul {
@@ -25,7 +33,7 @@
 
 .footer-groups {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s24);
 
   h2 {
@@ -37,6 +45,22 @@
 
   li + li {
     margin-top: var(--s8);
+  }
+}
+
+.site-footer[data-compact] {
+  padding-block: var(--s8);
+  font-size: 0.75rem;
+
+  .footer-bottom {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    gap: var(--s8) var(--s16);
+  }
+
+  .footer-bottom ul {
+    gap: var(--s8) var(--s16);
   }
 }
 

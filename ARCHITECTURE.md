@@ -880,7 +880,10 @@ packages/search/src/
   - `utils/useTopInView.ts` gives the panel of the filters `--panel-top`: where its place is
     in the view, and no higher than where it sticks. The panel is `--view-height` minus that
     high at most, so it ends at the end of the screen before it sticks too. It hears of a
-    change of the bars through an event on the page (`stickyChange`).
+    change of the bars through an event on the page (`stickyChange`). And `--panel-bottom`:
+    how much of the view is under the end of its place. At the end of the results the compact
+    footer of the site (upstream #320) comes into view, and the panel gets shorter by that
+    much, where it would otherwise be pushed up under the row of the tabs.
   - **Buttons** have the corners and the colours of the viewer's. A group of which one is
     chosen is `toggle-group`/`toggle` of the design package with `Segmented.module.css`, which
     lets the group wrap on a narrow screen and keeps its round corners (the line around it is
