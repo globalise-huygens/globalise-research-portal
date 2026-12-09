@@ -1,4 +1,7 @@
-import { useSidebarPreferences } from './useSidebarPreferences';
+import {
+  useSidebarSettings,
+  setSidebarSettings,
+} from '@globalise/common/document';
 import {
   IconLeftPanelClose,
   IconLeftPanelOpen,
@@ -31,7 +34,7 @@ export function DesktopLayout({
   transcription,
   bottom,
 }: ManifestLayoutProps) {
-  const [sidebar, setSidebar] = useSidebarPreferences();
+  const sidebar = useSidebarSettings();
   const isSidebarExpanded = sidebar.isExpanded;
   const expandedSections = new Set(sidebar.sections);
   const [isScanVisible, setIsScanVisible] = React.useState(true);
@@ -39,7 +42,7 @@ export function DesktopLayout({
   const [isViewerOrderSwapped, setIsViewerOrderSwapped] =
     React.useState(false);
   const toggleSidebarSection = (sectionId: string) => {
-    setSidebar((current) => ({
+    setSidebarSettings((current) => ({
       ...current,
       sections: current.sections.includes(sectionId)
         ? current.sections.filter((id) => id !== sectionId)
@@ -48,7 +51,7 @@ export function DesktopLayout({
   };
 
   const expandSidebarSection = (sectionId: string) => {
-    setSidebar((current) => ({
+    setSidebarSettings((current) => ({
       isExpanded: true,
       sections: [...new Set([...current.sections, sectionId])],
     }));
@@ -120,7 +123,10 @@ export function DesktopLayout({
                 icon={isSidebarExpanded
                   ? <IconLeftPanelClose aria-hidden="true" className="toolbar-icon" />
                   : <IconLeftPanelOpen aria-hidden="true" className="toolbar-icon" />}
-                onPress={() => setSidebar((current) => ({ ...current, isExpanded: !current.isExpanded }))}
+                onPress={() => setSidebarSettings((current) => ({
+                  ...current,
+                  isExpanded: !current.isExpanded,
+                }))}
               />
 
               <span className="top-bar-divider">
