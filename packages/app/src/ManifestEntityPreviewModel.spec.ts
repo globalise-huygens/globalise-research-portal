@@ -130,7 +130,7 @@ describe('manifest entity preview links', () => {
         type: 'SpeechAct',
         _label: 'Event',
         classified_as: {
-          id: 'https://github.com/globalise-huygens/nlp-event-detection/wiki#SpeechAct',
+          id: 'https://w3id.org/globalise/ontology/events/SpeechAct',
           type: 'Type',
           _label: 'Speech act',
         },
