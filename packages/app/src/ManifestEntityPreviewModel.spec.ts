@@ -265,7 +265,7 @@ describe('recorded equivalent targets', () => {
         { client: new QueryClient() },
         createElement(EntityPreviewCard, { data }),
       ));
-      expect(card).toContain('class="icon-action disambiguation-note"');
+      expect(card).toContain('class="disambiguation-icon"');
       expect(card).toContain('This mention could not be linked because multiple candidates were found for <em>Laurens Reael (Person)</em>.');
       expect(card).not.toContain('href="/search');
     });

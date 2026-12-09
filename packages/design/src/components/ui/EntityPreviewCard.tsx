@@ -169,22 +169,20 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
             </a>
           )}
           {!data.openFullCardHref && data.note && (
-            <Tooltip label={data.note}>
-              <span
-                className="icon-action disambiguation-note"
-                role="img"
-                aria-label="Multiple candidates prevented entity linking"
-              >
-                <IconQuestionMark aria-hidden="true" className="icon-action-icon" />
-              </span>
-            </Tooltip>
+            <span className="disambiguation-icon" aria-hidden="true">
+              <IconQuestionMark className="icon-action-icon" />
+            </span>
           )}
         </div>
       </div>
 
       {copyMessage && <span role="status" className="copy-message">{copyMessage}</span>}
       {data.description && <p className="description">{data.description}</p>}
-      {data.note && <p className="note">{data.note}</p>}
+      {data.note && (
+        <p className="note">
+          <span>{data.note}</span>
+        </p>
+      )}
       {(data.properties?.length ?? 0) > 0 && (
         <dl className="properties">
           {data.properties?.map((property) => (
