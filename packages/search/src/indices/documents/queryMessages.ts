@@ -11,11 +11,9 @@ export type QueryMessages = {
   notices: string[];
 };
 
-export const translationsNotSearchableMessage = 'Translations are not searchable yet.';
-
 /**
  * What the registry knows about a query without asking the server: parts that the documents index
- * can't search (yet), and parts that are searched in another way than they read.
+ * can't search, and parts that are searched in another way than they read.
  */
 export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
   const errors = new Map<string, QueryDiagnostic>();
@@ -77,15 +75,9 @@ export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
         visit(node.clause);
         visit(node.container);
         break;
-      case 'field': {
-        const search = findField(node.field)?.search.documents;
-        if (search?.by === 'translation' && !search.available) {
-          error(node, translationsNotSearchableMessage);
-        } else {
-          visitValues(node.field, node.clause);
-        }
+      case 'field':
+        visitValues(node.field, node.clause);
         break;
-      }
       case 'entity':
         if (node.field) {
           visitValue(node.field, toPillValue(node)!, node);
@@ -93,9 +85,7 @@ export function getQueryMessages(query: TreeQuery | undefined): QueryMessages {
         break;
       case 'any': {
         const search = findField(node.field)?.search.documents;
-        if (search?.by === 'translation' && !search.available) {
-          error(node, translationsNotSearchableMessage);
-        } else if (search && !canSearchAny(search)) {
+        if (search && !canSearchAny(search)) {
           error(node, `“${node.field}:*” can’t be searched. Give “${node.field}:” a value, as in ${node.field}:${examples[node.field] ?? 'value'}.`);
         }
         break;

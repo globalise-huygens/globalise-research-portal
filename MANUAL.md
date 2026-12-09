@@ -3,9 +3,11 @@
 How to search with the search page of the portal, at `/search`: a guide to the query language,
 with examples, and to everything on the page that helps you write a query and read its results.
 
-Status: complete for tasks 1 to 12 of [TASKS.md](TASKS.md), 4 December 2026. The examples were run
-against the live index of 2 December 2026, which has not changed since. The numbers of results are
-of that index, without spelling variants unless it says otherwise. A test
+Status: complete for tasks 1 to 12 of [TASKS.md](TASKS.md), 4 December 2026. The search runs on
+the documents index of 9 December 2026 (`annotated-documents.2026.12.09`), which has the English
+translations and a document type for most documents. The numbers of results under "Query
+language" are of that index, without spelling variants unless it says otherwise; the numbers in
+the other sections are of the index before it (2 December 2026) and differ a little. A test
 (`packages/search/src/manual.spec.ts`) checks that every example under "Query language" is still
 read as this manual says. The search guide of the portal (the content page "Searching",
 glob-portal-infomodel#124) is made from this file.
@@ -93,8 +95,8 @@ Three things to remember:
 
 ## Query language
 
-Each query below was run against the live index on 2 December 2026, with the number of documents
-it found, without spelling variants (with them a plain word finds more). How a query is read is
+Each query below was run against the live index on 9 December 2026 (the documents index of that
+day, `annotated-documents.2026.12.09`), with the number of documents it found, without spelling variants (with them a plain word finds more). How a query is read is
 tested in `packages/search/src/fields/queryLanguage.spec.ts`; how it is turned into an Elasticsearch
 query is in `packages/search/src/indices/documents/compileQuery.server.ts`, with the query for each
 example in its test and snapshots. That the examples of this section are read as it says is
@@ -104,24 +106,24 @@ tested in `packages/search/src/manual.spec.ts`.
 
 | Query | Finds documents with | Found |
 | --- | --- | --- |
-| `paard` | the word *paard* | 6,527 |
-| `1680` | the number *1680* | 6,690 |
+| `paard` | the word *paard* | 6,524 |
+| `1680` | the number *1680* | 6,697 |
 | `"wilde paarden"` | these words next to each other, as written: without spelling variants | 31 |
 | `"wilde paarden"~1` | these words with at most one other word between them | 37 |
-| `paard zadel` or `paard AND zadel` | both words | 374 |
-| `paard OR ezel` | one of the words, or both | 6,705 |
-| `paard NOT zadel` | *paard* but not *zadel* | 6,153 |
-| `(paard OR ezel) zadel` | *zadel*, and *paard* or *ezel* | 381 |
-| `paar*` | words that start with *paar* | 39,695 |
-| `*paard*` | words with *paard* in them, anywhere | 29,989 |
-| `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,550 |
-| `paerd~1` | words that differ one letter from *paerd*. `~2` is two letters, and the most | 13,565 |
-| `gouverneur-generaal` | the parts of a word with a hyphen next to each other, as `"gouverneur generaal"` | 67,082 |
-| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 56 |
-| `(paard zadel)~5` | both words at most 5 words apart, in any order | 68 |
-| `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 82 |
-| `/paa?rd(en)?/` | words that match a regular expression | 20,391 |
-| `paard^2 zadel` | both words; *paard* counts twice as much for the order by relevance. The number behind `^` can be any number, also `^0.5` | 374 |
+| `paard zadel` or `paard AND zadel` | both words | 373 |
+| `paard OR ezel` | one of the words, or both | 6,703 |
+| `paard NOT zadel` | *paard* but not *zadel* | 6,151 |
+| `(paard OR ezel) zadel` | *zadel*, and *paard* or *ezel* | 380 |
+| `paar*` | words that start with *paar* | 39,690 |
+| `*paard*` | words with *paard* in them, anywhere | 29,980 |
+| `p?ard` | `?` is one letter: *paard*, *peard*, … | 6,547 |
+| `paerd~1` | words that differ one letter from *paerd*. `~2` is two letters, and the most | 13,587 |
+| `gouverneur-generaal` | the parts of a word with a hyphen next to each other, as `"gouverneur generaal"` | 67,223 |
+| `"paard zadel"~5` | the phrase, loosely: the words may be up to 5 positions out of place, so also in another order | 54 |
+| `(paard zadel)~5` | both words at most 5 words apart, in any order | 66 |
+| `(paard OR paerd zadel)~5` | *paard* or *paerd* at most 5 words from *zadel* | 80 |
+| `/paa?rd(en)?/` | words that match a regular expression | 20,395 |
+| `paard^2 zadel` | both words; *paard* counts twice as much for the order by relevance. The number behind `^` can be any number, also `^0.5` | 373 |
 
 - **How the operators bind**, from tight to loose: `NOT`, `NOT IN`, `AND`, `OR`, and then the space
   between terms. So `paard OR ezel zadel` means `(paard OR ezel) AND zadel`. Brackets say it
@@ -145,28 +147,31 @@ don't care about capitals. A value in brackets is each of its parts: `settlement
 
 | Query | Finds documents with | Found |
 | --- | --- | --- |
-| `place:batavia` | *batavia* tagged as a place | 184,373 |
-| `person:"Hendrick Swaardecroon"` | this name tagged as a person | 131 |
-| `ship:mijdrecht` | *mijdrecht* tagged as a ship or another object that people made | 62 |
-| `role:koopman` | *koopman* tagged as a person: the word itself, in any role | 25,984 |
-| `profession:koopman` | a person tagged with the occupation *koopman* or a narrower one (*opperkoopman*, …) | 141,707 |
-| `profession:"Military occupations"` | any military occupation | 208,875 |
-| `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 12,420 · 967 |
-| `concept:koopman` | the thesaurus concept, wherever the index uses it | 143,337 |
-| `event:Payment` | a payment. The event types are listed below | 113,366 |
-| `event:"Possession, trade, finances"` | any event of this category | 290,404 |
-| `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,170 |
-| `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,656 · 50,398 · 263,570 |
-| `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 330,770 · 324,608 · 321,173 |
-| `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 592 |
-| `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 5,772 |
-| `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 45,712 |
-| `title:missive` | *missive* in the title of the document | 55,624 |
-| `year:1680` · `year:1680-1690` | a document whose dates overlap the year or years | 1,105 · 22,772 |
-| `settlement:Ternate slav*` | a document from Ternate with a word that starts with *slav* | 2,306 |
-| `doctype:letter` | a letter. Only 24 documents have a document type in the index | 18 |
-| `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 141,836 |
-| `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 225,438 · 24 |
+| `place:batavia` | *batavia* tagged as a place | 185,096 |
+| `person:"Hendrick Swaardecroon"` | this name tagged as a person | 132 |
+| `ship:mijdrecht` | *mijdrecht* tagged as a ship or another object that people made | 64 |
+| `role:koopman` | *koopman* tagged as a person: the word itself, in any role | 28,075 |
+| `profession:koopman` | a person tagged with the occupation *koopman* or a narrower one (*opperkoopman*, …) | 148,782 |
+| `profession:"Military occupations"` | any military occupation | 201,619 |
+| `status:weduwe` · `identity:Chinees` | a person tagged with this status, or this ethno-religious appellation | 27,837 · 2,426 |
+| `concept:koopman` | the thesaurus concept, wherever the index uses it | 151,372 |
+| `event:Payment` | a payment. The event types are listed below | 130,034 |
+| `event:"Possession, trade, finances"` | any event of this category | 300,835 |
+| `polity:Siam` | a place mention with one of the names of the polity: *Siam*, *Ayutthaya*, … (see below) | 11,277 |
+| `origin:javaan` · `origin:*chine*` · `origin:*` | a word that is named after a place: *Javaan*, *Chineesen*, *boeginees* (see below) | 5,667 · 50,553 · 264,412 |
+| `place:*` · `ship:*` · `event:*` | any tagged place, ship or object, event. Also `person:*`, `organisation:*`, `voyage:*` | 331,839 · 325,641 · 324,851 |
+| `(place:Batavia event:Payment)~5 year:1680-1690` | Batavia as a place within 5 words of a payment, in a document of those years | 722 |
+| `(profession:koopman place:Batavia)~5` | a merchant within 5 words of Batavia | 6,552 |
+| `batavia NOT IN place` | *batavia* where it is not tagged as a place. Also `NOT IN place:*` | 15,739 |
+| `title:missive` | *missive* in the title of the document | 55,812 |
+| `year:1680` · `year:1680-1690` | a document whose dates overlap the year or years | 1,105 · 22,863 |
+| `settlement:Ternate slav*` | a document from Ternate with a word that starts with *slav* | 2,301 |
+| `doctype:letter` | a letter, or a type of letter below it in the thesaurus. 292,250 of the 337,830 documents have a document type | 181,542 |
+| `inventory:1053` · `archive:"kamer zeeland"` | a document of this inventory, or with these words in the description of its archive | 305 · 142,406 |
+| `settlement:*` · `doctype:*` | a document that has a settlement, a document type | 226,263 · 292,250 |
+| `translation:(pepper cloves)` | *pepper* and *cloves* in the English translation of the document (see "Snippets") | 17,387 |
+| `translation:((pepper cloves)~5) place:Batavia` | *pepper* within 5 words of *cloves* in the translation, and Batavia tagged as a place in the original | 2,192 |
+| `translation:*` | a document that has a translation: all but 1,090 | 336,740 |
 
 Every field of the query language:
 
@@ -194,7 +199,7 @@ Every field of the query language:
 | `archive:` | | these words in the description of the part of the archive it is in | `archive:"kamer zeeland"` |
 | `inventory:` | `inventoryNumber:` | this inventory number | `inventory:1053` |
 | `settlement:` | | this settlement as the place it was sent from | `settlement:Ternate` |
-| `translation:` | | these words in its English translation: `translation:(pepper cloves)`, and `translation:*` for a document that has a translation. Not searchable yet; see "Snippets" for what it will show | |
+| `translation:` | | these words in its English translation, between brackets, and `translation:*` for a document that has a translation. The words are searched as written: no spelling variants, and *peppers* is not *pepper*. See "Snippets" for what a result shows | `translation:(pepper cloves)` |
 
 The fields from `person:` to `event:` are about what is tagged in the text, so they can be inside
 `( … )~N` and after `NOT IN`; so can `concept:`. The fields from `title:` on are about the
@@ -254,11 +259,11 @@ These still work, so old links keep working.
 
 | Query | The same as | Found |
 | --- | --- | --- |
-| `near(paard, zadel, 5)` | `(paard zadel)~5`. Takes more than two terms | 68 |
-| `containing(type:person, adriaan)` | `person:adriaan` | 32,876 |
-| `notcontaining(type:place, batavia)` | `batavia NOT IN place` | 45,712 |
-| `type:place` | `place:*`: any tagged place. Also `type:person`, `type:event`, … | 330,770 |
-| `placeId:GLOB2_894` | The place with this id: now a place that you pick from the suggestions | 194,051 |
+| `near(paard, zadel, 5)` | `(paard zadel)~5`. Takes more than two terms | 66 |
+| `containing(type:person, adriaan)` | `person:adriaan` | 36,636 |
+| `notcontaining(type:place, batavia)` | `batavia NOT IN place` | 15,739 |
+| `type:place` | `place:*`: any tagged place. Also `type:person`, `type:event`, … | 331,839 |
+| `placeId:GLOB2_894` | The place with this id: now a place that you pick from the suggestions | 194,614 |
 
 `personId:` with the id of a concept is read in the same way. A suggestion that you picked is
 written in the address of the page as `@{field|id|label}`; see "Copy and paste" under "The search
@@ -292,7 +297,6 @@ The messages marked as a notice are notes: the query is searched.
 | `near(paard zadel, 5)` | The terms of near( … ) are separated by commas. Put a comma before “zadel”, or brackets around terms that belong together. |
 | `Batavia, 1680` | This comma is ignored; the words around it are searched. This is a notice: the query is searched as `Batavia 1680` |
 | `1/2` or `/pa+rd` | This / is ignored. For a regular expression, put a second / after it, as in /pa+rd/. To search for a /, write \/. This is a notice: the query is searched as `1 2` or `pa+rd` |
-| `translation:(pepper)` | Translations are not searchable yet. |
 | `event:feest` | “feest” is not an event type or an event category. |
 | `polity:*` | “polity:*” can’t be searched. Give “polity:” a value, as in polity:Mataram. |
 | `type:constructor` | “constructor” is not an annotation type. |
@@ -465,7 +469,7 @@ You see how a query is written while you put it together.
 | Combine | `AND` · `OR` · `NOT` · `( )` · within N words · not as a … | How keywords and mentions go together |
 | Mentions | Person · Place · Ship · Organisation · Event · Concept | What is tagged in the text. A thing opens a second level with its fields, the ways to search it, and its values |
 | Document metadata | `title:` `year:` `doctype:` `archive:` `inventory:` `settlement:` | What is known about a document as a whole: its title, dates, type and place in the archive |
-| Translation | `translation:( … )` | The English translation. Greyed: it can't be searched yet |
+| Translation | `translation:( … )` | Words in the English translation of a document |
 
 - **Point at an item** (or move to it with the keyboard) and the line under the groups says
   what it does, with an example. **Click the example** ("Try `place:Batavia`") to search for
@@ -744,7 +748,7 @@ Example queries (7 December 2026):
 | `profession:"Military occupations"` | 208,875 | Persons 357,461, Concepts 308 |
 | `concept:binna` | 0 | Concepts 1 |
 | `polity:"Arung Palakka"` | 0 | Polities & rulers 1 (Bone, by the name of a ruler) |
-| `doctype:letter` | 18 | Concepts 3 (*letter* and the two concepts below it); the others a dash |
+| `doctype:letter` | 181,542 | Concepts 3 (*letter* and the two concepts below it); the others a dash |
 | `jan year:1700-1710` | 9,961 | Persons 13,532, Ships 3, Polities & rulers 1; Places and Concepts a dash |
 
 ## The result list
@@ -871,12 +875,26 @@ A snippet is a piece of the text of a document that shows why the document match
 Try `(place:Batavia event:Payment)~5`, `slav*` or `person:"Hendrick Swaardecroon"`, and click the
 first snippet.
 
-**Translations.** The English translations of the texts can't be searched yet (the search index
-does not have them), so `translation:( … )` says so. When they can, a document shows the
-snippets of its translation first, and every snippet says which text it is from: "English
-translation · scan 12" or "Original · scan 3". A snippet of the translation opens the viewer on
-its scan with the English translation next to it. The viewer can already be opened that way: add
-`?view=translation` to the address of a scan.
+**Translations.** Every document has an English translation, made by a language model and not
+checked: `translation:( … )` searches it, and the rest of the query searches the original. A
+document that matches in its translation shows those snippets first, and then every snippet says
+which text it is from: "English translation · scan 12" or "Original · scan 3". A snippet of the
+translation opens the viewer on its scan with the English translation next to it; the viewer
+does not mark the hit there. Any scan can be opened that way: add `?view=translation` to its
+address. Try `translation:((pepper cloves)~5) place:Batavia`, or `translation:(pepper) nagelen`
+for snippets of both texts.
+
+Good to know about the translations:
+
+- The words are searched as they are written in the translation: without spelling variants, and
+  without the endings of English, so `translation:(pepper)` does not find *peppers*. Write
+  `translation:(pepper*)` for both.
+- What is between the brackets can be words, phrases, `OR`, `NOT`, wildcards and `( … )~N`. Not
+  fields or `NOT IN`: the translation is not annotated.
+- `translation:*` only says which documents are meant, those with a translation: it adds no
+  snippets. `translation:* place:Batavia` shows the snippets of Batavia in the original.
+- Of a translation of more than a million characters, only that first million is marked: a hit
+  after it finds the document, but is not among its snippets.
 
 Good to know:
 
@@ -1041,7 +1059,8 @@ Good to know:
 
 - A place, owner or ruler is shown by its name. A birthplace outside the gazetteer, such as
   Stockholm, has its name from GeoNames.
-- Document type has few values, because only 24 documents have a document type in the index.
+- Document type is the tree of the thesaurus, with the English label of each type. 45,580 documents
+  have no type.
 
 Example filters (7 December 2026):
 
@@ -1198,7 +1217,6 @@ longer than ten seconds without a message.
 | A question mark as the count of a tab | The count of that tab failed; the other tabs have theirs | Open the tab: its list is searched anew |
 | "label not loaded" in a chip of a filter | The name of the selected value could not be read; the filter itself works | Reload the page |
 | "The expansion service could not be reached; the words are searched as typed." | The service for spelling variants did not answer within five seconds | Nothing: the next search asks again |
-| "Translations are not searchable yet." | The search index has no translations yet | Search the original text |
 | "There is no page 40 of these results." | The address has a page beyond the last one | "Go to the first page" |
 | "The details could not be loaded." in a card | The record of a pill or of a filter value could not be read | The search works without it |
 | "Search result could not be located" in the viewer | The viewer could not find the hit of the snippet in the document; it shows the first hit, or the first page | Step through the hits with the bar at the bottom |
@@ -1230,9 +1248,10 @@ Collected from the sections above, with what causes it.
 | --- | --- | --- |
 | Find the documents of the top group of the occupations (*occupations by activity group*) | The search server takes small requests only at the moment, and this search names some 600 occupations. The groups below it are found, and so are the persons of the top group | When something goes wrong |
 | Find a region of the place hierarchy by its name (`place:"Central Java"`) | The regions have no names to search in the index yet; their filter and its + do find them | Tabs |
-| Search the English translations | The search index does not have them yet; `translation:( … )` is ready for when it does | Snippets |
+| Find a word of a translation in its other forms (*peppers* for *pepper*) | The index holds the words of the translations as they are written; use a wildcard, `translation:(pepper*)` | Snippets |
+| See the hit of a translation snippet marked in the viewer | The translation view of the viewer shows the text without marks | Snippets |
+| See the snippets of the very largest documents (some 900 scans and more), or their hits marked in the viewer | The search index takes more than ten seconds to mark the hits in a text of that length: the document is found, and says "The snippets of this document could not be loaded." | When something goes wrong |
 | Search the headers or the margins of a page separately | Not part of the search: `header:` and `margin:` are not fields, and are searched as text with a note | Mistakes in a query |
-| Find most documents by their type | 24 of 337,817 documents have a document type in the index | Fields |
 | Find a tagged person, ship or organisation by its record, as a place is | Only places have the id of their record in the text. A picked person, ship or organisation is found by every spelling of its record | Fields |
 | Find a polity as such in the text | Polities are not tagged; `polity:` finds place mentions with a name of the polity | Fields |
 | Tell ships from other objects | The text has one kind of annotation for everything that people made | Fields |

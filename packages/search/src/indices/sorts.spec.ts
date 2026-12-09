@@ -51,7 +51,7 @@ describe(toElasticSort.name, () => {
 
   it('sorts the newest first by the latest date in both date fields', () => {
     expect(toElasticSort('newest', 'documents')).toEqual([
-      { _script: { type: 'number', order: 'desc', script: expect.objectContaining({ params: { fields: ['startDate', 'endDate'], oldest: false } }) as object } },
+      { _script: { type: 'number', order: 'desc', script: expect.objectContaining({ params: { fields: ['dateBegin', 'dateEnd'], oldest: false } }) as object } },
       '_score',
     ]);
   });

@@ -37,7 +37,7 @@ describe(toFacetFilters.name, () => {
   });
 
   it('filters the documents by the years that their dates overlap', () => {
-    expect(toFacetFilters(tabFacets.documents, { date: ['1680:1690'] })).toEqual([overlapsYears('startDate', 'endDate', 1680, 1690)]);
+    expect(toFacetFilters(tabFacets.documents, { date: ['1680:1690'] })).toEqual([overlapsYears('dateBegin', 'dateEnd', 1680, 1690)]);
   });
 
   it('filters the records by years too, and counts one date of a record as both', () => {

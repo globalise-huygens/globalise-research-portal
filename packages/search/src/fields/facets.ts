@@ -84,8 +84,8 @@ export const pillOfRecordType: Readonly<Record<string, string>> = {
  */
 export const dateRange = { from: 1600, to: 1824, step: 25 } as const;
 
-// The object indexes hold the dates of a record in the same two fields. The date means the same on
-// every tab, so it has the same key on each, and a selected period carries over
+// The object indexes hold the dates of a record in the same two fields as the documents. The date
+// means the same on every tab, so it has the same key on each, and a selected period carries over
 const recordDate: RangeFacet = {
   type: 'range', key: 'date', label: 'Date', start: 'dateBegin', end: 'dateEnd', orOneDate: true, pill: 'year',
 };
@@ -100,7 +100,7 @@ const recordPlace: RecordTreeFacet = { type: 'recordTree', key: 'place', label: 
  */
 export const tabFacets: Record<Tab, readonly FacetDefinition[]> = {
   documents: [
-    { type: 'range', key: 'date', label: 'Date', start: 'startDate', end: 'endDate', pill: 'year' },
+    { type: 'range', key: 'date', label: 'Date', start: 'dateBegin', end: 'dateEnd', pill: 'year' },
     { type: 'hierarchy', key: 'ead', label: 'Archive', tree: 'eadIdPaths.tree', pill: 'archive', pillOfPath: true },
     { type: 'hierarchy', key: 'document_type', label: 'Document type', tree: 'documentTypeIdPaths.tree', pill: 'doctype', ofConcepts: true },
   ],

@@ -6,7 +6,7 @@ import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './el
 import findLabels from './findLabels';
 import findParents from './findParents';
 import { maxResultWindow } from './resultWindow';
-import { searchTimeout, toTimeoutMessage } from './searchMessages';
+import { failIfNotWhole, searchTimeout, toTimeoutMessage } from './searchMessages';
 
 import type { DocumentIndexModel, SearchIndexQuery } from '../indices/indexTypes';
 import { indices, indexKeys } from '../indices';
@@ -51,6 +51,7 @@ const search = createServerFn({ method: 'POST' })
     if (result.timed_out) {
       throw new Error(toTimeoutMessage(data.query));
     }
+    failIfNotWhole(result);
 
     const { hits, total = 0 } = result.hits;
     // What a result is part of, and what it names by an id, such as its types, are shown by their

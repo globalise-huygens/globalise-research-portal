@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
-import describeValues, { describeRecords } from './describeValues';
+import describeValues, { describeConcepts, describeRecords } from './describeValues';
 import { maxFacetValueLength, maxFacetValues } from './elastic.server';
 import { getPathLabel } from './labels.server';
 import { findFacet } from '../fields/facets';
@@ -26,7 +26,9 @@ const facetValueLabels = createServerFn({ method: 'POST' })
       return {};
     }
     if (facet.type === 'hierarchy') {
-      return Object.fromEntries(data.values.map((value) => [value, getPathLabel(value)]));
+      // A concept by the label of its record, as the tree of the facet has it
+      const concepts = facet.ofConcepts ? await describeConcepts(elastic, [], data.values) : undefined;
+      return Object.fromEntries(data.values.map((value) => [value, concepts?.get(value)?.label ?? getPathLabel(value)]));
     }
     if (facet.type === 'recordTree') {
       // A value is the way to a level of the tree, or to the row of a level itself, without what

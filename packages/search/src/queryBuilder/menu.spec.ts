@@ -85,7 +85,7 @@ describe(getMenu.name, () => {
   });
 
   it('gives every item an explanation of one line, and an example that can be searched', () => {
-    const items = getItems(getMenu()).filter(({ unavailable }) => !unavailable);
+    const items = getItems(getMenu());
 
     expect(items.length).toBeGreaterThan(25);
     for (const { label, explanation, example } of items) {
@@ -95,11 +95,11 @@ describe(getMenu.name, () => {
     }
   });
 
-  it('says of the translation that it can’t be searched, as long as the index has no field for it', () => {
+  it('writes the translation with its brackets: what is between them is searched in the translation', () => {
     const [translation] = getMenu().find(({ label }) => label === 'Translation')!.items;
 
     expect(translation).toMatchObject({
-      unavailable: 'Translations are not searchable yet.',
+      example: 'translation:(pepper cloves)',
       edit: { do: 'field', name: 'translation', brackets: true },
     });
   });

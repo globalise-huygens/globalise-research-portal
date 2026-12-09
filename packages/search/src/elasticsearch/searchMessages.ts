@@ -24,6 +24,16 @@ export function toTimeoutMessage(query: TreeQuery | undefined): string {
 }
 
 /**
+ * Fails for an answer that a part of the index did not give: Elasticsearch then answers with the
+ * results of the other parts, as if those were all. Such a list is not shown as the results.
+ */
+export function failIfNotWhole({ _shards: shards }: { _shards: { failed: number; failures?: { reason?: { reason?: string | null } }[] } }) {
+  if (shards.failed > 0) {
+    throw new Error(`A part of the index failed: ${shards.failures?.[0]?.reason?.reason ?? 'unknown reason'}`);
+  }
+}
+
+/**
  * Whether a failed request failed with a message for the user. Of an error on the server only its
  * message reaches the browser, so the message itself is what tells them apart from other errors.
  */

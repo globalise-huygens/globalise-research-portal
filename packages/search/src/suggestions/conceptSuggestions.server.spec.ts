@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
+import { documentsIndex } from '../fields/tabs';
 import { findConcepts, getConceptHierarchy, type ConceptField } from './conceptSuggestions.server';
 import type { FoundSuggestion } from './suggestionTypes';
 
@@ -47,7 +48,7 @@ function fakeElastic({ failPaths = false } = {}) {
           return { error: { reason: 'too many requests' }, status: 429 };
         }
         const include = new RegExp(`^(?:${body.aggs.paths.terms.include})$`);
-        const paths = index === 'documents' ? pathsOfDocuments : pathsOfPersons;
+        const paths = index === documentsIndex ? pathsOfDocuments : pathsOfPersons;
         const toCount = (path: string) => documentCounts[path.split('|').pop()!.replace('thesaurus:', '')];
         return { aggregations: { paths: { buckets: paths.filter((path) => include.test(path)).map((key) => ({ key, doc_count: toCount(key) })) } } };
       }
@@ -62,7 +63,7 @@ function fakeElastic({ failPaths = false } = {}) {
 
 const profession: ConceptField = {
   name: 'profession',
-  paths: [{ index: 'documents', field: 'professionIdPaths.tree' }, { index: 'person-objects', field: 'personOccupation.tree' }],
+  paths: [{ index: documentsIndex, field: 'professionIdPaths.tree' }, { index: 'person-objects', field: 'personOccupation.tree' }],
 };
 
 const pathsOf = ({ paths = [] }: FoundSuggestion) => paths.map((path) => path.map(({ label }) => label).join(' › '));

@@ -3,14 +3,14 @@ import { overlapsYears } from './yearRange';
 
 describe(overlapsYears.name, () => {
   it('keeps what starts before the end of the years and ends after their start', () => {
-    expect(overlapsYears('startDate', 'endDate', 1700, 1710)).toEqual({
-      bool: { filter: [{ range: { startDate: { lte: '1710-12-31' } } }, { range: { endDate: { gte: '1700-01-01' } } }] },
+    expect(overlapsYears('dateBegin', 'dateEnd', 1700, 1710)).toEqual({
+      bool: { filter: [{ range: { dateBegin: { lte: '1710-12-31' } } }, { range: { dateEnd: { gte: '1700-01-01' } } }] },
     });
   });
 
   it('writes a year before 1000 in four digits', () => {
-    expect(overlapsYears('startDate', 'endDate', 900, 950)).toEqual({
-      bool: { filter: [{ range: { startDate: { lte: '0950-12-31' } } }, { range: { endDate: { gte: '0900-01-01' } } }] },
+    expect(overlapsYears('dateBegin', 'dateEnd', 900, 950)).toEqual({
+      bool: { filter: [{ range: { dateBegin: { lte: '0950-12-31' } } }, { range: { dateEnd: { gte: '0900-01-01' } } }] },
     });
   });
 

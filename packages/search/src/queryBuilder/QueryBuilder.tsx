@@ -130,9 +130,6 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
   // with ways to search or values to pick. `thing` is the thing whose second level the item is in
   function choose(item: MenuItem, thing = item.fields && item) {
     show(item);
-    if (item.unavailable) {
-      return;
-    }
     // The thing that is open, chosen again, is given up: its second level closes, and its field
     // goes from the bar where it still waits for a value
     if (open && thing === open.thing && isOpened(item)) {
@@ -163,7 +160,6 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
 
   const toButton = (item: MenuItem, thing?: MenuItem) => (
     <Button key={item.label} className={classes.item}
-      aria-disabled={item.unavailable ? true : undefined}
       aria-expanded={item.fields ? item === open?.thing : undefined}
       aria-pressed={!thing && !item.fields && (item.ways || item.hasTree) ? item === open?.field : undefined}
       data-shown={item === shown || undefined}
@@ -252,7 +248,6 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
           {about ? (
             <>
               <code>{about.label}</code> {about.explanation}
-              {about.unavailable && <> <em>{about.unavailable}</em></>}
             </>
           ) : (
             <>
@@ -264,7 +259,7 @@ export default function QueryBuilder({ id, ref, autoFocus = false, onTypedRef, o
             </>
           )}
         </p>
-        {about?.example && !about.unavailable && (
+        {about?.example && (
           <Button className={classes.example} onPress={() => onRun(about.example!)}>
             Try <code>{about.example}</code>
           </Button>

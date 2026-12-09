@@ -30,6 +30,19 @@ describe(createTimedCache.name, () => {
     await expect(cached('key', lookup)).resolves.toBe('answer');
   });
 
+  it('gives an answer that is turned down, and asks again the next time', async () => {
+    const cached = createTimedCache(options);
+    const lookup = vi.fn()
+      .mockResolvedValueOnce('partial')
+      .mockResolvedValue('whole');
+    const isWhole = (answer: string) => answer === 'whole';
+
+    await expect(cached('key', lookup, isWhole)).resolves.toBe('partial');
+    await expect(cached('key', lookup, isWhole)).resolves.toBe('whole');
+    await expect(cached('key', lookup, isWhole)).resolves.toBe('whole');
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
   it('does not keep an answer for a key that is too long', async () => {
     const cached = createTimedCache(options);
     const lookup = vi.fn(() => Promise.resolve('answer'));

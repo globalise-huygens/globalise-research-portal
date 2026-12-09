@@ -1,6 +1,5 @@
 import type { FieldKind, QueryEdit } from '@knaw-huc/searchfield';
 import { type FieldDefinition, fieldRegistry } from '../fields/fieldRegistry';
-import { translationsNotSearchableMessage } from '../indices/documents/queryMessages';
 import { canSearchAny } from '../indices/pills';
 
 /** A way to search with a field: one known person, any person, a word in person mentions */
@@ -22,8 +21,6 @@ export type MenuItem = {
   edit: QueryEdit;
   // The field of the registry, for an item that is one
   field?: string;
-  // Why it can't be used, for an item that the index can't search yet
-  unavailable?: string;
   // The ways to search with the field, for a field with more than one
   ways?: MenuWay[];
   // Whether the values of the field are a hierarchy to pick from: the events, the concepts of the thesaurus
@@ -135,10 +132,9 @@ function toThingItem(field: FieldDefinition, parts: FieldDefinition[]): MenuItem
 }
 
 function toFieldItem(field: FieldDefinition): MenuItem {
-  const { name, kind, explanation, example, search, suggest } = field;
+  const { name, kind, explanation, example, suggest } = field;
   // A search in the translation is everything between its brackets
   const brackets = kind === 'translation';
-  const isSearchable = search.documents?.by !== 'translation' || search.documents.available;
   const ways = toWays(field);
   // The values of such a field are picked in the menu, which shows them as a tree
   const hasTree = suggest?.from === 'concepts' || suggest?.from === 'events';
@@ -148,7 +144,6 @@ function toFieldItem(field: FieldDefinition): MenuItem {
     example,
     edit: { do: 'field', name, ...(brackets && { brackets }), ...(hasTree && { picksElsewhere: true }) },
     field: name,
-    unavailable: isSearchable ? undefined : translationsNotSearchableMessage,
     // One way is the field itself, unless its other values are in the tree
     ways: ways.length > 1 || (hasTree && ways.length > 0) ? ways : undefined,
     hasTree: hasTree || undefined,

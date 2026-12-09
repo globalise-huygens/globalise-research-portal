@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../fields/fieldRegistry';
-import type { Tab } from '../fields/tabs';
+import { documentsIndex, type Tab } from '../fields/tabs';
 import { maxRequestBytes, toRequestBytes } from './requestSize.server';
 import { searchTimeout } from './searchMessages';
 
@@ -11,7 +11,7 @@ type Search = { index?: string; query?: object; size?: number };
 type Answer = { hits: { total: { value: number } } } | { error: object } | { timed_out: true; hits: { total: { value: number } } };
 
 const total = (value: number): Answer => ({ hits: { total: { value } } });
-const allIndexes = ['documents', 'person-objects', 'place-objects', 'ship-objects', 'organization-objects', 'polity-objects',
+const allIndexes = [documentsIndex, 'person-objects', 'place-objects', 'ship-objects', 'organization-objects', 'polity-objects',
   'conversion-objects', 'thesaurus-objects'];
 
 // An Elasticsearch whose indexes have `records` (a number, or what it answers instead), and that
@@ -52,7 +52,8 @@ describe('countTabs', () => {
     const counts = await countTabs(elastic, { query: parse('batavia') });
 
     expect(countsOf(counts)).toEqual({
-      documents: 9, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17, conversions: 18,
+      documents: documentsIndex.length, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17,
+      conversions: 18,
     });
     // One request to see which tabs have records, which is kept, and one for the counts
     expect(msearch).toHaveBeenCalledTimes(2);
@@ -89,7 +90,7 @@ describe('countTabs', () => {
     });
     expect(counts.find(({ tab }) => tab === 'ships')).toEqual({ tab: 'ships', count: null });
     const searched = msearch.mock.calls[1][0].searches.filter((_part, at) => at % 2 === 0).map(({ index }) => index);
-    expect(searched).toEqual(['documents', 'thesaurus-objects']);
+    expect(searched).toEqual([documentsIndex, 'thesaurus-objects']);
   });
 
   it('leaves out a tab whose index has no records', async () => {
@@ -129,14 +130,14 @@ describe('countTabs', () => {
 
     const [, documents, , persons] = msearch.mock.calls[1][0].searches;
     expect(JSON.stringify(documents.query)).toContain('eadIdPaths.tree');
-    expect(JSON.stringify(documents.query)).toContain('startDate');
+    expect(JSON.stringify(documents.query)).toContain('dateBegin');
     expect(JSON.stringify(persons.query)).not.toContain('eadIdPaths.tree');
   });
 
   it('marks a count that failed or was stopped, and still gives the others', async () => {
     const countTabs = await loadCountTabs();
     const { elastic } = fakeElastic((index) => {
-      if (index === 'documents') {return { error: { reason: 'too many clauses' } };}
+      if (index === documentsIndex) {return { error: { reason: 'too many clauses' } };}
       if (index === 'person-objects') {return { timed_out: true, hits: { total: { value: 10 } } };}
       return total(4);
     });
@@ -158,7 +159,8 @@ describe('countTabs', () => {
     expect(requests.length).toBeGreaterThan(1);
     expect(Math.max(...await Promise.all(requests.map(toRequestBytes)))).toBeLessThanOrEqual(maxRequestBytes);
     expect(countsOf(counts)).toEqual({
-      documents: 9, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17, conversions: 18,
+      documents: documentsIndex.length, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17,
+      conversions: 18,
     });
   });
 

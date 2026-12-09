@@ -28,8 +28,8 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
     'settlement',
     'scanCount',
     'archiveDescription',
-    'startDate',
-    'endDate',
+    'dateBegin',
+    'dateEnd',
   ],
   // Only counted, for the room that a result keeps for its snippets. They are not shown: these are
   // the best passages of a document, and a result shows the first, in the order of the text

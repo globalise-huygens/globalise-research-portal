@@ -1,8 +1,10 @@
-// The annotation types in the text of the documents index (`type:Place` in `annotatedText`), as found
-// in the live index on 2 December 2026. The index has the 28 event types of an earlier version of
-// the event ontology, not its classes of today. Each type is placed in the one of the seven
-// categories of the event ontology that fits it best: the categories, their labels and their order
-// are those of the content page `event-ontology` (4 December 2026; DECISIONS.md, decision 186).
+// The annotation types in the text of the documents index, as found in the live index on 9 December
+// 2026. The text has a token for each of them at every word that is tagged: `ner:Place` for a
+// thing, `event:Payment` for an event (`toAnnotationToken`). The index has the 28 event types of
+// an earlier version of the event ontology, not its classes of today. Each type is placed in the
+// one of the seven categories of the event ontology that fits it best: the categories, their
+// labels and their order are those of the content page `event-ontology` (4 December 2026;
+// DECISIONS.md, decision 186).
 // When the index gets the classes of the ontology, this list is the one place to change.
 
 export type EventCategory = {
@@ -75,6 +77,16 @@ const entityAnnotationTypes = [
 ] as const;
 
 export const annotationTypes: readonly string[] = [...entityAnnotationTypes, ...eventTypes.map(({ type }) => type)];
+
+const eventTypeNames: ReadonlySet<string> = new Set(eventTypes.map(({ type }) => type));
+
+/**
+ * The token of an annotation type in the text of a document: `ner:Place` for a thing that is
+ * named, `event:Payment` for an event. The one place that knows how the index writes them.
+ */
+export function toAnnotationToken(type: string): string {
+  return `${eventTypeNames.has(type) ? 'event' : 'ner'}:${type}`;
+}
 
 const normalize = (text: string) => text.trim().toLowerCase();
 

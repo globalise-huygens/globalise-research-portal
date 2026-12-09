@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getQuery } from '@knaw-huc/searchfield';
-import { fieldRegistry, findField } from '../../fields/fieldRegistry';
+import { fieldRegistry } from '../../fields/fieldRegistry';
 import compileQuery, { type CompileOptions } from './compileQuery.server';
 import type { ResolvedQuery } from '../resolvedQuery';
 
@@ -29,7 +29,7 @@ function compile(source: string, options: CompileOptions = {}) {
   return compileQuery(query!, { resolved, ...options });
 }
 
-const placeToken = { match: { query: 'type:Place', analyzer: 'keyword' } };
+const placeToken = { match: { query: 'ner:Place', analyzer: 'keyword' } };
 const inText = (interval: object) => ({ intervals: { annotatedText: interval } });
 
 describe('the queries of task 2', () => {
@@ -60,27 +60,10 @@ describe('the queries of task 2', () => {
     'batavia NOT IN place',
     'occupation:koopman',
     'ethnicity:Chinees',
-  ])('compiles %s', (source) => {
-    expect(compile(source)).toMatchSnapshot();
-  });
-
-  // The index has no translations yet, so these are compiled as if it had
-  const withTranslations: CompileOptions = {
-    findField: (name) => (name === 'translation'
-      ? { ...findField(name)!, search: { documents: { by: 'translation', field: 'translation', available: true } } }
-      : findField(name)),
-  };
-
-  it.each([
     'translation:((pepper cloves)~5) place:Batavia',
     'translation:*',
-  ])('compiles %s, for an index with translations', (source) => {
-    expect(compile(source, withTranslations)).toMatchSnapshot();
-  });
-
-  it('finds nothing in translations as long as the index has none', () => {
-    expect(compile('translation:pepper')).toEqual({ match_none: {} });
-    expect(compile('translation:*')).toEqual({ match_none: {} });
+  ])('compiles %s', (source) => {
+    expect(compile(source)).toMatchSnapshot();
   });
 });
 
@@ -201,7 +184,7 @@ describe('pills', () => {
     const compiled = JSON.stringify(compile('@{place|http://sws.geonames.org/2673730/|Stockholm}'));
 
     expect(compiled).toContain('Stockholm');
-    expect(compiled).toContain('type:Place');
+    expect(compiled).toContain('ner:Place');
     expect(compiled).not.toContain('placeId:');
   });
 
@@ -210,13 +193,13 @@ describe('pills', () => {
     expect(compile('@{origin|place:GLOB2_1795|Java}')).toEqual(inText({
       all_of: {
         intervals: [{ match: { query: 'placeId:GLOB2_1795', analyzer: 'keyword' } }],
-        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+        filter: { overlapping: { match: { query: 'ner:PersistentItem', analyzer: 'keyword' } } },
       },
     }));
     expect(compile('origin:javaan')).toEqual(inText({
       all_of: {
         intervals: [{ match: { query: 'javaan', max_gaps: 0, ordered: true } }],
-        filter: { overlapping: { match: { query: 'type:PersistentItem', analyzer: 'keyword' } } },
+        filter: { overlapping: { match: { query: 'ner:PersistentItem', analyzer: 'keyword' } } },
       },
     }));
   });
@@ -225,7 +208,7 @@ describe('pills', () => {
     expect(compile('@{Ship|ship:DAS_1|Batavia}')).toEqual(inText({
       all_of: {
         intervals: [{ match: { query: 'Batavia', max_gaps: 0, ordered: true } }],
-        filter: { overlapping: { match: { query: 'type:HumanMadeObject', analyzer: 'keyword' } } },
+        filter: { overlapping: { match: { query: 'ner:HumanMadeObject', analyzer: 'keyword' } } },
       },
     }));
   });
@@ -300,15 +283,22 @@ describe('pills', () => {
 
   it('finds "any" of a metadata field as the documents with a value in it', () => {
     expect(compile('title:*')).toEqual({ exists: { field: 'title' } });
-    expect(compile('year:*')).toEqual({ exists: { field: 'startDate' } });
+    expect(compile('year:*')).toEqual({ exists: { field: 'dateBegin' } });
     expect(compile('settlement:*')).toEqual({
       bool: { must: [{ exists: { field: 'settlement' } }], must_not: [{ term: { settlement: '' } }] },
     });
     expect(compile('doctype:*')).toEqual({ exists: { field: 'documentTypeIdPaths' } });
   });
 
+  it('finds "any" of the translation as a document with a word in it, of which no word is marked', () => {
+    // Excluded twice: the index marks what a query asks for, not what it excludes
+    expect(compile('translation:*')).toEqual({
+      bool: { must_not: [{ bool: { must_not: [{ wildcard: { translation: { value: '*' } } }] } }] },
+    });
+  });
+
   it('finds "any" of a property of persons as any person mention', () => {
-    expect(compile('profession:*')).toEqual({ term: { annotatedText: { value: 'type:Person' } } });
+    expect(compile('profession:*')).toEqual({ term: { annotatedText: { value: 'ner:Person' } } });
   });
 
   it('finds nothing for "any" of a field that has no "any"', () => {
@@ -327,7 +317,7 @@ describe('pills', () => {
   });
 
   it('finds nothing, without failing, for what the page says can’t be searched', () => {
-    const nowhere = { match: { query: 'type:', analyzer: 'keyword' } };
+    const nowhere = { match: { query: 'ner:', analyzer: 'keyword' } };
     expect(compile('batavia NOT IN concept')).toEqual(inText({
       all_of: { intervals: [{ match: { query: 'batavia', max_gaps: 0, ordered: true } }], filter: { not_overlapping: nowhere } },
     }));
@@ -341,7 +331,8 @@ describe('pills', () => {
 
 describe('the earlier query language', () => {
   it('finds an annotation type and an id in the text', () => {
-    expect(compile('type:humanmadeobject')).toEqual(inText({ match: { query: 'type:HumanMadeObject', analyzer: 'keyword' } }));
+    expect(compile('type:humanmadeobject')).toEqual(inText({ match: { query: 'ner:HumanMadeObject', analyzer: 'keyword' } }));
+    expect(compile('type:payment')).toEqual(inText({ match: { query: 'event:Payment', analyzer: 'keyword' } }));
     expect(compile('placeId:GLOB2_894')).toEqual(inText({ match: { query: 'placeId:GLOB2_894', analyzer: 'keyword' } }));
   });
 

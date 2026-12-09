@@ -293,7 +293,7 @@ packages/search/src/suggestions/
   hour (`elasticsearch/timedCache.ts`); a search that failed inside the `_msearch` is a failure,
   not a count of 0.
 - **The hierarchy of concepts** is read from the ways to concepts in the documents and in the
-  persons (`professionIdPaths.tree` of `documents`; `personOccupation.tree`, `personStatus.tree`
+  persons (`professionIdPaths.tree` of the documents; `personOccupation.tree`, `personStatus.tree`
   and `personIdentity.tree` of `person-objects`), with a terms aggregation that includes the ways
   ending in a concept or one step below it. So a suggestion is a concept that a document or a
   person has. The documents name a concept by its id alone, the persons with `thesaurus:` before
@@ -351,8 +351,7 @@ packages/searchfield/src/
 
 - **The menu is data.** An item (`MenuItem`) is its label, its explanation, its example and
   what it writes (`QueryEdit`). `getMenu` makes the rows from the registry, in its order, so a
-  field that is added there is in the menu. A field that the index can't search yet (the
-  translation) is shown, and can't be chosen.
+  field that is added there is in the menu.
 - **The mentions are listed per thing**, as #122 draws the menu. A field of a kind that is
   tagged in the text is a thing (Person), unless the registry says that it belongs to another
   (`partOf`): then it is in the second level of that thing (`fields`). A thing writes its own
@@ -474,10 +473,18 @@ packages/search/src/
                             it stopped or that got no answer
 ```
 
-- **The text and its annotations are one field.** `annotatedText` holds the words, and each
-  annotation as tokens at the positions of its words: `type:Place`, `placeId:GLOB2_894`,
-  `personId:<concept id>`. So "inside an annotation" (`person:adriaan`), "near" (`( … )~N`) and
-  `NOT IN` are `intervals` queries on that field, with `overlapping` and `not_overlapping` filters.
+- **Which index.** `documentsIndex` (`fields/tabs.ts`) names the index of the documents:
+  `annotated-documents.2026.12.09`, the index of 9 December 2026. The alias `documents` stays on
+  the index before it until the portal is ready for the new one, and the two can't both be
+  served: their annotations and date fields differ. It is the one name to change for a next
+  version, or back to the alias (DECISIONS.md, decision 354).
+- **The text and its annotations are one field.** `annotatedText` holds the words, and the
+  annotations as tokens at each word that is tagged: `ner:Place` for a thing, `event:Payment`
+  for an event, `placeId:GLOB2_894`, `personId:<concept id>`. A name of two words is two tagged
+  words. `toAnnotationToken` (`fields/annotationTypes.ts`) writes the token of a type, and is
+  the one place that knows how. So "inside an annotation" (`person:adriaan`), "near"
+  (`( … )~N`) and `NOT IN` are `intervals` queries on that field, with `overlapping` and
+  `not_overlapping` filters.
 - **The registry says how a field is searched** (`DocumentsSearch`): `annotation` (words inside
   an annotation of a type; a picked record by its id token, or by the spellings of its record),
   `names` (polities: place mentions with the names of the record), `concept` (the id paths of the
@@ -498,10 +505,20 @@ packages/search/src/
 - **Spelling variants** are part of the compiled query for plain words: a word becomes the word
   or any of its selected variants, each variant as a phrase. A phrase in quotes is searched as
   written, also a single word in quotes (DECISIONS.md, decision 172).
-- **Translations.** The index has no translation field yet. The registry holds the assumed name
-  (`translation`) and `available: false`; until that is true, a `translation:` query gets the
-  message "Translations are not searchable yet." `findTranslationField` gives the field to the
-  code that asks for snippets, once it is there.
+- **Translations.** The English translation of a document is one text field (`translation`),
+  which the registry names. What is inside `translation:( … )` is compiled for that field, as
+  the words of the text are but without spelling variants; the field has the standard analyzer,
+  so a word is found as it is written. `translation:*` is a document with words in its
+  translation: some have an empty one. It is a wildcard inside two negations (`unmarked`), so
+  that the index marks no word of the translation for it (DECISIONS.md, decision 374).
+  `findTranslationField` gives the field to the code that asks for snippets.
+- **The occupations below an occupation** are read from the ways of the persons
+  (`personOccupation.tree`) as well as those of the documents: the index of 9 December has no
+  ways to the occupations of a document (`professionIdPaths` is empty; DECISIONS.md, decision 359).
+- **An answer of a part of the index is a failure.** When a part of the index fails,
+  Elasticsearch answers with the results of the other parts. `failIfNotWhole`
+  (`elasticsearch/searchMessages.ts`) fails the result list and the snippets for such an
+  answer, so that it is not shown as all of the results.
 
 ## The tabs
 
@@ -605,7 +622,8 @@ packages/search/src/
     facetItems.ts           a value as the sidebar lists it; which values a list shows; searching
                             a tree
     hierarchyFacetItems.server.ts
-                            the tree of a hierarchy facet of the documents, with counts and labels
+                            the tree of a hierarchy facet of the documents, with counts and labels;
+                            the document types, which are concepts, by the label of their record
     recordTreeFacetItems.server.ts
                             the tree of a facet of records in their hierarchy, from the ways of
                             the index: counts, labels, the rows of a level itself
@@ -616,11 +634,13 @@ packages/search/src/
                             the number of results per 25 years
     facetValueLabels.server.ts
                             the labels of selected values, for the chips
-    describeValues.ts       how a value of a list is shown: its label, and its pill
+    describeValues.ts       how a value of a list is shown: its label, and its pill; and how a
+                            concept is shown that a way of the documents leads to (`describeConcepts`)
     findLabels.ts           the records that values refer to, by id or identifier
     findParents.ts          what records are part of: the level above them in the ways to them
     thesaurusRecord.ts      the labels of a record of the thesaurus: a concept scheme, a collection
-    labels.server.ts        the labels of the archive and the document types (a file of the object store)
+    labels.server.ts        the labels of the archive (a file of the object store); also those of
+                            a document type that has no record in the thesaurus
   hierarchy/                the ways of the indexes (paths.ts), the queries for a level and for
                             a level itself (pathQueries.ts), the tree of a facet (recordTree.ts)
   places/                   the names of places outside the gazetteer; `build/cli.ts` makes the file.
@@ -726,6 +746,10 @@ packages/search/src/
   a tree is described the same way (`describeRecords`), by the id at the end of its way, which
   is the id of its record in its index. A value without a label is not listed; a level without
   one is shown by its id when something below it has a label.
+- **Trees.** `hierarchyFacetItems` keeps the tree of a filter without a search for an hour. The
+  levels of the Document type tree are concepts, labelled by their record in the thesaurus; a
+  tree in which a concept did not get that label is given but not kept, so that a thesaurus
+  that is away for a moment does not leave its mark for an hour (DECISIONS.md, decision 375).
 - **Lists.** `termsFacetItems` counts every value of the field (the largest has 8,768), keeps
   those whose label or another name of their record has the text of the search field, and gives
   the selected ones and the hundred with the most results (`listValues`). The browser shows ten of them and more on
@@ -1094,7 +1118,7 @@ packages/app/src/share/useResolveManifestRoute.ts
 
 - **A snippet is a text and the places of its hits** (`Snippet`), with the page of its scan.
   It is made on the server from what the `annotated` highlighter of the index writes
-  (`[Batavia](type%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
+  (`[Batavia](ner%3APlace&_hit_term=…)`), so the browser does not get the hit terms, which can
   be thousands of characters. `Mention` shows it with `MarkedText` of the design package, the
   hits in the colour that the viewer gives the hit it is on (`--search-hit-active`). The annotations of the
   text are not shown (DECISIONS.md, decision 153).
@@ -1112,6 +1136,10 @@ packages/app/src/share/useResolveManifestRoute.ts
   (`.pending` in `Mention.module.css`, by the width of the list). The three snippets that the search of the list
   counts, and the snippets of the translation, are still cut by the index (`fragment_size` of
   `snippetSize`).
+- **The largest documents get no answer in time.** Marking every hit in a text of four to five
+  million characters (some 900 scans and more) takes the index of 9 December 11 to 15 seconds,
+  and the page waits ten: such a document says that its snippets could not be loaded, and the
+  viewer shows it without marked hits (DECISIONS.md, decision 362, with a way out).
 - **The link** of a snippet is its document with the url parameters of the search and
   `snippet`, its text (`toSnippetHref`). The viewer (`ManifestPage` in `packages/app`) asks
   `highlightDocument` for every hit of that search in the document, finds the hit of the snippet
@@ -1140,10 +1168,16 @@ packages/app/src/share/useResolveManifestRoute.ts
   hits can be the same place in the document: `withoutRepeatedHits` (for the snippets) and
   `highlightDocument` (for the viewer) keep the first. The hits are all placed before the
   snippets are cut and counted, so "3 of 58 snippets" counts passages of the document.
-- **Translations.** When the index has the translation field (`findTranslationField`),
-  `toSnippetHighlight` asks the index to mark it too, with two characters around a hit that no
-  text has. Those snippets come first, and are found on the page of the record of the document
-  whose translation has their text (`locateTranslationSnippets`). `toSnippetLabel` then names
+- **The index of 9 December 2026 does not repeat text**, in the documents that were compared
+  with the index before it: neither where annotations overlap nor at the end of a document. The
+  two corrections above then do nothing: they act only when the lines of the offset database
+  don't fit the text. They stay until the index is final (DECISIONS.md, decision 361).
+- **Translations.** `toSnippetHighlight` asks the index to mark the translation field
+  (`findTranslationField`) too, with two characters around a hit that no text has, and no
+  further than its first 999,999 characters (`maxMarkedTranslation`): the index reads a
+  translation again to mark it, and fails for a longer text. Those snippets come first, and are
+  found on the page of the record of the document whose translation has their text
+  (`locateTranslationSnippets`). `toSnippetLabel` then names
   the text of every snippet of that document, and a translation snippet links to its scan with
   `view=translation`, which opens the translation view of the viewer
   (`useResolveManifestRoute`). A link to a hit of the text leaves the translation view, which
@@ -1456,6 +1490,7 @@ the MCP log `MCP_LOG_DB=<path>`.
 Tasks 1 to 12 of [TASKS.md](TASKS.md) are done; each has its section above. What is known and
 left is in [DECISIONS.md](DECISIONS.md), under "Known, and left" of each task, and for users in
 [MANUAL.md](MANUAL.md), "What the search does not do yet". What waits for the search index: the
-translations (`available` in the field registry), the document types of all documents, and the
-dates of the ships. The object indexes have their hierarchies since 6 December 2026 (DECISIONS.md,
-"The new object indexes"); the documents index is still the one of 5 November.
+dates of the ships, and the ways to the occupations of a document. The object indexes have their
+hierarchies since 6 December 2026 (DECISIONS.md, "The new object indexes"). The documents index is
+the one of 9 December 2026, with the translations and the document types (DECISIONS.md, "Task 24");
+a next version is announced, and `documentsIndex` in `fields/tabs.ts` is the name to change for it.

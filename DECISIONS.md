@@ -7129,3 +7129,297 @@ index of 9 December is taken up. PR #61 brings upstream `main` up to `706b40f1` 
   filters) failed: its pill did not appear within 20 seconds. Repeated three times it passed
   twice, and on plain search-vibe (`84c277c7`) it did the same, two of three, so it is flaky on
   both, not a change of this merge.
+
+## Task 24: the documents index of 9 December 2026 (9 December 2026)
+
+Lodewijk, on 9 December: adapt the portal to the new document search index, which became
+available that day ("still in progress, but structure is clear"), after tagging the state before
+it. His indexing colleague wrote: the new document segmentation is indexed in
+`annotated-documents.2026.12.09`, with a few extra fields, and `startDate`/`endDate` are now
+`dateBegin`/`dateEnd`; the alias `documents` is not moved to it until the portal versions are
+ready for it; and another version, with better annotations in `annotatedText`, is hoped for on
+10 December. Branch `search-vibe-24-new-document-index`, built in the worktree
+`../grp-experimental-new-document-index` with its own dev server (port 5195). The tag
+`dec-9-old-document-index` is the state of search-vibe before this task (`b4da59db`, the merge of
+PR #62); the tag also publishes an image of that state with that name.
+
+### 353. What was there: upstream, and the new index next to the old one
+
+- **Upstream.** `main` is at 706b40f1, which search-vibe has (decision 352). No open or merged PR
+  and no branch follows the new index yet. Open PRs that touch this code: #403 (BasLee, draft:
+  the speed of the facet trees, in `hierarchyFacetItems.server.ts`, where this task adds the
+  labels of decision 360), #340 (BasLee, draft: the address of Elasticsearch from a config file;
+  not the names of the indexes). Related issues: glob-portal-infomodel#168 (35 inventory numbers
+  had documents of an older segmentation; the new index is made from the latest
+  `documents.csv`) and #167 (the offset database counted per scan for inventory numbers
+  1584–2041; repaired in a new `globalise.db`).
+- **The indexes.** New: `annotated-documents.2026.12.09` (337,830 documents, 16.5 GB; the old
+  one has 337,817 in 10.4 GB). The aliases are unchanged: `documents` is still
+  `annotated-documents.2026.11.05`. The other indexes are those of decision 340, with a few
+  more records (`person-objects` 729,248, `place-objects` 7,365, `ship-objects` 23,395).
+- **The mapping.** Gone: `startDate`, `endDate`, `dateBucket`. New: `dateBegin`, `dateEnd`
+  (dates), `language` (keyword), `translation` (text, the standard analyzer). The same:
+  `annotatedText`, `title`, `settlement`, `inventoryNumber`, `id`, the three fields with ways
+  (`eadIdPaths`, `documentTypeIdPaths`, `professionIdPaths`), and `name`, `identifier`,
+  `scanCount`, `archiveDescription`, which are kept but not searched. The records also have
+  `type` (the addresses of their document types) and `settlementId`, which the mapping does not
+  have (`dynamic: false`): they can be read, not searched. `id` is now an address at
+  `id.globalise.nl`; the search does not use it.
+- **How far the fields are filled** (the old index between brackets):
+
+  | Field | Documents |
+  | --- | --- |
+  | `dateBegin`, `dateEnd` | all, 1600 to 1806 (`startDate`, `endDate`: all) |
+  | `translation` | all, of which 1,090 empty (no field) |
+  | `language` | 335,838; `nld` 335,654, `fra` 1,700, `eng` 971, `lat` 789, `msa` 192, `por` 189 and 14 more; a document can have more than one (no field) |
+  | `documentTypeIdPaths` | 292,250 (24) |
+  | `professionIdPaths` | 0 (313,967) |
+  | `settlement` | 226,263 with a value, 168 different ones (225,438, 37 different) |
+  | `settlementId` | none in a sample of 500 |
+- **The annotations in the text**, counted in 280 random documents (237,789 annotations):
+  - A thing is `ner:<type>` and an event is `event:<type>`, where both were `type:<type>`. The
+    types are the same: the 7 of things (Person, Place, Group, HumanMadeObject, PersistentItem,
+    Dimension, TimeSpan) and the 28 event types of decision 186. Not the classes of the event
+    ontology of today, which decision 186 expected with the new index.
+  - **Every annotation is one word.** A name of two words is two annotations, each with its
+    tokens (`[Andries](ner:Person) [mellingh](ner:Person)`); the old index had one annotation
+    for the words together, with its tokens at the first word.
+  - `placeId:` and `personId:` are as before, and one word can have more of them together
+    (`ner:PersistentItem&ner:Place&placeId:GLOB2_1852&event:Voyage`).
+- **The text is no longer repeated.** In five documents that both indexes have, the old text
+  has the repeats that decisions 146 and 147 describe (`JndiaJndia`, the end of a document
+  twice) and the new text has none; apart from those the texts are the same.
+
+### 354. The search names the new index itself
+
+- `documentsIndex` in `fields/tabs.ts` is `annotated-documents.2026.12.09`, and everything that
+  asks the documents index reads it from there: the tab, the ways to concepts of the registry,
+  and the two suggestion files that had the name written out.
+- **Why not the alias**: it stays on the old index until the portal is ready, and the search
+  can't serve both: the tokens of the annotations and the names of the date fields differ.
+- **Why a constant, and not a setting of the server**: the file is loaded in the browser too
+  (the tabs), where there is no environment, and a new index can bring a new structure, as this
+  one did, which needs a change of the code anyway.
+- **To do when the index moves**: change the one name, to the version of 10 December when it
+  is there, and to `documents` once the alias is on an index with this structure. The alias is
+  the better name in the end: a dated name breaks the search when that index is removed.
+
+### 355. The annotations: a token per word, `ner:` and `event:`
+
+- `toAnnotationToken` (`fields/annotationTypes.ts`) writes the token of a type, `ner:Place` or
+  `event:Payment`, and is the one place that knows it; the compiler had `type:` written out
+  three times. `voyage:` is an event (`event:Voyage`), as it was a type among the others before.
+- The earlier `type:place` still works (`ner:Place`), and so does `type:payment` (`event:Payment`).
+- **A token per word finds more of what is inside an annotation, and less of what is outside.**
+  The compiler asks for words that overlap a token of the type. With the token at the first
+  word only, the second word of a name was outside its annotation. On the new index
+  `person:adriaan` finds 36,636 documents (32,876 before) and `batavia NOT IN place` 15,739
+  (45,712): *batavia* in *casteel Batavia* is now inside the place.
+- **What a token per word loses**: where a name starts and ends. Two names next to each other
+  are four tagged words. `person:"jan pietersz"` asks for the words next to each other, of
+  which at least one is tagged, as before.
+- The annotations change again with the next index (10 December). The types and the way they
+  are written are in `annotationTypes.ts`.
+
+### 356. The dates have the names of the object indexes
+
+`dateBegin` and `dateEnd`, in the tab (the dates of a result, the orders by date), the date
+filter and `year:`. Every document has both, so the documents still don't count a single date for
+both, as the records do (`orOneDate`).
+
+### 357. The translations are searched (overwrites decisions 38 and 148 where they wait for the index)
+
+- **Switched on** with the name of the field in the registry. What decision 148 built for it
+  works as it is: `translation:((pepper cloves)~5) place:Batavia` finds 2,192 documents; a
+  document lists the snippets of its translation first, each with its scan; the scan is the
+  page of the record whose translation has the text of the snippet; a click opens the viewer
+  on that scan with the translation next to it. Checked by hand on inventory 1077, scan 292,
+  and in the end-to-end tests.
+- **The assumptions of decision 148 hold**: the translation is one text of a document, with
+  the translations of its pages after each other.
+- **What is gone**: the switch `available` of the registry, the message "Translations are not
+  searchable yet.", the greyed item of the + menu with its style, and the option `findField`
+  of the compiler, which only stood in for the field in a test.
+- **The standard analyzer, not an English one** (task 3 asked for English). The words of a
+  translation are searched as written: `translation:(pepper)` does not find *peppers*. The
+  manual says so, with the wildcard as the way around it. A question for the indexing: an
+  English analyzer on `translation`.
+- **`translation:*` is a document with words in its translation**, not one that has the field:
+  1,090 documents have an empty translation, which Elasticsearch counts as a value. It is a
+  wildcard that every word fits (336,740 documents, 0.2 s).
+- **A translation of more than a million characters broke the search.** Elasticsearch reads a
+  text again to mark the hits in it, up to a million characters
+  (`index.highlight.max_analyzed_offset`), and fails for a longer one; the text of a document
+  itself is not read again (its places are in the index). One document among the hits with
+  such a translation (2,129,534 characters) made its part of the index fail, and Elasticsearch
+  answered with the results of the other two parts: the page showed 4 results of 2,192 as its
+  first ten. `maxMarkedTranslation` (`indices/documents/snippets.ts`) asks to mark the first
+  999,999 characters only. What that gives up: a hit further on in such a translation finds
+  the document, but is not among its snippets.
+- **The viewer does not mark the hit in the translation** (decision 148): unchanged.
+
+### 358. An answer that a part of the index did not give is a failure
+
+The fault of decision 357 was silent: Elasticsearch gives the results of the parts that did
+answer, with the failure in `_shards`. `failIfNotWhole` (`elasticsearch/searchMessages.ts`)
+makes the result list and the snippets of a document fail for such an answer, with the general
+message and "Try again", in place of a list that looks whole. The counts of the tabs and the
+filters are left as they are: they don't mark text, and have not failed in part.
+
+### 359. The occupations below an occupation, without `professionIdPaths`
+
+- The new index has no ways to the occupations of a document. `profession:` found the
+  occupations below one through those ways (decision 30), so *military occupations* would have
+  found the documents with that one concept only.
+- **Read from the persons too** (`personOccupation.tree` of `person-objects`), as the statuses
+  and the identities are. The field of the documents is still asked, in the query and for the
+  concepts below: an index that fills it again is used without a change.
+- **Numbers**, for *military occupations* on the new index: 201,619 documents (208,875 on the
+  old index). The difference is the thesaurus, not the documents: the ways of the old index
+  had *matroos*, *kapitein* and *scheepsjongen* below the military occupations; the thesaurus
+  and the persons now have them with the maritime ones.
+- **Not chosen: the thesaurus itself** (`conceptPath.tree` of `thesaurus-objects`), which has
+  every concept: 305 concepts below *military occupations*, where the persons have 121, and
+  205,680 documents. But the search server takes small requests (decision 343), and the
+  thesaurus has 967 concepts below a group that the persons name 222 of: more groups would be
+  too large to search. When the server takes large requests again, the thesaurus is the
+  better source, for the statuses and the identities too.
+- **A question for the indexing**: is `professionIdPaths` to be filled in the next version?
+
+### 360. The document types have the labels of the thesaurus
+
+- With 292,250 documents the Document type filter is a real filter, and it read badly: its top
+  level as a bare id (`540e828e-…`), and the levels below it in Dutch. The labels of the trees
+  of the documents come from the file of the archive (`labels.server.ts`), which has a Dutch
+  label for some document types and none for others.
+- **The levels are concepts**, so they get the label of their record in the thesaurus
+  (`describeConcepts`, with the lookup that the filters of the records use, kept ten minutes):
+  *document*, *documents by function*, *documents by form*. Their other labels are the names
+  that the search field of the filters finds them by (*brief* for *letter*). The chip of a
+  selected type has the same label. A concept without a record keeps the label of the file.
+- The archive keeps its labels: its levels are no records.
+
+### 361. Not done, and for the next index
+
+- **The code that repairs repeated text stays** (`repeatedText.ts`, `textOffsets.server.ts`,
+  `findCopyAtEnd`; decisions 146, 147, 173). The new text needs none of it in the documents
+  that were compared, and the repair only acts when the lines of the offset database don't fit.
+  To take out when the index is final and a larger sample fits.
+- **A Language filter and a field `language:`** are possible now (`language`, a keyword). Not
+  built: it is a new feature, and a question for Lodewijk.
+- **`settlementId`** is in the records but empty; when it is filled, the settlement of a result
+  can link to its place without reading the record of the document (`SettlementPreview`).
+- **The numbers in MANUAL.md**: those under "Query language" are counted again on the new index
+  (a script, not kept); those of the other sections are of the index before.
+- **The MCP server** (`globalise-mcp`, another repository) searches the same alias and needs the
+  same changes before the alias moves.
+- **The live specs** (`LIVE_INDEX=true`) run on the new index. Four of their checks failed
+  before this task, on the old index too, and are corrected: the examples of the + menu for
+  fields that the documents don't search (`country:`, `scheme:`, `collection:`), and the
+  number of event categories, which is six since decision 186.
+
+### 362. The largest documents: their snippets and their hits in the viewer get no answer in time
+
+- **What a user sees**: in the result list, "The snippets of this document could not be
+  loaded." under a document of some 900 scans or more, with a toast "No answer within ten
+  seconds" (which also shows when the viewer was opened meanwhile); in the viewer, no marked
+  hits for such a document. Seen with `translation:((pepper cloves)~5) place:Batavia`, whose
+  third and fifth results are documents of 916 and 1,009 scans. The translation is not the
+  cause: any search does this for these documents.
+- **Why**: the snippets and the viewer ask the index for the whole text of a document with
+  every hit marked (decision 243). For the largest documents that takes longer on the new
+  index than the ten seconds that the page waits:
+
+  | Document | Scans | Text with annotations | Old index | New index |
+  | --- | --- | --- | --- | --- |
+  | `NL-HaNA_1.04.02_7619_0023-0938` | 916 | 4.1 → 4.8 million characters; 68,122 → 90,353 annotations | 6.6–7.3 s | 14.2–14.9 s |
+  | `NL-HaNA_1.04.02_1111_0393-1401` | 1,009 | 4.3 → 4.7 million | 7.4–8.1 s | 11.3–12.9 s |
+  | `NL-HaNA_1.04.02_1190_0011-0509` | 499 | 1.6 → 1.9 million | 0.9–1.0 s | 1.6 s |
+
+  The time is the same for a word, a pill and "any place", so it is spent on writing the text
+  with its annotations, not on finding the hits: a third more annotations (one per word), twice
+  the time. Three snippets of the same document, as the result list counts them, take 0.2 s,
+  and the text without marks 0.03 s. On the old index these documents were just within the
+  limit.
+- **Left as it is**, and said in MANUAL.md ("What the search does not do yet"): it is a few
+  documents, the index is not final, and the next version changes the annotations again.
+- **A question for the indexing**: can the next version be checked for this (the request is
+  `highlight: { fields: { annotatedText: { type: 'annotated', number_of_fragments: 0 } } }` on
+  one of the documents above)? The new index also has 24,024 deleted documents: it may be
+  faster once it is merged.
+- **A way out in the app, if the index stays this slow**: ask for the passages around the hits
+  (`number_of_fragments` at its highest, which is fast) and place each in the text, which the
+  request without marks gives. Not built: decision 243 moved away from the passages of the
+  index because they are cut before the hit, and placing them is new code for a few documents.
+
+### 363. Checks, and the tests that the new index changed
+
+- `pnpm build`: 1,592 unit tests, type-check, lint with 0 errors and the same 16 warnings, the
+  app build.
+- The live specs (`LIVE_INDEX=true`): 68 of 68 on the new index.
+- **End-to-end**, the complete run with three workers at a load of 10 to 25 (other sessions):
+  481 of 485. The four:
+  - `snippets` 255, twice ("the viewer with a search that it can not show", for `"unclosed`
+    and `place:* NOT IN place:*`): the scan label was not there within 20 seconds. Repeated
+    three times by themselves, all seven queries of that test passed each time. Load.
+  - `suggestions` 271 ("shows each path of a concept with more than one"): it asked for the
+    three ways to *captain*, of which two were ways of the old documents index alone
+    (decision 359); in the thesaurus a captain is a rank. The test now asks for the ways to
+    *sailor* (a maritime occupation and a rank) and *junior sailor* (three ways).
+  - `resultList` 455 at 768 px ("keeps the room of the snippets"): the first result for
+    *batavia* is another document, whose three snippets are each a line shorter than the room
+    kept for them (60 px), where the test allowed 45. The room is the same estimate as before
+    (decision 248: "a line shorter or longer now and then"), and on a server with the old
+    index the snippets have the same heights (116 or 136 px). The test now allows a line per
+    snippet (65 px).
+  After these changes the two tests pass, repeated twice.
+- **Tests rewritten for what is searched now**: the translation (`documentsQuery`,
+  `snippets`, `queryBuilder`: the menu item is no longer greyed), and the letters from Ternate
+  of #122 (`workedExamples`: the query found nothing on 24 typed documents, and finds 1,373).
+- By hand, in a browser script against the dev server: the counts of twenty example queries
+  of the manual; a translation snippet to its scan in the viewer with the translation next to
+  it (inventory 1077, scan 292); the labels of the Document type filter.
+- Not done: the code review in a fresh session (`/code-review`, the definition of done of
+  TASKS.md), and the screenshots are of the dev server, not of the built app.
+
+## Task 24: after the code review of PRs #63 and #65 (9 December 2026)
+
+The review (`/code-review` on PR #65, which has the commits of #63 too) found two things in the
+code of task 24. The numbers 364 to 373 are those of task 25, on its own branch.
+
+### 374. `translation:*` marks no word of the translation
+
+- **What went wrong**: `translation:*` was a wildcard `*` on the translation, and the index
+  marks every word that fits a wildcard as a hit. For `translation:* place:Batavia` (a query of
+  the manual and of the end-to-end tests) a result showed three snippets of the translation with
+  every word marked, the hits of Batavia were not among them, and the number of snippets counted
+  every passage of the translation. Seen on the index: the marks of the translation were
+  `<<Register>> <<Year>> <<Adij>> …`.
+- **The fix**: the wildcard is excluded twice (`unmarked` in `indices/queryParts.ts`:
+  `must_not` of a `must_not`). The index marks what a query asks for and not what it excludes,
+  so it finds the same documents (194,598 for the query above, before and after) and marks
+  nothing in the translation. The search is also faster without the marks (0.27 s, was 0.63 s).
+- **Not chosen**: a `highlight_query` for the translation without this part. It needs a second
+  compiled query, for the result list and for the snippets, where this is one line.
+- Tests: the compiled form (`compileQuery.server.spec.ts`), on the index that
+  `translation:(pepper)` is marked and `translation:*` is not (`documentsQuery.live.spec.ts`),
+  and on the page that the snippets are not of the translation (`documentsQuery.e2e.ts`).
+
+### 375. The tree of a filter is kept for an hour, and not without its labels
+
+- **What could go wrong**: the tree of a filter without a search (Archive, Document type) was
+  kept for as long as the server ran. Since decision 360 the Document type tree has its labels
+  from the thesaurus, and the lookup answers without them when `thesaurus-objects` is being
+  built again (`ignore_unavailable`) or stops at its time limit. A first request at such a
+  moment would have kept the bare ids and Dutch labels for every visitor until a restart. And a
+  lookup that failed, failed the filter.
+- **Now** (`hierarchyFacetItems.server.ts`): the tree is kept for an hour (`createTimedCache`,
+  as the other lookups), so a new index or a new label shows without a restart. A tree of
+  concepts that did not all get the label of their record is given, but not kept: the next
+  request asks again (`isKept`, new in `timedCache.ts`). When the lookup fails the tree is shown
+  with the labels of the file, and a warning is logged.
+- All 66 document types of the index have a record in the thesaurus today, so the tree is kept.
+  A type without a record would make every visit ask for the tree (one count and a lookup that
+  is itself kept ten minutes): it shows as a bare id in the filter, which is a reason to add it
+  to the thesaurus.
+- Not tested against a thesaurus that is away: the cache has a unit test (`timedCache.spec.ts`).

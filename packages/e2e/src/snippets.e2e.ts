@@ -184,7 +184,26 @@ describe('snippets', () => {
   });
 
   describe('the translation', () => {
-    // A scan of a document with translations; the index can't search them yet (DECISIONS.md, decision 148)
+    it('lists the snippets of the translation first, each with its text and its scan, and opens the viewer on that scan with the translation', async ({ page }) => {
+      await searchFor(page, 'translation:(pepper) nagelen');
+      const first = results(page).first();
+      const labels = first.getByTestId('snippet-scan');
+
+      // Both texts match: every snippet says which text it is from
+      await expect(labels.first()).toHaveText(/^English translation · scan \d+$/);
+      await expect(page.getByTestId('snippet-scan').filter({ hasText: /^Original · scan \d+$/ }).first()).toBeVisible();
+      const snippet = first.getByTestId('snippet').first();
+      await expect(snippet.locator('mark').first()).toHaveText(/^pepper$/i);
+      const scan = /\d+$/.exec((await labels.first().innerText()))![0];
+
+      await snippet.click();
+
+      await expect(page).toHaveURL(new RegExp(`/inventory:\\w+/0*${scan}$`));
+      await expect(page.getByTestId('translation-view')).toContainText(/pepper/i);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    });
+
+    // A scan of a document with a translation
     const scan = '/hdl:20.500.14722/inventory:3025/0269';
 
     it('opens the viewer on a scan with its English translation, as a snippet of the translation does', async ({ page }) => {

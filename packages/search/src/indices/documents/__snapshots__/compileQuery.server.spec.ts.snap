@@ -76,7 +76,7 @@ exports[`the queries of task 2 > compiles (place:Batavia event:Payment)~5 1`] = 
                 "overlapping": {
                   "match": {
                     "analyzer": "keyword",
-                    "query": "type:Place",
+                    "query": "ner:Place",
                   },
                 },
               },
@@ -94,7 +94,7 @@ exports[`the queries of task 2 > compiles (place:Batavia event:Payment)~5 1`] = 
           {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Payment",
+              "query": "event:Payment",
             },
           },
         ],
@@ -135,7 +135,7 @@ exports[`the queries of task 2 > compiles (slaa* OR slav* place:*javaans*)~5 1`]
                 "overlapping": {
                   "match": {
                     "analyzer": "keyword",
-                    "query": "type:Place",
+                    "query": "ner:Place",
                   },
                 },
               },
@@ -178,7 +178,7 @@ exports[`the queries of task 2 > compiles @{person|Person_100901|Hendrick%20Swaa
           "overlapping": {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Person",
+              "query": "ner:Person",
             },
           },
         },
@@ -219,7 +219,7 @@ exports[`the queries of task 2 > compiles batavia NOT IN place 1`] = `
           "not_overlapping": {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Place",
+              "query": "ner:Place",
             },
           },
         },
@@ -248,7 +248,7 @@ exports[`the queries of task 2 > compiles batavia NOT IN place:* 1`] = `
           "not_overlapping": {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Place",
+              "query": "ner:Place",
             },
           },
         },
@@ -286,21 +286,21 @@ exports[`the queries of task 2 > compiles event:"Movement & transport" 1`] = `
       {
         "term": {
           "annotatedText": {
-            "value": "type:Voyage",
+            "value": "event:Voyage",
           },
         },
       },
       {
         "term": {
           "annotatedText": {
-            "value": "type:Move",
+            "value": "event:Move",
           },
         },
       },
       {
         "term": {
           "annotatedText": {
-            "value": "type:PhysicalLocativeStatus",
+            "value": "event:PhysicalLocativeStatus",
           },
         },
       },
@@ -313,7 +313,7 @@ exports[`the queries of task 2 > compiles event:Payment 1`] = `
 {
   "term": {
     "annotatedText": {
-      "value": "type:Payment",
+      "value": "event:Payment",
     },
   },
 }
@@ -455,7 +455,7 @@ exports[`the queries of task 2 > compiles person:"Hendrick Swaardecroon" 1`] = `
           "overlapping": {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Person",
+              "query": "ner:Person",
             },
           },
         },
@@ -483,7 +483,7 @@ exports[`the queries of task 2 > compiles person:adriaan 1`] = `
           "overlapping": {
             "match": {
               "analyzer": "keyword",
-              "query": "type:Person",
+              "query": "ner:Person",
             },
           },
         },
@@ -506,7 +506,7 @@ exports[`the queries of task 2 > compiles ship:* 1`] = `
 {
   "term": {
     "annotatedText": {
-      "value": "type:HumanMadeObject",
+      "value": "ner:HumanMadeObject",
     },
   },
 }
@@ -546,7 +546,7 @@ exports[`the queries of task 2 > compiles title:missive 1`] = `
 }
 `;
 
-exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:Batavia, for an index with translations 1`] = `
+exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:Batavia 1`] = `
 {
   "bool": {
     "must": [
@@ -585,7 +585,7 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
                 "overlapping": {
                   "match": {
                     "analyzer": "keyword",
-                    "query": "type:Place",
+                    "query": "ner:Place",
                   },
                 },
               },
@@ -607,10 +607,24 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
 }
 `;
 
-exports[`the queries of task 2 > compiles translation:*, for an index with translations 1`] = `
+exports[`the queries of task 2 > compiles translation:* 1`] = `
 {
-  "exists": {
-    "field": "translation",
+  "bool": {
+    "must_not": [
+      {
+        "bool": {
+          "must_not": [
+            {
+              "wildcard": {
+                "translation": {
+                  "value": "*",
+                },
+              },
+            },
+          ],
+        },
+      },
+    ],
   },
 }
 `;
@@ -621,14 +635,14 @@ exports[`the queries of task 2 > compiles year:1680 1`] = `
     "filter": [
       {
         "range": {
-          "startDate": {
+          "dateBegin": {
             "lte": "1680-12-31",
           },
         },
       },
       {
         "range": {
-          "endDate": {
+          "dateEnd": {
             "gte": "1680-01-01",
           },
         },
@@ -644,14 +658,14 @@ exports[`the queries of task 2 > compiles year:1680-1690 1`] = `
     "filter": [
       {
         "range": {
-          "startDate": {
+          "dateBegin": {
             "lte": "1690-12-31",
           },
         },
       },
       {
         "range": {
-          "endDate": {
+          "dateEnd": {
             "gte": "1680-01-01",
           },
         },

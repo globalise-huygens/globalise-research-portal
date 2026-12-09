@@ -1,16 +1,15 @@
 import type { Client } from '@elastic/elasticsearch';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import { documentsIndex } from '../fields/tabs';
 import countDocuments from './countDocuments.server';
 import { toNameQuery } from './nameQuery';
 import { toFieldText } from './pillText';
 import type { FoundSuggestion } from './suggestionTypes';
 
-const documents = 'documents';
-
 /** The titles of documents with a word that starts with the text, each once, with how many documents have it */
 export async function findTitles(elastic: Client, field: string, text: string, size: number): Promise<FoundSuggestion[]> {
   const result = await elastic.search<{ title?: string }>({
-    index: documents,
+    index: documentsIndex,
     size: size * 4,
     _source: ['title'],
     query: toNameQuery(text),
@@ -23,7 +22,7 @@ export async function findTitles(elastic: Client, field: string, text: string, s
 /** The values of a field of the documents that start with the text, the most used first */
 export async function findValues(elastic: Client, field: string, esField: string, text: string, size: number): Promise<FoundSuggestion[]> {
   const result = await elastic.search({
-    index: documents,
+    index: documentsIndex,
     size: 0,
     query: { prefix: { [esField]: { value: text, case_insensitive: true } } },
     aggs: { values: { terms: { field: esField, size: 200 } } },
