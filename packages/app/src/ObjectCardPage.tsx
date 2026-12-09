@@ -1,4 +1,3 @@
-import '@globalise/design/styles.css';
 import { useEffect } from 'react';
 import { getRouteApi } from '@globalise/router';
 import { Container, Grid, PageLoading } from '@globalise/design';

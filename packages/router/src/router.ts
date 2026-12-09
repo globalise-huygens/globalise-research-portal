@@ -31,6 +31,7 @@ type RouteLoader = (match: {
 export type RouterSetup = {
   components: RouteComponents;
   loaders: RouteLoaders;
+  stylesheets?: Partial<Record<RouteId, string[]>>;
   fallbacks: FallbackComponents;
   homeMetadata?: PageMetadata;
   shareImage?: PageMetadata['image'];
@@ -43,21 +44,43 @@ type FallbackComponents = {
 };
 
 export function getRouter(): AppRouter {
-  const { components, loaders, fallbacks, homeMetadata, pageMetadata, shareImage } =
+  const {
+    components, loaders, fallbacks, homeMetadata,
+    pageMetadata, shareImage, stylesheets,
+  } =
     routerSetup ??
     orThrow('Provide the router setup before creating the router');
   const router = createAppRouter(fallbacks);
   for (const id of Object.keys(components) as RouteId[]) {
     const route: AnyRoute = router.routesById[id];
     route.options.loader = loaders[id];
+    const previousHead = route.options.head;
+    const stylesheetLinks = (stylesheets?.[id] ?? []).map((href) => ({
+      rel: 'stylesheet', href,
+    }));
     const metadata = pageMetadata?.[id] ?? (id === '/' ? homeMetadata : undefined);
     route.update({
       component: components[id],
-      ...(metadata
+      ...((metadata || stylesheetLinks.length)
         ? {
-          head: ({ loaderData }) => {
-            const page = typeof metadata === 'function' ? metadata(loaderData) : metadata;
-            return pageMetadataHead({ ...page, image: page.image ?? shareImage }, router.origin);
+          head: async (context) => {
+            const { loaderData } = context;
+            const existing = await previousHead?.(context);
+            const page = typeof metadata === 'function'
+              ? metadata(loaderData) : metadata;
+            let head = existing;
+            if (page) {
+              head = {
+                ...existing,
+                ...pageMetadataHead({
+                  ...page, image: page.image ?? shareImage,
+                }, router.origin),
+              };
+            }
+            return {
+              ...head,
+              links: [...(existing?.links ?? []), ...stylesheetLinks],
+            };
           },
         }
         : {}),

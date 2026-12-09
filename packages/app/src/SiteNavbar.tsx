@@ -12,8 +12,6 @@ import {
 } from '@globalise/router';
 import { useQuery } from '@tanstack/react-query';
 import { contentIndexOptions } from './contentIndexOptions.ts';
-import '@globalise/design/styles.css';
-import './SiteNavbar.css';
 
 export function SiteNavbar() {
   const { data: pages = [] } = useQuery(contentIndexOptions);

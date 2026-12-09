@@ -9,7 +9,6 @@ import {
   useSchemes,
   type SkosConcept,
 } from '@globalise/object-card';
-import '@globalise/design/styles.css';
 import './ThesaurusPage.css';
 
 export function ThesaurusPage() {
