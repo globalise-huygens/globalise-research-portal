@@ -16,14 +16,18 @@ import { fileURLToPath } from 'node:url';
 import { type GeonamesPlace, type GeonamesPlacesFile, readGeonamesLine, toGeonamesId } from '../geonames.ts';
 
 const search = 'https://search.globalise.nl';
-// The fields in which the records name places
+// The fields in which the records name places. A value is the way to a place (hierarchy/paths.ts);
+// the index has every level of the ways as a value of the field with `.tree` after its name, and
+// only that one can be listed
 const placeFields: Record<string, string[]> = {
-  'person-objects': ['place'],
-  'ship-objects': ['place', 'shipDeparture', 'shipArrival'],
-  'organization-objects': ['place'],
-  'polity-objects': ['place'],
-  'conversion-objects': ['place'],
+  'person-objects': ['place.tree'],
+  'ship-objects': ['place.tree', 'shipDeparture.tree', 'shipArrival.tree'],
+  'organization-objects': ['place.tree'],
+  'polity-objects': ['place.tree'],
+  'conversion-objects': ['place.tree'],
 };
+// A GeoNames address at the end of a way: at its top, or below another place
+const geonamesLevel = '(.*\\|)?https?://sws\\.geonames\\.org/.*';
 const output = fileURLToPath(new URL('../../data/geonamesPlaces.json', import.meta.url));
 
 const [allCountries] = process.argv.slice(2);
@@ -41,14 +45,14 @@ async function findGeonamesIds(index: string, fields: string[]): Promise<string[
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       size: 0,
-      aggs: Object.fromEntries(fields.map((field) => [field, { terms: { field, size: 50000, include: 'https?://sws\\.geonames\\.org/.*' } }])),
+      aggs: Object.fromEntries(fields.map((field) => [field, { terms: { field, size: 50000, include: geonamesLevel } }])),
     }),
   });
   if (!response.ok) {
     throw new Error(`The index ${index} could not be asked for its places: ${response.status}`);
   }
   const { aggregations } = await response.json() as Answer;
-  return Object.values(aggregations).flatMap(({ buckets }) => buckets.flatMap(({ key }) => toGeonamesId(key) ?? []));
+  return Object.values(aggregations).flatMap(({ buckets }) => buckets.flatMap(({ key }) => toGeonamesId(key.slice(key.lastIndexOf('|') + 1)) ?? []));
 }
 
 const found = await Promise.all(Object.entries(placeFields).map(([index, fields]) => findGeonamesIds(index, fields)));

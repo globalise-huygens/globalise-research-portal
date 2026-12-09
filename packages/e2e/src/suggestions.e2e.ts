@@ -363,7 +363,9 @@ describe('suggestions', () => {
     it('starts at the top of the occupations after profession:', async ({ page }) => {
       await typeForSuggestions(page, 'profession:');
 
-      await expect(suggestions(page, 'occupations by activity group')).toContainText(/[\d,]+ documents/);
+      // The group at the top says its persons only: the search server does not take the search
+      // that counts its documents, with every occupation below it (DECISIONS.md, task 22)
+      await expect(suggestions(page, 'occupations by activity group')).toContainText(/[\d,]+ (documents|persons)/);
       await expect(suggestions(page, 'Any occupation')).toContainText('profession:*');
     });
   });

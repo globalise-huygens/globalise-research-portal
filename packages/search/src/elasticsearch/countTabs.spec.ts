@@ -1,8 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '@elastic/elasticsearch';
 import { getQuery } from '@knaw-huc/searchfield';
 import { fieldRegistry } from '../fields/fieldRegistry';
 import type { Tab } from '../fields/tabs';
+import { maxRequestBytes, toRequestBytes } from './requestSize.server';
 import { searchTimeout } from './searchMessages';
 
 type Search = { index?: string; query?: object; size?: number };
@@ -30,6 +32,8 @@ function fakeElastic(answer: (index: string) => Answer, records: Record<string, 
 const toAnswer = (records: number | Answer) => (typeof records === 'number' ? total(records) : records);
 
 const parse = (source: string) => getQuery(source, { fields: fieldRegistry }).query!;
+// Words that stay large in a zipped request: no two are alike
+const randomWords = (count: number) => Array.from({ length: count }, () => `w${randomUUID().slice(0, 8)}`);
 const countsOf = (counts: { tab: Tab; count: number | null }[]) => Object.fromEntries(counts.map(({ tab, count }) => [tab, count]));
 
 // The module keeps which tabs have records, so each test loads it anew
@@ -142,5 +146,44 @@ describe('countTabs', () => {
     expect(counts.find(({ tab }) => tab === 'documents')).toEqual({ tab: 'documents', count: null, failed: true });
     expect(counts.find(({ tab }) => tab === 'persons')).toEqual({ tab: 'persons', count: null, failed: true });
     expect(counts.find(({ tab }) => tab === 'ships')).toEqual({ tab: 'ships', count: 4 });
+  });
+
+  it('counts the tabs in more requests when the search server does not take their searches in one', async () => {
+    const countTabs = await loadCountTabs();
+    const { elastic, msearch } = fakeElastic((index) => total(index.length));
+
+    const counts = await countTabs(elastic, { query: parse(randomWords(400).join(' OR ')) });
+
+    const [, ...requests] = msearch.mock.calls.map(([request]) => request.searches);
+    expect(requests.length).toBeGreaterThan(1);
+    expect(Math.max(...await Promise.all(requests.map(toRequestBytes)))).toBeLessThanOrEqual(maxRequestBytes);
+    expect(countsOf(counts)).toEqual({
+      documents: 9, persons: 14, places: 13, ships: 12, organisations: 20, polities: 14, concepts: 17, conversions: 18,
+    });
+  });
+
+  it('marks the count of a tab whose search is too large for the search server, and still gives the others', async () => {
+    const countTabs = await loadCountTabs();
+    // The error of the module as `countTabs` has it, which was loaded anew
+    const { RequestTooLargeError } = await import('./requestSize.server');
+    const { elastic, msearch } = fakeElastic(() => total(4));
+    // The connection of the client does not send such a request (requestSize.server.ts)
+    const answer = msearch.getMockImplementation()!;
+    msearch.mockImplementation(async (request) => {
+      if (await toRequestBytes(request.searches) > maxRequestBytes) {
+        throw new RequestTooLargeError();
+      }
+      return answer(request);
+    });
+    // The polities search every word in two fields, their names and those of their rulers: their
+    // search is half as large again as that of the other tabs
+    const query = parse(randomWords(1200).join(' OR '));
+
+    const counts = await countTabs(elastic, { query });
+
+    expect(counts.find(({ tab }) => tab === 'polities')).toEqual({ tab: 'polities', count: null, failed: true });
+    expect(countsOf(counts.filter(({ tab }) => tab !== 'polities'))).toEqual({
+      documents: 4, persons: 4, places: 4, ships: 4, organisations: 4, concepts: 4, conversions: 4,
+    });
   });
 });

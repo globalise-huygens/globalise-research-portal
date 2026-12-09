@@ -1,5 +1,6 @@
 import { parseSearchQuery } from '../fields/parseSearchQuery';
 import type { Client } from '@elastic/elasticsearch';
+import { searchTogether } from '../elasticsearch/requestSize.server';
 import { createTimedCache, oneHour } from '../elasticsearch/timedCache';
 import compileQuery from '../indices/documents/compileQuery.server';
 import resolveQuery from '../indices/resolveQuery.server';
@@ -12,7 +13,8 @@ const cached = createTimedCache({ maxAge: oneHour, maxEntries: 5000, maxKeyLengt
 /**
  * How many documents each query finds: a pill as it is written, `@{person|…|…}` or `event:Payment`.
  * The queries are compiled as the search compiles them, so the number is what picking the
- * suggestion will find. A query that can't be read or compiled counts as 0.
+ * suggestion will find. A query that can't be read or compiled counts as 0, and so does one that
+ * is too large for the search server: the broadest group of concepts, with hundreds below it.
  *
  * `known` is what the pills refer to, for a caller that has it already: the names of the records
  * it found. Without it each pill is looked up, as the search does.
@@ -40,9 +42,7 @@ async function countAll(elastic: Client, sources: string[], known?: ResolvedQuer
   if (countable.length === 0) {
     return sources.map(() => 0);
   }
-  const { responses } = await elastic.msearch({
-    searches: countable.flatMap(({ query }) => [{ index: documents }, { size: 0, track_total_hits: true, query }]),
-  });
+  const responses = await searchTogether(elastic, countable.map(({ query }) => [{ index: documents }, { size: 0, track_total_hits: true, query }]));
   const counts = sources.map(() => 0);
   countable.forEach(({ index }, position) => {
     counts[index] = toTotal(responses[position]);
@@ -53,10 +53,10 @@ async function countAll(elastic: Client, sources: string[], known?: ResolvedQuer
 /**
  * The number of hits of one search of an `_msearch`. Elasticsearch answers a search that failed
  * with an error in its place; that is a failure here, so that it is not shown, and not kept, as
- * "nothing found".
+ * "nothing found". A search that was not sent (`searchTogether`) has no answer, and no hits.
  */
 export function toTotal(response: unknown): number {
-  const { error, hits } = response as { error?: { reason?: string }; hits?: { total?: number | { value: number } } };
+  const { error, hits } = (response ?? {}) as { error?: { reason?: string }; hits?: { total?: number | { value: number } } };
   if (error) {
     throw new Error(`A count failed: ${error.reason ?? 'unknown reason'}`);
   }

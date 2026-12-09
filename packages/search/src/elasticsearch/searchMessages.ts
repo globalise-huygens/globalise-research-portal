@@ -11,8 +11,10 @@ export const wildcardTooBroadMessage = 'This wildcard is too broad to search qui
 export const searchTooSlowMessage = 'This search takes too long. Make it more specific, for example with a year or an extra word.';
 /** For a request that the page stopped waiting for; it is followed by "Try again" */
 export const noAnswerMessage = 'No answer within ten seconds.';
+/** For a request that is larger than the search server takes (requestSize.server.ts) */
+export const searchTooLargeMessage = 'This search is too large for the search server. Pick a narrower concept, or search with fewer words or spelling variants.';
 
-const searchMessages = [wildcardTooBroadMessage, searchTooSlowMessage, noAnswerMessage];
+const searchMessages = [wildcardTooBroadMessage, searchTooSlowMessage, noAnswerMessage, searchTooLargeMessage];
 
 /** The message for a search that Elasticsearch stopped because it took longer than `searchTimeout` */
 export function toTimeoutMessage(query: TreeQuery | undefined): string {
