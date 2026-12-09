@@ -32,7 +32,9 @@ export function getEventPreviewData(annotation: Annotation<EventBody>, mentionHr
     type: 'event',
     icon: <EntityIcon type="event" />,
     title: 'Event',
-    copyLink: { href: mentionHref, label: 'Copy link to this mention' },
+    copyLink: mentionHref
+      ? { href: mentionHref, label: 'Copy link to this mention' }
+      : undefined,
     properties,
   };
 }
