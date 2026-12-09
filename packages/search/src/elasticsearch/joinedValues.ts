@@ -1,5 +1,6 @@
-import { escapePattern } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
+import { rewriteWildcards } from '../utils/wildcards';
+import { escapeRegex } from './escapeRegex';
 
 /*
  * A field that holds several values as one, with a separator between them: the settlements that a
@@ -12,24 +13,15 @@ type Counted = { value: string; count: number };
 
 /**
  * What has the value in the field as one of its parts: alone, first, last or in between. With
- * `isPattern` the value is a wildcard pattern, which is not escaped.
+ * `isPattern` the value is a wildcard pattern, of which `*` and `?` stand for letters of one
+ * part: `b*n` is Bengalen, and not `Batavia,Ceylon`. That is why this is a regular expression,
+ * in which a wildcard can be kept from the separator, which is one character.
  */
 export function hasPart(field: string, value: string, separator: string, { isPattern = false } = {}): Query {
-  const part = isPattern ? value : escapePattern(value);
-  const before = `*${escapePattern(separator)}`;
-  const after = `${escapePattern(separator)}*`;
-  const wildcard = (pattern: string): Query => ({ wildcard: { [field]: { value: pattern, case_insensitive: true } } });
-  return {
-    bool: {
-      should: [
-        isPattern ? wildcard(part) : { term: { [field]: { value, case_insensitive: true } } },
-        wildcard(`${part}${after}`),
-        wildcard(`${before}${part}`),
-        wildcard(`${before}${part}${after}`),
-      ],
-      minimum_should_match: 1,
-    },
-  };
+  const between = escapeRegex(separator);
+  const letter = `[^${between}]`;
+  const part = isPattern ? rewriteWildcards(value, { any: `${letter}*`, one: letter, text: escapeRegex }) : escapeRegex(value);
+  return { regexp: { [field]: { value: `(.*${between})?${part}(${between}.*)?`, case_insensitive: true } } };
 }
 
 /** The parts of the counted values, each with the number of all the values that it is a part of */

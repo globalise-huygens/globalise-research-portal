@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWrittenByName, toLanguageCode, toLanguageName } from './languages';
+import { findLanguageCodes, isWrittenByName, toLanguageCode, toLanguageName } from './languages';
 
 describe(toLanguageName.name, () => {
   it('names a language of the index in English', () => {
@@ -25,6 +25,17 @@ describe(toLanguageCode.name, () => {
 
   it('takes what it does not know as a code: a language that the index gets later is found by it', () => {
     expect(toLanguageCode('jav')).toBe('jav');
+  });
+});
+
+describe(findLanguageCodes.name, () => {
+  it('finds the languages whose name or code fits a wildcard pattern, whatever its capitals', () => {
+    expect(findLanguageCodes('Fren*')).toEqual(['fra']);
+    expect(findLanguageCodes('p*')).toEqual(['por', 'fas']);
+    // French by its name and its code, Persian by its code
+    expect(findLanguageCodes('f*')).toEqual(['fra', 'fas']);
+    expect(findLanguageCodes('*chinese')).toEqual(['lzh']);
+    expect(findLanguageCodes('qq*')).toEqual([]);
   });
 });
 

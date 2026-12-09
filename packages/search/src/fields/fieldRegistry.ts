@@ -1,6 +1,6 @@
 import type { EntityType } from '@globalise/design';
 import type { QueryField } from '@knaw-huc/searchfield';
-import { toLanguageCode } from './languages';
+import { findLanguageCodes, toLanguageCode } from './languages';
 import { documentsIndex, type RecordsTab, type Tab } from './tabs';
 
 /** The reference indexes with the records of persons, places, ships, organisations and polities */
@@ -42,12 +42,13 @@ export type DocumentsSearch =
   | { by: 'text'; field: string }
   // The value as it is in a field, regardless of case; `contains` for a value that is part of the field.
   // A picked value is found by its id in the field `picked`. `toValue`: what the field holds for a
-  // value as it is written, where that is not the same: the code of a language for its name.
+  // value as it is written, where that is not the same: the code of a language for its name; and
+  // `toValues`: the values that it holds for a wildcard pattern over what is written.
   // `separator`: the field joins several values with this between them (`Batavia,Surat`), and a
   // value is found as any of them
   | {
     by: 'keyword'; field: string; match: 'exact' | 'contains'; picked?: string; toValue?: (written: string) => string;
-    separator?: string;
+    toValues?: (pattern: string) => string[]; separator?: string;
   }
   // Documents whose dates overlap the years
   | { by: 'years'; start: string; end: string }
@@ -425,9 +426,9 @@ export const fieldRegistry: readonly FieldDefinition[] = [
   {
     // The index has the code of a language (`nld`); it is written by its English name or its code
     name: 'language', label: 'Language', kind: 'metadata',
-    explanation: 'The language of a document, by its English name or its code, such as French or fra. Nearly all documents are Dutch; a document can have more than one language.',
+    explanation: 'The language of a document, by its English name or its code, such as French or fra; a wildcard fits either. Nearly all documents are Dutch; a document can have more than one language.',
     example: 'language:French',
-    search: { documents: { by: 'keyword', field: 'language', match: 'exact', toValue: toLanguageCode } },
+    search: { documents: { by: 'keyword', field: 'language', match: 'exact', toValue: toLanguageCode, toValues: findLanguageCodes } },
   },
 
   // The English translation (#122, section 1.6): a machine translation of every document, as one

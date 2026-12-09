@@ -1,3 +1,5 @@
+import { toWildcardTest } from '../utils/wildcards';
+
 // The languages of the documents. The index names a language by its code of ISO 639-3 (`nld`,
 // `fra`); the search shows and reads it by its English name
 
@@ -8,7 +10,7 @@
  */
 const knownCodes = [
   'nld', 'fra', 'eng', 'lat', 'msa', 'por', 'deu', 'spa', 'dan', 'ita', 'fas', 'sin', 'lzh', 'ben', 'art', 'jpn', 'bug', 'chu',
-  'grc', 'guj',
+  'grc', 'guj', 'heb', 'tam',
 ] as const;
 
 const names = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' });
@@ -29,6 +31,15 @@ export function toLanguageName(code: string): string {
 export function toLanguageCode(text: string): string {
   const wanted = normalize(text);
   return knownCodes.find((code) => code === wanted || normalize(toLanguageName(code)) === wanted) ?? wanted;
+}
+
+/**
+ * The codes of the languages whose English name or code fits a wildcard pattern, whatever its
+ * capitals: `Fren*` is `fra`, and `p*` is Portuguese (`por`) and Persian (`fas`).
+ */
+export function findLanguageCodes(pattern: string): string[] {
+  const fits = toWildcardTest(pattern.trim());
+  return knownCodes.filter((code) => fits(code) || fits(toLanguageName(code)));
 }
 
 /** Whether a language can be written by its name: its name leads back to its code */

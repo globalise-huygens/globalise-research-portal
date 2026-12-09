@@ -386,7 +386,7 @@ function eventTypesOf(value: PillValue): string[] {
 }
 
 function keywordQuery(
-  { field, match, toValue = (written) => written, separator }: Extract<DocumentsSearch, { by: 'keyword' }>,
+  { field, match, toValue = (written) => written, toValues, separator }: Extract<DocumentsSearch, { by: 'keyword' }>,
   value: PillValue,
 ): Query {
   const pattern = value.kind === 'text' ? value.pattern : undefined;
@@ -394,7 +394,13 @@ function keywordQuery(
     return hasPart(field, pattern ?? toValue(labelOf(value)), separator, { isPattern: pattern !== undefined });
   }
   if (pattern) {
-    return { wildcard: { [field]: { value: pattern, case_insensitive: true } } };
+    // What is written can be another text than the field holds (the name of a language for its
+    // code): then the pattern is also for what is written, and finds the values that go with it
+    const written = toValues?.(pattern) ?? [];
+    return oneOf([
+      ...(written.length > 0 ? [{ terms: { [field]: written } }] : []),
+      { wildcard: { [field]: { value: pattern, case_insensitive: true } } },
+    ]);
   }
   const text = toValue(labelOf(value));
   return match === 'contains'

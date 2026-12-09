@@ -295,6 +295,17 @@ describe('pills', () => {
     expect(compile('language:French')).toEqual(french);
     expect(compile('language:fra')).toEqual(french);
     expect(compile('language:"Literary Chinese"')).toEqual({ term: { language: { value: 'lzh', case_insensitive: true } } });
+  });
+
+  it('finds the languages whose name or code fits a wildcard, and a code that is not known here by the wildcard itself', () => {
+    const fits = (pattern: string) => ({ wildcard: { language: { value: pattern, case_insensitive: true } } });
+
+    expect(compile('language:Fren*')).toEqual({ bool: { should: [{ terms: { language: ['fra'] } }, fits('Fren*')], minimum_should_match: 1 } });
+    expect(compile('language:p*')).toEqual({ bool: { should: [{ terms: { language: ['por', 'fas'] } }, fits('p*')], minimum_should_match: 1 } });
+    expect(compile('language:qq*')).toEqual(fits('qq*'));
+  });
+
+  it('finds "any" language as the documents with a value in it', () => {
     expect(compile('language:*')).toEqual({
       bool: { must: [{ exists: { field: 'language' } }], must_not: [{ term: { language: '' } }] },
     });
