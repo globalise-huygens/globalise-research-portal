@@ -145,12 +145,12 @@ export function DesktopLayout({
                 }}
               >
                 <Tooltip
-                  label={isScanVisible ? 'Hide scan viewer' : 'Show scan viewer'}
+                  label={isScanVisible ? 'Hide scan' : 'Show scan'}
                 >
                   <Toggle
                     id="scan"
                     aria-label={
-                      isScanVisible ? 'Close scan viewer' : 'Open scan viewer'
+                      isScanVisible ? 'Hide scan' : 'Show scan'
                     }
                     icon={
                       <IconScan className="segmented-icon" />
@@ -161,15 +161,15 @@ export function DesktopLayout({
                 </Tooltip>
                 <Tooltip
                   label={isTextVisible
-                    ? 'Hide transcription viewer'
-                    : 'Show transcription viewer'}
+                    ? 'Hide text'
+                    : 'Show text'}
                 >
                   <Toggle
                     id="text"
                     aria-label={
                       isTextVisible
-                        ? 'Close transcription viewer'
-                        : 'Open transcription viewer'
+                        ? 'Hide text'
+                        : 'Show text'
                     }
                     icon={
                       <IconTranscription className="segmented-icon" />
@@ -181,8 +181,8 @@ export function DesktopLayout({
               </ToggleGroup>
 
               <TooltipIconButton
-                aria-label="Swap scan and transcription viewer"
-                tooltip="Swap scan and transcription viewer"
+                aria-label="Swap scan and text"
+                tooltip="Swap scan and text"
                 isDisabled={!isScanVisible || !isTextVisible}
                 className={TOP_BAR_BUTTON}
                 icon={

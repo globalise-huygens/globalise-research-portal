@@ -5,6 +5,7 @@ export { IconArrowPauseRight } from './IconArrowPauseRight';
 export { IconArrowRight } from './IconArrowRight';
 export { IconArrowRightSimple } from './IconArrowRightSimple';
 export { IconArrowTopRight } from './IconArrowTopRight';
+export { IconQuestionMark } from './IconQuestionMark';
 export { IconBrightness } from './IconBrightness';
 export { IconClose } from './IconClose';
 export { IconConcept } from './IconConcept';

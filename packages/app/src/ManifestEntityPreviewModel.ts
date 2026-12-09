@@ -1,4 +1,4 @@
-import { findByPath, getTimespan, type LinkedArtNode, type Timespan } from '@globalise/common';
+import { findByPath, getTimespan, getValue, type LinkedArtNode, type Timespan } from '@globalise/common';
 import {
   getEntitySubject,
   type EntityBody,
@@ -77,8 +77,31 @@ export function getEquivalentDates(body: EntityBody): Timespan[] {
     });
 }
 
+export function getUnresolvedMgenreLabel(node?: LinkedArtNode): string | undefined {
+  if (!node || getEquivalentTarget(node)) {
+    return undefined;
+  }
+  // Similarity descriptions include a disambiguation slug and a display label, for example:
+  // `disambiguation=disambiguation:Jan_Pietersz_Coen, ner_tag=PER_NAME, similarity=1.0, mgenre_label=Jan Pietersz Coen, match=exact`
+  // `disambiguation=disambiguation:Reael, ner_tag=PER_NAME, similarity=0.824005767276351, mgenre_label=Laurens Reael (Person), match=fuzzy`
+  return getEquivalentStatuses(node)
+    .flatMap((status) => findByPath(status, ['assigned_by', 'referred_to_by']))
+    .map((note) => {
+      const description = getValue(note.content);
+      if (!/disambiguation=(?:disambiguation:)?[^,)]+/.test(description)) {
+        return undefined;
+      }
+      return /mgenre_label=([^,]+)/.exec(description)?.[1].trim();
+    })
+    .find(Boolean);
+}
+
 function getEquivalentTargets(node: LinkedArtNode): LinkedArtNode[] {
-  return findByPath(node, ['is_similarity_subject_of'])
-    .filter((status) => status.ascribes_similarity_relation === 'la:equivalent')
+  return getEquivalentStatuses(node)
     .flatMap((status) => findByPath(status, ['ascribes_similarity_target']));
+}
+
+function getEquivalentStatuses(node: LinkedArtNode): LinkedArtNode[] {
+  return findByPath(node, ['is_similarity_subject_of'])
+    .filter((status) => status.ascribes_similarity_relation === 'la:equivalent');
 }
