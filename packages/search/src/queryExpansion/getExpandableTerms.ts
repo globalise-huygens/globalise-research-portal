@@ -1,5 +1,5 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
-import { isAnnotationToken, toAnnotationType } from '../elasticsearch/annotationTypeFields';
+import { isAnnotationToken, toAnnotationType } from '../indices/documents/annotationTypeFields';
 
 // Collects the words in a query that the server expands. Field names, function names,
 // annotation tokens and metadata field values are not search words, so they are skipped.

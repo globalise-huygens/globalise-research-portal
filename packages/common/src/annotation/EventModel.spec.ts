@@ -7,7 +7,7 @@ const eventBody = {
   type: 'SpeechAct',
   _label: 'verliesen',
   classified_as: {
-    id: 'https://github.com/globalise-huygens/nlp-event-detection/wiki#AlteringARelationship',
+    id: 'https://w3id.org/globalise/ontology/events/AlteringARelationship',
     type: 'Type',
     _label: 'Altering a relationship',
   },

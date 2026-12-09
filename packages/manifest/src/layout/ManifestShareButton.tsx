@@ -1,40 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { VisuallyHidden } from 'react-aria-components';
-import { IconCopy } from '@globalise/design';
+import { copyMessages, copyToClipboard, IconCopy, type CopyResult } from '@globalise/design';
 import { TOP_BAR_BUTTON } from './buttonClasses';
 import { TooltipIconButton } from './TooltipIconButton';
+import { ManifestViewerComponentsContext } from './ManifestViewerComponentsContext.ts';
 
 export type ShareLink = {
   href: string;
   label: string;
 };
 
-const copyMessages = {
-  copied: 'Link copied',
-  failed: 'Could not copy link',
-};
-
-type CopyStatus = keyof typeof copyMessages;
-
 const copyMessageDuration = 2000;
 
-type ManifestShareButtonProps = { link: ShareLink };
-
-export function ManifestShareButton(
-  { link }: ManifestShareButtonProps,
-) {
-  const [status, setStatus] = useState<CopyStatus>();
+export function ManifestShareButton() {
+  const { share: link } = useContext(ManifestViewerComponentsContext);
+  const [status, setStatus] = useState<CopyResult>();
   const message = status && copyMessages[status];
 
   useEffect(hideMessageAfterDuration, [status]);
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link.href);
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
+  if (!link) {
+    return null;
+  }
+
+  async function copyLink(href: string) {
+    setStatus(await copyToClipboard(href));
   }
 
   function hideMessageAfterDuration() {
@@ -53,7 +43,7 @@ export function ManifestShareButton(
         isTooltipOpen={message ? true : undefined}
         className={TOP_BAR_BUTTON}
         icon={<IconCopy className="toolbar-icon" />}
-        onPress={() => void copyLink()}
+        onPress={() => void copyLink(link.href)}
       />
       <VisuallyHidden role="status">{message}</VisuallyHidden>
     </>

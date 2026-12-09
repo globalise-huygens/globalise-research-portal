@@ -13,3 +13,13 @@ export function isBlogPost(page: PageMeta): page is BlogPostMeta {
 export function blogPostDate(page: PageMeta): string | undefined {
   return page.datePublished ?? page.originalPublication?.date;
 }
+
+export function sortBlogPosts(pages: BlogPostMeta[]): BlogPostMeta[] {
+  return pages.sort((a, b) =>
+    (blogPostDate(b) ?? '').localeCompare(blogPostDate(a) ?? ''),
+  );
+}
+
+export function recentBlogPosts(pages: PageMeta[]): BlogPostMeta[] {
+  return sortBlogPosts(pages.filter(isBlogPost)).slice(0, 4);
+}

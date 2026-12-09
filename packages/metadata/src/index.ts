@@ -9,3 +9,4 @@ export {
   type CanvasDocuments,
   type ManifestDocument,
 } from './toc';
+export { loadCanvasTranslation, useCanvasTranslation, type CanvasTranslation } from './translation';

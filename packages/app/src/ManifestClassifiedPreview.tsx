@@ -4,6 +4,9 @@ import {
   type EventBody,
   isEntity,
   isEvent,
+  getCidocEntityClassificationId,
+  getEntityClassificationDefinition,
+  getPrimaryEntityBody,
 } from '@globalise/common/annotation';
 import {
   type DocumentState,
@@ -14,11 +17,14 @@ import {
   setHovered,
   useDocumentStore,
 } from '@globalise/common/document';
-import { PreviewCard } from '@globalise/design';
+import { AttachedPreviewCard } from '@globalise/design';
+import { entityResourceQueryOptions } from '@globalise/object-card';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import './ManifestClassifiedPreview.css';
 import { getEntityPreviewData } from './getEntityPreviewData';
 import { getEventPreviewData } from './getEventPreviewData';
+import { getLinkedObjectCardUri, getMentionHref } from './ManifestEntityPreviewModel';
 
 export function ManifestClassifiedPreview() {
   const isOpen = useRef(false);
@@ -26,13 +32,17 @@ export function ManifestClassifiedPreview() {
 
   const hovered = useDocumentStore((s) => s.hovered);
   const canvases = useDocumentStore((s) => s.canvases);
+  const placeUri = preview && isEntity(preview.annotation)
+    ? getLinkedPlaceUri(preview.annotation)
+    : undefined;
+  const placeQuery = useQuery(entityResourceQueryOptions(placeUri ?? ''));
 
   useEffect(updatePreview, [hovered, canvases, preview]);
 
   function updatePreview() {
     const anchor = hovered ? getHoverElement() : null;
-    const annotation = getHoveredAnnotation(canvases, hovered);
-    if (!annotation || !anchor) {
+    const result = getHoveredAnnotation(canvases, hovered);
+    if (!result || !anchor) {
       if (preview?.isHovered) {
         setPreview({ ...preview, isHovered: false });
       }
@@ -41,7 +51,7 @@ export function ManifestClassifiedPreview() {
     const openImmediately = isOpen.current
       || getHoverDelay(anchor) === 'immediate';
     const isHovered = true;
-    const next: PreviewState = { annotation, anchor, isHovered, openImmediately };
+    const next: PreviewState = { ...result, anchor, isHovered, openImmediately };
     const isCurrentlyShown = preview?.annotation === next.annotation
       && preview.anchor === next.anchor
       && preview.isHovered;
@@ -54,7 +64,7 @@ export function ManifestClassifiedPreview() {
     return null;
   }
 
-  const { annotation, anchor } = preview;
+  const { annotation, anchor, canvasId } = preview;
 
   function handleOpenChange(open: boolean) {
     isOpen.current = open;
@@ -67,10 +77,14 @@ export function ManifestClassifiedPreview() {
     }
   }
 
-  return <PreviewCard
+  return <AttachedPreviewCard
     key={annotation.id}
-    data={getPreviewData(annotation)}
-    anchor={anchor}
+    data={isEvent(annotation) ? getEventPreviewData(annotation, getMentionHref(annotation.id, canvasId)) : getEntityPreviewData(annotation, {
+      resource: placeQuery.data,
+      unavailable: !!placeUri && (placeQuery.isError || (!placeQuery.isPending && !placeQuery.data)),
+      mentionHref: getMentionHref(annotation.id, canvasId),
+    })}
+    trigger={anchor}
     isHovered={preview.isHovered}
     openImmediately={preview.openImmediately}
     onOpenChange={handleOpenChange}
@@ -81,28 +95,31 @@ type ClassifiedAnnotation = Annotation<EntityBody> | Annotation<EventBody>;
 
 type PreviewState = {
   annotation: ClassifiedAnnotation;
+  canvasId: string;
   anchor: Element;
   isHovered: boolean;
   openImmediately: boolean;
 };
 
-function getPreviewData(annotation: ClassifiedAnnotation) {
-  return isEvent(annotation)
-    ? getEventPreviewData(annotation)
-    : getEntityPreviewData(annotation);
+function getLinkedPlaceUri(annotation: Annotation<EntityBody>): string | undefined {
+  const id = getCidocEntityClassificationId(annotation);
+  if (!id || getEntityClassificationDefinition(id).presentationType !== 'place') {
+    return undefined;
+  }
+  return getLinkedObjectCardUri(getPrimaryEntityBody(annotation));
 }
 
 function getHoveredAnnotation(
   canvases: DocumentState['canvases'],
   hovered: Selection | null,
-): ClassifiedAnnotation | null {
+): { annotation: ClassifiedAnnotation; canvasId: string } | null {
   if (hovered?.type !== 'classified') {
     return null;
   }
-  for (const { annotations } of Object.values(canvases)) {
+  for (const [canvasId, { annotations }] of Object.entries(canvases)) {
     const annotation = annotations?.[hovered.id];
     if (annotation) {
-      return isEntity(annotation) || isEvent(annotation) ? annotation : null;
+      return isEntity(annotation) || isEvent(annotation) ? { annotation, canvasId } : null;
     }
   }
   return null;

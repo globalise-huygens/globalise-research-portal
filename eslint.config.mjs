@@ -14,7 +14,7 @@ const reactPackages = [
   'packages/diplomatic/**/*.{ts,tsx}',
   'packages/document/**/*.{ts,tsx}',
   'packages/facsimile/**/*.{ts,tsx}',
-  'packages/line-by-line/**/*.{ts,tsx}',
+  'packages/plain/**/*.{ts,tsx}',
   'packages/manifest/**/*.{ts,tsx}',
   'packages/search/**/*.{ts,tsx}',
   'packages/searchfield/**/*.{ts,tsx}',
@@ -117,5 +117,10 @@ export default tseslint.config(
   {
     files: ['**/*.spec.{ts,tsx}'],
     rules: {},
+  },
+  {
+    ...tseslint.configs.disableTypeChecked,
+    files: ['packages/e2e/scripts/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 );

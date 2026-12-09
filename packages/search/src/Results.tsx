@@ -1,15 +1,19 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { usePagination, useSearchState } from '@knaw-huc/faceted-search-react';
+import { toDocumentHref, useSearch } from '@globalise/router';
 import searchQueryOptions from './queries/searchQueryOptions';
 import getSearchState from './utils/getSearchState';
-import Result, { DocumentResultContent } from './Result';
+import Result from './Result';
 import classes from './Results.module.css';
+import type { DocumentIndexModel } from './indices/indexTypes';
+import type { DocumentSearchResult } from './indices/documents/documentsTypes';
+import { DocumentResultContent } from './indices/documents/DocumentResultContent';
+import { useActiveIndex } from './utils/useActiveIndex';
 
-import type { DocumentSearchResult, SearchResult } from './elasticsearch/search.server';
 import { useTermSelection } from './queryExpansion/TermSelectionProvider';
 
-const isDocument = (result: SearchResult): result is DocumentSearchResult => result.type === 'document';
+const isDocument = (result: DocumentIndexModel): result is DocumentSearchResult => result.type === 'document';
 
 export default function Results() {
   const { selectedExpansions } = useTermSelection();
@@ -29,11 +33,12 @@ export default function Results() {
 function ResultPages({ selectedExpansions }: { selectedExpansions: Record<string, string[]> }) {
   const { pageSize } = usePagination();
   const state = useSearchState();
+  const activeIndex = useActiveIndex();
   const {
     data: { pages },
     fetchNextPage,
     isFetchingNextPage,
-  } = useSuspenseInfiniteQuery(searchQueryOptions(getSearchState(state, selectedExpansions), pageSize));
+  } = useSuspenseInfiniteQuery(searchQueryOptions(activeIndex, getSearchState(state, selectedExpansions), pageSize));
   const loadingResultsRef = useRef<HTMLDivElement>(null);
 
   const observerCallback = useCallback((entries: IntersectionObserverEntry[]) => {
@@ -65,21 +70,29 @@ function ResultPages({ selectedExpansions }: { selectedExpansions: Record<string
   );
 }
 
-function ResultItems({ items }: { items: SearchResult[] }) {
+function ResultItems({ items }: { items: DocumentIndexModel[] }) {
+  const urlParams = useSearch({ from: '/search' });
   return (
     <>
-      {items.map((result) => (
-        <Result
-          key={result.id}
-          type={result.type}
-          begin="TODO"
-          end="TODO"
-          title={result.title}
-          subline={['scan(s): TODO', 'location(s): TODO']}
-        >
-          {isDocument(result) && <DocumentResultContent {...result}/>}
-        </Result>
-      ))}
+      {items.map((result) => {
+        const href = isDocument(result)
+          ? toDocumentHref(result.name, urlParams)
+          : undefined;
+
+        return (
+          <Result
+            key={result.id}
+            type={result.type}
+            begin={result.begin}
+            end={result.end}
+            title={result.title}
+            href={href}
+            subline={result.subline}
+          >
+            {isDocument(result) && <DocumentResultContent result={result}/>}
+          </Result>
+        );
+      })}
     </>
   );
 }

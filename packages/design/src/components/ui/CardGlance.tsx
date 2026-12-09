@@ -10,10 +10,10 @@ function cardGlanceVariants({ className }: { className?: string } = {}) {
 }
 
 type CardGlanceBaseProps = {
-  heading: string;
+  heading: React.ReactNode;
   subtitle: string;
-  description: string;
-  cta: string;
+  description: React.ReactNode;
+  cta?: string;
   color?: CardGlanceColor;
   className?: string;
 };
@@ -42,11 +42,13 @@ const CardGlance = React.forwardRef<HTMLElement, CardGlanceProps>(
         <div className="gds-card-glance__body">
           <span className="gds-card-glance__description">{description}</span>
         </div>
-        <div className="gds-card-glance__footer">
-          <Button variant="link" as="span" className="gds-card-glance__cta">
-            {cta}
-          </Button>
-        </div>
+        {cta && (
+          <div className="gds-card-glance__footer">
+            <Button variant="link" as="span" className="gds-card-glance__cta">
+              {cta}
+            </Button>
+          </div>
+        )}
       </>
     );
 

@@ -1,16 +1,37 @@
-export { provideRouteComponents, provideRouteLoaders, type RouteComponents, type RouteId, type RouteLoaders } from './router.ts';
+export {
+  provideRouterSetup,
+  type RouteComponents,
+  type RouteId,
+  type RouteLoaders,
+  type RouterSetup,
+} from './router.ts';
 export { toContentHref } from './href/toContentHref.ts';
 export { toHref } from './href/toHref.ts';
-export { defaultInventory, toCanvasHref, toManifestHref, toViewerHref } from './href/viewerHref.ts';
-export { validateFacets, validateSearchUrlParams, type SearchUrlParams } from './params/searchUrlParams.ts';
-export { validateManifestUrlParams, type ManifestUrlParams } from './params/manifestUrlParams.ts';
-export { facets, type Facet } from './params/facetDefinitions.ts';
+export {
+  defaultInventory,
+  toCanvasHref,
+  toDocumentHref,
+  toManifestHref,
+  toViewerHref,
+} from './href/viewerHref.ts';
+export {
+  type SearchUrlParams,
+  validateFacets,
+  validateSearchUrlParams,
+} from './params/searchUrlParams.ts';
+export {
+  type ManifestUrlParams,
+  validateManifestUrlParams,
+} from './params/manifestUrlParams.ts';
+export { type Facet, facets } from './params/facetDefinitions.ts';
 export {
   getRouteApi,
   lazyRouteComponent,
   Outlet,
-  useNavigate,
   useLocation,
+  useNavigate,
   useRouter,
   useSearch,
 } from '@tanstack/react-router';
+
+export type { PageMetadata } from './pageMetadata.ts';

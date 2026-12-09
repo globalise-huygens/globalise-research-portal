@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
+import { toJsonResponse, stringifyTyped, type JsonString } from '../utils/toJsonResponse.ts';
 import elastic from './client.server';
 import { getLabel } from './labels.server';
-import { getSearchQuery, hierarchyFacets as items, GlobaliseSearchStateSchema, type FacetRequest } from './elastic.server';
+import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
+import { indexKeys, indices } from '../indices';
+
+type HierarchyFacetItemsRequest = z.infer<typeof HierarchyFacetItemsRequestSchema>;
 
 export type HierarchyFacetItem = {
   id: string;
@@ -13,22 +17,32 @@ export type HierarchyFacetItem = {
 };
 
 const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
-  key: z.enum(Object.keys(items)),
+  index: z.enum(indexKeys),
+  key: z.string(),
+}).superRefine((data, ctx) => {
+  validateFacets(data, ctx);
+  if (!Object.hasOwn(indices[data.index].hierarchyFacets, data.key)) {
+    ctx.addIssue({ code: 'custom', path: ['key'], message: `Unknown hierarchy facet '${data.key}' for index '${data.index}'` });
+  }
 });
 
 const separator = '|';
-const cache = new Map<string, Promise<HierarchyFacetItem[]>>();
+const cache = new Map<string, Promise<JsonString<HierarchyFacetItem[]>>>();
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .validator(HierarchyFacetItemsRequestSchema)
+  // Use JSON.stringify to serialize large amounts of data:
   .handler(async ({ data }) => {
+    const cacheKey = `${data.index}:${data.key}`;
     if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
-      if (!cache.has(data.key)) {
-        cache.set(data.key, getHierarchyFacetItems(data));
+      if (!cache.has(cacheKey)) {
+        const facetItems = getHierarchyFacetItems(data).then(stringifyTyped);
+        cache.set(cacheKey, facetItems);
+        facetItems.catch(() => cache.delete(cacheKey));
       }
-      return cache.get(data.key)!;
+      return toJsonResponse(await cache.get(cacheKey)!);
     }
-    return getHierarchyFacetItems(data);
+    return toJsonResponse(stringifyTyped(await getHierarchyFacetItems(data)));
   });
 
 function countMissing(items: HierarchyFacetItem[]) {
@@ -42,14 +56,15 @@ function countMissing(items: HierarchyFacetItem[]) {
   }
 }
 
-async function getHierarchyFacetItems(data: FacetRequest) {
+async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
+  const index = indices[data.index];
   const result = await elastic.search({
-    index: 'documents',
+    index: index.esIndex,
     size: 0,
     aggs: {
       items: {
         terms: {
-          field: items[data.key].tree,
+          field: index.hierarchyFacets[data.key].tree,
           size: 10000,
           order: {
             _count: 'desc',
@@ -57,7 +72,7 @@ async function getHierarchyFacetItems(data: FacetRequest) {
         },
       },
     },
-    query: getSearchQuery(data.query, { selected: data.facets }, data.queryExpansions) ?? undefined,
+    query: getSearchQuery(index, data.query, { selected: data.facets }, data.queryExpansions) ?? undefined,
   });
 
   const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)

@@ -12,14 +12,40 @@ export type PageOffsets = Offsets & {
   canvasId: CanvasId;
 };
 
+/**
+ * To map a normalized range to htr, we need all normalized->htr mappings that overlap with it:
+ * - mapping.start before range.end;
+ * - mapping.end after range.start.
+ *
+ * Ranges and mappings are both sorted:
+ * - ranges are in text order;
+ * - mappings are by normalizedFrom.
+ *
+ * So while looping and mapping the ranges to their new offsets,
+ * the first relevant mapping of the next range should either stay the same
+ * or come after the first relevant mapping of the previous range.
+ */
 export function calculateHtrOffsets(
-  range: Offsets,
+  ranges: Offsets[],
   docMappings: TextRangeMapping[],
-): PageOffsets[] {
-  const rangeMappings = docMappings
-    .filter((mapping) => isOverlapping(range, mapping));
-  return rangeMappings
-    .map((mapping) => toHtrPageOffsets(range, mapping));
+): PageOffsets[][] {
+  let currentMappingIndex = 0;
+  return ranges.map((range) => {
+    while (docMappings[currentMappingIndex]?.normalizedTo <= range.start) {
+      currentMappingIndex++;
+    }
+    const rangeMappings: TextRangeMapping[] = [];
+    for (
+      let index = currentMappingIndex;
+      docMappings[index]?.normalizedFrom < range.end;
+      index++
+    ) {
+      rangeMappings.push(docMappings[index]);
+    }
+    return rangeMappings
+      .filter((mapping) => isOverlapping(range, mapping))
+      .map((mapping) => toHtrPageOffsets(range, mapping));
+  });
 }
 
 /**
