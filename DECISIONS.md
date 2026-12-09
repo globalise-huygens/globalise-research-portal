@@ -7047,3 +7047,32 @@ branch into search-vibe.
   the viewer, `snippets` 159, known from decision 332) and one failed
   (`suggestions` 374, "keeps narrowing over a space"); repeated three times, 77 of 78 pass and
   the one flaky run passes on its retry.
+
+## Upstream #389 into search-vibe: the catalogue links to the tabs (9 December 2026)
+
+### 351. The catalogue's tiles open the tabs of the search, with Jona's draft #389 merged as it is
+
+- Lodewijk, 9 December: take #389 now, before upstream merges it. Upstream main has no `tab`
+  parameter, so its author could not try it there (its description says so); search-vibe has.
+- **Merged, not cherry-picked**: Jona's branch `fix/catalogue-links-387` (`8951d7bb`,
+  `31d61e0f`) is merged as it is. Its base is already in search-vibe, so it merges without a
+  conflict, and the commits keep their ids: when #389 comes through upstream main later, git
+  sees them as merged already. If #389 changes before it is merged upstream, the next merge of
+  main brings the changes.
+- **Every link goes to a tab that exists** (`fields/tabs.ts`): `persons`, `places`,
+  `organisations`, `polities`, `ships`, `conversions`, and `concepts` for the Thesaurus tile.
+  Documents goes to `/search`, whose first tab is Documents.
+- **The Thesaurus tile goes to `/search?tab=concepts`**, where issue #387 asks for `/thesaurus`.
+  Left as #389 has it, for Jona and Lodewijk to choose; issue #311 keeps the Thesaurus as a page
+  of its own, in the nav bar. The test names both links, so a change shows there.
+- New end-to-end test `catalog.e2e.ts`: the tiles and their links, and that the Ships tile opens
+  the Ships tab. Screenshots in `docs/screenshots/catalogue-links/`.
+- Open upstream PRs near this code: the nav bar of #311 is #382 (Jona, 8–9 December, not a
+  draft, review required; `SiteNavbar.tsx` and `.css` only). It is the final spec of #311
+  (8 December): Search, Catalogue, Thesaurus | Learn & get started, Research responsibly, About
+  Globalise, "Learn" and "About" when narrow, a tooltip on the site search, no viewer or map
+  link. Sam van Daalen asked for a fix between 639 and 960 px, which Jona pushed on 9 December.
+  Nobody else works on the nav bar; it comes to search-vibe with the next merge of main.
+- Checks: `pnpm build` (1,582 unit tests, type-check, lint with 0 errors and the same 16
+  warnings, the app build), `pnpm content:build`. End-to-end: `catalog` and `resultTabs`, 28
+  of 28.
