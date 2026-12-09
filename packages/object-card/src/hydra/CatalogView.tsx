@@ -3,6 +3,7 @@ import { Link } from 'react-aria-components';
 import {
   CardArticle,
   IconEntityDocument,
+  IconConcept,
   ReferencePanelItem,
   ReferencePanelList,
 } from '@globalise/design';
@@ -188,9 +189,9 @@ function SchemaGroup({
           );
         })}
         <CardArticle
-          href='/thesaurus'
+          href='/search?tab=concepts'
           actionText='Browse'
-          actionIcon={getEntityTypeIcon('concept')}
+          actionIcon={<IconConcept aria-hidden="true" />}
           title='Thesaurus'
           className='catalog-schema-tile'
         />
