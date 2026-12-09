@@ -26,9 +26,14 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
   canvas: HTMLCanvasElement,
   places?: FeatureCollection<Point, P>,
   voyages?: FeatureCollection<LineString, P>,
-  // The radius of the dot of a place, in pixels
-  placeRadius = 5,
+  // The radius of the dot of a place, in pixels, or of each place by itself
+  placeRadius: number | ((place: Feature<Point, P>) => number) = 5,
 ): MapInteraction<P> {
+  const radiusOf = (place: Feature<Point, P>) => (typeof placeRadius === 'function' ? placeRadius(place) : placeRadius);
+  // With a size of their own the largest dots are drawn first, so that a small one is not under a large one
+  const sizedPlaces = typeof placeRadius === 'function' && places
+    ? [...places.features].sort((a, b) => placeRadius(b) - placeRadius(a))
+    : undefined;
   const renderLowScale = () => render(false);
   const renderAutoScale = () => render(true);
 
@@ -52,7 +57,17 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
     context.strokeStyle = 'white';
     context.stroke();
 
-    if (places) {
+    if (sizedPlaces) {
+      // Each dot by itself, see-through and with a rim: dots that overlap are told apart
+      context.fillStyle = 'rgb(128 128 128 / 0.7)';
+      context.strokeStyle = 'rgb(64 64 64)';
+      for (const place of sizedPlaces) {
+        context.beginPath();
+        path.pointRadius(radiusOf(place))(place);
+        context.fill();
+        context.stroke();
+      }
+    } else if (places) {
       context.beginPath();
       path(places);
       context.fillStyle = 'grey';
@@ -90,7 +105,8 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
     const [mx, my] = pointer(e, canvas);
 
     if (places) {
-      for (const place of places.features) {
+      // The smallest dots first: the one on top where dots of a size of their own overlap
+      for (const place of sizedPlaces ? [...sizedPlaces].reverse() : places.features) {
         const coordinates = projection(place.geometry.coordinates as [number, number]);
         if (!coordinates) {
           continue;
@@ -98,7 +114,8 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
 
         const dx = mx - coordinates[0];
         const dy = my - coordinates[1];
-        if (dx * dx + dy * dy < 25) {
+        // Within the dot, and for a small dot within 5 pixels of it
+        if (dx * dx + dy * dy < Math.max(radiusOf(place), 5) ** 2) {
           return place;
         }
       }
@@ -152,7 +169,7 @@ export default function drawMap<P extends GeoJsonProperties = GeoJsonProperties>
     .fitExtent([[1, 1], [width - 1, height - 1]], sphere)
     .rotate([-110, 0]);
   const scale = projection.scale();
-  const path = geoPath(projection, context).pointRadius(placeRadius);
+  const path = geoPath(projection, context).pointRadius(typeof placeRadius === 'function' ? 5 : placeRadius);
 
   // How many times larger the globe gets at most
   const largestZoom = 8;

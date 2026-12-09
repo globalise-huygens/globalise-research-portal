@@ -200,7 +200,7 @@ Every field of the query language:
 | `doctype:` | `documenttype:` | this type of document | `doctype:letter` |
 | `archive:` | | these words in the description of the part of the archive it is in | `archive:"kamer zeeland"` |
 | `inventory:` | `inventoryNumber:` | this inventory number | `inventory:1053` |
-| `settlement:` | | this settlement as the place it was sent from | `settlement:Ternate` |
+| `settlement:` | | this settlement as the place it was sent from, alone or with another settlement | `settlement:Ternate` |
 | `language:` | | this language, by its English name or its code of three letters (ISO 639-3). 335,654 of the 337,830 documents are Dutch; a document can have more than one language | `language:French` |
 | `translation:` | | these words in its English translation, between brackets, and `translation:*` for a document that has a translation. The words are searched as written: no spelling variants, and *peppers* is not *pepper*. See "Snippets" for what a result shows | `translation:(pepper cloves)` |
 
@@ -920,7 +920,7 @@ the **+** adds the value to the search bar, for every tab (see "Add to search").
 
 | Tab | Filters |
 | --- | --- |
-| Documents | Date, Archive, Document type, Settlement, Language |
+| Documents | Date, Archive, Document type, Settlement, Language, Map |
 | Persons | Date, Place, Map, Occupation, Status, Identity, Relation, Polity |
 | Places | Place type, Place, Country, Map |
 | Ships | Date, Place, Map, Ship type, Owner, Voyage departure place, Voyage arrival place |
@@ -1066,9 +1066,13 @@ Good to know:
   Stockholm, has its name from GeoNames.
 - Document type is the tree of the thesaurus, with the English label of each type. 45,580 documents
   have no type.
-- Settlement is the settlement that a document was sent from, as a list of names: 168 of them,
-  for 226,263 documents. It is not a tree of places: the index has the name of a settlement, not
-  its place.
+- Settlement is the settlement that a document was sent from: a list of the 35 settlements, for
+  226,263 documents. 733 documents were sent from more than one settlement: such a document is
+  counted with each of them, and found by each (`settlement:Jambi` also finds the documents of
+  Batavia and Jambi together). It is a list and not a tree of places: in the hierarchy of the
+  places no two settlements are below the same place.
+- On the Documents tab the Map shows the settlements: a circle per settlement, as large as its
+  number of documents for the search. A click on a circle is the Settlement filter.
 - Language lists the languages of the documents by their English names. A document can have more
   than one, so the numbers add up to more than the number of documents.
 
@@ -1126,7 +1130,7 @@ changes the query, so it is a step.
 | `q` | The query | `/search?q=paard` |
 | `ead` | Archive, one per selected value | `/search?q=paard&ead=05a67eb9-c02d-58de-9bd7-e39fea577b4c` |
 | `document_type` | Document type | |
-| `settlement` | Settlement, by its name | `/search?q=slav*&settlement=Ternate` |
+| `settlement` | Settlement, by its name; also set by a click on the map | `/search?q=slav*&settlement=Ternate` |
 | `language` | Language, by its code | `/search?q=slav*&language=fra` |
 | `date` | Years, as `from:to`, the earlier year first. For every tab that has dates. Anything else is no filter | `/search?q=paard&date=1650:1700` |
 | `tab` | The open tab: `persons`, `places`, `ships`, `organisations`, `polities`, `conversions` or `concepts`. Without it: the documents | `/search?q=batavia&tab=ships` |

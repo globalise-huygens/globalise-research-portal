@@ -14,8 +14,9 @@ import { useLatestGlobaliseSearchState } from './utils/useGlobaliseSearchState';
 import Facet from './Facet';
 import classes from './ResultsGlobe.module.css';
 
-// A place on the globe: the value of the place facet that it is, its label, and the address of its record
-type Place = { value: string; label: string; uri?: string };
+// A place on the globe: the value of the place facet that it is, its label, the address of its
+// record, and its number of results where the dots are sized by it
+type Place = { value: string; label: string; uri?: string; count?: number };
 
 // What the globe of `@globalise/map` can be asked to do
 type Globe = { rotateTo: (coordinates: [number, number]) => void };
@@ -24,6 +25,12 @@ type Globe = { rotateTo: (coordinates: [number, number]) => void };
 // that are easy to find and to click
 const toDotRadius = (places: number) => (places > 500 ? 2 : places > 50 ? 3 : 4);
 
+// The dot of a place with a number of results: its area says how many, from the smallest dot that
+// is easy to click to the largest, which is the place with the most
+const smallestDot = 3;
+const largestDot = 16;
+const toSizedRadius = (count: number, most: number) => smallestDot + (largestDot - smallestDot) * Math.sqrt(count / most);
+
 type ResultsGlobeProps = {
   // The key in the url of the place facet of the tab, which a click on a dot sets
   stateKey: string;
@@ -31,7 +38,8 @@ type ResultsGlobeProps = {
 
 /**
  * The places of the results of the open tab on a globe (the design of glob-portal-infomodel#158):
- * every place with coordinates is a dot. It is a filter: a click on a dot keeps the results of
+ * every place with coordinates is a dot; on the Documents tab a dot is a settlement, as large as
+ * its number of documents. It is a filter: a click on a dot keeps the results of
  * that place, and its chip above the results takes the filter away. The pointer on a dot shows
  * the small card of the place, which leads to its full card. Drag to turn the globe, scroll to zoom.
  */
@@ -58,6 +66,12 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
   const { onSelect } = useFilterFacetSelection(stateKey);
   const { data: points } = useSuspenseQuery(resultPointsQueryOptions(activeIndex, useDeferredValue(searchState)));
   const places = useMemo(() => toFeatures(points), [points]);
+  // The most results of a place, when the places have a number: then the dots are sized by it
+  const most = useMemo(() => Math.max(0, ...points.map(([, , , , , count = 0]) => count)), [points]);
+  const placeRadius = useMemo(
+    () => (most > 0 ? ({ properties }: Feature<Point, Place>) => toSizedRadius(properties.count ?? 0, most) : toDotRadius(points.length)),
+    [most, points.length],
+  );
 
   // Turns to where the places are: the middle of them
   useEffect(() => {
@@ -72,7 +86,7 @@ function PlacesOnGlobe({ stateKey, searchState }: ResultsGlobeProps & { searchSt
 
   return (
     <div data-test="results-globe" data-places={points.length}>
-      <WorldMap ref={globe} className={classes.globe} places={places} placeRadius={toDotRadius(points.length)}
+      <WorldMap ref={globe} className={classes.globe} places={places} placeRadius={placeRadius}
         // A card of its own for every place: each waits its own moment before it reads its record
         renderPopoverPlace={({ properties }) => <PlaceCard key={properties.value} uri={properties.uri} label={properties.label}/>}
         onClickPlace={({ properties }) => onSelect(new Set([properties.value]))}/>
@@ -108,10 +122,10 @@ function PlaceCard({ uri, label }: { uri?: string; label: string }) {
 function toFeatures(points: readonly ResultPoint[]): FeatureCollection<Point, Place> {
   return {
     type: 'FeatureCollection',
-    features: points.map(([value, label, longitude, latitude, uri]): Feature<Point, Place> => ({
+    features: points.map(([value, label, longitude, latitude, uri, count]): Feature<Point, Place> => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [longitude, latitude] },
-      properties: { value, label, uri },
+      properties: { value, label, uri, count },
     })),
   };
 }

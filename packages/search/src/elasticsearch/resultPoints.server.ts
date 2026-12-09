@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import type { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import elastic from './client.server';
 import { locateValues } from './describeValues';
+import { countParts } from './joinedValues';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { findFacet } from '../fields/facets';
@@ -10,12 +11,14 @@ import { tabDefinitions } from '../fields/tabs';
 import { maxLevels } from '../hierarchy/pathQueries';
 import { toLastLevel } from '../hierarchy/paths';
 import { indexKeys, indices } from '../indices';
+import { toSettlementPlace } from '../places/settlementPlaces';
 
 /**
- * A place on the globe: the value of the facet that it is, its label, where it is, and the address
- * of its record when it has one
+ * A place on the globe: the value of the facet that it is, its label, where it is, the address of
+ * its record when it has one, and for the settlements of the documents the number of results:
+ * the size of its dot
  */
-export type ResultPoint = [value: string, label: string, longitude: number, latitude: number, uri?: string];
+export type ResultPoint = [value: string, label: string, longitude: number, latitude: number, uri?: string, count?: number];
 
 const ResultPointsRequestSchema = GlobaliseSearchStateSchema.extend({
   index: z.enum(indexKeys),
@@ -56,6 +59,9 @@ const resultPoints = createServerFn({ method: 'POST' })
     }
 
     const buckets = (result.aggregations?.places as AggregationsStringTermsAggregate).buckets as AggregationsStringTermsBucket[];
+    if (facet.type === 'terms' && facet.separator !== undefined) {
+      return locateSettlements(countParts(buckets.map((bucket) => ({ value: bucket.key as string, count: bucket.doc_count })), facet.separator));
+    }
     const valueOf = new Map<string, string>();
     for (const { key } of buckets) {
       const place = toLastLevel(key as string);
@@ -64,5 +70,19 @@ const resultPoints = createServerFn({ method: 'POST' })
     const located = await locateValues(elastic, [...valueOf.keys()]);
     return [...located].map(([place, { label, point, uri }]): ResultPoint => [valueOf.get(place)!, label, ...point, uri]);
   });
+
+// The settlements of the documents, each at its place (places/settlementPlaces.ts), with its
+// number of documents. The value of a dot is the name of the settlement: what its filter lists
+async function locateSettlements(counted: { value: string; count: number }[]): Promise<ResultPoint[]> {
+  const settlements = counted.flatMap(({ value, count }) => {
+    const place = toSettlementPlace(value);
+    return place ? [{ settlement: value, place, count }] : [];
+  });
+  const located = await locateValues(elastic, settlements.map(({ place }) => place));
+  return settlements.flatMap(({ settlement, place, count }): ResultPoint[] => {
+    const found = located.get(place);
+    return found ? [[settlement, settlement, ...found.point, found.uri, count]] : [];
+  });
+}
 
 export default resultPoints;
