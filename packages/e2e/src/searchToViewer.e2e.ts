@@ -1,12 +1,11 @@
 import { expect, type Page, test as it } from '@playwright/test';
 
 const describe = it.describe;
-const beforeEach = it.beforeEach;
 
 const isRecording = process.env.E2E_MOCK_MODE === 'record';
 
 describe('search to viewer', () => {
-  beforeEach(async ({ page }, testInfo) => {
+  it.beforeEach(async ({ page }, testInfo) => {
     // Browser requests to other hosts, one HAR file per test:
     // 1. E2E_MOCK_MODE=record: Save responses to the HAR file
     // 2. Otherwise: Serve responses from the HAR file, abort unrecorded requests
