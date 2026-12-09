@@ -4,7 +4,7 @@ import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/type
 import elastic from '../../elasticsearch/client.server';
 import { parseAnnotatedText, type AnnotatedSegment } from '../../elasticsearch/parseAnnotatedText';
 import { toAnnotationToken } from '../../fields/annotationTypes';
-import { fieldRegistry } from '../../fields/fieldRegistry';
+import { canSearch, fieldRegistry } from '../../fields/fieldRegistry';
 import { getItems, getMenu } from '../../queryBuilder/menu';
 import { getSearchQuery } from '../../elasticsearch/elastic.server';
 import { searchTimeout } from '../../elasticsearch/searchMessages';
@@ -239,8 +239,9 @@ describeLive('spelling variants from kweepeer', () => {
 });
 
 describeLive('the examples of the + menu', () => {
+  // Of the fields that the documents search: `country:` and `scheme:` are of the records alone
   const examples = getItems(getMenu())
-    .flatMap(({ example }) => example ?? []);
+    .flatMap(({ example, field }) => (example && (!field || canSearch(field, 'documents')) ? [example] : []));
 
   it.each(examples)('finds documents with %s', async (example) => {
     expect(await count(await compile(example))).toBeGreaterThan(0);

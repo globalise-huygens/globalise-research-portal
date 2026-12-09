@@ -269,10 +269,11 @@ describe('suggestions', () => {
     });
 
     it('shows each path of a concept with more than one', async ({ page }) => {
-      await typeForSuggestions(page, 'profession:kapitein');
+      await typeForSuggestions(page, 'profession:matroos');
 
-      // A captain is a rank, a maritime and a military occupation
-      await expect(suggestions(page, 'captain').first()).toContainText(/rank · .*maritime occupations · \+1 more/);
+      // A sailor is a maritime occupation and a rank; a junior sailor is below a sailor, and a junior rank
+      await expect(suggestions(page, 'sailor').first()).toContainText(/maritime occupations · rank/);
+      await expect(suggestions(page, 'junior sailor').first()).toContainText(/maritime occupations › sailor · rank › junior- · \+1 more/);
     });
 
     it('makes a pill of a broader concept, which finds more than the concept itself', async ({ page }) => {

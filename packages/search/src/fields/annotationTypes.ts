@@ -1,9 +1,10 @@
 // The annotation types in the text of the documents index, as found in the live index on 9 December
 // 2026. The text has a token for each of them at every word that is tagged: `ner:Place` for a
 // thing, `event:Payment` for an event (`toAnnotationToken`). The index has the 28 event types of
-// an earlier version of the event ontology, not its classes of today. Each type is placed in the one of the seven
-// categories of the event ontology that fits it best: the categories, their labels and their order
-// are those of the content page `event-ontology` (4 December 2026; DECISIONS.md, decision 186).
+// an earlier version of the event ontology, not its classes of today. Each type is placed in the
+// one of the seven categories of the event ontology that fits it best: the categories, their
+// labels and their order are those of the content page `event-ontology` (4 December 2026;
+// DECISIONS.md, decision 186).
 // When the index gets the classes of the ontology, this list is the one place to change.
 
 export type EventCategory = {

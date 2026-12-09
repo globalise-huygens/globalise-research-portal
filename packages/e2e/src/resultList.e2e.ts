@@ -467,8 +467,9 @@ describe('result list', () => {
         held.resolve(undefined);
         await expect(results(page).first().getByTestId('snippet').first()).toBeVisible();
 
-        // A snippet can be a line shorter or longer than the room that was kept for it
-        await expect.poll(async () => Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(45);
+        // A snippet can be a line shorter or longer than the room that was kept for it: three
+        // lines of 20 px for the three snippets of a document, when each of them is
+        await expect.poll(async () => Math.abs((await second.boundingBox())!.y - before)).toBeLessThanOrEqual(65);
       });
     }
 

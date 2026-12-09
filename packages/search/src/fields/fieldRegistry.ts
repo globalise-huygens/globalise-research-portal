@@ -128,8 +128,9 @@ const typesOfDocuments: ConceptPaths = { index: documentsIndex, field: 'document
 const statusesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personStatus.tree' };
 const identitiesOfPersons: ConceptPaths = { index: 'person-objects', field: 'personIdentity.tree' };
 
-// Every index holds the dates of a document or record in the same two fields
-const recordYears = { by: 'years', start: 'dateBegin', end: 'dateEnd' } as const;
+// What has dates that overlap the years. Every index holds the dates of a document or record in
+// the same two fields
+const overlappingYears = { by: 'years', start: 'dateBegin', end: 'dateEnd' } as const;
 const recordName: RecordsSearch = { by: 'name' };
 const ownRecord: RecordsSearch = { by: 'record' };
 // The records of every object type but the places and the concepts name the places they have to do
@@ -368,13 +369,13 @@ export const fieldRegistry: readonly FieldDefinition[] = [
     explanation: 'A year, or a period as 1680-1690: the documents and records whose dates overlap it.',
     example: 'year:1680-1690',
     search: {
-      documents: recordYears,
+      documents: overlappingYears,
       // The places and the concepts have no dates
-      persons: recordYears,
-      ships: recordYears,
-      organisations: recordYears,
-      polities: recordYears,
-      conversions: recordYears,
+      persons: overlappingYears,
+      ships: overlappingYears,
+      organisations: overlappingYears,
+      polities: overlappingYears,
+      conversions: overlappingYears,
     },
   },
   {

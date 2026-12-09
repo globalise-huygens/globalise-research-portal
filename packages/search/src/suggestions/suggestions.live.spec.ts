@@ -93,8 +93,14 @@ describeLive('suggestions on the live indexes', () => {
       const { group, hierarchy } = await suggest({ text: 'kapitein', field: 'profession' });
 
       expect(group('profession')[0].label).toBe('captain');
-      expect(group('profession')[0].paths!.length).toBeGreaterThan(1);
       expect(hierarchy!.of.label).toBe('captain');
+    }, timeout);
+
+    it('has every way to a concept with more than one: a sailor is a maritime occupation and a rank', async () => {
+      const [sailor] = (await suggest({ text: 'matroos', field: 'profession' })).group('profession');
+
+      expect(sailor.label).toBe('sailor');
+      expect(sailor.paths!.length).toBeGreaterThan(1);
     }, timeout);
 
     it('gives what is above and below the best match, each with something to find', async () => {
@@ -122,8 +128,9 @@ describeLive('suggestions on the live indexes', () => {
 
       expect(occupations.map(({ label }) => label)).toContain('occupations by activity group');
       expect(occupations.every(({ hasNarrower }) => hasNarrower)).toBe(true);
-      // The categories of #149 that an event type of the index is in, and that find something
-      expect(events.length).toBeGreaterThanOrEqual(8);
+      // The categories of the event ontology that an event type of the index is in (six of the
+      // seven; DECISIONS.md, decision 186), and that find something
+      expect(events.length).toBeGreaterThanOrEqual(6);
       expect(events.every(({ documents = 0 }) => documents > 0)).toBe(true);
     }, timeout);
   });

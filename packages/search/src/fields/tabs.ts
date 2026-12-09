@@ -42,7 +42,7 @@ export type TabDefinition = {
  * The index of the documents: the one of 9 December 2026, with a token per word for its annotations
  * (`ner:Place`, `event:Payment`), the translations and the document types. The alias `documents`
  * stays on the index before it until the portal is ready for this one, and a next version is
- * announced (DECISIONS.md, decision 353): this is the one name to change, to that version or back
+ * announced (DECISIONS.md, decision 354): this is the one name to change, to that version or back
  * to the alias.
  */
 export const documentsIndex = 'annotated-documents.2026.12.09';
