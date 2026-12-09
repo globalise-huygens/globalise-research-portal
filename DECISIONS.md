@@ -7068,9 +7068,11 @@ branch into search-vibe.
 - New end-to-end test `catalog.e2e.ts`: the tiles and their links, and that the Ships tile opens
   the Ships tab. Screenshots in `docs/screenshots/catalogue-links/`.
 - Open upstream PRs near this code: the nav bar of #311 is #382 (Jona, 8–9 December, not a
-  draft, review required; `SiteNavbar.tsx` and `.css` only). It has the earlier agreed layout
-  (research and content sections, a tooltip on the site search, no viewer or map link); Sam
-  van Daalen asked for a fix between 639 and 960 px, which Jona pushed on 9 December.
+  draft, review required; `SiteNavbar.tsx` and `.css` only). It is the final spec of #311
+  (8 December): Search, Catalogue, Thesaurus | Learn & get started, Research responsibly, About
+  Globalise, "Learn" and "About" when narrow, a tooltip on the site search, no viewer or map
+  link. Sam van Daalen asked for a fix between 639 and 960 px, which Jona pushed on 9 December.
+  Nobody else works on the nav bar; it comes to search-vibe with the next merge of main.
 - Checks: `pnpm build` (1,582 unit tests, type-check, lint with 0 errors and the same 16
   warnings, the app build), `pnpm content:build`. End-to-end: `catalog` and `resultTabs`, 28
   of 28.
