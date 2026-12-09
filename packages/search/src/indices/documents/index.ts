@@ -10,7 +10,7 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   label: 'Documents',
   icon: 'document',
   esIndex: 'documents',
-  compile: (query) => parseQuery(query),
+  compile: (query, queryExpansions) => parseQuery(query, queryExpansions),
   hierarchyFacets: hierarchyFacets,
   rangeFacets: rangeFacets,
   source: [

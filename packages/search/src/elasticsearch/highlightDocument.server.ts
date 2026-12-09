@@ -68,7 +68,7 @@ function locateHitIndex(
 
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<string | undefined> {
   const { docDbId } = request;
-  const query = getSearchQuery(documents, request.query, { selected: request.facets, documentName: docDbId });
+  const query = getSearchQuery(documents, request.query, { selected: request.facets, documentName: docDbId }, request.queryExpansions);
   const result = await elastic.search({
     // Highlighted documents are only used with the 'documents' index, so it's hardcoded below
     index: documents.esIndex,

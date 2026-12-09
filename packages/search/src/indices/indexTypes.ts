@@ -11,7 +11,8 @@ export type SearchIndex<Hit, Result extends DocumentIndexModel> = { key: string 
 // What the server needs to search an index. Has no `ResultComponent`, so every index fits `SearchIndexQuery` with its defaults
 export type SearchIndexQuery<Hit = unknown, Result extends DocumentIndexModel = DocumentIndexModel> = {
   esIndex: string;
-  compile(query: TreeQuery): QueryDslQueryContainer | null;
+  // queryExpansions maps a search word to its selected expansions; an index may ignore them
+  compile(query: TreeQuery, queryExpansions?: Record<string, string[]>): QueryDslQueryContainer | null;
   hierarchyFacets: Record<string, HierarchyFacet>;
   rangeFacets: Record<string, RangeFacet>;
   source: string[];

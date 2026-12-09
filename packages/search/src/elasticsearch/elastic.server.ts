@@ -9,6 +9,7 @@ const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
 export const GlobaliseSearchStateSchema = z.object({
   query: TreeQuerySchema.optional(),
   facets: z.record(z.string(), z.array(z.string())).optional(),
+  queryExpansions: z.record(z.string(), z.array(z.string())).optional(),
 });
 
 export function validateFacets(
@@ -36,6 +37,7 @@ export function getSearchQuery(
   index: SearchIndexQuery,
   query?: TreeQuery,
   { selected, documentName }: SearchQueryOptions = {},
+  queryExpansions?: Record<string, string[]>,
 ): QueryDslQueryContainer | null {
   const selectedHierarchies = getSelectedForFacet(selected, index.hierarchyFacets);
   const selectedRanges = getSelectedForFacet(selected, index.rangeFacets);
@@ -43,7 +45,7 @@ export function getSearchQuery(
     return null;
   }
 
-  const esQuery = query ? index.compile(query) : undefined;
+  const esQuery = query ? index.compile(query, queryExpansions) : undefined;
   if (esQuery === null) {
     return { match_none: {} };
   }
