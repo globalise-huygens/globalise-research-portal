@@ -18,7 +18,7 @@ describe(getMenu.name, () => {
 
   it('lists the mentions per thing, and the fields of the documents as they are written', () => {
     expect(labelsOf('Mentions')).toEqual(['Person', 'Place', 'Ship', 'Organisation', 'Event', 'Concept']);
-    expect(labelsOf('Document metadata')).toEqual(['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:']);
+    expect(labelsOf('Document metadata')).toEqual(['title:', 'year:', 'doctype:', 'archive:', 'inventory:', 'settlement:', 'language:']);
     expect(labelsOf('Translation')).toEqual(['translation:( … )']);
   });
 

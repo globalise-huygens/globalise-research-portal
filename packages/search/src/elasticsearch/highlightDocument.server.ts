@@ -5,7 +5,7 @@ import { createServerFn } from '@tanstack/react-start';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import type { AnnotatedSegment } from './parseAnnotatedText';
-import { allHitsOfText, locateDocumentHits } from './documentHits.server';
+import { locateDocumentHits, toHitsHighlight } from './documentHits.server';
 import { getSnippetOffsets } from './getSnippetOffsets';
 import { calculateHtrOffsets } from './calculateHtrOffsets';
 import { findActiveEsHitIndex } from './findActiveEsHitIndex';
@@ -42,7 +42,7 @@ const highlightDocument = createServerFn({ method: 'POST' })
       return { hits: [], locatedHitIndex: null };
     }
     // The offset database counts in the text of the document, which the index has with repeats
-    const { plainText, hits: esHits, mappings, toTextRange } = await locateDocumentHits(data.docDbId, found.markedText, found.annotatedText);
+    const { plainText, hits: esHits, mappings, toTextRange } = await locateDocumentHits(data.docDbId, found.marked, found.annotatedText);
     const places = esHits.map(toTextRange);
     const htrOffsetsPerHit = calculateHtrOffsets(places, mappings);
     // A hit in text that the index has twice is the hit in the text that it repeats: one hit of the document
@@ -108,10 +108,11 @@ async function fetchAllExpansions(terms: string[]): Promise<QueryExpansions> {
   }
 }
 
-// The text of a document as the index has it, and with the hits of a search marked in it
+// The text of a document as the index has it, and what the index marked of it for a search: the
+// text with its hits, or the passages of a long document (documentHits.server.ts)
 type FoundDocument = {
   annotatedText: string;
-  markedText: string;
+  marked: string[];
 };
 
 async function fetchAnnotatedText(request: ManifestSearchState): Promise<FoundDocument | undefined> {
@@ -128,10 +129,10 @@ async function fetchAnnotatedText(request: ManifestSearchState): Promise<FoundDo
     size: 1,
     // The text itself too: the places of the hits are counted in it (findHitsInText)
     _source: ['annotatedText'],
-    highlight: { fields: { annotatedText: allHitsOfText } },
+    highlight: { fields: { annotatedText: toHitsHighlight(docDbId) } },
     query: query ?? undefined,
   });
   const [hit] = result.hits.hits;
-  const markedText = hit?.highlight?.annotatedText[0];
-  return markedText === undefined ? undefined : { markedText, annotatedText: hit._source?.annotatedText ?? markedText };
+  const marked = hit?.highlight?.annotatedText ?? [];
+  return marked.length === 0 ? undefined : { marked, annotatedText: hit._source?.annotatedText ?? marked[0] };
 }

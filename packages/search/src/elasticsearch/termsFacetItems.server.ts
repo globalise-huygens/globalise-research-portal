@@ -7,6 +7,7 @@ import {
   validateFacets, getSearchQuery, GlobaliseSearchStateSchema, maxFacetValueLength, maxFacetValues,
 } from './elastic.server';
 import { type FacetItemList, listValues } from './facetItems';
+import { countParts } from './joinedValues';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
 import { findFacet, type TermsFacet } from '../fields/facets';
 import { indexKeys, indices } from '../indices';
@@ -50,7 +51,8 @@ const termsFacetItems = createServerFn({ method: 'POST' })
     }
 
     const buckets = (result.aggregations?.values as AggregationsStringTermsAggregate).buckets as AggregationsStringTermsBucket[];
-    const counted = buckets.map((bucket) => ({ value: bucket.key as string, count: bucket.doc_count }));
+    const values = buckets.map((bucket) => ({ value: bucket.key as string, count: bucket.doc_count }));
+    const counted = facet.separator === undefined ? values : countParts(values, facet.separator);
     const selected = data.selected ?? [];
     const describe = await describeValues(elastic, facet, counted.map(({ value }) => value), selected);
     return listValues(counted, describe, { text: data.text, selected });

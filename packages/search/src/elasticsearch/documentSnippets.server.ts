@@ -4,7 +4,7 @@ import { fetchJson, type LinkedArtNode } from '@globalise/common';
 import { idBase, parseDocumentName } from '@globalise/common/uri';
 import elastic from './client.server';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
-import { allHitsOfText, locateDocumentHits } from './documentHits.server';
+import { locateDocumentHits, toHitsHighlight } from './documentHits.server';
 import { toDocumentSnippets } from './locateSnippets';
 import { findPageTranslations, locateTranslationSnippets, type PageTranslation } from './pageTranslations';
 import { failIfNotWhole, searchTimeout, toTimeoutMessage } from './searchMessages';
@@ -35,7 +35,8 @@ const cachedTranslations = createTimedCache({ maxAge: 10 * 60 * 1000, maxEntries
  * result list asks this per document that comes into view. The search of the list can't give
  * them: it gives the best passages of a document, not the first, and not where they are.
  *
- * The index marks every hit in the text of the document, as it does for the viewer, and the
+ * The index marks every hit in the text of the document, as it does for the viewer (for a long
+ * document it gives the passages around the hits: documentHits.server.ts), and the
  * snippets are cut around the hits here, with each hit in the middle of its snippet
  * (cutSnippets.ts): the snippets that the index cuts have their text before the hit. Those of
  * the translation, when the index has it, are still cut by the index.
@@ -53,7 +54,7 @@ const documentSnippets = createServerFn({ method: 'POST' })
       _source: ['annotatedText'],
       timeout: searchTimeout,
       query: query ?? undefined,
-      highlight: { fields: { annotatedText: allHitsOfText, ...toTranslationHighlight(maxSnippets, translationField) } },
+      highlight: { fields: { annotatedText: toHitsHighlight(data.document), ...toTranslationHighlight(maxSnippets, translationField) } },
     });
     // What Elasticsearch has when it is stopped is a part of the hits: not shown as all of them
     if (found.timed_out) {
@@ -63,14 +64,14 @@ const documentSnippets = createServerFn({ method: 'POST' })
     const [hit] = found.hits.hits;
     const highlight = hit?.highlight ?? {};
     const ofTranslation = translationField ? highlight[translationField] ?? [] : [];
-    const [markedText] = highlight.annotatedText ?? [];
+    // The text of the document with its hits marked, or for a long document the passages around them
+    const marked = highlight.annotatedText ?? [];
     const allTranslated = ofTranslation.map(toTranslationSnippet);
     const translated = allTranslated.slice(0, data.limit);
     // All of them, to count the passages of the document
-    // `markedText` is the text of the document with the hits of the search marked in it
-    const original = markedText === undefined
+    const original = marked.length === 0
       ? []
-      : toDocumentSnippets(await locateDocumentHits(data.document, markedText, hit._source?.annotatedText ?? markedText), snippetSize);
+      : toDocumentSnippets(await locateDocumentHits(data.document, marked, hit._source?.annotatedText ?? marked[0]), snippetSize);
 
     return {
       total: ofTranslation.length + original.length,

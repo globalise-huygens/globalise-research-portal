@@ -71,9 +71,11 @@ describe('the facets of the tabs', () => {
 
   it('have a facet of places for the globe of every tab that has one', () => {
     const withGlobe = tabs.filter((tab) => tabDefinitions[tab].globe);
-    expect(withGlobe).toEqual(['persons', 'places', 'ships', 'organisations', 'polities', 'conversions']);
+    expect(withGlobe).toEqual(['documents', 'persons', 'places', 'ships', 'organisations', 'polities', 'conversions']);
+    // The settlements that the documents were sent from: names, whose places are in a file
+    expect(findFacet('documents', tabDefinitions.documents.globe!)).toMatchObject({ type: 'terms', field: 'settlement', separator: ',' });
     // The places that a record has to do with, in their hierarchy
-    for (const tab of withGlobe.filter((other) => other !== 'places')) {
+    for (const tab of withGlobe.filter((other) => other !== 'places' && other !== 'documents')) {
       expect(findFacet(tab, tabDefinitions[tab].globe!), tab).toMatchObject({ type: 'recordTree', field: 'place.tree' });
     }
     // The places themselves are too many for a list: only the globe sets their facet
@@ -86,7 +88,9 @@ describe('the facets of the tabs', () => {
     expect(trees.filter((field) => !field.endsWith('.tree'))).toEqual([]);
   });
 
-  it('leave out the facets that the list of Lodewijk does not have for the documents', () => {
-    expect(tabFacets.documents.map(({ label }) => label)).toEqual(['Date', 'Archive', 'Document type']);
+  it('have the facets of the documents: those of the list of Lodewijk, and the settlement and the language that he added', () => {
+    expect(tabFacets.documents.map(({ label }) => label)).toEqual(['Date', 'Archive', 'Document type', 'Settlement', 'Language']);
+    expect(findFacet('documents', 'settlement')).toMatchObject({ type: 'terms', values: 'names', pill: 'settlement' });
+    expect(findFacet('documents', 'language')).toMatchObject({ type: 'terms', values: 'languages', pill: 'language' });
   });
 });

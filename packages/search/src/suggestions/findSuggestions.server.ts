@@ -100,7 +100,7 @@ async function findForField(
     case 'titles':
       return findTitles(elastic, field.name, text, size);
     case 'values':
-      return findValues(elastic, field.name, source.field, text, size);
+      return findValues(elastic, field.name, source, text, size);
     default:
       return [];
   }

@@ -1,6 +1,7 @@
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
 import type { FacetDefinition } from '../fields/facets';
 import { toTreeQuery } from '../hierarchy/pathQueries';
+import { hasPart } from './joinedValues';
 import { overlapsYears } from './yearRange';
 
 /** The selected values of the facets of a tab, by the key of the facet */
@@ -33,8 +34,12 @@ export function toFacetFilters(
       }
       case 'hierarchy':
         return [{ terms: { [facet.tree]: values } }];
-      case 'terms':
-        return [{ terms: { [facet.field]: values } }];
+      case 'terms': {
+        const { field, separator } = facet;
+        return separator === undefined
+          ? [{ terms: { [field]: values } }]
+          : [{ bool: { should: values.map((value) => hasPart(field, value, separator)), minimum_should_match: 1 } }];
+      }
       case 'recordTree':
         return [toTreeQuery(facet.field, values)];
     }

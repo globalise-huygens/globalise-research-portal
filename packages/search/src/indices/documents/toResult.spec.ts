@@ -22,9 +22,17 @@ describe(toDocumentResult.name, () => {
       title: source.title,
       period: ['11 Feb 1694'],
       subline: ['16 scans', 'Malakka'],
-      settlement: 'Malakka',
+      settlements: ['Malakka'],
       name: source.name,
     });
+  });
+
+  it('shows each settlement of a document that was sent from more than one, which the index joins', () => {
+    expect(toDocumentResult(hit({ settlement: 'Batavia,Surat' }))).toMatchObject({
+      subline: ['16 scans', 'Batavia', 'Surat'],
+      settlements: ['Batavia', 'Surat'],
+    });
+    expect(toDocumentResult(hit({ settlement: 'Jambi, Jambi,' })).settlements).toEqual(['Jambi']);
   });
 
   it('shows where it is in the archive, level by level', () => {
@@ -40,6 +48,7 @@ describe(toDocumentResult.name, () => {
     const result = toDocumentResult(hit({ settlement: '', scanCount: undefined, archiveDescription: undefined, dateBegin: undefined, dateEnd: undefined }));
 
     expect(result).toMatchObject({ period: [], subline: [], archive: [], shownSnippets: 0 });
+    expect(result.settlements).toBeUndefined();
   });
 
   it('counts one scan as one', () => {

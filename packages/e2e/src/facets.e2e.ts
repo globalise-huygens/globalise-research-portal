@@ -50,7 +50,7 @@ async function countedTab(page: Page, label: string): Promise<number> {
 
 // The facets of each tab, in their order (fields/facets.ts; DECISIONS.md lists the ones that are left out)
 const facetsOfTabs = {
-  documents: ['Date', 'Archive', 'Document type'],
+  documents: ['Date', 'Archive', 'Document type', 'Settlement', 'Language', 'Map'],
   persons: ['Date', 'Place', 'Occupation', 'Status', 'Identity', 'Relation', 'Polity', 'Map'],
   places: ['Place type', 'Place', 'Country', 'Map'],
   ships: ['Date', 'Place', 'Ship type', 'Owner', 'Voyage departure place', 'Voyage arrival place', 'Map'],
@@ -90,6 +90,30 @@ describe('facets', () => {
           expect(shown.filter((value) => looksLikeId.test(value)), `${tab}: ${label}`).toEqual([]);
         }
       }
+    });
+
+    it('filters the documents by the settlement they were sent from and by their language, and adds each to the search', async ({ page }) => {
+      await open(page, '/search?q=slav*');
+
+      // A settlement by its name, a language by its English name and not by its code
+      expect(await facetValueLabels(page, 'Settlement')).toContain('Ternate');
+      const languages = await facetValueLabels(page, 'Language');
+      expect(languages[0]).toBe('Dutch');
+      expect(languages).toContain('French');
+      expect(languages).not.toContain('fra');
+
+      const french = facetValue(page, 'Language', 'French');
+      const count = await facetCount(french);
+      await tick(french);
+      await expectUrlParams(page, { language: 'fra' });
+      await expect(resultRange(page)).toContainText(`of ${count.toLocaleString('en-US')} documents`);
+
+      await addToSearch(facetValue(page, 'Settlement', 'Ternate')).click();
+      await expectUrlParams(page, { q: 'slav* settlement:Ternate', language: 'fra' });
+      await expect(results(page).first()).toContainText('Ternate');
+
+      await addToSearch(facetValue(page, 'Language', 'French')).click();
+      await expectUrlParams(page, { q: 'slav* settlement:Ternate language:French', language: null });
     });
 
     it('names the owners of ships and the rulers of polities: an organisation by its label, a person by a name', async ({ page }) => {
@@ -555,6 +579,19 @@ describe('facets', () => {
       await page.mouse.click(x + width / 2, y + height / 2);
     }
 
+    it('shows the settlements of the documents on a globe, and filters the documents by the one that is clicked', async ({ page }) => {
+      // The documents that were sent from Ternate alone or with another settlement: its dot is in the middle
+      await open(page, '/search?q=slav*&settlement=Ternate');
+      await expect(globe(page).locator('canvas')).toBeVisible();
+      const ofTernate = await places(page);
+      expect(ofTernate).toBeGreaterThan(0);
+      expect(ofTernate).toBeLessThan(35);
+
+      // Without the filter: every settlement with a place
+      await open(page, '/search?q=slav*');
+      await expect.poll(() => places(page)).toBeGreaterThan(25);
+    });
+
     it('shows the places of the results on a globe, without a text under it', async ({ page }) => {
       await open(page, '/search?tab=places&q=ambon');
 
@@ -600,6 +637,35 @@ describe('facets', () => {
       await expect(page).toHaveURL(/\/hdl:20\.500\.14722\/place:/);
     });
 
+    it('leaves a place on the far side of the globe alone: the pointer above it shows no card', async ({ page }) => {
+      await open(page, '/search?tab=places&q=ambon');
+      const canvas = globe(page).locator('canvas');
+      await canvas.scrollIntoViewIfNeeded();
+      // Until it has turned to the places of Ambon, which are then in its middle
+      await page.waitForTimeout(2500);
+      const { x, y, width, height } = (await canvas.boundingBox())!;
+      const [middleX, middleY] = [x + width / 2, y + height / 2];
+
+      // Half a turn, in three drags of a sixth: the places of Ambon are right behind the middle now
+      const sixthOfATurn = (width / 2 - 1) * Math.sin(Math.PI / 3);
+      for (let drag = 0; drag < 3; drag++) {
+        await page.mouse.move(middleX, middleY);
+        await page.mouse.down();
+        await page.mouse.move(middleX + sixthOfATurn, middleY, { steps: 12 });
+        await page.mouse.up();
+      }
+
+      // The pointer goes over the middle of the globe, as it does to find a dot
+      const steps = [-12, -8, -4, 0, 4, 8, 12];
+      for (const down of steps) {
+        for (const right of steps) {
+          await page.mouse.move(middleX + right, middleY + down);
+          await page.waitForTimeout(80);
+          expect(await page.getByTestId('place-card').count()).toBe(0);
+        }
+      }
+    });
+
     it('filters the places on the place of a dot, and shows that as a chip', async ({ page }) => {
       await open(page, '/search?tab=places&q=ambon');
       const all = await resultTotal(page);
@@ -631,14 +697,13 @@ describe('facets', () => {
       await expect(facetValues(page, 'Place').first().getByRole('checkbox')).toBeChecked();
     });
 
-    it('says so when the results have no places, and is not on the tabs without places', async ({ page }) => {
+    it('says so when the results have no places, and is not on the tab without places', async ({ page }) => {
       await open(page, '/search?tab=places&q=xyzzyplugh');
       await expect(facet(page, 'Map').getByTestId('globe-empty')).toBeVisible();
 
-      for (const tab of ['Documents', 'Concepts']) {
-        await resultTab(page, tab).click();
-        await expect(facet(page, 'Map'), tab).toHaveCount(0);
-      }
+      // The documents have the settlements they were sent from; the concepts have no places
+      await resultTab(page, 'Concepts').click();
+      await expect(facet(page, 'Map')).toHaveCount(0);
     });
   });
 

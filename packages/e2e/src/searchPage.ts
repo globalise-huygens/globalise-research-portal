@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 // The facets of the documents; those of every tab are in facets.e2e.ts
-export const facetLabels = ['Date', 'Archive', 'Document type'];
+export const facetLabels = ['Date', 'Archive', 'Document type', 'Settlement', 'Language'];
 
 export function searchField(page: Page): Locator {
   return page.getByTestId('search-field').getByRole('textbox');

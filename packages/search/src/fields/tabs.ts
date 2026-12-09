@@ -61,6 +61,8 @@ export const tabDefinitions: Record<Tab, TabDefinition> = {
     dates,
     // The name of a document has its inventory number and its first scan: the order in a volume
     archiveOrder: { number: 'inventoryNumber', within: 'name' },
+    // The settlements that the documents were sent from
+    globe: 'settlement',
   },
   persons: {
     label: 'Persons', results: 'persons', icon: 'person', index: 'person-objects',

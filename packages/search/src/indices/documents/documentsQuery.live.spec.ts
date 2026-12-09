@@ -116,6 +116,18 @@ describeLive('the worked examples of #122, section 4', () => {
     expect(await count(await compile('settlement:Ternate slav*'))).toBeGreaterThan(0);
     expect(await count(await compile('settlement:ternate Slav*'))).toBe(await count(await compile('settlement:Ternate slav*')));
   }, timeout);
+
+  it('keeps a wildcard of a settlement within one settlement: b*n is not Batavia,Ceylon', async () => {
+    expect(await count(await compile('settlement:b*n'))).toBe(await count(await compile('settlement:(Bengalen OR Banjarmasin)')));
+    expect(await count(await compile('settlement:java*'))).toBe(await count(await compile('settlement:"Java\'s (Noord-) Oostkust"')));
+    expect(await count(await compile('settlement:?anda'))).toBe(await count(await compile('settlement:Banda')));
+  }, timeout);
+
+  it('fits a wildcard of a language to its English name and to its code', async () => {
+    expect(await count(await compile('language:Fren*'))).toBe(await count(await compile('language:French')));
+    expect(await count(await compile('language:p*'))).toBe(await count(await compile('language:(Portuguese OR Persian)')));
+    expect(await count(await compile('language:Hebrew'))).toBe(await count(await compile('language:heb')));
+  }, timeout);
 });
 
 describeLive('words', () => {

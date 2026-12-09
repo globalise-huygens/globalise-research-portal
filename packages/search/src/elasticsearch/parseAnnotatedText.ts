@@ -41,6 +41,9 @@ function decodeAnnotation(annotation: string): string {
   return decodeURIComponent(annotation.replaceAll('+', ' '));
 }
 
+/** The annotation that the index adds to a word that the search found */
+export const isHitTerm = (annotation: string) => annotation.startsWith('_hit_term=');
+
 export function isHit(segment: AnnotatedSegment): boolean {
-  return segment.annotations.some((annotation) => annotation.startsWith('_hit_term='));
+  return segment.annotations.some(isHitTerm);
 }

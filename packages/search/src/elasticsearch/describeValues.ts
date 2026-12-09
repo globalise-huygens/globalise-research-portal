@@ -1,6 +1,7 @@
 import type { Client } from '@elastic/elasticsearch';
 import { getValue } from '@globalise/common';
 import { byRecordType, pillOfRecordType, type TermsFacet } from '../fields/facets';
+import { isWrittenByName, toLanguageName } from '../fields/languages';
 import { toRecordId } from '../indices/pills';
 import { toConceptUri } from '../hierarchy/paths';
 import { toGeonamesId } from '../places/geonames';
@@ -21,7 +22,7 @@ export type ShownValue = Pick<FacetItem, 'label' | 'pill'> & { names?: readonly 
 /**
  * How the values of a list facet are shown (fields/facets.ts): a name as it is, the id of a record
  * by the label of its record (a place without a record by its name at GeoNames), a concept scheme
- * by the label of its record in the thesaurus. A value without a label is not shown: the answer
+ * by the label of its record in the thesaurus, the code of a language by its English name. A value without a label is not shown: the answer
  * has none for it.
  *
  * `values` are values of the index. `asked` are values that a request came with, the selected
@@ -36,6 +37,14 @@ export default async function describeValues(
   switch (facet.values) {
     case 'names':
       return (value) => (value ? { label: value, pill: facet.pill && toFieldText(facet.pill, value) } : undefined);
+    // By its name, and by its code too for the search field above the facets. Its pill has the
+    // name where that leads back to the code, and the code otherwise
+    case 'languages':
+      return (value) => (value ? {
+        label: toLanguageName(value),
+        pill: facet.pill && toFieldText(facet.pill, isWrittenByName(value) ? toLanguageName(value) : value),
+        names: [value],
+      } : undefined);
     case 'records':
       return describeRecords(elastic, facet.pill, values, asked);
     case 'schemes': {

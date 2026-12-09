@@ -121,7 +121,7 @@ describe('result list', () => {
       await page.mouse.move(0, 0);
       await settlement.hover();
 
-      // The card of the values of the filters and of the globe, with the place of the record of the document
+      // The card of the values of the filters and of the globe, with the place of the settlement
       const card = page.locator('.entity-preview-card');
       await expect(card.getByRole('link').first()).toHaveAttribute('href', /^\/hdl:20\.500\.14722\/place:/);
       await expect(card).toContainText(/\S/);
@@ -132,6 +132,24 @@ describe('result list', () => {
       await page.keyboard.press('Enter');
       await expect(card).toBeVisible();
       await expect(results(page).first().getByTestId('result-subline')).toContainText(name);
+    });
+
+    it('shows each settlement of a document that was sent from more than one, with the card of its own place', async ({ page }) => {
+      // The index joins them: `Batavia,Surat`
+      await page.goto(`/search?q=${encodeURIComponent('settlement:Batavia settlement:Surat')}`);
+      const settlements = results(page).first().getByTestId('result-settlement');
+
+      await expect(settlements).toHaveCount(2);
+      expect((await settlements.allInnerTexts()).map((name) => name.trim()).sort()).toEqual(['Batavia', 'Surat']);
+
+      const card = page.locator('.entity-preview-card');
+      await page.mouse.move(0, 0);
+      await settlements.filter({ hasText: 'Surat' }).hover();
+      await expect(card.getByRole('link').first()).toHaveAttribute('href', '/hdl:20.500.14722/place:GLOB_437');
+      await page.mouse.move(0, 0);
+      await expect(card).toHaveCount(0);
+      await settlements.filter({ hasText: 'Batavia' }).hover();
+      await expect(card.getByRole('link').first()).toHaveAttribute('href', '/hdl:20.500.14722/place:GLOB2_894_HUM_1');
     });
 
     it('shows the type of every result as a badge', async ({ page }) => {

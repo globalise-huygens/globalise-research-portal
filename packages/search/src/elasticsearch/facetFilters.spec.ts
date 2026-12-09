@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tabFacets } from '../fields/facets';
 import { atOrBelowQuery, itselfQuery, toTreeQuery } from '../hierarchy/pathQueries';
 import { toFacetFilters, toYears, withoutFacet } from './facetFilters';
+import { hasPart } from './joinedValues';
 import { overlapsYears } from './yearRange';
 
 describe(toFacetFilters.name, () => {
@@ -38,6 +39,13 @@ describe(toFacetFilters.name, () => {
 
   it('filters the documents by the years that their dates overlap', () => {
     expect(toFacetFilters(tabFacets.documents, { date: ['1680:1690'] })).toEqual([overlapsYears('dateBegin', 'dateEnd', 1680, 1690)]);
+  });
+
+  it('filters the documents by a settlement as a part of what the index joins: Jambi is also Batavia,Jambi', () => {
+    expect(toFacetFilters(tabFacets.documents, { settlement: ['Jambi', 'Timor'] })).toEqual([{
+      bool: { should: [hasPart('settlement', 'Jambi', ','), hasPart('settlement', 'Timor', ',')], minimum_should_match: 1 },
+    }]);
+    expect(toFacetFilters(tabFacets.documents, { language: ['fra', 'lat'] })).toEqual([{ terms: { language: ['fra', 'lat'] } }]);
   });
 
   it('filters the records by years too, and counts one date of a record as both', () => {

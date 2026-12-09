@@ -9,7 +9,8 @@
     "./mcpLog": "./src/queryLog/mcpLog.server.ts"
   },
   "scripts": {
-    "places:build": "node src/places/build/cli.ts"
+    "places:build": "node src/places/build/cli.ts",
+    "settlements:build": "node src/places/build/settlements.ts"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^9.5.1",

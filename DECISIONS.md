@@ -7382,6 +7382,217 @@ filters are left as they are: they don't mark text, and have not failed in part.
 - Not done: the code review in a fresh session (`/code-review`, the definition of done of
   TASKS.md), and the screenshots are of the dev server, not of the built app.
 
+## Task 25: filters of the documents: settlement, language, and the settlements on the globe (9 December 2026)
+
+Lodewijk, on the evening of 9 December, after trying task 24 on the dev server: build the
+Language filter (the question of decision 361), add a filter for the settlement that a document
+was sent from, split the settlements that the index joins and count their parts, and show a globe
+on the Documents tab with circles sized by the number of documents. He also asked for the
+settlements in the hierarchy of the places, and took that back when he saw it (decision 366).
+Branch `search-vibe-25-document-filters`, on top of the branch of task 24 (PR #63 is not merged
+yet: this task needs the new index), in the same worktree.
+
+### 364. The Language filter, and `language:`
+
+- The index has the languages of a document as codes of ISO 639-3 (`nld` 335,654, `fra` 1,700,
+  `eng` 971, `lat` 789, `msa` 192, `por` 189 and 14 more; 1,992 documents have none). The filter
+  is a list of them by their English names, from the runtime (`Intl.DisplayNames`), so no table
+  of names: `fields/languages.ts`.
+- `language:French` and `language:fra` both search the code. The names that are read are those
+  of the twenty codes that the index has now; a language that the index gets later is shown by
+  its name, found by its code, and added to the search by its code.
+- No suggestions after `language:` yet: the filter lists the languages there are.
+
+### 365. The Settlement filter: a list, with the joined settlements split
+
+- **What the index has**: 35 settlements, and 132 values that join two or three of them with a
+  comma (`Batavia,Surat`), for 733 documents sent from more than one settlement. `settlementId`
+  is empty.
+- **A settlement is found in the joined values too.** `settlement:Jambi` found 1,880 documents
+  and finds 1,894: Jambi alone, or first, last or in between (`hasPart`, four patterns on the
+  field, which is fast: it has 167 values). The filter lists the 35 settlements, each counted
+  with every value it is a part of (`countParts`), and filters the same way. The suggestions
+  after `settlement:` offered the joined values, and offer the settlements now.
+- **In the app, not in the index** (his preference): no field with the parts was asked for.
+
+### 366. The settlements as a tree of places: built, and undone at his word
+
+Built as he asked: each settlement under the places that the hierarchy of the Places tab has
+above its place. In that hierarchy 19 settlements have a place of today above them (Jakarta ›
+Batavia, Western Cape › Kaap de Goede Hoop, Kerala › Malabar) and 16 have none, and no two
+settlements are below the same place. The tree only added a level with other names. Lodewijk,
+on seeing it: "place hierarchy doesn't make sense for the settlements, since they're not grouped
+by it"; undo. The filter is the list of decision 365.
+
+### 367. The globe of the Documents tab: the settlements, sized by their documents
+
+- **The place of a settlement** is not in the index. It is in the record of a document: where
+  it was made (`produced_by.took_place_at`), which is what the settlement of a result already
+  reads for its card (`SettlementPreview`). `settlements:build` reads three documents of each
+  settlement and writes the place that they name to `src/data/settlementPlaces.json`: 35 of 35
+  have one. A file and not a lookup while searching: 35 names that change with a new index, read
+  from another server. To run again for a new index; to drop when `settlementId` is filled.
+- **The dots are sized**: the area of a circle is its share of the documents of the largest
+  one, between 3 and 16 pixels of radius. For that `WorldMap` of `@globalise/map` takes
+  `placeRadius` as a function of the place; with a number it draws as before, so the globes of
+  the other tabs are unchanged. Sized dots are drawn largest first, see-through with a rim, and
+  the smallest dot under the pointer is the one that is clicked.
+- A click on a circle sets the Settlement filter, as a dot sets the Place filter on the other
+  tabs.
+- A settlement that the file does not have is in the list and not on the globe.
+
+### 368. No suggestions inside `translation:( … )`
+
+Lodewijk: the translation has no annotations, so what are suggestions for there? Inside the
+brackets the bar offered persons and fields, of which a pick is an error (decision 357), and
+said that the word is searched "in the text of the documents". `getTyping` of the search bar
+now has nothing to suggest for inside a search in the translation; after the closing bracket it
+suggests again. What can be written inside is in the manual: words, phrases, `OR`, `NOT`,
+wildcards and `( … )~N`, also `amsterdam translation:(amsterdam)` for a word in both texts.
+
+### 369. The events and the typology: what the data says, and a proposal (not built)
+
+Lodewijk asked whether the suggestions and the + menu can follow the event typology: its seven
+categories with the events below them. They have the seven categories since decision 186. What
+is below them is not the typology: the index has 28 older event types, the typology 75 classes.
+
+- **Every event annotation has all three**: the type of the index (`Voyage`), its class of the
+  typology (`Arriving`) and its category, in the annotation pages of the scans
+  (`annotations:events:<scan>`; 5,929 annotations of 691 scans were counted). The index has the
+  type alone, also the index of 9 December.
+- **A type is a group of classes**, mostly of one category: `Voyage` is Translocation, Arriving,
+  Leaving and Voyage; `Purchase` is Buying and Selling; `Move` is Transportation; `Payment` is
+  Financial transaction; `CorrespondenceEvent` is Communication and Request.
+- **Five types are in the wrong category in the search**, by this count: `ExerciseOfAuthority`
+  (Taking under control) and `ActOfAuthority` (Force to act) are Coercion, control, punishment,
+  which the search shows as a category without events; `IntentionalDestruction` is Killing and
+  `SymbolicAct` is Unrest and Uprising, both Conflict & violence; `Event` is Change of
+  possession. And two are of more than one category: `SocialRelationStatus` (being employed, in
+  a relationship, in conflict, leader) and `SpeechAct`, which is no speech at all: replacing
+  someone, altering a relationship, starting a war, ending a conflict.
+- **Proposal**: keep what is searched (a type of the index), and name and place it by what it
+  is in the typology: each type in the category of its events, labelled by its classes
+  ("Buying and selling"), found by the name of each class in English and Dutch (typing
+  *aankomst* offers the type that Arriving is in), and saying which classes it covers. Not a row
+  per class: Arriving and Leaving would be the same search with the same number. When the index
+  has the classes themselves, the tree is the typology as it is.
+- Not built: it renames what users write (`event:"Speech act"`) and the next index may bring
+  the classes. For Lodewijk to decide.
+
+### 370. Long documents: the hits from the passages around them (overwrites "left as it is" of decision 362)
+
+Lodewijk, after decision 362: build the snippets for the very large documents.
+
+- **Not a fallback of three snippets: all of them.** The index gives the passages around the
+  hits of a document (`number_of_fragments: 10000`) in 0.04 to 0.2 seconds, also of a document
+  of 2,826 scans, and they have every hit; all of the text with its hits marked takes 1 to 15
+  seconds for the same documents. The text without marks comes with the request, as before.
+- **Each passage is found in the text** (`findHitsInPassages`): its words in the text of the
+  document, after the passage before it, and its hits counted from there. Compared with the
+  hits of the whole marked text in four documents, for a word, a phrase, a wildcard,
+  `place:Batavia`, any ship and two words near each other: 19 comparisons, up to 6,256 hits in
+  4,413 passages, the same places every time, and no passage that the text did not have.
+- **From 400 scans on** (`longDocumentScans`), read from the name of a document, which has its
+  first and its last scan: 885 of the 337,830 documents (413 have 600 scans or more, the
+  longest 2,826). How long the marking takes follows the length of the text and its
+  annotations, not the scans alone (916 scans: 14 seconds; 2,826 scans: 7), so the number is
+  low: a document of 499 scans takes 1.6 seconds the old way. Below it nothing changes.
+- **What it gives**: the document of 916 scans that got no answer lists its 663 snippets for
+  *batavia* with their scans in 3.4 seconds, and the viewer opens a snippet of it with its hits
+  marked. The time that is left is reading a text of five million characters and its lines in
+  the offset database.
+- **Not for every document**, though the result is the same and it is faster: asked was the
+  large ones, and the way of decision 243 is the tested one. A candidate for later.
+- More than 10,000 passages of one document, for a search that marks nearly every word, are
+  not all given: the list has 10,000 snippets at most as it is.
+
+### 371. The event classes are not approximated (answers decision 369)
+
+Lodewijk: people must be able to search by the 75 classes of the typology below its seven
+categories; is there a workaround while the index has the 28 types? And, on the one that was
+measured: "event classes should not be approximated."
+
+- **There is no exact way in the app.** A class is in the annotation pages of the scans, 4.8
+  million files, and not in the index: nothing that is searched knows whether a tagged word is
+  an Arriving or a Leaving.
+- **Measured and not built**: the class by the word that is tagged, inside its type. From
+  54,324 annotations of 5,035 scans, a list of words made from half of the scans and tried on
+  the other half: 54% of the annotations get their class, 4% a wrong one, and 42% have a word
+  that the list does not know. The spellings are too many.
+- **So it waits for the index**, and is a request for the indexing: the class of an event as a
+  token of its own in `annotatedText`, next to the type (`event:Voyage`), for instance
+  `eventClass:Arriving`, and its category if that is cheap. The annotation pages have both for
+  every event (`classified_as`). With it the search can show the typology as it is: seven
+  categories, their classes below them, each searched as itself; `annotationTypes.ts` and
+  `toAnnotationToken` are where it goes.
+- Until then the search has the seven categories with the types of the index below them. The
+  five types in the wrong category (decision 369) can be moved by themselves; not done without
+  his word, as it changes what `event:"Relations, employment, leadership"` finds.
+
+### 372. What the annotation pages have and the index does not: the classes, and the links
+
+Lodewijk asked whether the index has links between the annotations and the reference data,
+then how commodities and the other entities are tagged in the annotation pages. Counted in the
+entity annotations of 1,500 random scans (`annotations:entities:<scan>`, 58,643 annotations).
+
+- **The index** (9 December) has per tagged word a type (7 of things, 28 of events), `placeId`
+  for a place that is linked (84% of the place words), and `personId`, which is the id of a
+  thesaurus concept on a person word (a quarter of them: the occupations, statuses and
+  identities). Nothing else: a commodity is a `Dimension` without an id, a ship type, a ship
+  name and a document are a `HumanMadeObject` without one.
+- **The annotation pages** have 15 classes and a link for most of them
+  (`ascribes_similarity_target`):
+
+  | Class | Mentions | Linked to | Linked |
+  | --- | --- | --- | --- |
+  | `prf` profession, title | 8,443 | thesaurus concept | 84% |
+  | `cmty_quant` quantity | 7,567 | – | – |
+  | `per_name` name of a person | 6,794 | person record | 16% |
+  | `loc_name` name of a location | 6,466 | place record | 72% |
+  | `cmty_name` name of a commodity | 5,187 | thesaurus concept | 63% |
+  | `date` | 4,625 | – (resolved to a date) | – |
+  | `per_attr` other person attributes | 3,844 | thesaurus concept | 72% |
+  | `loc_adj` word derived from a place name | 3,812 | place record 27%, thesaurus concept 19% | 46% |
+  | `doc` document | 3,707 | thesaurus concept | 78% |
+  | `org` organisation | 2,753 | thesaurus concept (its type) | 35% |
+  | `ship_type` | 2,233 | thesaurus concept | 93% |
+  | `ship` ship name | 1,565 | ship record | 12% |
+  | `cmty_qual` commodity qualifier | 929 | thesaurus concept | 5% |
+  | `status` civic status | 413 | thesaurus concept | 70% |
+  | `eth_rel` ethno-religious appellation | 279 | thesaurus concept | 78% |
+
+  An event annotation has its class of the typology and its category (decision 369), and no
+  link to a record.
+- **The request for the indexing** (Lodewijk passes it on, 9 December): per tagged word, next
+  to the tokens that are there, the class of the entity (for instance `nerClass:cmty_name`),
+  the class of the event (`eventClass:Arriving`), and the id of what the annotation is linked
+  to (`conceptId:` for a thesaurus concept, the record of a person and of a ship). The names
+  of the tokens are a suggestion; `personId` holds a concept id now, which `conceptId` would
+  say better. Also asked: whether `professionIdPaths` comes back, and an English analyzer on
+  `translation`.
+- **What the search does with them, when they are there**: fields for a commodity, a ship
+  type and a document as mentions, each found by its concept with what is below it; a linked
+  person and ship by their record; the events as the typology has them (decision 371). Each
+  is an entry of the field registry and a line of `annotationTypes.ts`.
+
+### 373. Checks of task 25
+
+- `pnpm build`: 1,616 unit tests, type-check, lint with 0 errors and the same 16 warnings, the
+  app build.
+- **End-to-end**, the complete run with three workers: 485 of 487, one of them after a retry
+  (`snippets` 159 for `"prins eugenius"`, known: decision 332). The one that failed is `facets`
+  1061 (Stockholm, a place outside the gazetteer, added from the filters): repeated three
+  times by itself it passed once. It is the test that failed two of three times on plain
+  search-vibe too (decision 352), on the Persons tab, which this task does not touch.
+- A run before it is void: the dev server it used was of the session before the computer
+  crashed, and was stopped during the run (119 of its 123 failures were a refused connection).
+  The four failures before that were looked at: two were the + menu, which did not know
+  `language:` yet (corrected), one was `facets` 1061, one passed in the run above.
+- By hand, in a browser script: the settlements and the languages in the filters; the globe
+  of the Documents tab; `settlement:Jambi` 1,894; the snippets of the document of 916 scans
+  and its hits in the viewer; no suggestions inside `translation:( … )`.
+- Not done: the code review in a fresh session.
+
 ## Task 24: after the code review of PRs #63 and #65 (9 December 2026)
 
 The review (`/code-review` on PR #65, which has the commits of #63 too) found two things in the
@@ -7423,3 +7634,138 @@ code of task 24. The numbers 364 to 373 are those of task 25, on its own branch.
   is itself kept ten minutes): it shows as a bare id in the filter, which is a reason to add it
   to the thesaurus.
 - Not tested against a thesaurus that is away: the cache has a unit test (`timedCache.spec.ts`).
+
+## Task 25: after the code review of PRs #63 and #65 (9 December 2026)
+
+The same review (`/code-review` on PR #65) found five things in the code of task 25, and two in
+how the task was done. Decisions 374 and 375 are the fixes in the code of task 24, on its branch,
+which is merged into this one.
+
+### 376. Long documents: a passage is placed after the one before it, where its tags are (adds to decision 370)
+
+- **What went wrong**: `findHitsInPassages` looked for a passage from one character after the
+  start of the passage before it. A short passage, a line of one word, was then found inside
+  that passage. Seen on the index, in the document of 916 scans
+  (`NL-HaNA_1.04.02_7619_0023-0938`): for the word *den*, 1 of the 5,943 hits landed on a hit
+  that was already there, and the real one was lost.
+- **Now**: a passage is looked for after all of the passage before it (the passages of the index
+  do not overlap), and at the first place where the text also has the annotations of the passage
+  (`findPassage`, at most 50 places tried). The second is for a search by a tag: a text has the
+  same line more than once, tagged in one place and not in another, and the hit belongs on the
+  tagged one. Without a place where the annotations agree, the words alone decide, as before.
+- **Compared with the whole marked text** of that document, for seven kinds of search:
+
+  | Search | Passages | Hits | Before | Now |
+  | --- | --- | --- | --- | --- |
+  | the word *den* | 5,108 | 5,943 | 1 hit twice, 1 missing | the same hits |
+  | the word *a* | 346 | 352 | the same | the same |
+  | any place | 6,879 | 10,392 | the same | the same |
+  | Batavia as a place | 640 | 650 | the same | the same |
+  | any person | 7,853 | 24,586 | 1 more | 1 more |
+  | *batavia* near *casteel* | 525 | 611 | the same | the same |
+  | `s*` | 10,000 (the most) | 26,775 | 400 missing | 400 missing |
+
+  The review named "any place" as the search that failed: that one was right, the common word
+  was not. The one hit more for "any person" is no wrong place: in `maij:t` the index marks
+  `:t` in the passage and not in the whole text. It does that for a word that is written
+  against the word before it (also `gouvern„r` in another document: there the passage marks
+  `„` and the whole text `r`). The 400 of `s*` are the passages over the 10,000 that the index
+  gives (decision 370).
+- **Faster too**: the hits of 6,879 passages in 0.13 seconds, was 1.2. Every passage was also
+  looked for from the start of the text, which was only needed when it was not found.
+- Tests: the two cases in `findHitsInText.spec.ts` (both fail on the code before), and a live
+  spec that compares a document of 499 scans for four searches (`findHitsInText.live.spec.ts`).
+  The document of 916 scans can't be in that spec: its whole text takes 14 seconds and the
+  client waits ten.
+
+### 377. A wildcard of `settlement:` stays within one settlement, one of `language:` fits the name
+
+- **Settlement**: a wildcard was matched against the joined value of the index, so `*` passed
+  the comma. `settlement:b*n` found 11,635 documents, with `Batavia,Ceylon` (40), `Batavia,Japan`
+  (39) and more among them; Bengalen and Banjarmasin have 11,518, which is what it finds now.
+  `hasPart` is one regular expression, `(.*,)?part(,.*)?`, in which `*` is `[^,]*` and `?` is
+  `[^,]`. A value without a wildcard is found by the same expression: `settlement:Batavia`
+  finds 28,621 documents before and after. The filter and the suggestions use `hasPart` too.
+  The separator has to be one character, which the comma is.
+- **Language**: a wildcard was matched against the codes of the index (`fra`), while the field
+  is written by the English names: `language:Fren*` found nothing, `language:p*` Portuguese and
+  not Persian (`fas`). A wildcard now finds the languages whose name or code fits it
+  (`findLanguageCodes`), and still the codes that fit the wildcard itself, for a language that
+  is not in the list of the search. So `language:f*` is French and also Persian, by its code:
+  the field takes both, and the manual says so.
+- The index has two languages that the list did not have, Hebrew and Tamil (a document each):
+  added, so that `language:Hebrew` finds its document.
+- `utils/wildcards.ts` (new) reads a wildcard pattern for both: into a regular expression of
+  Elasticsearch for the settlements, and into one of the browser for the names of the languages.
+
+### 378. The globe: a place on the far side takes no pointer (with upstream #192)
+
+- The pointer near the edge of the globe showed the card of a place that was behind it, and a
+  click set the filter to it: the projection has a position for every place. This was so before
+  task 25, for the dots of 5 pixels; the sized dots of the settlements made the area up to 16.
+- **Upstream has the fix in a draft**: PR #192 (jonaschlegel, "Show person places on a globe",
+  open since 3 November) has `projectPlace` in `drawMap.ts`, which gives no position for a place
+  more than a quarter turn from the middle of the view. Taken as it is, with the same name, and
+  used where the pointer is read. When #192 is merged the two changes meet in the same function.
+  The rest of #192 (pins for dots, a toolbar, the keyboard) is not taken: it is a draft, and
+  another design of the globe.
+- The voyages (`overVoyage`) have the same fault and are left as they are: the search draws no
+  voyages, and #192 does not change them either.
+- Test: half a turn of the globe in three drags, and the pointer over its middle, where the
+  places of Ambon are then behind it (`facets.e2e.ts`). It fails on the code before.
+
+### 379. A result shows each settlement of its document, with the card of its own place
+
+- The line of a result showed the joined value of the index, `Batavia,Surat`, as one place with
+  one card: that of Batavia, since the record of a document names the first settlement only as
+  the place where it was made. 733 documents have a joined value.
+- **Now** a tag per settlement. The place of a settlement comes from `settlementPlaces.json`,
+  the file that puts the settlements on the globe (decision 367), so the line, the filter and
+  the globe agree, and a card needs one request, was two. A settlement that the file does not
+  have has a card with its name alone: the file is made for the index that the search names.
+
+### 380. Upstream, for the code of task 25 (the log that the task did not have)
+
+CLAUDE.md asks for this before a task; decisions 364 to 373 do not have it. Checked now, on
+9 December 2026 in the evening, against the 56 files that task 25 changes and the open PRs of
+globalise-huygens/globalise-research-portal:
+
+- **#192** (jonaschlegel, draft): `packages/map/src/drawMap.ts` and `WorldMap.tsx`. It draws
+  pins, adds a toolbar and the keyboard, and skips places on the far side. Task 25 added a
+  radius per place to the same two files (decision 367): another change, in other lines, but
+  the two will conflict when #192 is merged. Its `projectPlace` is taken (decision 378).
+- **#349** (Dependabot): `packages/search/package.json`, versions only.
+- **#296** (BasLee, draft, "Draft of vibe branch setup"): the three documents of this branch.
+- No open PR touches `packages/router/src/params/facetDefinitions.ts` or
+  `packages/searchfield/src/typing.ts`, the other files outside `packages/search` that the task
+  changes. #399 is in `router.ts`, #282 and #281 in `SearchField.ts` and `react.tsx`.
+- For the code of task 24: #403 (BasLee, draft, decision 353) builds the tree of a filter with
+  a map, in the middle of `getHierarchyFacetItems`. Decision 375 changes how that tree is kept
+  and labelled, around it. They can be merged by hand; nothing is done twice.
+- Nothing upstream does what task 25 does: no settlement or language filter, no passages.
+
+### 381. The branch of task 25 is on that of task 24, and stays there
+
+- The rule is a branch from search-vibe per task. Task 25 was built on the branch of task 24
+  because it needs the new index and PR #63 was not merged (decision 364 and the text above it).
+  So PR #65 shows the files of both tasks.
+- **Left as it is.** The way to undo it is to merge #63 first: then #65 shows task 25 alone.
+  That is for a reviewer; a PR is not merged from here. Pointing #65 at the branch of task 24
+  was considered and not done: merged there after #63 is in, its commits would not reach
+  search-vibe. A rebase is not allowed on a branch with a PR.
+- The description of PR #65 says that #63 goes first.
+
+### 382. Checks of the fixes after the review
+
+- `pnpm build` on both branches: on that of task 24, 1,594 unit tests; on that of task 25,
+  1,631. Type-check, lint with 0 errors and the same 16 warnings, the app build.
+- The live specs (`LIVE_INDEX=true`): 72 of 72 of the documents and the suggestions, and the 4
+  of the new `findHitsInText.live.spec.ts`.
+- **End-to-end**, the complete run on the branch of task 25 (which has the fixes of task 24),
+  three workers, a load of 3: 489 of 489, in 11 minutes. Three tests are new: the snippets of
+  `translation:* place:Batavia` (in an existing test), a place on the far side of the globe,
+  and a result with two settlements. Each of the three fails on the code before its fix.
+- By hand: the result line of a document from Batavia and Surat, with the card of Surat, in a
+  screenshot of the dev server.
+- Not done: a second review of these fixes in a fresh session, and the screenshots of the PRs
+  are those of before.

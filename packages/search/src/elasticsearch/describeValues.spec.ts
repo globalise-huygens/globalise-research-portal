@@ -26,6 +26,18 @@ describe(describeValues.name, () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('shows the code of a language by its English name, and adds it to the search by that name', async () => {
+    const { elastic, search } = elasticWith([]);
+
+    const describe = await describeValues(elastic, facetOf('documents', 'language'), ['nld', 'lzh', 'jav']);
+
+    expect(describe('nld')).toEqual({ label: 'Dutch', pill: 'language:Dutch', names: ['nld'] });
+    expect(describe('lzh')).toEqual({ label: 'Literary Chinese', pill: 'language:"Literary Chinese"', names: ['lzh'] });
+    // A language that is not read by its name is added by its code
+    expect(describe('jav')).toEqual({ label: 'Javanese', pill: 'language:jav', names: ['jav'] });
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('shows the id of a record by the label of its record, and adds it as a pill of that record', async () => {
     const jakarta = { _id: 'place:GLOB_90', _source: { id: uri('place:GLOB_90'), label: 'Jakarta', title: ['Batavia', 'Jakarta'], type: 'Place' } };
     const { elastic } = elasticWith([jakarta]);

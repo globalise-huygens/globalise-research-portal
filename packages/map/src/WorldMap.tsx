@@ -10,8 +10,9 @@ export type WorldMapProps<P extends GeoJsonProperties = GeoJsonProperties> = {
   style?: CSSProperties;
   places?: FeatureCollection<Point, P>;
   voyages?: FeatureCollection<LineString, P>;
-  // The radius of the dot of a place, in pixels; 5 without it
-  placeRadius?: number;
+  // The radius of the dot of a place, in pixels; 5 without it. As a function: of each place, for
+  // dots whose size says something, such as a number of documents
+  placeRadius?: number | ((place: Feature<Point, P>) => number);
   renderPopoverPlace?: (place: Feature<Point, P>) => ReactNode;
   renderPopoverVoyage?: (voyage: Feature<LineString, P>) => ReactNode;
   onClickPlace?: (place: Feature<Point, P>) => void;
