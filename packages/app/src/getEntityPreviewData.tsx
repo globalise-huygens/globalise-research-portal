@@ -72,7 +72,9 @@ export function getEntityPreviewData(
     openFullCardHref: getLinkedObjectCardHref(body),
     title,
     description: resource ? getValue(resource.definition) || getValue(resource.description) : undefined,
-    copyLink: { href: options?.mentionHref, label: 'Copy link to this mention' },
+    copyLink: options?.mentionHref
+      ? { href: options.mentionHref, label: 'Copy link to this mention' }
+      : undefined,
     properties: [
       ...(resource && preferredName && mentionedName !== 'Name not recorded'
         && mentionedName.trim().toLowerCase() !== preferredName.trim().toLowerCase()
