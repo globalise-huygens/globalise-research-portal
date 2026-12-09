@@ -7528,3 +7528,67 @@ measured: "event classes should not be approximated."
 - Until then the search has the seven categories with the types of the index below them. The
   five types in the wrong category (decision 369) can be moved by themselves; not done without
   his word, as it changes what `event:"Relations, employment, leadership"` finds.
+
+### 372. What the annotation pages have and the index does not: the classes, and the links
+
+Lodewijk asked whether the index has links between the annotations and the reference data,
+then how commodities and the other entities are tagged in the annotation pages. Counted in the
+entity annotations of 1,500 random scans (`annotations:entities:<scan>`, 58,643 annotations).
+
+- **The index** (9 December) has per tagged word a type (7 of things, 28 of events), `placeId`
+  for a place that is linked (84% of the place words), and `personId`, which is the id of a
+  thesaurus concept on a person word (a quarter of them: the occupations, statuses and
+  identities). Nothing else: a commodity is a `Dimension` without an id, a ship type, a ship
+  name and a document are a `HumanMadeObject` without one.
+- **The annotation pages** have 15 classes and a link for most of them
+  (`ascribes_similarity_target`):
+
+  | Class | Mentions | Linked to | Linked |
+  | --- | --- | --- | --- |
+  | `prf` profession, title | 8,443 | thesaurus concept | 84% |
+  | `cmty_quant` quantity | 7,567 | – | – |
+  | `per_name` name of a person | 6,794 | person record | 16% |
+  | `loc_name` name of a location | 6,466 | place record | 72% |
+  | `cmty_name` name of a commodity | 5,187 | thesaurus concept | 63% |
+  | `date` | 4,625 | – (resolved to a date) | – |
+  | `per_attr` other person attributes | 3,844 | thesaurus concept | 72% |
+  | `loc_adj` word derived from a place name | 3,812 | place record 27%, thesaurus concept 19% | 46% |
+  | `doc` document | 3,707 | thesaurus concept | 78% |
+  | `org` organisation | 2,753 | thesaurus concept (its type) | 35% |
+  | `ship_type` | 2,233 | thesaurus concept | 93% |
+  | `ship` ship name | 1,565 | ship record | 12% |
+  | `cmty_qual` commodity qualifier | 929 | thesaurus concept | 5% |
+  | `status` civic status | 413 | thesaurus concept | 70% |
+  | `eth_rel` ethno-religious appellation | 279 | thesaurus concept | 78% |
+
+  An event annotation has its class of the typology and its category (decision 369), and no
+  link to a record.
+- **The request for the indexing** (Lodewijk passes it on, 9 December): per tagged word, next
+  to the tokens that are there, the class of the entity (for instance `nerClass:cmty_name`),
+  the class of the event (`eventClass:Arriving`), and the id of what the annotation is linked
+  to (`conceptId:` for a thesaurus concept, the record of a person and of a ship). The names
+  of the tokens are a suggestion; `personId` holds a concept id now, which `conceptId` would
+  say better. Also asked: whether `professionIdPaths` comes back, and an English analyzer on
+  `translation`.
+- **What the search does with them, when they are there**: fields for a commodity, a ship
+  type and a document as mentions, each found by its concept with what is below it; a linked
+  person and ship by their record; the events as the typology has them (decision 371). Each
+  is an entry of the field registry and a line of `annotationTypes.ts`.
+
+### 373. Checks of task 25
+
+- `pnpm build`: 1,616 unit tests, type-check, lint with 0 errors and the same 16 warnings, the
+  app build.
+- **End-to-end**, the complete run with three workers: 485 of 487, one of them after a retry
+  (`snippets` 159 for `"prins eugenius"`, known: decision 332). The one that failed is `facets`
+  1061 (Stockholm, a place outside the gazetteer, added from the filters): repeated three
+  times by itself it passed once. It is the test that failed two of three times on plain
+  search-vibe too (decision 352), on the Persons tab, which this task does not touch.
+- A run before it is void: the dev server it used was of the session before the computer
+  crashed, and was stopped during the run (119 of its 123 failures were a refused connection).
+  The four failures before that were looked at: two were the + menu, which did not know
+  `language:` yet (corrected), one was `facets` 1061, one passed in the run above.
+- By hand, in a browser script: the settlements and the languages in the filters; the globe
+  of the Documents tab; `settlement:Jambi` 1,894; the snippets of the document of 916 scans
+  and its hits in the viewer; no suggestions inside `translation:( … )`.
+- Not done: the code review in a fresh session.
