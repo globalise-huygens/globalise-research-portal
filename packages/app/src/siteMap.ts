@@ -3,16 +3,13 @@
 export const siteMap = {
   sections: [
     {
-      title: 'Explore',
-      source: 'pages/explore/index.md',
-      pages: [
-        { title: 'Research guides', source: 'pages/explore/index.md' },
-      ],
-    },
-    {
       title: 'Learn & get started',
       source: 'pages/learn-get-started/index.md',
       pages: [
+        {
+          title: 'Research guides',
+          source: 'pages/explore/research-guides/README.md',
+        },
         {
           title: 'Searching & browsing',
           source: 'pages/learn-get-started/searching-browsing/index.md',

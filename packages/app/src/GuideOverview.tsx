@@ -11,36 +11,42 @@ export function GuideOverview({ tree, guides, components }: {
   guides: PageMeta[];
   components?: Options['components'];
 }) {
+  const contentTree = withoutContributorTemplates(tree);
   const guideHrefs = new Set([
     toContentHref('research-guides'),
     ...guides.map((guide) => toContentHref(guide.slug)),
   ]);
-  const firstGuideLink = tree.children.findIndex((node) =>
+  const firstGuideLink = contentTree.children.findIndex((node) =>
     hasGuideLink(node, guideHrefs),
   );
-  const heading = tree.children.slice(0, firstGuideLink)
+  const heading = contentTree.children.slice(0, firstGuideLink)
     .findLastIndex(isSectionHeading);
   if (firstGuideLink < 0 || heading < 0) {
-    return <SectionOverview tree={tree} components={components}/>;
+    return <SectionOverview tree={contentTree} components={components}/>;
   }
-  const nextHeading = tree.children.findIndex((node, index) =>
+  const nextHeading = contentTree.children.findIndex((node, index) =>
     index > heading && isSectionHeading(node),
   );
-  const sectionEnd = nextHeading < 0 ? tree.children.length : nextHeading;
-  const firstHeading = tree.children.findIndex(isSectionHeading);
+  const sectionEnd = nextHeading < 0
+    ? contentTree.children.length
+    : nextHeading;
+  const firstHeading = contentTree.children.findIndex(isSectionHeading);
   const pageIntroduction = {
-    ...tree,
-    children: tree.children.slice(0, firstHeading),
+    ...contentTree,
+    children: contentTree.children.slice(0, firstHeading),
   };
   const before = {
-    ...tree,
-    children: tree.children.slice(firstHeading, heading),
+    ...contentTree,
+    children: contentTree.children.slice(firstHeading, heading),
   };
   const introduction = {
-    ...tree,
-    children: tree.children.slice(heading, firstGuideLink),
+    ...contentTree,
+    children: contentTree.children.slice(heading, firstGuideLink),
   };
-  const after = { ...tree, children: tree.children.slice(sectionEnd) };
+  const after = {
+    ...contentTree,
+    children: contentTree.children.slice(sectionEnd),
+  };
 
   return (
     <div className="guide-overview">
@@ -63,6 +69,29 @@ export function GuideOverview({ tree, guides, components }: {
       <SectionOverview tree={after} components={components}/>
     </div>
   );
+}
+
+function withoutContributorTemplates(tree: Root): Root {
+  const start = tree.children.findIndex((node) =>
+    isSectionHeading(node)
+      && node.type === 'element'
+      && node.children.length === 1
+      && node.children[0].type === 'text'
+      && node.children[0].value === 'Contributor templates',
+  );
+  if (start < 0) {
+    return tree;
+  }
+  const end = tree.children.findIndex((node, index) =>
+    index > start && isSectionHeading(node),
+  );
+  return {
+    ...tree,
+    children: [
+      ...tree.children.slice(0, start),
+      ...tree.children.slice(end < 0 ? tree.children.length : end),
+    ],
+  };
 }
 
 function isSectionHeading(node: RootContent): boolean {

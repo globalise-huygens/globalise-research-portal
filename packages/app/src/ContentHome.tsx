@@ -53,7 +53,7 @@ export function ContentHome() {
           <Link href={toHref({ to: '/content/blog' })}>
             <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/> Browse the blog
           </Link>
-          <Link href={`${toContentHref('explore')}#research-guides`}>
+          <Link href={toContentHref('research-guides')}>
             <IconArrowLeftAlt width="16" height="16" aria-hidden="true"/>
             Browse the research guides
           </Link>

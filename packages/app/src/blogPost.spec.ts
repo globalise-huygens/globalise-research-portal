@@ -1,5 +1,8 @@
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { ContentPage, PageMeta } from '@globalise/content';
+import type { Root } from 'hast';
 import {
   getContentIndexServer,
   getContentPageServer,
@@ -7,6 +10,7 @@ import {
 import { isBlogPost, recentBlogPosts } from './blogPost.ts';
 import type { BlogPostMeta } from './blogPost.ts';
 import { getHomeContent } from './homeContent.ts';
+import { GuideOverview } from './GuideOverview.tsx';
 import { homeResearchGuides } from './researchGuide.ts';
 import { routeLoaders } from './routeLoaders.ts';
 
@@ -106,6 +110,68 @@ describe(isBlogPost.name, () => {
 
       expect(homeResearchGuides([guide, ...guides])).toEqual(guides);
     });
+
+    it('puts the first selected guide with an image first', () => {
+      const guides = [
+        { ...guide, slug: 'featured', featured: true },
+        {
+          ...guide,
+          slug: 'image',
+          hero: { src: 'https://example.com/image.jpg' },
+        },
+        {
+          ...guide,
+          slug: 'other-image',
+          featured: true,
+          hero: { src: 'https://example.com/other.jpg' },
+        },
+      ];
+
+      expect(homeResearchGuides(guides).map(({ slug }) => slug))
+        .toEqual(['other-image', 'featured', 'image']);
+    });
+
+    it('does not select an image outside the selected guides', () => {
+      const guides = Array.from({ length: 5 }, (_, index) => ({
+        ...guide,
+        slug: `guide-${index}`,
+        ...(index === 4 && { hero: { src: 'https://example.com/image.jpg' } }),
+      }));
+
+      expect(homeResearchGuides(guides).map(({ slug }) => slug))
+        .toEqual(['guide-0', 'guide-1', 'guide-2', 'guide-3']);
+    });
+
+    it('can open an image-backed fallback guide first', () => {
+      const guides = [
+        { ...guide, slug: 'featured', featured: true },
+        {
+          ...guide,
+          slug: 'image',
+          hero: { src: 'https://example.com/image.jpg' },
+        },
+      ];
+
+      expect(homeResearchGuides(guides).map(({ slug }) => slug))
+        .toEqual(['image', 'featured']);
+    });
+
+    it('includes guides from the previous content layout but not indexes', () => {
+      const theme = {
+        ...guide, type: 'theme', path: 'pages/explore/themes/mauritius.md',
+      };
+      const collection = {
+        ...guide,
+        type: 'collection',
+        path: 'pages/explore/collections/voyages.md',
+      };
+      const index = {
+        ...guide, type: 'theme-index', path: 'pages/explore/themes/README.md',
+      };
+
+      expect(homeResearchGuides([theme, collection, index]))
+        .toEqual([theme, collection]);
+    });
   });
 
   describe('home route loader', () => {
@@ -137,6 +203,80 @@ describe(isBlogPost.name, () => {
         recentPosts: [page],
       });
       expect(getContentPageServer).toHaveBeenCalledWith({ data: 'home' });
+    });
+  });
+
+  describe('research guide route loader', () => {
+    const index: ContentPage = {
+      meta: {
+        ...page,
+        type: 'guide-index',
+        slug: 'research-guides',
+        path: 'pages/explore/research-guides/README.md',
+      },
+      tree: { type: 'root', children: [] },
+    };
+
+    it('loads the guide index with the available research guides', async () => {
+      const guide = {
+        ...page,
+        type: 'theme',
+        slug: 'guide',
+        path: 'pages/explore/research-guides/guide.md',
+      };
+      vi.mocked(getContentPageServer).mockResolvedValueOnce(index);
+      vi.mocked(getContentIndexServer)
+        .mockResolvedValueOnce([index.meta, guide, page]);
+
+      const loader = routeLoaders['/content/$slug']!;
+      expect(await loader({ params: { slug: 'research-guides' } })).toEqual({
+        page: index,
+        relatedPosts: [],
+        guides: [guide],
+      });
+    });
+
+    it('loads the guide index for the former explore page', async () => {
+      vi.mocked(getContentPageServer).mockResolvedValueOnce(index);
+      vi.mocked(getContentIndexServer).mockResolvedValueOnce([index.meta]);
+
+      const loader = routeLoaders['/content/$slug']!;
+      expect(await loader({ params: { slug: 'explore' } }))
+        .toEqual({ page: index, relatedPosts: [], guides: [] });
+      expect(getContentPageServer).toHaveBeenLastCalledWith({
+        data: 'research-guides',
+      });
+    });
+  });
+
+  describe(GuideOverview.name, () => {
+    it('hides contributor templates without hiding following sections', () => {
+      const tree: Root = {
+        type: 'root',
+        children: [
+          { type: 'element', tagName: 'h2', properties: {}, children: [
+            { type: 'text', value: 'Contributor templates' },
+          ] },
+          { type: 'element', tagName: 'p', properties: {}, children: [
+            { type: 'text', value: 'Template instructions' },
+          ] },
+          { type: 'element', tagName: 'h3', properties: {}, children: [
+            { type: 'text', value: 'Template details' },
+          ] },
+          { type: 'element', tagName: 'h2', properties: {}, children: [
+            { type: 'text', value: 'Further information' },
+          ] },
+        ],
+      };
+
+      const markup = renderToStaticMarkup(createElement(GuideOverview, {
+        tree,
+        guides: [],
+      }));
+      expect(markup).not.toContain('Contributor templates');
+      expect(markup).not.toContain('Template instructions');
+      expect(markup).not.toContain('Template details');
+      expect(markup).toContain('Further information');
     });
   });
 

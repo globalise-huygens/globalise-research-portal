@@ -29,4 +29,8 @@ Output is created in `packages/app/dist/content/`:
 
 The app reads the output at runtime from the path in `GLOBALISE_CONTENT` and shows an index at `/content`.
 
+The home page prioritizes research guides with `featured: true`, filling up to
+four cards with other guides when needed. A selected guide with a `hero.src`
+appears first; if none has an image, the first card uses a solid color.
+
 Requires Node 22.18 or later to run TypeScript directly
