@@ -17,12 +17,6 @@ export function DocumentResultContent({ result }: { result: DocumentSearchResult
           snippet={mention}/>,
         )}
       </ul>
-
-      <pre>
-        <code>
-          {JSON.stringify(result, null, 2)}
-        </code>
-      </pre>
     </>
   );
 }

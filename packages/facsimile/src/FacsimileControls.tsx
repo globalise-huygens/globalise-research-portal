@@ -33,8 +33,6 @@ import './ScanSettings.css';
 type FacsimileControlsProps = {
   fullscreenRef: RefObject<HTMLDivElement | null>;
   onScanFilterChange?: (filter: string) => void;
-  minZoomPercent?: number;
-  maxZoomPercent?: number;
   defaultScanFilterValue?: number;
 };
 
@@ -42,8 +40,6 @@ export function FacsimileControls(
   {
     fullscreenRef,
     onScanFilterChange,
-    minZoomPercent = 10,
-    maxZoomPercent = 400,
     defaultScanFilterValue = 100,
   }: FacsimileControlsProps,
 ) {
@@ -177,12 +173,16 @@ export function FacsimileControls(
   }, [isSettingsOpen]);
 
   function setViewerZoomPercent(value: number) {
-    const requestedZoomPercent = clamp(value, minZoomPercent, maxZoomPercent);
     if (viewer) {
       const { viewport } = viewer;
       const initialView = getInitialView();
       const baseZoom = initialView?.zoom ?? viewport.getZoom();
-      viewport.zoomTo(baseZoom * (requestedZoomPercent / 100), undefined, true);
+      const requestedZoom = clamp(
+        baseZoom * (value / 100),
+        viewport.getMinZoom(),
+        viewport.getMaxZoom(),
+      );
+      viewport.zoomTo(requestedZoom, undefined, true);
       viewport.applyConstraints(true);
       const actualZoomPercent = Math.round(
         (viewport.getZoom() / baseZoom) * 100,
@@ -190,8 +190,8 @@ export function FacsimileControls(
       setZoomPercent(actualZoomPercent);
       return actualZoomPercent;
     }
-    setZoomPercent(requestedZoomPercent);
-    return requestedZoomPercent;
+    setZoomPercent(value);
+    return value;
   }
 
   function applyZoomPercent(value: number) {
@@ -210,7 +210,7 @@ export function FacsimileControls(
   }
 
   function handleZoomInputChange(value: string) {
-    const nextValue = value.replace(/[^\d]/g, '').slice(0, 3);
+    const nextValue = value.replace(/[^\d]/g, '');
     setZoomInput(nextValue);
   }
 
@@ -309,11 +309,11 @@ export function FacsimileControls(
         </Tooltip>
         <label className="zoom-field">
           <input
-            aria-label={`Scan zoom percentage, ${minZoomPercent} to ${maxZoomPercent}`}
+            aria-label="Scan zoom percentage"
             className="zoom-input"
             inputMode="numeric"
-            maxLength={3}
             pattern="[0-9]*"
+            style={{ width: `${Math.max(3, Math.min(zoomInputValue.length, 8))}ch` }}
             type="text"
             value={zoomInputValue}
             onBlur={commitZoomInput}

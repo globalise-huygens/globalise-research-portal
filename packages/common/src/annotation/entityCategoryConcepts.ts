@@ -1,5 +1,5 @@
-import type { CidocEntityClassificationId } from '@globalise/common/annotation';
-import { thesaurusBase } from '@globalise/common/uri';
+import type { CidocEntityClassificationId } from './CidocEntityModel.ts';
+import { thesaurusBase } from '../uri';
 
 const conceptIds: Record<CidocEntityClassificationId, string> = {
   'ner:cmty_name': 'c9ab191a-f147-4e6d-aad0-cfef646f9278',
