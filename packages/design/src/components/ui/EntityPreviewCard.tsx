@@ -73,7 +73,7 @@ function getAutomationBadges(
 function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
   const [copyMessage, setCopyMessage] = React.useState('');
   const automationBadges = getAutomationBadges(data.badges);
-  const openFullCardLabel = data.openFullCardLabel ?? 'Open full object card';
+  const openFullCardLabel = data.openFullCardLabel ?? 'Open full record';
   const categoryLabel = getEntityTypeLabel(data.type);
   let title = data.title;
   if (data.openFullCardHref) {

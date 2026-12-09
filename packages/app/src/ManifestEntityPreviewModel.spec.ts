@@ -197,7 +197,7 @@ describe('manifest place previews', () => {
     expect(data.title).toBe('Bantam');
     expect(data.openFullCardHref).toBeUndefined();
     expect(data.description).toBeUndefined();
-    expect(data.properties?.map(({ label }) => label)).toEqual(['Type', 'Classified by']);
+    expect(data.properties?.map(({ label }) => label)).toEqual(['Type', 'Recognised as']);
   });
 
   it('retains the mention and object link when linked details cannot be loaded', () => {
@@ -281,7 +281,7 @@ describe('recorded equivalent targets', () => {
       const client = new QueryClient();
       client.setQueryData(['entity-resource', uri], resource);
       const classifiedBy = getEntityPreviewData(annotation).properties
-        ?.find((property) => property.label === 'Classified by')?.value;
+        ?.find((property) => property.label === 'Recognised as')?.value;
       return renderToStaticMarkup(createElement(QueryClientProvider, { client }, classifiedBy));
     }
 

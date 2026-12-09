@@ -98,9 +98,9 @@ export function getEntityPreviewData(
         ? [{ label: 'Alt label', value: mentionedName }]
         : []),
       {
-        label: isPlace ? 'Type' : 'Entity type',
+        label: 'Type',
         value: classificationId
-          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Entity type')
+          ? conceptLink(getEntityCategoryConceptUri(classificationId), 'Type')
           : typeLabel,
       },
       ...placeProperties,
@@ -109,7 +109,7 @@ export function getEntityPreviewData(
         label: 'Date',
         value: dates.join('; '),
       }] : []),
-      { label: 'Classified by', value: getClassifiedBy(body, classificationId) },
+      { label: 'Recognised as', value: getClassifiedBy(body, classificationId) },
     ],
   };
 }
@@ -133,7 +133,7 @@ function getClassifiedBy(
   if (!isHttpUri(uri)) {
     return uri;
   }
-  return conceptLink(uri, 'NER classification', classificationId);
+  return conceptLink(uri, 'Automatically recognised category', classificationId);
 }
 
 function conceptLink(
@@ -214,7 +214,7 @@ const namedPreview: EntityPreviewBehavior = {
 const classificationPreview: EntityPreviewBehavior = {
   getTitle: () => 'Unknown',
   getProperties: ({ body, conceptReference }) => [{
-    label: 'Classified as',
+    label: 'Classification',
     value: conceptReference ? (
       <RelationLink node={{ id: conceptReference.uri, type: 'Concept' }} />
     ) : body.label ?? body.ascribes_appellation?.content ?? '—',
