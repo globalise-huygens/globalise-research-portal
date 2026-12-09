@@ -25,7 +25,9 @@ jobs:
         run: pnpm test
 
       - name: Typecheck
+        if: ${{ !cancelled() }}
         run: pnpm typecheck
 
       - name: Lint
+        if: ${{ !cancelled() }}
         run: pnpm lint
