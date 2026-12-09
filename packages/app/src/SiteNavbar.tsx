@@ -4,16 +4,24 @@ import {
   Navbar,
   NavLink,
   NavLinks,
+  Tooltip,
 } from '@globalise/design';
 import {
-  defaultInventory,
   toHref,
-  toViewerHref,
+  toContentHref,
 } from '@globalise/router';
+import { useQuery } from '@tanstack/react-query';
+import { contentIndexOptions } from './contentIndexOptions.ts';
 import '@globalise/design/styles.css';
 import './SiteNavbar.css';
 
 export function SiteNavbar() {
+  const { data: pages = [] } = useQuery(contentIndexOptions);
+  const sections = [
+    { path: 'pages/learn-get-started/index.md', label: 'Learn & get started', short: 'Learn' },
+    { path: 'pages/research-responsibly/index.md', label: 'Research responsibly', short: 'Research responsibly' },
+    { path: 'pages/about/index.md', label: 'About Globalise', short: 'About' },
+  ];
   return (
     <header className="site-header">
       <Navbar
@@ -30,17 +38,25 @@ export function SiteNavbar() {
       >
         <NavLinks className="site-navbar__links">
           <NavLink href={toHref({ to: '/search' })}>Search</NavLink>
-          <NavLink href={toViewerHref(defaultInventory, {})}>Manifest Viewer</NavLink>
-          <NavLink href={toHref({ to: '/catalog' })}>Catalog</NavLink>
+          <NavLink href={toHref({ to: '/catalog' })}>Catalogue</NavLink>
           <NavLink href={toHref({ to: '/thesaurus' })}>Thesaurus</NavLink>
-          <NavLink href={toHref({ to: '/map' })}>World map</NavLink>
-          <NavLink
-            className="content-search-link"
-            href={toHref({ to: '/content' })}
-            aria-label="Search website content"
-          >
-            <ContentSearchIcon/>
-          </NavLink>
+          <span className="site-navbar__divider" aria-hidden="true" />
+          {sections.map((section) => {
+            const page = pages.find((page) => page.path === section.path);
+            return <NavLink key={section.path} href={page ? toContentHref(page.slug) : undefined}>
+              <span className="site-navbar__full-label">{section.label}</span>
+              <span className="site-navbar__short-label">{section.short}</span>
+            </NavLink>;
+          })}
+          <Tooltip label="Search this website">
+            <NavLink
+              className="content-search-link"
+              href={toHref({ to: '/content' })}
+              aria-label="Search this website"
+            >
+              <ContentSearchIcon/>
+            </NavLink>
+          </Tooltip>
         </NavLinks>
       </Navbar>
     </header>

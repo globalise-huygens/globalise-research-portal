@@ -26,6 +26,7 @@ import Facet from './Facet';
 import classes from './HierarchyFacet.module.css';
 
 import type { HierarchyFacetItem } from './elasticsearch/hierarchyFacetItems.server';
+import { useTermSelection } from './queryExpansion/TermSelectionProvider';
 import { useActiveIndex } from './utils/useActiveIndex';
 
 function mapLabels(results: HierarchyFacetItem[]) {
@@ -57,7 +58,9 @@ function HierarchyFacetItems({ facetKey }: { facetKey: string }) {
   const activeIndex = useActiveIndex();
   const { selected, onSelect } = useFilterFacetSelection(facetKey);
   const updateFacetValueLabels = useUpdateFacetValueLabels(facetKey);
-  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state), [state]);
+  // The expansions are added here to keep the counts in sync with the expanded query
+  const { selectedExpansions } = useTermSelection();
+  const searchState = useMemo<GlobaliseSearchState>(() => getSearchState(state, selectedExpansions), [state, selectedExpansions]);
   const { data: items } = useSuspenseQuery(hierarchyFacetItemsQueryOptions(activeIndex, facetKey, useDeferredValue(searchState)));
   const [expandedKeys, setExpandedKeys] = useState<Set<Key>>(new Set());
 
