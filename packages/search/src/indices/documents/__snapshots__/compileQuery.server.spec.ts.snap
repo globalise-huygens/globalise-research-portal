@@ -609,10 +609,22 @@ exports[`the queries of task 2 > compiles translation:((pepper cloves)~5) place:
 
 exports[`the queries of task 2 > compiles translation:* 1`] = `
 {
-  "wildcard": {
-    "translation": {
-      "value": "*",
-    },
+  "bool": {
+    "must_not": [
+      {
+        "bool": {
+          "must_not": [
+            {
+              "wildcard": {
+                "translation": {
+                  "value": "*",
+                },
+              },
+            },
+          ],
+        },
+      },
+    ],
   },
 }
 `;

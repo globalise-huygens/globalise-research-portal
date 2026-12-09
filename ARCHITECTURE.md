@@ -509,8 +509,9 @@ packages/search/src/
   which the registry names. What is inside `translation:( … )` is compiled for that field, as
   the words of the text are but without spelling variants; the field has the standard analyzer,
   so a word is found as it is written. `translation:*` is a document with words in its
-  translation: some have an empty one. `findTranslationField` gives the field to the code that
-  asks for snippets.
+  translation: some have an empty one. It is a wildcard inside two negations (`unmarked`), so
+  that the index marks no word of the translation for it (DECISIONS.md, decision 374).
+  `findTranslationField` gives the field to the code that asks for snippets.
 - **The occupations below an occupation** are read from the ways of the persons
   (`personOccupation.tree`) as well as those of the documents: the index of 9 December has no
   ways to the occupations of a document (`professionIdPaths` is empty; DECISIONS.md, decision 359).
@@ -756,6 +757,10 @@ packages/search/src/
   a tree is described the same way (`describeRecords`), by the id at the end of its way, which
   is the id of its record in its index. A value without a label is not listed; a level without
   one is shown by its id when something below it has a label.
+- **Trees.** `hierarchyFacetItems` keeps the tree of a filter without a search for an hour. The
+  levels of the Document type tree are concepts, labelled by their record in the thesaurus; a
+  tree in which a concept did not get that label is given but not kept, so that a thesaurus
+  that is away for a moment does not leave its mark for an hour (DECISIONS.md, decision 375).
 - **Lists.** `termsFacetItems` counts every value of the field (the largest has 8,768), keeps
   those whose label or another name of their record has the text of the search field, and gives
   the selected ones and the hundred with the most results (`listValues`). The browser shows ten of them and more on

@@ -4,7 +4,7 @@ import { eventTypes, findAnnotationType, findEventTypes, toAnnotationToken } fro
 import { type DocumentsSearch, findField, toFieldName } from '../../fields/fieldRegistry';
 import { hasPart } from '../../elasticsearch/joinedValues';
 import { overlapsYears } from '../../elasticsearch/yearRange';
-import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery } from '../queryParts';
+import { boosted, distribute, hasWords, lower, lowerPattern, noMatch, oneOf, patternQuery, unmarked } from '../queryParts';
 import { canSearchAny, isOwnRecord, toLookupKey, toPillValue, toRecordId, type PillValue } from '../pills';
 import { nothingResolved, type ResolvedConcepts, type ResolvedQuery } from '../resolvedQuery';
 
@@ -322,9 +322,10 @@ class Compiler {
         return { bool: { must: [{ exists: { field: search.field } }], must_not: [{ term: { [search.field]: '' } }] } };
       case 'years':
         return { exists: { field: search.start } };
-      // Any word: 1,090 documents have an empty translation, which the index counts as a value
+      // Any word: 1,090 documents have an empty translation, which the index counts as a value.
+      // Not marked: the index would mark every word of the translation as a hit
       case 'translation':
-        return { wildcard: { [search.field]: { value: '*' } } };
+        return unmarked({ wildcard: { [search.field]: { value: '*' } } });
       case 'concept':
         return search.anyAnnotationType
           ? typeTerm(search.anyAnnotationType)

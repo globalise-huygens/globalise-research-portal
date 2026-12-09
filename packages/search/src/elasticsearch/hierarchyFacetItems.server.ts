@@ -3,9 +3,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { AggregationsStringTermsAggregate, AggregationsStringTermsBucket } from '@elastic/elasticsearch/lib/api/types';
 import { toJsonResponse, stringifyTyped, type JsonString } from '../utils/toJsonResponse.ts';
 import elastic from './client.server';
-import { describeConcepts } from './describeValues';
+import { describeConcepts, type ShownValue } from './describeValues';
 import { getPathLabel } from './labels.server';
-import { cachePromise } from './cachePromise';
+import { createTimedCache, oneHour } from './timedCache';
 import { validateFacets, getSearchQuery, GlobaliseSearchStateSchema } from './elastic.server';
 import type { FacetItem } from './facetItems';
 import { searchTimeout, toTimeoutMessage } from './searchMessages';
@@ -24,18 +24,29 @@ const HierarchyFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   }
 });
 
-const cache = new Map<string, Promise<JsonString<FacetItem[]>>>();
+// The tree of a facet, and whether it has all of its labels
+type Tree = { items: JsonString<FacetItem[]>; isLabelled: boolean };
+
+// The tree without a search is the same for every visitor. It is kept for an hour and not for as
+// long as the server runs: the index and the labels of the thesaurus change
+const cached = createTimedCache({ maxAge: oneHour, maxEntries: 20, maxKeyLength: 100 });
 
 const hierarchyFacetItems = createServerFn({ method: 'POST' })
   .validator(HierarchyFacetItemsRequestSchema)
-  // Use JSON.stringify to serialize large amounts of data:
   .handler(async ({ data }) => {
-    const cacheKey = `${data.index}:${data.key}`;
-    if (!data.query && (!data.facets || Object.keys(data.facets).length === 0)) {
-      return toJsonResponse(await cachePromise(cache, cacheKey, () => getHierarchyFacetItems(data).then(stringifyTyped)));
-    }
-    return toJsonResponse(stringifyTyped(await getHierarchyFacetItems(data)));
+    const isSearch = Boolean(data.query) || Object.keys(data.facets ?? {}).length > 0;
+    // A tree without all of its labels is shown, but not kept: the next visitor asks again
+    const { items } = isSearch
+      ? await getTree(data)
+      : await cached(`${data.index}:${data.key}`, () => getTree(data), ({ isLabelled }) => isLabelled);
+    return toJsonResponse(items);
   });
+
+// Use JSON.stringify to serialize large amounts of data:
+async function getTree(data: HierarchyFacetItemsRequest): Promise<Tree> {
+  const { items, isLabelled } = await getHierarchyFacetItems(data);
+  return { items: stringifyTyped(items), isLabelled };
+}
 
 // A level that no document has as its own value has the number of the levels below it
 function countMissing(items: FacetItem[]) {
@@ -51,10 +62,15 @@ function countMissing(items: FacetItem[]) {
 
 // The levels that are concepts have the label of their record in the thesaurus, as the concepts of
 // the other tabs have, and its other labels to be found by. The file of labels (labels.server.ts)
-// is that of the archive: it has a Dutch label for some document types, and none for others
-async function labelConcepts(tree: FacetItem[]) {
+// is that of the archive: it has a Dutch label for some document types, and none for others.
+// A concept keeps that label when the thesaurus has none for it, or can't be read: the answer
+// says whether every concept has the label of its record
+async function labelConcepts(tree: FacetItem[]): Promise<boolean> {
   const items = flatten(tree);
-  const concepts = await describeConcepts(elastic, items.map(({ id }) => id));
+  const concepts = await describeConcepts(elastic, items.map(({ id }) => id)).catch((error: unknown) => {
+    console.warn('The thesaurus is unavailable: the concepts of a filter are shown without its labels.', error);
+    return new Map<string, ShownValue>();
+  });
   for (const item of items) {
     const { label, names } = concepts.get(item.id) ?? {};
     if (label) {
@@ -62,11 +78,12 @@ async function labelConcepts(tree: FacetItem[]) {
       item.names = names && [...names];
     }
   }
+  return items.every((item) => concepts.get(item.id)?.label);
 }
 
 const flatten = (items: FacetItem[]): FacetItem[] => items.flatMap((item) => [item, ...flatten(item.children ?? [])]);
 
-async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
+async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest): Promise<{ items: FacetItem[]; isLabelled: boolean }> {
   const index = indices[data.index];
   const { tree: field, ofConcepts } = findFacet(data.index, data.key) as HierarchyFacet;
   const result = await elastic.search({
@@ -119,10 +136,7 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
     }, []) ?? [];
 
   countMissing(tree);
-  if (ofConcepts) {
-    await labelConcepts(tree);
-  }
-  return tree;
+  return { items: tree, isLabelled: ofConcepts ? await labelConcepts(tree) : true };
 }
 
 export default hierarchyFacetItems;

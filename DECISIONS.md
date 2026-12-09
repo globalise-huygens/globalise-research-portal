@@ -7592,3 +7592,45 @@ entity annotations of 1,500 random scans (`annotations:entities:<scan>`, 58,643 
   of the Documents tab; `settlement:Jambi` 1,894; the snippets of the document of 916 scans
   and its hits in the viewer; no suggestions inside `translation:( … )`.
 - Not done: the code review in a fresh session.
+
+## Task 24: after the code review of PRs #63 and #65 (9 December 2026)
+
+The review (`/code-review` on PR #65, which has the commits of #63 too) found two things in the
+code of task 24. The numbers 364 to 373 are those of task 25, on its own branch.
+
+### 374. `translation:*` marks no word of the translation
+
+- **What went wrong**: `translation:*` was a wildcard `*` on the translation, and the index
+  marks every word that fits a wildcard as a hit. For `translation:* place:Batavia` (a query of
+  the manual and of the end-to-end tests) a result showed three snippets of the translation with
+  every word marked, the hits of Batavia were not among them, and the number of snippets counted
+  every passage of the translation. Seen on the index: the marks of the translation were
+  `<<Register>> <<Year>> <<Adij>> …`.
+- **The fix**: the wildcard is excluded twice (`unmarked` in `indices/queryParts.ts`:
+  `must_not` of a `must_not`). The index marks what a query asks for and not what it excludes,
+  so it finds the same documents (194,598 for the query above, before and after) and marks
+  nothing in the translation. The search is also faster without the marks (0.27 s, was 0.63 s).
+- **Not chosen**: a `highlight_query` for the translation without this part. It needs a second
+  compiled query, for the result list and for the snippets, where this is one line.
+- Tests: the compiled form (`compileQuery.server.spec.ts`), on the index that
+  `translation:(pepper)` is marked and `translation:*` is not (`documentsQuery.live.spec.ts`),
+  and on the page that the snippets are not of the translation (`documentsQuery.e2e.ts`).
+
+### 375. The tree of a filter is kept for an hour, and not without its labels
+
+- **What could go wrong**: the tree of a filter without a search (Archive, Document type) was
+  kept for as long as the server ran. Since decision 360 the Document type tree has its labels
+  from the thesaurus, and the lookup answers without them when `thesaurus-objects` is being
+  built again (`ignore_unavailable`) or stops at its time limit. A first request at such a
+  moment would have kept the bare ids and Dutch labels for every visitor until a restart. And a
+  lookup that failed, failed the filter.
+- **Now** (`hierarchyFacetItems.server.ts`): the tree is kept for an hour (`createTimedCache`,
+  as the other lookups), so a new index or a new label shows without a restart. A tree of
+  concepts that did not all get the label of their record is given, but not kept: the next
+  request asks again (`isKept`, new in `timedCache.ts`). When the lookup fails the tree is shown
+  with the labels of the file, and a warning is logged.
+- All 66 document types of the index have a record in the thesaurus today, so the tree is kept.
+  A type without a record would make every visit ask for the tree (one count and a lookup that
+  is itself kept ten minutes): it shows as a bare id in the filter, which is a reason to add it
+  to the thesaurus.
+- Not tested against a thesaurus that is away: the cache has a unit test (`timedCache.spec.ts`).

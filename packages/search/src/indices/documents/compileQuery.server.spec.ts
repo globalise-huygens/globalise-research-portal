@@ -309,6 +309,13 @@ describe('pills', () => {
     expect(compile('doctype:*')).toEqual({ exists: { field: 'documentTypeIdPaths' } });
   });
 
+  it('finds "any" of the translation as a document with a word in it, of which no word is marked', () => {
+    // Excluded twice: the index marks what a query asks for, not what it excludes
+    expect(compile('translation:*')).toEqual({
+      bool: { must_not: [{ bool: { must_not: [{ wildcard: { translation: { value: '*' } } }] } }] },
+    });
+  });
+
   it('finds "any" of a property of persons as any person mention', () => {
     expect(compile('profession:*')).toEqual({ term: { annotatedText: { value: 'ner:Person' } } });
   });
