@@ -31,7 +31,7 @@ export function MetadataPanel() {
   }, [curatedHoldingUrl]);
 
   if (!curatedHoldingUrl) {
-    return <>No CuratedHolding found</>;
+    return <>No description available for this inventory.</>;
   }
   if (error) {
     return <>Could not load metadata: {error}</>;

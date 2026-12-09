@@ -72,7 +72,7 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest) {
         },
       },
     },
-    query: getSearchQuery(index, data.query, { selected: data.facets }) ?? undefined,
+    query: getSearchQuery(index, data.query, { selected: data.facets }, data.queryExpansions) ?? undefined,
   });
 
   const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)

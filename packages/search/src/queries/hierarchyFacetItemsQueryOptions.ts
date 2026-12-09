@@ -8,10 +8,10 @@ export default function hierarchyFacetItemsQueryOptions(index: IndexKey, key: st
   const facets = state.facets ? (({ [key]: _ownValues, ...values }) => values)(state.facets) : undefined;
 
   return queryOptions({
-    queryKey: [...hierarchyFacetItemsQueryKey(index, key), state.query, facets],
+    queryKey: [...hierarchyFacetItemsQueryKey(index, key), state.query, facets, state.queryExpansions],
     staleTime: 1000 * 60 * 5, // 5 minutes
     queryFn: async () => {
-      const response = await hierarchyFacetItems({ data: { index, key, query: state.query, facets } });
+      const response = await hierarchyFacetItems({ data: { index, key, query: state.query, facets, queryExpansions: state.queryExpansions } });
       return response.json();
     },
   });

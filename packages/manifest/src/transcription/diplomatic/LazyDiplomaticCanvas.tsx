@@ -64,6 +64,12 @@ export const LazyDiplomaticCanvas = memo(function LazyDiplomaticCanvas({
   useEffect(() => scrollToActiveHit(), [activeHits, isCanvasReady, hasAnnotations, isInRenderRange, containerWidth, scrollToActiveHit]);
 
   useEffect(() => {
+    if (error && error !== 'No htr transcription') {
+      console.error('Failed to load text for scan', error);
+    }
+  }, [canvasId, error]);
+
+  useEffect(() => {
     if (isVisible && annotationPages.length) {
       void loadCanvasAnnotationPages(canvasId, annotationPages);
     }
@@ -107,16 +113,15 @@ export const LazyDiplomaticCanvas = memo(function LazyDiplomaticCanvas({
         }}
       >
         {isInRenderRange && error && (
-          <TranscriptionPlaceholder
-            color="indianred"
-            background="rgb(248 243 243)"
-          >
-            Error: {error}
+          <TranscriptionPlaceholder>
+            {error === 'No htr transcription'
+              ? 'No transcription for this scan.'
+              : 'The text of this scan could not be loaded.'}
           </TranscriptionPlaceholder>
         )}
         {isInRenderRange && hasNoAnnotations && (
           <TranscriptionPlaceholder>
-            No transcription
+            No transcription for this scan.
           </TranscriptionPlaceholder>
         )}
         {isInRenderRange && isLoading && (

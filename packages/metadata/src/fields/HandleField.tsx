@@ -13,7 +13,7 @@ const webPage = 'http://vocab.getty.edu/aat/300264578';
 
 export function HandleField({
   url,
-  label = 'Handle',
+  label = 'Permanent link',
   fallback,
   path = ['subject_of', 'digitally_carried_by'],
 }: FieldProps) {
