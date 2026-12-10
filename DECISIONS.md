@@ -7802,3 +7802,40 @@ globalise-huygens/globalise-research-portal:
   0 and 0 times on this branch and 0, 0, 2 times on search-vibe. After the fix: accessibility,
   catalogue and layout 42 of 42, and by hand `/content/explore` and `/content/research-guides`
   give the index with the nine guides, and a guide links back to it.
+
+### 384. Upstream main up to 48baa36e, and the content at 9887664
+
+- PR #68 brings upstream main into `main` without conflicts: #409 (the documents tab on
+  `dateBegin`/`dateEnd`, with a fallback to `startDate`/`endDate`), #403 (the facet tree finds
+  its items in a map, with a bench test), #399 (page styles in the initial HTML, record cards
+  kept current while loading), #405 (no blog in the footer), #407 (video design), and #410
+  (upstream's content pin at `af8848e`, which search-vibe already had).
+- **#390 (merged upstream at 11:28 today) was added to both PRs afterwards**: object cards and
+  `fetchEntityResource` no longer fetch URIs outside Globalise (Getty and others). search-vibe
+  passes its own `enabled` to `entityResourceQueryOptions` in `PillCard`, `RecordPreview`,
+  `SettlementPreview` and `ResultsGlobe`, which replaces upstream's new `isInternalUri` check
+  there; that is harmless, because `fetchEntityResource` itself returns nothing for an external
+  URI without fetching, so nothing was changed.
+- **#409 and task 24 do the same thing.** search-vibe already searches the dated index
+  (`documentsIndex` in `fields/tabs.ts`) with `dateBegin`/`dateEnd` (decision 353 and after),
+  so search-vibe's `documentsTypes.ts`, `index.ts` and `toResult.ts` are kept. Upstream's
+  `facets.ts` stays deleted, because the filters of the documents tab are in `fields/facets.ts`.
+  Upstream's fallback to `startDate` is not needed: the dated index has no such fields.
+- **#403 was taken into search-vibe's own tree code.** `hierarchyFacetItems.server.ts` on
+  search-vibe labels a level by its path (`getPathLabel`) and labels concepts from the
+  thesaurus afterwards. Upstream's `toHierarchyFacetTree` with its map was taken over with that
+  label function, `(path) => string`, so the bench passes `() => ''` instead of `() => []`.
+- #405 dropped the blog link from the footer. The research guides index from upstream draft
+  #406 (decision 383) stays in the footer. #406 was closed today without being merged, so
+  those hunks are now only on search-vibe.
+- **The content moves from `af8848e` to the content repo's `main`, `9887664`**: a new
+  ontology page (`/content/ontology`), longer data model, access and overview pages, research
+  guides updated to the new globalise.nl search, the Visser and Maluku themes on the home page,
+  and the new introduction video. No pages were removed.
+- Checks: `pnpm build` (1,641 unit tests, type-check, lint with 0 errors and the same 16
+  warnings, the app build); on `main`'s branch 453 unit tests. `content:build` builds every page,
+  with five warnings (an empty hero in the Twente guide, the links `/search`, `/catalog`,
+  `/thesaurus` and `technical_documentation.md`), the same five as at `af8848e`. End-to-end
+  before #390, three workers at a load of 20–29: 489 of 489. After #390: pill cards, catalogue,
+  opened result, facets, accessibility and result list 195 of 195. By hand, `/content/ontology`,
+  `/content/research-guides` and `/content/explore` load.
