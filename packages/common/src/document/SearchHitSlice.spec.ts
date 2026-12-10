@@ -81,6 +81,15 @@ describe(selectSearchHit.name, () => {
     selectSearchHit(1);
     expect(useDocumentStore.getState().selectedCanvasAt).toBe(0);
   });
+
+  it('selects the canvas of a hit right after a pane synced', () => {
+    useDocumentStore.setState({
+      selectedCanvasSource: 'transcription',
+      selectedCanvasAt: Date.now(),
+    });
+    selectSearchHit(2);
+    expect(useDocumentStore.getState().selectedCanvasId).toBe('b');
+  });
 });
 
 describe(clearSearchHits.name, () => {
