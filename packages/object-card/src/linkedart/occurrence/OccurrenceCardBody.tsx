@@ -14,10 +14,11 @@ import {
   ObjectCardSection,
 } from '@globalise/design';
 import { occurrenceDetailGroups } from '../LabeledKey.ts';
+import { getAdditionalDates } from '../TimespanFormat.ts';
+import { EntityReferencePanel } from '../EntityReferencePanel.tsx';
 import { getEntityNameRecords } from '../PersonStatusModel.ts';
 import { RecordedDatesValue } from '../RecordedDatesValue.tsx';
 import { getNotes, isVisibleSource, SourceList } from '../SourceList.tsx';
-import { getAdditionalDates } from '../TimespanFormat.ts';
 import { TimespanValue } from '../TimespanValue.tsx';
 import { PlaceRecord } from '../place/PlaceRecord.tsx';
 import { PlaceValues } from '../place/PlaceValues.tsx';
@@ -78,12 +79,16 @@ export function OccurrenceCardBody({ entity }: { entity: LinkedArtNode }) {
         title="Further information" collapsible
       >
         <div className="person-status-list">
-          {!!notes.length && <ObjectCardDisclosure summary="Notes">
+          {!!notes.length && <ObjectCardDisclosure summary={
+            <span className="evidence-summary">Notes</span>
+          }>
             <ObjectCardPropertyList className="person-status-details">
               <ObjectCardProperty label="Notes" value={notes.join('\n\n')} />
             </ObjectCardPropertyList>
           </ObjectCardDisclosure>}
-          {!!sources.length && <ObjectCardDisclosure summary="Sources">
+          {!!sources.length && <ObjectCardDisclosure summary={
+            <span className="evidence-summary">Sources</span>
+          }>
             <ObjectCardPropertyList className="person-status-details">
               <ObjectCardProperty
                 label="Sources"
@@ -94,6 +99,7 @@ export function OccurrenceCardBody({ entity }: { entity: LinkedArtNode }) {
         </div>
       </ObjectCardSection>}
     </ObjectCardPanel>
+    <EntityReferencePanel entity={entity} />
   </ObjectCardBody>;
 }
 

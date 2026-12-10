@@ -30,7 +30,7 @@ export function ManifestLoader(
   }, [loadManifest, patched, url]);
 
   if (manifest.isLoading) {
-    return <>Loading manifest...</>;
+    return <>Loading inventory…</>;
   }
   if (manifest.error) {
     return <>Error: {manifest.error}</>;

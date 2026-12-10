@@ -16,13 +16,19 @@ export type ResponsiveSettings = {
   desktop: DesktopSettings;
   mobile: MobileSettings;
 };
+export type SidebarSettings = {
+  isExpanded: boolean;
+  sections: string[];
+};
 export type SettingsState = {
+  sidebar: SidebarSettings;
   transcriptionMode: TranscriptionMode;
   transcriptionScale: number;
   responsive: ResponsiveSettings;
 };
 
 const defaultSettings: SettingsState = {
+  sidebar: { isExpanded: true, sections: ['inventory', 'toc'] },
   transcriptionMode: 'line-by-line',
   transcriptionScale: 100,
   responsive: {
@@ -43,6 +49,18 @@ export const useSettingsStore = create<SettingsState>()(
    */
   persist(() => ({ ...defaultSettings }), { name: 'settings', version: 0 }),
 );
+
+export function useSidebarSettings() {
+  return useSettingsStore((state) => state.sidebar);
+}
+
+export function setSidebarSettings(
+  update: SidebarSettings | ((current: SidebarSettings) => SidebarSettings),
+) {
+  useSettingsStore.setState(({ sidebar }) => ({
+    sidebar: typeof update === 'function' ? update(sidebar) : update,
+  }));
+}
 
 export function usePaneRatio() {
   return useSettingsStore((state) => state.responsive.desktop.paneRatio);

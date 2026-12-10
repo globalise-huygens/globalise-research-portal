@@ -35,7 +35,7 @@ export function TocPanel() {
   if (!documents.length) {
     return (
       <div className="toc-empty">
-        No table of contents for manifest.
+        This inventory has no list of documents.
       </div>
     );
   }

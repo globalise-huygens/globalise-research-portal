@@ -8,7 +8,7 @@ import type { FieldProps } from './FieldProps';
 
 export function PlacesField({
   url,
-  label = 'Location(s)',
+  label = 'Places',
   fallback,
   path = ['produced_by', 'took_place_at'],
 }: FieldProps) {

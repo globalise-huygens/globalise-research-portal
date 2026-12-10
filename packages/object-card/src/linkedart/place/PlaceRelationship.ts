@@ -51,3 +51,19 @@ function getRecordedStatements(record: LinkedArtNode): string[] {
     : [record._label];
   return labels.filter((value): value is string => typeof value === 'string');
 }
+
+/** Plain display labels for model predicates; identifiers stay unchanged. */
+export function readablePlaceRelationship(value: StatusValue): StatusValue {
+  if (typeof value !== 'object' || value === null || !value.id) {
+    return value;
+  }
+  const predicate = value.id.split(/[\/#:]/).pop();
+  const labels: Record<string, string> = {
+    P121_overlaps_with: 'Overlaps with',
+    P89_falls_within: 'Within',
+    P89i_contains: 'Contains',
+    equivalent: 'Same as',
+  };
+  const label = predicate && labels[predicate];
+  return label ? { ...value, prefLabel: label } : value;
+}

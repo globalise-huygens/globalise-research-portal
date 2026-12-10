@@ -10,3 +10,12 @@ body {
     margin: 0;
     overflow: hidden;
 }
+
+.site-content:has(> :is(.page-loading, .object-card-page)) {
+  display: flex;
+  flex-direction: column;
+
+  > .site-footer {
+    flex-shrink: 0;
+  }
+}

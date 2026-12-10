@@ -48,7 +48,7 @@ function getEventClassificationPreviewData(body: EventBody): EntityPreviewCardDa
   const { id, _label } = body.classified_as;
   const definition = (
     <a href={id} target="_blank" rel="noreferrer" className="manifest-preview-link">
-      Event typology
+      Event types
       <IconExternalLink />
     </a>
   );

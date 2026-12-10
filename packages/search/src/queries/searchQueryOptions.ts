@@ -1,5 +1,4 @@
 import { infiniteQueryOptions } from '@tanstack/react-query';
-import { getErrorMessage } from '@globalise/common';
 import search from '../elasticsearch/search.server';
 import type { GlobaliseSearchState } from '../utils/getSearchState';
 import type { IndexKey } from '../indices';
@@ -17,9 +16,6 @@ export default function searchQueryOptions(index: IndexKey, state: GlobaliseSear
         limit: pageSize,
         queryExpansions: state.queryExpansions,
       },
-    }).catch((error: unknown) => {
-      const noResults = `Could not load new results: ${getErrorMessage(error)}`;
-      throw new Error(noResults, { cause: error });
     }),
     initialPageParam: 0,
     getNextPageParam: (_lastPage, _allPages, lastPageParam) => lastPageParam + 1,

@@ -425,6 +425,9 @@ importers:
       srvx:
         specifier: ^1.0.6
         version: 1.0.6
+      toobusy-js:
+        specifier: ^0.5.1
+        version: 0.5.1
     devDependencies:
       '@types/hast':
         specifier: ^3.0.4
@@ -3557,6 +3560,10 @@ packages:
   tldts@7.4.8:
     resolution: {integrity: sha512-htwgN/8KRB3z3vnC0BOETVh2m499g5GmyTK9Wq5JBLX3FNz6tSBveAd+fQhzy9hkjif8vy2jwDMR1sGhLtZl2A==}
     hasBin: true
+
+  toobusy-js@0.5.1:
+    resolution: {integrity: sha512-GiCux/c8G2TV0FTDgtxnXOxmSAndaI/9b1YxT14CqyeBDtTZAcJLx9KlXT3qECi8D0XCc78T4sN/7gWtjRyCaA==}
+    engines: {node: '>=0.9.1'}
 
   topojson-client@3.1.0:
     resolution: {integrity: sha512-605uxS6bcYxGXw9qi62XyrV6Q3xwbndjachmNxu8HWTtVPxZfEJN9fd/SZS1Q54Sn2y0TMyMxFj/cJINqGHrKw==}
@@ -7006,6 +7013,8 @@ snapshots:
     dependencies:
       tldts-core: 7.4.8
     optional: true
+
+  toobusy-js@0.5.1: {}
 
   topojson-client@3.1.0:
     dependencies:
