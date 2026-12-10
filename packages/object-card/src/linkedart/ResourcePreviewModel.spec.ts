@@ -167,6 +167,15 @@ describe('getResourcePreview', () => {
     await expect(fetchEntityResource(uri)).resolves.toMatchObject({ id: uri });
     expect(fetch).toHaveBeenCalledWith(`${uri}.json`, expect.any(Object));
   });
+
+  it('does not fetch external relation URIs', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    await expect(fetchEntityResource('http://vocab.getty.edu/aat/300026685')).resolves.toBeUndefined();
+    await expect(fetchEntityResource('https://example.org/thing')).resolves.toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
 
 describe('occurrence card', () => {
