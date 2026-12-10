@@ -12,12 +12,16 @@ export function EntityEvidenceSection({ entity }: { entity: LinkedArtNode }) {
   }
   return <ObjectCardSection title="Further information" collapsible>
     <div className="person-status-list">
-      {!!notes.length && <ObjectCardDisclosure lazy summary="Notes">
+      {!!notes.length && <ObjectCardDisclosure lazy summary={
+        <span className="evidence-summary">Notes</span>
+      }>
         <ObjectCardPropertyList className="person-status-details">
           <ObjectCardProperty label="Notes" value={notes.join('; ')} />
         </ObjectCardPropertyList>
       </ObjectCardDisclosure>}
-      {!!sources.length && <ObjectCardDisclosure lazy summary="Sources">
+      {!!sources.length && <ObjectCardDisclosure lazy summary={
+        <span className="evidence-summary">Sources</span>
+      }>
         <ObjectCardPropertyList className="person-status-details">
           <ObjectCardProperty label="Sources" value={
             <SourceList sources={sources} includeInternalLabels showNotes />
