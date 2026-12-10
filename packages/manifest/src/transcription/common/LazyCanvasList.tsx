@@ -1,6 +1,6 @@
 import type { CanvasId } from '@globalise/common/document';
 import { useInitialCanvasId, useSelectedCanvas } from '@globalise/common/document';
-import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Virtuoso, type VirtuosoHandle } from 'react-virtuoso';
 import {
   canvasIndexAttribute,
@@ -35,11 +35,12 @@ export function LazyCanvasList({
   const canvasIds = useMemo(() => canvases.map((canvas) => canvas.id), [canvases]);
 
   const virtuosoRef = useRef<VirtuosoHandle>(null);
-  const scrollerRef = useRef<HTMLElement | null>(null);
 
+  // Store element as state to trigger useEffect when changing;
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
 
   useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
-  const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
+  const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scroller);
 
   function scrollToSelectedCanvas() {
     if (selectedCanvasId === lastSelectedCanvasId.current) {
@@ -72,9 +73,8 @@ export function LazyCanvasList({
     onRangeChange(canvasIds.slice(from, to + 1));
   }
 
-  useEffect(observeScroll, [onCanvasChange, canvasIds]);
+  useEffect(observeScroll, [onCanvasChange, canvasIds, scroller]);
   function observeScroll() {
-    const scroller = scrollerRef.current;
     if (!scroller) {
       return;
     }
@@ -108,7 +108,7 @@ export function LazyCanvasList({
   }
 
   function handleScrollerRef(ref: HTMLElement | Window | null) {
-    scrollerRef.current = ref instanceof HTMLElement ? ref : null;
+    setScroller(ref instanceof HTMLElement ? ref : null);
   }
 
   if (!canvasIds.length) {
