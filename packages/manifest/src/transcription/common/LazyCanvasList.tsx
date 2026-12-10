@@ -39,7 +39,7 @@ export function LazyCanvasList({
   // Store element as state to trigger useEffect when changing;
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
 
-  useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
+  useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource, canvasIds]);
   const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scroller);
 
   function scrollToSelectedCanvas() {
