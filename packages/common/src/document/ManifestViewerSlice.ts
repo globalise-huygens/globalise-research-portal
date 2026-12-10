@@ -226,7 +226,9 @@ export function setSelectedCanvas(canvasId: CanvasId, source: CanvasSource) {
 function setAfterPaneSyncThreshold(canvasId: CanvasId, source: CanvasSource) {
   setState((s) => {
     const now = Date.now();
-    if (now - s.selectedCanvasAt < paneSyncThreshold && s.selectedCanvasSource !== source) {
+    const isExternal = source === 'external';
+    const isSyncing = now - s.selectedCanvasAt < paneSyncThreshold && s.selectedCanvasSource !== source;
+    if (!isExternal && isSyncing) {
       console.debug('Prevent update loop between panes due to scroll syncing:', source);
       return s;
     }
