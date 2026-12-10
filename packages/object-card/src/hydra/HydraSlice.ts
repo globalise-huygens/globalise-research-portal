@@ -13,10 +13,14 @@ export async function loadCatalog(uri: string) {
   if (isRequested(hydraState, uri)) {
     return;
   }
-  setCatalogState({ hydraState: { ...hydraState, uri, isLoading: true, error: null } });
+  const loadingState: HydraState = { ...emptyHydraState, uri, isLoading: true };
+  setCatalogState({ hydraState: loadingState });
 
   try {
     const payload = await fetchJson<unknown>(getJsonUrl(uri));
+    if (useCatalogStore.getState().hydraState !== loadingState) {
+      return;
+    }
     if (!isHydraCollection(payload)) {
       throw new Error('Not a collection');
     }
@@ -24,6 +28,9 @@ export async function loadCatalog(uri: string) {
       hydraState: { uri, collection: payload, isLoading: false, isReady: true, error: null },
     });
   } catch (e) {
+    if (useCatalogStore.getState().hydraState !== loadingState) {
+      return;
+    }
     const error = getErrorMessage(e);
     setCatalogState({ hydraState: { ...emptyHydraState, uri, error } });
   }

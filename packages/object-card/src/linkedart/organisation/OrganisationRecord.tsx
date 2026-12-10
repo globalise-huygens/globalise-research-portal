@@ -16,7 +16,7 @@ export function OrganisationRecord({ record, title }: { record: LinkedArtNode; t
     <span className="person-status-values stacked">
       {linkedRecords.map(({ node, source }, index) => (
         <SummaryProperty key={node.id ?? index} label={source} separator=" · ">
-          <RelationLink node={node} resolveExternal={false}/>
+          <RelationLink node={node} />
         </SummaryProperty>
       ))}
     </span>

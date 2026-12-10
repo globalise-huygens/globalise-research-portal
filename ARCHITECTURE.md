@@ -769,6 +769,9 @@ packages/search/src/
   levels of the Document type tree are concepts, labelled by their record in the thesaurus; a
   tree in which a concept did not get that label is given but not kept, so that a thesaurus
   that is away for a moment does not leave its mark for an hour (DECISIONS.md, decision 375).
+  `toHierarchyFacetTree` builds the tree from the buckets and finds a level by its path in a
+  map, not among its siblings: a level of the archive tree has 1,500 (upstream #403, decision
+  384; `toHierarchyFacetTree.bench.ts`).
 - **Lists.** `termsFacetItems` counts every value of the field (the largest has 8,768), keeps
   those whose label or another name of their record has the text of the search field, and gives
   the selected ones and the hundred with the most results (`listValues`). The browser shows ten of them and more on
