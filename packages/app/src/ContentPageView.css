@@ -415,11 +415,13 @@
     }
 }
 
-:is(.content-page, .blog-post) .prose video {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    margin-block: 2rem 1rem;
-    background: var(--brand-black);
-    object-fit: contain;
+.content-page, .blog-post {
+    .prose video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        margin-block: 2rem 1rem;
+        background: var(--brand-black);
+        object-fit: contain;
+    }
 }
