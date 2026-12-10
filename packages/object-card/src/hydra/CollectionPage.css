@@ -2,7 +2,8 @@
   .catalog-overview {
     box-sizing: border-box;
     display: grid;
-    min-height: 100%;
+    min-height: 0;
+    flex: 1 0 auto;
     gap: var(--s24);
     background: var(--color-background-fixed-card);
     padding: clamp(var(--s24), 4vw, var(--s64));
@@ -81,7 +82,8 @@
 
   .collection-page {
     display: flex;
-    height: 100%;
+    min-height: 0;
+    flex: 1 1 0;
     flex-direction: column;
 
     .collection-header {
@@ -97,7 +99,8 @@
     }
 
     .collection-list {
-      height: 70vh;
+      min-height: 0;
+      flex: 1;
     }
 
     .collection-item-link {
