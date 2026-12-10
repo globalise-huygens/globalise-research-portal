@@ -1,6 +1,6 @@
 import { cardGlanceColors } from './cardColors';
 import { useEffect } from 'react';
-import { CardGlance } from '@globalise/design';
+import { CardGlance, PageLoading } from '@globalise/design';
 import { getPreferredLanguageValue } from '@globalise/common';
 import { createObjectCardPath } from '@globalise/common/uri';
 import {
@@ -9,7 +9,6 @@ import {
   useSchemes,
   type SkosConcept,
 } from '@globalise/object-card';
-import '@globalise/design/styles.css';
 import './ThesaurusPage.css';
 
 export function ThesaurusPage() {
@@ -23,7 +22,7 @@ export function ThesaurusPage() {
     return <main className="thesaurus-page">Error: {error}</main>;
   }
   if (isLoading || !isReady) {
-    return <main className="thesaurus-page">Loading...</main>;
+    return <PageLoading label="Loading Thesaurus…"/>;
   }
 
   return (

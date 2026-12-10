@@ -12,8 +12,12 @@ export type ElasticDocument = {
   name: string;
   title: string;
   settlement: string;
-  startDate: string;
-  endDate: string;
+  // TODO: once documents index is updated, make required:
+  dateBegin?: string;
+  dateEnd?: string;
+  // TODO: once documents index is updated, remove:
+  startDate?: string;
+  endDate?: string;
   scanCount?: number;
   archiveDescription?: string;
 };

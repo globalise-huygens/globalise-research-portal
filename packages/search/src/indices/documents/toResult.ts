@@ -15,8 +15,9 @@ export function toDocumentResult(hit: SearchHit<ElasticDocument>): DocumentSearc
     id: source.identifier,
     type: 'document',
     title: source.title,
-    begin: source.startDate,
-    end: source.endDate,
+    // TODO: once documents index is updated, remove fallback:
+    begin: source.dateBegin ?? source.startDate ?? '',
+    end: source.dateEnd ?? source.endDate ?? '',
     subline: [scans, source.settlement].filter(Boolean),
     archive,
     name: source.name,

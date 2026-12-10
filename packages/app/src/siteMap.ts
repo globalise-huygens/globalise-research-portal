@@ -84,7 +84,6 @@ export const siteMap = {
         {
           title: 'Archive',
           source: 'pages/about/archive/index.md',
-          pages: [{ title: 'Blog', to: '/content/blog' }],
         },
       ],
     },

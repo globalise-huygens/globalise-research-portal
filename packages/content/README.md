@@ -29,4 +29,7 @@ Output is created in `packages/app/dist/content/`:
 
 The app reads the output at runtime from the path in `GLOBALISE_CONTENT` and shows an index at `/content`.
 
+Content pages can include native HTML videos with `controls`, `src`, `poster`,
+and `preload`. HTTP(S) and relative media URLs are supported.
+
 Requires Node 22.18 or later to run TypeScript directly

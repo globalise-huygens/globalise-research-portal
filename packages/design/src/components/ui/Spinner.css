@@ -11,3 +11,26 @@
     }
   }
 }
+
+@layer components {
+  .page-loading {
+    display: flex;
+    box-sizing: border-box;
+    min-height: min(40dvh, 20rem);
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s16);
+    padding: var(--s32);
+    color: var(--color-neutral-300);
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+
+    .spinner {
+      width: var(--s32);
+      height: var(--s32);
+    }
+  }
+}
