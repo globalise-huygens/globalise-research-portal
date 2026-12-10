@@ -107,36 +107,46 @@ async function getHierarchyFacetItems(data: HierarchyFacetItemsRequest): Promise
     throw new Error(toTimeoutMessage(data.query));
   }
 
-  // A value is a path, `a|b|c`: each of its steps becomes a level of the tree, under the step before it
-  const tree = ((result.aggregations?.items as AggregationsStringTermsAggregate)
-    ?.buckets as AggregationsStringTermsBucket[])
-    ?.reduce<FacetItem[]>((tree, bucket) => {
-      (bucket.key as string).split(pathSeparator).reduce((children, id, idx, parts) => {
-        const path = parts.slice(0, idx + 1).join(pathSeparator);
-        let item = children.find((x) => x.id === path);
-        if (!item) {
-          const label = getPathLabel(path);
-          item = {
-            id: path,
-            label,
-            count: 0,
-            children: [],
-          };
-          children.push(item);
-        }
+  const buckets = (result.aggregations?.items as AggregationsStringTermsAggregate)
+    ?.buckets as AggregationsStringTermsBucket[] | undefined;
+  const tree = toHierarchyFacetTree(buckets ?? [], getPathLabel);
+  return { items: tree, isLabelled: ofConcepts ? await labelConcepts(tree) : true };
+}
 
-        if (idx === parts.length - 1) {
-          item.count = bucket.doc_count;
-        }
+// A value is a path, `a|b|c`: each of its steps becomes a level of the tree, under the step before it.
+// The items are found by their path in a map, not among their siblings: a level can have thousands
+export function toHierarchyFacetTree(
+  buckets: AggregationsStringTermsBucket[],
+  getLabel: (path: string) => string,
+): FacetItem[] {
+  const itemsByPath = new Map<string, FacetItem>();
+  const tree = buckets.reduce<FacetItem[]>((tree, bucket) => {
+    (bucket.key as string).split(pathSeparator).reduce((children, _id, idx, parts) => {
+      const path = parts.slice(0, idx + 1).join(pathSeparator);
+      let item = itemsByPath.get(path);
+      if (!item) {
+        item = {
+          id: path,
+          label: getLabel(path),
+          count: 0,
+          children: [],
+        };
+        children.push(item);
+        itemsByPath.set(path, item);
+      }
 
-        return item.children ?? [];
-      }, tree);
+      if (idx === parts.length - 1) {
+        item.count = bucket.doc_count;
+      }
 
-      return tree;
-    }, []) ?? [];
+      return item.children ?? [];
+    }, tree);
+
+    return tree;
+  }, []);
 
   countMissing(tree);
-  return { items: tree, isLabelled: ofConcepts ? await labelConcepts(tree) : true };
+  return tree;
 }
 
 export default hierarchyFacetItems;

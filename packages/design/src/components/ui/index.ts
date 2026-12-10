@@ -182,7 +182,7 @@ export { ArticleRow } from './ArticleRow';
 export type { ArticleRowProps } from './ArticleRow';
 export { EntityIcon, getEntityTypeLabel, type EntityType } from './EntityIcon';
 
-export { Spinner } from './Spinner';
+export { Spinner, PageLoading } from './Spinner';
 export type { SpinnerProps } from './Spinner';
 
 export { ExpandCollapseIcon } from './ExpandCollapseIcon';

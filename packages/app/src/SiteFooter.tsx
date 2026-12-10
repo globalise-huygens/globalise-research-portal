@@ -1,5 +1,4 @@
-import './SiteFooter.css';
-import { toContentHref, toHref } from '@globalise/router';
+import { toContentHref } from '@globalise/router';
 import { useQuery } from '@tanstack/react-query';
 import { contentIndexOptions } from './contentIndexOptions.ts';
 import { Link } from 'react-aria-components';
@@ -11,7 +10,6 @@ import type { PageMeta } from '@globalise/content';
 type SiteMapPage = {
   readonly title?: string;
   readonly source?: string;
-  readonly to?: '/content/blog';
   readonly pages?: readonly SiteMapPage[];
 };
 
@@ -59,13 +57,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
 }
 
 function footerPages(pages: readonly SiteMapPage[]): SiteMapPage[] {
-  return pages.flatMap((page) => {
-    const children = footerPages(page.pages ?? []);
-    if (!page.title) {
-      return children;
-    }
-    return [page, ...children.filter((child) => child.to)];
-  });
+  return pages.flatMap((page) => (page.title ? [page] : footerPages(page.pages ?? [])));
 }
 
 function FooterLink({ entry, pagesBySource }: {
@@ -73,11 +65,5 @@ function FooterLink({ entry, pagesBySource }: {
   pagesBySource: ReadonlyMap<string, PageMeta>;
 }) {
   const page = entry.source ? pagesBySource.get(entry.source) : undefined;
-  let href: string | undefined;
-  if (entry.to) {
-    href = toHref({ to: entry.to });
-  } else if (page) {
-    href = toContentHref(page.slug);
-  }
-  return href ? <Link href={href}>{entry.title}</Link> : <>{entry.title}</>;
+  return page ? <Link href={toContentHref(page.slug)}>{entry.title}</Link> : <>{entry.title}</>;
 }

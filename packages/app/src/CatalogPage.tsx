@@ -4,7 +4,6 @@ import {
   CatalogView,
   loadCatalog,
 } from '@globalise/object-card';
-import '@globalise/design/styles.css';
 
 const route = getRouteApi('/catalog/');
 

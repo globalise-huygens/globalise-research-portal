@@ -2,6 +2,7 @@ import { Virtuoso } from 'react-virtuoso';
 import { Link } from 'react-aria-components';
 import {
   CardArticle,
+  PageLoading,
   IconEntityDocument,
   IconConcept,
   ReferencePanelItem,
@@ -31,7 +32,7 @@ export function CatalogView() {
     return <div>Error: {error}</div>;
   }
   if (!isReady || !collection) {
-    return <div>Loading...</div>;
+    return <PageLoading label="Loading catalogue…"/>;
   }
 
   const { title, totalItems, member, view } = collection;

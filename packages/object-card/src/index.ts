@@ -1,7 +1,7 @@
 export { useObjectCardStore, type ObjectCardStoreState } from './ObjectCardStore.ts';
 export { useCatalogStore, type CatalogStoreState } from './CatalogStore.ts';
 export { type LoadState, type UriLoadState } from './LoadState.ts';
-export { ObjectCardView } from './ObjectCardView.tsx';
+export { loadingRecordLabel, ObjectCardView } from './ObjectCardView.tsx';
 export { type CardType, type CardState } from './CardState.ts';
 export { loadObjectCard, useCard } from './CardSlice.ts';
 export {

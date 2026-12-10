@@ -14,13 +14,22 @@ export async function loadObjectCard(uri: string) {
   if (isRequested(cardState, uri)) {
     return;
   }
-  setObjectCardState({ cardState: { ...cardState, uri, isLoading: true, error: null } });
+  const loadingState: CardState = { ...emptyCardState, uri, isLoading: true };
+  setObjectCardState({ cardState: loadingState });
 
   try {
     const payload = await fetchJson<unknown>(getJsonUrl(uri));
+    if (useObjectCardStore.getState().cardState !== loadingState) {
+      return;
+    }
     const type = getType(uri, payload);
-    setObjectCardState({ cardState: { uri, type, isLoading: false, isReady: true, error: null } });
+    setObjectCardState({
+      cardState: { uri, type, isLoading: false, isReady: true, error: null },
+    });
   } catch (e) {
+    if (useObjectCardStore.getState().cardState !== loadingState) {
+      return;
+    }
     const error = getErrorMessage(e);
     setObjectCardState({ cardState: { ...emptyCardState, uri, error } });
   }
