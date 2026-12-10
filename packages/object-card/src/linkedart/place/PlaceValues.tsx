@@ -22,7 +22,7 @@ function PlaceValue({ value, linked }: PlaceValueProps) {
     return <>{value}</>;
   }
   if (!linked) {
-    return <RelationValue node={value} resolveExternal={false} />;
+    return <RelationValue node={value} />;
   }
-  return <RelationLink node={value} resolveExternal={false} />;
+  return <RelationLink node={value} />;
 }
