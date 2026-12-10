@@ -129,10 +129,21 @@ describe('ManifestEntityHighlightMenu', () => {
 describe('event class hierarchy', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  function mockVocabulary(nodes: object[]) {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ '@graph': nodes }),
+  function mockVocabulary(nodes: object[], concepts: object[] = []) {
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      let data: object = { '@graph': nodes };
+      if (url !== eventVocabulary) {
+        data = { narrower: concepts };
+        const concept = concepts.find((item) =>
+          `${(item as { id: string }).id}.json` === url);
+        if (concept) {
+          data = concept;
+        }
+      }
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(data),
+      });
     }));
   }
 
@@ -181,5 +192,50 @@ describe('event class hierarchy', () => {
     expect(categories.map(({ label }) => label)).toEqual(['Giving', 'Mention']);
     expect(categories.every(({ icon, family }) => icon && family === 'event'))
       .toBe(true);
+  });
+
+  it('groups mapped classes by their published thesaurus categories', async () => {
+    const movementUri = `${thesaurusBase}1259f09e-5379-4629-beb1-0cc94fb413de`;
+    const translocation = `${eventVocabulary}Translocation`;
+    const arriving = `${eventVocabulary}Arriving`;
+    mockVocabulary([
+      { '@id': translocation, '@type': 'owl:Class',
+        'rdfs:label': 'Translocation' },
+      { '@id': arriving, '@type': 'owl:Class', 'rdfs:label': 'Arriving',
+        'rdfs:subClassOf': { '@id': translocation } },
+      { '@id': `${eventVocabulary}Mention`, '@type': 'owl:Class',
+        'rdfs:label': 'Mention' },
+    ], [{
+      id: movementUri, type: 'Concept',
+      prefLabel: [{ '@language': 'en', '@value': 'Movement & transport' }],
+      definition: [{ '@language': 'en', '@value': 'Recorded definition.' }],
+      narrowMatch: [translocation, arriving],
+    }]);
+    const categories = await loadEventHighlightCategories();
+    const movement = categories[0];
+    expect(movement.id).toBe(movementUri);
+    expect(movement.label).toBe('Movement & transport');
+    expect(movement.previewCard?.openFullCardHref)
+      .toBe('/hdl:20.500.14722/thesaurus:1259f09e-5379-4629-beb1-0cc94fb413de');
+    expect(movement.subcategories?.map(({ label }) => label))
+      .toEqual(['Translocation']);
+    expect(getHighlightKeys(movement)).toEqual([
+      getEventClassCategory(translocation), getEventClassCategory(arriving),
+    ]);
+    expect(categories[1].label).toBe('Mention');
+  });
+
+  it('retains mapped class IDs even when ontology metadata is missing', async () => {
+    const uri = `${eventVocabulary}HavingInternalState+`;
+    mockVocabulary([], [{
+      id: `${thesaurusBase}category`, type: 'Concept',
+      prefLabel: [{ '@language': 'en', '@value': 'Recorded category' }],
+      narrowMatch: [uri],
+    }]);
+    const categories = await loadEventHighlightCategories();
+    expect(getHighlightKeys(categories[0]))
+      .toEqual([getEventClassCategory(uri)]);
+    expect(categories[0].subcategories?.[0].previewCard?.properties)
+      .toEqual([]);
   });
 });

@@ -1,10 +1,17 @@
-import { fetchJson } from '@globalise/common';
+import { fetchJson, getJsonUrl, getValue } from '@globalise/common';
 import { getEventClassCategory } from '@globalise/common/annotation';
+import { createObjectCardPath, thesaurusBase } from '@globalise/common/uri';
 import { IconEvents } from '@globalise/design';
+import {
+  getConceptLabel,
+  matchUri,
+  type SkosConcept,
+} from '@globalise/object-card';
 import { createElement } from 'react';
 import type { EntityHighlightCategory } from './EntityHighlightMenu';
 
 export const eventVocabulary = 'https://w3id.org/globalise/ontology/events/';
+const eventCategoriesUri = `${thesaurusBase}cea4641a-0186-429a-8350-c8d1e101a142`;
 
 type EventClass = {
   '@id': string;
@@ -17,25 +24,63 @@ type EventClass = {
 export async function loadEventHighlightCategories(
   signal?: AbortSignal,
 ): Promise<EntityHighlightCategory[]> {
-  const data = await fetchJson<{ '@graph': EventClass[] }>(eventVocabulary, {
-    signal, headers: { Accept: 'application/ld+json' },
-  });
-  const classes = data['@graph'].filter((node) =>
+  const [ontology, categories] = await Promise.all([
+    fetchJson<{ '@graph': EventClass[] }>(eventVocabulary, {
+      signal, headers: { Accept: 'application/ld+json' },
+    }),
+    loadEventCategoryConcepts(signal),
+  ]);
+  const classes = ontology['@graph'].filter((node) =>
     node['@id']?.startsWith(eventVocabulary)
     && [node['@type']].flat().includes('owl:Class'));
-  const ids = new Set(classes.map((node) => node['@id']));
-  const roots = classes.filter((node) => !parentIds(node, ids).length);
-  const categories = roots.map((node) => buildCategory(node, classes, ids));
-  const genericEventKey = getEventClassCategory(`${eventVocabulary}Event`);
+  const classesByUri = new Map(classes.map((node) => [node['@id'], node]));
+  const mappedUris = new Set<string>();
+  const groups = categories.map((concept): EntityHighlightCategory => {
+    const members = (concept.narrowMatch ?? []).map((match) => {
+      const uri = matchUri(match);
+      mappedUris.add(uri);
+      return classesByUri.get(uri) ?? { '@id': uri };
+    });
+    const label = getConceptLabel(concept);
+    const definition = getValue(concept.definition);
+    return {
+      id: concept.id,
+      label,
+      family: 'event',
+      icon: createElement(IconEvents, { 'aria-hidden': true }),
+      previewCard: {
+        type: 'event',
+        title: label,
+        icon: createElement(IconEvents, { 'aria-hidden': true }),
+        openFullCardHref: createObjectCardPath(concept.id) ?? undefined,
+        openFullCardLabel: 'Open event category concept',
+        properties: definition
+          ? [{ label: 'Definition', value: definition }] : [],
+      },
+      subcategories: buildClassTree(members),
+    };
+  });
 
-  // The menu's Events group already represents the ontology's generic root.
-  return categories.flatMap((category) => {
-    if (category.id !== genericEventKey) {
-      return [category];
-    }
-    return (category.subcategories ?? []).filter(({ id }) =>
-      id !== genericEventKey);
-  }).sort((a, b) => a.label.localeCompare(b.label));
+  // Keep classes missing from the published mapping independently selectable.
+  const unmapped = classes.filter((node) =>
+    !mappedUris.has(node['@id'])
+    && node['@id'] !== `${eventVocabulary}Event`);
+  return [...groups, ...buildClassTree(unmapped)];
+}
+
+async function loadEventCategoryConcepts(signal?: AbortSignal) {
+  const root = await fetchJson<SkosConcept>(getJsonUrl(eventCategoriesUri), {
+    signal,
+  });
+  return Promise.all((root.narrower ?? []).map(({ id }) =>
+    fetchJson<SkosConcept>(getJsonUrl(id), { signal })));
+}
+
+function buildClassTree(classes: EventClass[]): EntityHighlightCategory[] {
+  const ids = new Set(classes.map((node) => node['@id']));
+  return classes.filter((node) => !parentIds(node, ids).length)
+    .map((node) => buildCategory(node, classes, ids))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 function parentIds(node: EventClass, ids: Set<string>): string[] {
@@ -80,7 +125,6 @@ function buildCategory(
   return category;
 }
 
-// Classes without an anchor in the event-ontology content page open at the top of the page
 function getEventDefinitionHref(uri: string): string {
   return `/content/event-ontology#${uri.slice(eventVocabulary.length)}`;
 }
