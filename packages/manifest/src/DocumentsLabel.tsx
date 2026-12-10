@@ -32,7 +32,7 @@ export function DocumentsLabel(
       {shown.map((document, index) => {
         const isBoundary = boundaries.includes(document);
         return (
-          <Fragment key={document.id}>
+          <Fragment key={index}>
             {index > 0 && <Separator isBoundary={isBoundary}/>}
             <DocumentLabel document={document} isBoundary={isBoundary}/>
           </Fragment>
