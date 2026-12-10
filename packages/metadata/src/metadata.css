@@ -242,14 +242,13 @@
     font-size: var(--text-sm);
     line-height: var(--s20);
     text-align: left;
-    cursor: pointer;
   }
 
-  .toc-document > .header[data-hovered] {
+  .toc-document > .header:has(button[data-hovered]) {
     background: var(--color-neutral-700);
   }
 
-  .toc-document > .header[data-focus-visible] {
+  .toc-document > .header:focus-visible {
     outline: 2px solid var(--color-neutral-400);
     outline-offset: -2px;
   }
@@ -259,6 +258,26 @@
     height: 1em;
     margin-top: 0.2em;
     color: rgb(255 255 255 / 0.68);
+  }
+
+  .toc-document :is(.document-title, .document-toggle) {
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .toc-document :is(.document-title, .document-toggle)[data-focus-visible] {
+    outline: 2px solid var(--color-neutral-400);
+    outline-offset: 2px;
+  }
+
+  .toc-document .document-title[data-hovered] {
+    text-decoration: underline;
   }
 
   .toc-document .document-title {

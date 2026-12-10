@@ -2,6 +2,8 @@ import { useId, useRef, type RefObject } from 'react';
 import { Button } from 'react-aria-components';
 import {
   toggleTocDocument,
+  setSelectedCanvas,
+  setSelectedDocument,
   useIsTocDocumentExpanded,
   useSelectedCanvas,
 } from '@globalise/common/document';
@@ -25,7 +27,7 @@ export function TocDocument(
   const { id: selectedCanvasId } = useSelectedCanvas();
   const contentId = useId();
   const articleRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const scanRef = useRef<HTMLButtonElement>(null);
   useSyncSelectedScanInToc({ isCurrent, listRef, headerRef, scanRef });
   useScrollToSelectedInToc({ isCurrent, isExpanded, listRef, articleRef, headerRef, scanRef });
@@ -38,24 +40,34 @@ export function TocDocument(
       className="toc-document"
       data-current={isCurrent}
     >
-      <Button
-        ref={headerRef}
-        className="header"
-        aria-current={isCurrent || undefined}
-        aria-expanded={isExpanded}
-        aria-controls={isExpanded ? contentId : undefined}
-        onPress={() => toggleTocDocument(document.id)}
-      >
+      <div ref={headerRef} className="header" tabIndex={-1}>
         <IconEntityDocument className="document-icon" aria-hidden="true"/>
-        <span className="document-title">{document.label}</span>
-        <ExpandCollapseIcon isExpanded={isExpanded} className="disclosure-icon"/>
+        <Button
+          className="document-title"
+          aria-current={isCurrent || undefined}
+          onPress={() => {
+            setSelectedDocument(document.id);
+            setSelectedCanvas(document.scans[0].canvasId, 'external');
+          }}
+        >
+          {document.label}
+        </Button>
+        <Button
+          className="document-toggle"
+          aria-label={`${isExpanded ? 'Collapse' : 'Expand'} details for ${document.label}`}
+          aria-expanded={isExpanded}
+          aria-controls={isExpanded ? contentId : undefined}
+          onPress={() => toggleTocDocument(document.id)}
+        >
+          <ExpandCollapseIcon isExpanded={isExpanded} className="disclosure-icon"/>
+        </Button>
         <small>
           {isCurrent && 'Current document · '}
           {document.scans.length} scan{document.scans.length === 1 ? '' : 's'}:
           {' '}{firstScanNumber}
           {firstScanNumber !== lastScanNumber && `–${lastScanNumber}`}
         </small>
-      </Button>
+      </div>
 
       {isExpanded && (
         <div id={contentId}>
