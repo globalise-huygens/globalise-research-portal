@@ -11,7 +11,7 @@ body {
     overflow: hidden;
 }
 
-.site-content:has(> :is(.page-loading, .object-card-page)) {
+.site-content:has(> :is(.page-loading, .object-card-page, .catalog-overview, .collection-page)) {
   display: flex;
   flex-direction: column;
 

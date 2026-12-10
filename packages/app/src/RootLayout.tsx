@@ -15,7 +15,7 @@ export function RootLayout() {
     select: ({ pathname }) => pathname,
   });
   const isHome = pathname === '/';
-  const isViewer = pathname.startsWith(`/${handle}/inventory:`);
+  const isRecordPage = pathname.startsWith(`/${handle}/`);
 
   return (
     <QueryClientProvider client={router.options.context.queryClient}>
@@ -25,7 +25,7 @@ export function RootLayout() {
           <Toasts/>
           <div className='site-content'>
             <Outlet/>
-            {!isViewer && <SiteFooter compact={!isHome}/>}
+            {!isRecordPage && <SiteFooter compact={!isHome}/>}
           </div>
         </div>
       </RouterProvider>
