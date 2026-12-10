@@ -9,6 +9,7 @@ import { getEntityPreviewData } from './getEntityPreviewData';
 import { getEventPreviewData } from './getEventPreviewData';
 import {
   getEquivalentTarget,
+  getUnresolvedMgenreLabel,
   getInternalConceptUri,
   getLinkedObjectCardHref,
   getMentionHref,
@@ -196,7 +197,7 @@ describe('manifest place previews', () => {
     expect(data.title).toBe('Bantam');
     expect(data.openFullCardHref).toBeUndefined();
     expect(data.description).toBeUndefined();
-    expect(data.properties?.map(({ label }) => label)).toEqual(['Type', 'Classified by']);
+    expect(data.properties?.map(({ label }) => label)).toEqual(['Type', 'Recognised as']);
   });
 
   it('retains the mention and object link when linked details cannot be loaded', () => {
@@ -232,6 +233,44 @@ describe('recorded equivalent targets', () => {
     })).toEqual(target);
   });
 
+  describe('disambiguation previews', () => {
+    it('adds a note when disambiguation metadata has no resolved target', () => {
+      const body = createBody(`${idBase}/annotations:entities#1`);
+      const subject = {
+        ...body.has_appellative_subject!,
+        is_similarity_subject_of: [{
+          type: 'SimilarityStatus',
+          ascribes_similarity_relation: 'la:equivalent',
+          assigned_by: {
+            type: 'AttributeAssignment',
+            referred_to_by: [{
+              type: 'LinguisticObject',
+              content: 'Matched using nlp-entity-linking (disambiguation=disambiguation:Reael, ner_tag=PER_NAME, similarity=0.824005767276351, mgenre_label=Laurens Reael (Person), match=fuzzy)',
+            }],
+          },
+        }],
+      };
+      body.has_appellative_subject = subject;
+      const annotation: Annotation<EntityBody> = {
+        id: 'annotation', type: 'Annotation', body: [body], target: [],
+      };
+
+      const data = getEntityPreviewData(annotation);
+
+      expect(getUnresolvedMgenreLabel(subject)).toBe('Laurens Reael (Person)');
+      expect(data.note).toBeDefined();
+      expect(data.properties?.some(({ label }) => label === 'Linked to')).toBe(false);
+      const card = renderToStaticMarkup(createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(EntityPreviewCard, { data }),
+      ));
+      expect(card).toContain('class="disambiguation-icon"');
+      expect(card).toContain('This mention could not be linked because multiple candidates were found for <em>Laurens Reael (Person)</em>.');
+      expect(card).not.toContain('href="/search');
+    });
+  });
+
   describe('manifest NER classification preview', () => {
     const uri = `${idBase}/thesaurus:per_name`;
 
@@ -242,7 +281,7 @@ describe('recorded equivalent targets', () => {
       const client = new QueryClient();
       client.setQueryData(['entity-resource', uri], resource);
       const classifiedBy = getEntityPreviewData(annotation).properties
-        ?.find((property) => property.label === 'Classified by')?.value;
+        ?.find((property) => property.label === 'Recognised as')?.value;
       return renderToStaticMarkup(createElement(QueryClientProvider, { client }, classifiedBy));
     }
 

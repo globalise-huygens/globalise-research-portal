@@ -134,6 +134,11 @@
             max-width: 45rem;
             margin-inline: auto;
         }
+
+        .section-overview:not(:has(> .section-card)) {
+            max-width: 45rem;
+            margin-inline: auto;
+        }
     }
 
     &[data-layout="guide"] {
@@ -232,6 +237,12 @@
             margin-block: 2rem 1.5rem;
             border-bottom: 1px solid var(--color-neutral-200);
             padding-bottom: 1rem;
+        }
+
+        > h2:has(+ p) {
+            width: 100%;
+            max-width: 45rem;
+            justify-self: center;
         }
 
         .section-card {
@@ -412,5 +423,16 @@
 
     ::highlight(content-query) {
         background-color: color-mix(in srgb, var(--color-search-hit) 50%, transparent);
+    }
+}
+
+.content-page, .blog-post {
+    .prose video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        margin-block: 2rem 1rem;
+        background: var(--brand-black);
+        object-fit: contain;
     }
 }

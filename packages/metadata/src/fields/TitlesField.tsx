@@ -4,7 +4,7 @@ import type { FieldProps } from './FieldProps';
 
 export function TitlesField({
   url,
-  label = 'Title(s)',
+  label = 'Title',
   fallback,
   path = ['title', 'content'],
 }: FieldProps) {

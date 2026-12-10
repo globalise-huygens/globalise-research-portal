@@ -1,4 +1,4 @@
-import { IconArrowTopRight, IconCopy } from '../icons';
+import { IconArrowTopRight, IconCopy, IconQuestionMark } from '../icons';
 import { cn, copyMessages, copyToClipboard } from '../../lib';
 import * as React from 'react';
 import { Popover } from './Popover';
@@ -22,6 +22,7 @@ export type EntityPreviewCardData = {
   openFullCardLabel?: string;
   openFullCardHref?: string;
   openFullCardExternal?: boolean;
+  note?: React.ReactNode;
   copyLink?: { href: string; label: string };
 };
 
@@ -72,7 +73,7 @@ function getAutomationBadges(
 function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
   const [copyMessage, setCopyMessage] = React.useState('');
   const automationBadges = getAutomationBadges(data.badges);
-  const openFullCardLabel = data.openFullCardLabel ?? 'Open full object card';
+  const openFullCardLabel = data.openFullCardLabel ?? 'Open full record';
   const categoryLabel = getEntityTypeLabel(data.type);
   let title = data.title;
   if (data.openFullCardHref) {
@@ -167,11 +168,21 @@ function EntityPreviewCard({ data, className }: EntityPreviewCardProps) {
               <IconArrowTopRight aria-hidden="true" className="icon-action-icon" />
             </a>
           )}
+          {!data.openFullCardHref && data.note && (
+            <span className="disambiguation-icon" aria-hidden="true">
+              <IconQuestionMark className="icon-action-icon" />
+            </span>
+          )}
         </div>
       </div>
 
       {copyMessage && <span role="status" className="copy-message">{copyMessage}</span>}
       {data.description && <p className="description">{data.description}</p>}
+      {data.note && (
+        <p className="note">
+          <span>{data.note}</span>
+        </p>
+      )}
       {(data.properties?.length ?? 0) > 0 && (
         <dl className="properties">
           {data.properties?.map((property) => (

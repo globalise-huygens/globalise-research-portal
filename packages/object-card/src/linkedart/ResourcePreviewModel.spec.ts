@@ -1,8 +1,13 @@
+import * as common from '@globalise/common';
+import { loadObjectCard } from '../CardSlice';
+import { loadingRecordLabel, ObjectCardView } from '../ObjectCardView';
+import { useObjectCardStore } from '../ObjectCardStore';
+import { emptyCardState } from '../CardState';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EntityPreviewCard } from '@globalise/design';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handle, idBase } from '@globalise/common/uri';
 import type { LinkedArtNode } from '@globalise/common';
 import { isInternalUri } from '@globalise/common/uri';
@@ -161,6 +166,15 @@ describe('getResourcePreview', () => {
 
     await expect(fetchEntityResource(uri)).resolves.toMatchObject({ id: uri });
     expect(fetch).toHaveBeenCalledWith(`${uri}.json`, expect.any(Object));
+  });
+
+  it('does not fetch external relation URIs', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+
+    await expect(fetchEntityResource('http://vocab.getty.edu/aat/300026685')).resolves.toBeUndefined();
+    await expect(fetchEntityResource('https://example.org/thing')).resolves.toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
@@ -383,4 +397,92 @@ describe('conversion card', () => {
     expect(html).toContain('1692-01-01');
     expect(html).toContain('1693-01-01');
   });
+});
+
+describe('record card loading', () => {
+  function deferred() {
+    let resolve!: (value: unknown) => void;
+    let reject!: (error: Error) => void;
+    const promise = new Promise<unknown>((yes, no) => {
+      resolve = yes;
+      reject = no;
+    });
+    return { promise, resolve, reject };
+  }
+  const uri = (name: string) => `${canonicalBase}/person:${name}`;
+  const entity = (name: string) => ({ id: uri(name), type: 'Person', _label: name });
+
+  beforeEach(() => {
+    vi.spyOn(common, 'fetchJson').mockReset();
+    useObjectCardStore.setState({ cardState: { ...emptyCardState } });
+  });
+
+  it('hides the previous ready card while another record loads', async () => {
+    vi.mocked(common.fetchJson).mockResolvedValueOnce(entity('A'));
+    await loadObjectCard(uri('A'));
+    const pending = deferred();
+    vi.mocked(common.fetchJson).mockReturnValueOnce(pending.promise);
+    const loading = loadObjectCard(uri('B'));
+    expect(useObjectCardStore.getState().cardState).toMatchObject({
+      uri: uri('B'), isLoading: true, isReady: false, type: null,
+    });
+    pending.resolve(entity('B'));
+    await loading;
+  });
+
+  it('ignores a late response from an earlier request', async () => {
+    const first = deferred();
+    vi.mocked(common.fetchJson)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(entity('B'));
+    const old = loadObjectCard(uri('A'));
+    await loadObjectCard(uri('B'));
+    first.resolve(entity('A'));
+    await old;
+    expect(useObjectCardStore.getState().entityState.uri).toBe(uri('B'));
+    expect(useObjectCardStore.getState().cardState.uri).toBe(uri('B'));
+  });
+
+  it('ignores a late failure from an earlier request', async () => {
+    const first = deferred();
+    vi.mocked(common.fetchJson)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(entity('B'));
+    const old = loadObjectCard(uri('A'));
+    await loadObjectCard(uri('B'));
+    first.reject(new Error('Old failure'));
+    await old;
+    expect(useObjectCardStore.getState().cardState).toMatchObject({
+      uri: uri('B'), isReady: true, error: null,
+    });
+  });
+
+  it('shows loading before the route’s loading effect runs', async () => {
+    vi.mocked(common.fetchJson).mockResolvedValueOnce(entity('A'));
+    await loadObjectCard(uri('A'));
+    const markup = renderToStaticMarkup(
+      createElement(ObjectCardView, { uri: uri('B') }),
+    );
+    expect(markup).toContain(loadingRecordLabel);
+    expect(markup).not.toContain('Error:');
+  });
+
+  it('ignores a late concept response after an entity has loaded', async () => {
+    const first = deferred();
+    const conceptUri = 'https://id.globalise.nl/hdl:20.500.14722/thesaurus:old';
+    const previousConcept = useObjectCardStore.getState().skosConceptState;
+    vi.mocked(common.fetchJson)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(entity('B'));
+    const old = loadObjectCard(conceptUri);
+    await loadObjectCard(uri('B'));
+    first.resolve({ id: conceptUri, type: 'skos:Concept', prefLabel: [] });
+    await old;
+    expect(useObjectCardStore.getState().skosConceptState).toBe(previousConcept);
+    expect(useObjectCardStore.getState().cardState).toMatchObject({
+      uri: uri('B'), type: 'entity',
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
 });

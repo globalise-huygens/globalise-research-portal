@@ -10,7 +10,9 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   label: 'Documents',
   icon: 'document',
   esIndex: 'documents',
-  compile: (query) => parseQuery(query),
+  // TODO: once documents index is updated, remove line:
+  // esIndex: 'annotated-documents.2026.12.09',
+  compile: (query, queryExpansions) => parseQuery(query, queryExpansions),
   hierarchyFacets: hierarchyFacets,
   rangeFacets: rangeFacets,
   source: [
@@ -20,6 +22,9 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
     'archiveDescription',
     'title',
     'settlement',
+    'dateBegin',
+    'dateEnd',
+    // TODO: once documents index is updated, remove:
     'startDate',
     'endDate',
   ],

@@ -67,10 +67,10 @@ export function ManifestTranscriptionControls() {
         selectedKeys={[transcriptionMode]}
         size="compact"
       >
-        <Tooltip label="Line by line transcription">
+        <Tooltip label="Text line by line, easy to read">
           <Toggle
             id="line-by-line"
-            aria-label="Line by line transcription"
+            aria-label="Line by line"
             className="transcription-mode-item"
             icon={
               <IconTranscriptionNormalised className="transcription-mode-icon" />
@@ -79,11 +79,11 @@ export function ManifestTranscriptionControls() {
             size="compact"
           />
         </Tooltip>
-        <Tooltip label="Diplomatic transcription">
+        <Tooltip label="Text placed as on the page">
           <Toggle
             id="diplomatic"
             data-test="show-diplomatic-view"
-            aria-label="Diplomatic transcription"
+            aria-label="Page layout"
             className="transcription-mode-item"
             icon={
               <IconTranscriptionDiplomatic className="transcription-mode-icon" />
@@ -108,7 +108,7 @@ export function ManifestTranscriptionControls() {
       <div className="zoom-controls">
         <TooltipIconButton
           aria-label="Zoom out transcription"
-          tooltip="Decrease transcription size"
+          tooltip="Smaller text"
           icon={<IconZoomOut />}
           onPress={() => applyZoomPercent(transcriptionScale - 10)}
           size="compact"
@@ -143,7 +143,7 @@ export function ManifestTranscriptionControls() {
         </label>
         <TooltipIconButton
           aria-label="Zoom in transcription"
-          tooltip="Increase transcription size"
+          tooltip="Larger text"
           icon={<IconZoomIn />}
           onPress={() => applyZoomPercent(transcriptionScale + 10)}
           size="compact"
@@ -156,7 +156,7 @@ export function ManifestTranscriptionControls() {
       <TooltipIconButton
         aria-label="Reset transcription zoom"
         className="zoom-action"
-        tooltip="Reset transcription size to 100%"
+        tooltip="Reset text size"
         icon={<IconReset />}
         onPress={() => applyZoomPercent(100)}
         size="compact"

@@ -1,5 +1,4 @@
 import { cardGlanceColors } from './cardColors';
-import './Home.css';
 import {
   CardFeatured,
   CardGlance,
