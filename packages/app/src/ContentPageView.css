@@ -134,6 +134,11 @@
             max-width: 45rem;
             margin-inline: auto;
         }
+
+        .section-overview:not(:has(> .section-card)) {
+            max-width: 45rem;
+            margin-inline: auto;
+        }
     }
 
     &[data-layout="guide"] {
@@ -232,6 +237,12 @@
             margin-block: 2rem 1.5rem;
             border-bottom: 1px solid var(--color-neutral-200);
             padding-bottom: 1rem;
+        }
+
+        > h2:has(+ p) {
+            width: 100%;
+            max-width: 45rem;
+            justify-self: center;
         }
 
         .section-card {
