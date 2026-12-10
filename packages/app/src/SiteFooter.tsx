@@ -1,4 +1,3 @@
-import './SiteFooter.css';
 import { toContentHref, toHref } from '@globalise/router';
 import { useQuery } from '@tanstack/react-query';
 import { contentIndexOptions } from './contentIndexOptions.ts';

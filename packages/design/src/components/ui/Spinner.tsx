@@ -21,3 +21,10 @@ export function Spinner({ label, className }: SpinnerProps) {
     </span>
   );
 }
+
+export function PageLoading({ label = 'Loading…' }: { label?: string }) {
+  return <div className="page-loading" role="status">
+    <Spinner/>
+    <span>{label}</span>
+  </div>;
+}
