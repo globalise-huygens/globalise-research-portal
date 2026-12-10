@@ -1,6 +1,6 @@
 {
   "name": "globalise-research-portal",
-  "version": "v1.0.0e",
+  "version": "1.0.0-e",
   "private": true,
   "workspaces": [
     "packages/*"
