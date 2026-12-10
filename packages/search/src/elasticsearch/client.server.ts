@@ -1,6 +1,6 @@
 import { Client } from '@elastic/elasticsearch';
 
-const url = 'https://search.globalise.nl';
+const url = process.env.GLOBALISE_ELASTICSEARCH_URL ?? 'https://search.globalise.nl';
 
 const elastic = new Client({
   node: url,

@@ -2,7 +2,23 @@ import { expect, type Page, test as it } from '@playwright/test';
 
 const describe = it.describe;
 
+const isRecording = process.env.E2E_MOCK_MODE === 'record';
+
 describe('search to viewer', () => {
+  it.beforeEach(async ({ page }, testInfo) => {
+    // Browser requests to other hosts, one HAR file per test:
+    // 1. E2E_MOCK_MODE=record: Save responses to the HAR file
+    // 2. Otherwise: Serve responses from the HAR file, abort unrecorded requests
+    await page.routeFromHAR(`${import.meta.dirname}/../fixtures/browser/${testInfo.title.replaceAll(' ', '-')}.har`, {
+      url: /^https:\/\//,
+      update: isRecording,
+      updateContent: 'attach',
+      notFound: 'abort',
+    });
+    // Scan images: skip, the tests only check scan labels, text and hits
+    await page.route('**/*', (route) => route.request().resourceType() === 'image' ? route.abort() : route.fallback());
+  });
+
   it('opens the first snippet on scan with hit highlighted', async ({ page }) => {
     const activeHit = page.locator('span.active-hit').first();
 
@@ -43,7 +59,7 @@ async function openFirstSnippetOfPaard(page: Page) {
   const searchField = page.getByTestId('search-field').getByRole('textbox');
   const firstSnippet = page.getByTestId('snippet').first();
   const facsimileLabels = page.getByTestId('facsimile-labels');
-  const scan601 = facsimileLabels.getByTestId('scan-label').filter({ hasText: 'Scan601' });
+  const hitScan = facsimileLabels.getByTestId('scan-label').filter({ hasText: 'Scan791' });
 
   await page.goto('/search');
   await searchField.fill('paard');
@@ -52,7 +68,7 @@ async function openFirstSnippetOfPaard(page: Page) {
 
   await firstSnippet.click();
 
-  await expect(page).toHaveURL(/inventory:10962\/0601/);
-  await expect(scan601).toBeVisible();
-  await expect(scan601).toHaveAttribute('aria-current', 'true');
+  await expect(page).toHaveURL(/inventory:1100\/0770/);
+  await expect(hitScan).toBeVisible();
+  await expect(hitScan).toHaveAttribute('aria-current', 'true');
 }

@@ -1,0 +1,24 @@
+{
+  "@context" : "http://iiif.io/api/image/3/context.json",
+  "protocol" : "http://iiif.io/api/image",
+  "width" : 3015,
+  "height" : 4156,
+  "sizes" : [
+     { "width" : 94, "height" : 129 },
+     { "width" : 188, "height" : 259 },
+     { "width" : 376, "height" : 519 },
+     { "width" : 753, "height" : 1039 },
+     { "width" : 1507, "height" : 2078 }
+  ],
+  "tiles" : [
+     { "width" : 256, "height" : 256, "scaleFactors" : [ 1, 2, 4, 8, 16, 32 ] }
+  ],
+  "id" : "https://service.archief.nl/iip/iipsrv?IIIF=/59/0e/1f/fa/c2/9f/4b/f2/9c/aa/6d/08/3b/48/97/25/8d6e3b2d-6735-4784-b620-b4e044143352.jp2",
+  "type": "ImageService3",
+  "profile" : "level2",
+  "maxWidth" : 5000,
+  "maxHeight" : 5000,
+  "extraQualities": ["color","gray","bitonal"],
+  "extraFormats": ["tif","webp"],
+  "extraFeatures": ["regionByPct","sizeByPct","sizeByConfinedWh","sizeUpscaling","rotationBy90s","mirroring"]
+}

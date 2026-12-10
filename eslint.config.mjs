@@ -102,6 +102,27 @@ export default tseslint.config(
   },
 
   {
+    // Allow *Variants functions, helpers and hooks next to components (editing these files reloads the page instead of hot-swapping)
+    files: [
+      'packages/design/src/components/ui/Button.tsx',
+      'packages/design/src/components/ui/CardBase.tsx',
+      'packages/design/src/components/ui/CardGlance.tsx',
+      'packages/design/src/components/ui/Container.tsx',
+      'packages/design/src/components/ui/Divider.tsx',
+      'packages/design/src/components/ui/EntityIcon.tsx',
+      'packages/design/src/components/ui/EntityTag.tsx',
+      'packages/design/src/components/ui/ObjectCard.tsx',
+      'packages/design/src/components/ui/SearchBar.tsx',
+      'packages/design/src/components/ui/Section.tsx',
+      'packages/design/src/components/ui/Typography.tsx',
+      'packages/search/src/queryExpansion/TermSelectionProvider.tsx',
+    ],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+
+  {
     files: [
       'packages/app/**/*.{ts,tsx}',
     ],

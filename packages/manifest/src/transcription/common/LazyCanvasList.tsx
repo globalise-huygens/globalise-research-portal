@@ -38,7 +38,7 @@ export function LazyCanvasList({
   const scrollerRef = useRef<HTMLElement | null>(null);
 
 
-  useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource]);
+  useEffect(scrollToSelectedCanvas, [selectedCanvasId, selectedCanvasSource, canvasIds]);
   const scrollToActiveHit = useScrollToActiveHit(virtuosoRef, scrollerRef);
 
   function scrollToSelectedCanvas() {

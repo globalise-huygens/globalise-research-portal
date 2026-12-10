@@ -1,0 +1,188 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/autocomplete/_search",
+    "body": "{\"suggest\":{\"suggest\":{\"prefix\":\"paard\",\"completion\":{\"field\":\"labels\",\"size\":50}}}}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 1,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 0,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    },
+    "suggest": {
+      "suggest": [
+        {
+          "text": "paard",
+          "offset": 0,
+          "length": 5,
+          "options": [
+            {
+              "text": "Paardeberg",
+              "_index": "autocomplete",
+              "_id": "place:GLOB3_4498",
+              "_score": 1,
+              "_source": {
+                "type": "Place",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB3_4498",
+                "preferredLabel": "Paardeberg",
+                "labels": [
+                  "Paardeberg",
+                  "Paarden Eijland"
+                ]
+              }
+            },
+            {
+              "text": "paard",
+              "_index": "autocomplete",
+              "_id": "thesaurus:23d0d70b-218e-4934-8fae-94d33812d84f",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:23d0d70b-218e-4934-8fae-94d33812d84f",
+                "preferredLabel": "horse",
+                "labels": [
+                  "hengst",
+                  "horse",
+                  "merrie",
+                  "paard",
+                  "paarden",
+                  "ruin",
+                  "veulen"
+                ]
+              }
+            },
+            {
+              "text": "paardenborstel",
+              "_index": "autocomplete",
+              "_id": "thesaurus:3631ad1e-15d0-4dbc-bc09-e5a6fa1885a2",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:3631ad1e-15d0-4dbc-bc09-e5a6fa1885a2",
+                "preferredLabel": "paardenborstel",
+                "labels": [
+                  "paardenborstel"
+                ]
+              }
+            },
+            {
+              "text": "paardenhaar",
+              "_index": "autocomplete",
+              "_id": "thesaurus:bc354e7b-10ca-41af-8af1-d85c2087527a",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:bc354e7b-10ca-41af-8af1-d85c2087527a",
+                "preferredLabel": "horsehair",
+                "labels": [
+                  "horsehair",
+                  "paardenhaar"
+                ]
+              }
+            },
+            {
+              "text": "paardenkleed",
+              "_index": "autocomplete",
+              "_id": "thesaurus:ea2f0cd8-d189-4530-bbc5-8ffc033d4f78",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:ea2f0cd8-d189-4530-bbc5-8ffc033d4f78",
+                "preferredLabel": "paardenkleed",
+                "labels": [
+                  "paardenkleed"
+                ]
+              }
+            },
+            {
+              "text": "paardenleer",
+              "_index": "autocomplete",
+              "_id": "thesaurus:38d17c6b-bb01-4853-9309-42039477f5e5",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:38d17c6b-bb01-4853-9309-42039477f5e5",
+                "preferredLabel": "paardenleer",
+                "labels": [
+                  "paardenleer"
+                ]
+              }
+            },
+            {
+              "text": "paardenlijn",
+              "_index": "autocomplete",
+              "_id": "thesaurus:3f9ef3cb-f863-4cb1-a519-8654dd0b1d34",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:3f9ef3cb-f863-4cb1-a519-8654dd0b1d34",
+                "preferredLabel": "horse towline",
+                "labels": [
+                  "greling",
+                  "horse towline",
+                  "paardenlijn"
+                ]
+              }
+            },
+            {
+              "text": "paardenstang",
+              "_index": "autocomplete",
+              "_id": "thesaurus:b19baf3b-1487-4ba0-86ba-ebacd03d9744",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:b19baf3b-1487-4ba0-86ba-ebacd03d9744",
+                "preferredLabel": "paardenstang",
+                "labels": [
+                  "paardenstang"
+                ]
+              }
+            },
+            {
+              "text": "paardentoom",
+              "_index": "autocomplete",
+              "_id": "thesaurus:3ddbb889-ad28-4fce-9c88-dff0e9846bc8",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:3ddbb889-ad28-4fce-9c88-dff0e9846bc8",
+                "preferredLabel": "paardentoom",
+                "labels": [
+                  "paardentoom"
+                ]
+              }
+            },
+            {
+              "text": "paardentuig",
+              "_index": "autocomplete",
+              "_id": "thesaurus:d3aa80e8-3df9-4d5d-ac2d-721317da6313",
+              "_score": 1,
+              "_source": {
+                "type": "Concept",
+                "identifier": "https://id.globalise.nl/hdl:20.500.14722/thesaurus:d3aa80e8-3df9-4d5d-ac2d-721317da6313",
+                "preferredLabel": "paardentuig",
+                "labels": [
+                  "paardentuig"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

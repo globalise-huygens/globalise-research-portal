@@ -1,0 +1,248 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/documents/_search",
+    "body": "{\"from\":0,\"size\":10,\"highlight\":{\"fields\":{\"annotatedText\":{\"type\":\"annotated\",\"number_of_fragments\":3}}},\"_source\":[\"identifier\",\"name\",\"scanCount\",\"archiveDescription\",\"title\",\"settlement\",\"startDate\",\"endDate\"],\"query\":{\"bool\":{\"must\":{\"bool\":{\"should\":[{\"match\":{\"annotatedText\":{\"query\":\"paard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"Paard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paard'\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paard-\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paarde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paarden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paardn\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paards\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paardt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paart\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerd\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerdt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerts\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"parde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"part\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerd\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerds\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerdt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peirt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"perde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"perden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pèèrd\"}}}],\"minimum_should_match\":1}}}}}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 22,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 10000,
+        "relation": "gte"
+      },
+      "max_score": 73.77518,
+      "hits": [
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1100_0770-0807",
+          "_score": 73.77518,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1100_0770-0807",
+            "name": "NL-HaNA_1.04.02_1100_0770-0807",
+            "title": "Reeckeninge van den ambassadeur Jan Smidt van 1628 tot 1629.",
+            "settlement": "Perzië",
+            "scanCount": 38,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1100 1631 RR. Tweede boek 1631",
+            "startDate": "1628-01-01",
+            "endDate": "1629-12-31"
+          },
+          "highlight": {
+            "annotatedText": [
+              "Aan [Stephano](type%3APerson) voor [goutdraat](type%3ADimension) is [zyde](type%3ADimension) do. aan t' laeten van een [paart](_hit_term=paart&type%3ADimension) do. aan [Voeder](type%3ADimension) tot de [Paarden](_hit_term=paarden&type%3ADimension) aan",
+              "Aan Eeten voor de [Paarden](_hit_term=paarden&type%3ADimension) d. Aan een [paerde](_hit_term=paerde&type%3ADimension) [knecht](type%3APerson) Transportere op dand [Zyde](type%3ADimension) M.",
+              "Aan die het [Conincx](type%3APerson&personId%3A618bf7d7-d0fa-4ed5-894b-2fff9ba41e1a) [paart](_hit_term=paart&type%3ADimension) [thuys brochten](type%3AVoyage) [3 do](type%3ATimeSpan). Aan een [paert](_hit_term=paert&type%3ADimension) betaalt [14 do](type%3ATimeSpan)."
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_8366_0271-0277",
+          "_score": 59.28385,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_8366_0271-0277",
+            "name": "NL-HaNA_1.04.02_8366_0271-0277",
+            "title": "Translaat missive van den coning van Siam aan haar edelhedens tot Batavia (ontfangen den 16 Januarij 1695 per de fluijt 't Huijs te Spijck).",
+            "settlement": "Siam",
+            "scanCount": 7,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/E INGEKOMEN STUKKEN VAN GOUVERNEUR-GENERAAL EN RADEN BIJ DE HEREN XVII EN DE KAMER ZEELAND • Deel II/E.5 Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden van de kantoren in Indië • Deel II/E.5.12 Palembang • div.nrs. Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden uit Palembang. Met bijlagen • 8366 Sumatra's Westkust, 1695 jan. 7 - dec. 5; Japan, 1694 nov. 26 - 1695 okt. 27; Siam, 1694 nov. 21 - dec. 15; Palembang, 1694 dec. 13 - 1695 nov. 12 1694 - 1695",
+            "startDate": "1694-01-01",
+            "endDate": "1695-01-16"
+          },
+          "highlight": {
+            "annotatedText": [
+              "doen [koopen](type%3APurchase), geen goede [paarden](_hit_term=paarden&type%3ADimension) zoo als wel begeerden, [bekomen](type%3AAcquisition) ten tijde doe ockon, [mangkon asdon](type%3APerson) van",
+              "te [koopen](type%3APurchase), soo ook tot [Chirrebon](type%3APlace&placeId%3AGLOB_593) als [Calaujamat](type%3APlace&placeId%3AGLOB2_1866), heeft hij [dertigh](type%3ADimension) [paarden](_hit_term=paarden&type%3ADimension), die redelijck goet zijn",
+              ", konnende sulcke moedige [paarden](_hit_term=paarden&type%3ADimension) haastigh werden geleert, ten anderen, wanneer ijmand op een [paart](_hit_term=paart&type%3ADimension) [sit](type%3APhysicalLocativeStatus)"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_11011_0371-0384",
+          "_score": 58.81833,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_11011_0371-0384",
+            "name": "NL-HaNA_1.04.02_11011_0371-0384",
+            "title": "[Unknown document, 2 June 1735]",
+            "settlement": "",
+            "scanCount": 14,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/G INGEKOMEN STUKKEN VAN DE KANTOREN IN INDIE BIJ DE HEREN XVII EN DE KAMER ZEELAND • Deel II/G.7 Stukken van de gouverneur en raden van Kaap de Goede Hoop • div.nrs. Kopie-criminele processtukken van de Raad van Justitie van Kaap de Goede Hoop • 11011 1735",
+            "startDate": "1735-06-02",
+            "endDate": "1735-06-02"
+          },
+          "highlight": {
+            "annotatedText": [
+              "omveerwaarop, den ged=e van zijn [paards](_hit_term=paards&type%3ADimension) [afstapte](type%3AInternalChange), en hem [Bouwer](type%3APerson) met voeten [trapte](type%3AInternalChange), en vervolgens met",
+              "[steeg](type%3AVoyage) en gemelde [Bouwer](type%3APerson) voor zijn [paard](_hit_term=paard&type%3ADimension) uijt naar Sluijs [joeg](type%3AVoyage), onder het gedurig slaen met de Sjambok",
+              "en [memorie boekje](type%3AHumanMadeObject) weeder [te](type%3AVoyage) [rug](type%3AVoyage) [te](type%3AVoyage) [moogen](type%3AVoyage) [hebben](type%3AVoyage), welk [paerd](_hit_term=paerd&type%3ADimension) en [menarie](type%3ADimension) [boekje](type%3ADimension) neevens een [Camisool](type%3ADimension),"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_9437_0221-0234",
+          "_score": 57.17208,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_9437_0221-0234",
+            "name": "NL-HaNA_1.04.02_9437_0221-0234",
+            "title": "[Advocaat-fiscaal van India mr. Willem Cras contra Jacdier van Boina; Raad van Justitie, Batavia, 1752]",
+            "settlement": "Batavia",
+            "scanCount": 14,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/F INGEKOMEN STUKKEN VAN DE RAAD VAN JUSTITIE IN BATAVIA BIJ DE HEREN XVII EN DE KAMER ZEELAND • 9331, 9337-9518 Kopie-criminele en -civiele processtukken van de Raad van Justitie in Batavia • 9437 1751 - 1752. Deel V 1751 - 1752",
+            "startDate": "1752-01-01",
+            "endDate": "1752-12-31"
+          },
+          "highlight": {
+            "annotatedText": [
+              ":r [Ta cfdier](type%3APerson) van [amboina](type%3APlace&placeId%3AGLOB2_E_16) [soldaat](type%3APerson&personId%3A16c0ecc0-2b8c-454c-850f-e494d3ca0587) in [dienst](type%3ASocialRelationStatus) der h: [comp: s](type%3AGroup) Heeren gev: over 't [stelen](type%3AMove) [van](type%3AMove) een [paard](_hit_term=paard&type%3ADimension) uyt",
+              ", de woor [Moeidizadij](type%3APerson) heeft [een](type%3ADimension) [pard](_hit_term=pard&type%3ADimension) [gekogt](type%3APurchase), misschien is, dat wel het absente [paard](_hit_term=paard&type%3ADimension); Dat vervolgens",
+              "[paerd](_hit_term=paerd&type%3ADimension) [eijgende](type%3AAcquisition), die als toen dat [paerd](_hit_term=paerd&type%3ADimension) door den [Attestante](type%3APerson) [moli dizadij](type%3APerson) bij zijn hoog Edelhijt doen"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1510_0899-1097",
+          "_score": 55.588608,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1510_0899-1097",
+            "name": "NL-HaNA_1.04.02_1510_0899-1097",
+            "title": "Corte en generale opstel van alle de uijtgifte in de op en aftogt door Bacherus aan 't Mogolse hoff gedaen.",
+            "settlement": "Coromandel",
+            "scanCount": 199,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1510 1693 GGGGG. Tiende boek: commissaris over Noord - Coromandel en extraordinair ambassadeur naar het hof van Golconda, Johannes Bacherus, eerste deel 1693",
+            "startDate": "1693-01-01",
+            "endDate": "1693-12-31"
+          },
+          "highlight": {
+            "annotatedText": [
+              "Eoa — „'t beslaen vande [peerden](_hit_term=peerden&type%3ADimension) in den wegh, en voor [golconda](type%3APlace&placeId%3AGLOB2_965) betaelt. . . . . . . . . „ 1 [1/161](type%3ADimension). 2 1",
+              "April zoo veel bedraegt 't geene dees maend tot onder L hout aen de voorsz: 11 [peerden](_hit_term=peerden) door de [moedij](type%3APerson)",
+              ". . . . . . . . . . . . . . [31.](type%3ATimeSpan) d=o. . . . voor 't beslaen vande [peerden](_hit_term=peerden&type%3ADimension) aen alle de voeten. . . . ."
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_1361_0295-0305",
+          "_score": 53.545418,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_1361_0295-0305",
+            "name": "NL-HaNA_1.04.02_1361_0295-0305",
+            "title": "Schriftelijck relaes van den provisioneel vaendrigh Joannes Maurits van Happel wegens de reijse door hem overlandt met den gouverneur Sire Narra van Padangh nae Sillada gedaen gedateert 7 September 1680.",
+            "settlement": "Sumatra's Westkust",
+            "scanCount": 11,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel I Heren Zeventien en kamer Amsterdam • Deel I/E INGEKOMEN STUKKEN UIT INDIË • Deel I/E.5 Overgekomen brieven en papieren • Deel I/E.5.a Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1056-3986 Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam • 1361 1681 TTTT. Negende boek: Batavia's ingekomen brievenboek, deel III: Ternate, Palembang, Malakka, Sumatra's Westkust, Arakan, Bengalen, Ceylon, Malabar, Surat, Perzië, Kaap de Goede Hoop 1681",
+            "startDate": "1680-09-07",
+            "endDate": "1680-09-07"
+          },
+          "highlight": {
+            "annotatedText": [
+              "te raacken, dit gepasseert sijnde, [quamen](type%3AVoyage) wij aen een hooge steylen bergh, alwaar wij mosten vande [paarden](_hit_term=paarden&type%3ADimension)",
+              "[affstijgen](type%3AProduction), en te voet [gaen](type%3AVoyage), om de [paarden](_hit_term=paarden&type%3ADimension) te [Leijden](type%3AProduction); [Gouverneur](type%3APerson&personId%3A31d45e82-9086-41b6-a3b7-1c35f9d63068) [Sirre narra](type%3APerson)— was d'eerste, en Ick",
+              "aen 't rollen— vanden bergh off, Ick die achter hem was— meende 't [paard](_hit_term=paard&type%3ADimension) te [vatten](type%3AAcquisition), maar door dat [over](type%3ASocialRelationStatus)"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_7779_0283-0287",
+          "_score": 53.321423,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_7779_0283-0287",
+            "name": "NL-HaNA_1.04.02_7779_0283-0287",
+            "title": "Translaat missive van Area Sindouradja aan zijn Ed. den heer gouverneur generael (ontfangen 20 November 1696 per afgesondene).",
+            "settlement": "Java's (Noord-) Oostkust",
+            "scanCount": 5,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/E INGEKOMEN STUKKEN VAN GOUVERNEUR-GENERAAL EN RADEN BIJ DE HEREN XVII EN DE KAMER ZEELAND • Deel II/E.5 Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden van de kantoren in Indië • Deel II/E.5.01 Batavia en omstreken (inclusief Krawang, Tangerang en Tanjungpura) • div.nrs. Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden uit Batavia en omstreken. Met bijlagen • 7779 Tanjunigpura 1696 jan. 18 - dec. 20",
+            "startDate": "1695-01-01",
+            "endDate": "1696-11-20"
+          },
+          "highlight": {
+            "annotatedText": [
+              "aanden [pangeran](type%3APerson&personId%3A75694274-214a-4fff-bcbd-be941f7f9593) [de pattij](type%3APerson) heeft [geschonken](type%3ADeclarativeAcquisition), zijnde sulx de oorsaek, dat den [sousouh.](type%3APerson) niet meer te [paerd](_hit_term=paerd&type%3ADimension)",
+              "Nog make aan zijn Ed. bekent, dat den [sousouh.](type%3APerson) [twee](type%3ADimension) [swarte](type%3ADimension) [paarden](_hit_term=paarden&type%3ADimension) aan zijn Ed. t [schenkt](type%3ADeclarativeAcquisition) versoekende",
+              "ik [gepordonneert](type%3ACorrespondenceEvent) te mogen werden dat ik maer aen zijn Ed. offere [2. rosse](type%3ADimension) [paarden](_hit_term=paarden&type%3ADimension) een [kris](type%3ADimension) met zijn"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_9423_0328-0366",
+          "_score": 52.84641,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_9423_0328-0366",
+            "name": "NL-HaNA_1.04.02_9423_0328-0366",
+            "title": "[Advocaat-fiscaal van India mr. Gualter Zeeman contra Frederik Kalwagen; Raad van Justitie, Batavia, 17 juni 1682]",
+            "settlement": "Batavia",
+            "scanCount": 39,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/F INGEKOMEN STUKKEN VAN DE RAAD VAN JUSTITIE IN BATAVIA BIJ DE HEREN XVII EN DE KAMER ZEELAND • 9331, 9337-9518 Kopie-criminele en -civiele processtukken van de Raad van Justitie in Batavia • 9423 1749. Deel II 1749",
+            "startDate": "1682-06-17",
+            "endDate": "1682-06-17"
+          },
+          "highlight": {
+            "annotatedText": [
+              "bij [Reedt](type%3APhysicalLocativeStatus), en niet [aenleijde](type%3AVoyage), en omtrent twee stor wurp van [de Bruch](type%3APerson) [af](type%3AVoyage) wesende quam gemelte stat „[pert](_hit_term=pert)",
+              "Verclaert nogh hij declarant dat soo als weder aen [noortwijk](type%3APlace&placeId%3AGLOB2_1409) [gecomen](type%3AVoyage) waeren, [stalpert](type%3ADimension) eerst van 't [paert](_hit_term=paert&type%3ADimension)",
+              "sijn [gesprongen](type%3AVoyage), latende hij [kalwagen](type%3ADimension) sijn [peert](_hit_term=peert) soo los [loopen](type%3ADestruction) en hij declarant besig sijnde om het"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_7675_0081-0083",
+          "_score": 51.01848,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_7675_0081-0083",
+            "name": "NL-HaNA_1.04.02_7675_0081-0083",
+            "title": "Copia briefje van den gesaghebber Arnoldus van Tets en den raad tot Bantam aan den resident tot Cheribon in dato 17 April 1722 nevens den translaat Javaanse boodschap of onderrigting van den Sulthan over het schrijvens naar Cheribon (ontvangen 29 April 1722).",
+            "settlement": "Bantam",
+            "scanCount": 3,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/E INGEKOMEN STUKKEN VAN GOUVERNEUR-GENERAAL EN RADEN BIJ DE HEREN XVII EN DE KAMER ZEELAND • Deel II/E.5 Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden van de kantoren in Indië • Deel II/E.5.02 Bantam • div.nrs. Kopie-missiven en -rapporten ingekomen bij gouverneur-generaal en raden uit Bantam. Met bijlagen • 7675 1722 mrt. 25 - 1723 mrt. 10 1722 - 1723",
+            "startDate": "1722-04-17",
+            "endDate": "1722-04-17"
+          },
+          "highlight": {
+            "annotatedText": [
+              "Hoe aangenaam sijn [bantamse](type%3APersistentItem&type%3APlace&placeId%3AGLOB2_899) [maijesteijt](type%3APerson) het in dato [26: 9ber: a=o pass=o](type%3ATimeSpan) door VE: [gesondene](type%3AMove) [paart](_hit_term=paart&type%3ADimension) hem",
+              "[translaat](type%3AHumanMadeObject) van seer veel inkoop, om te dienen tot recompens van't [gesondene](type%3AMove) en nog verwagt werdende [paart](_hit_term=paart&type%3ADimension)",
+              "dat sijn E: geliefde een [brief](type%3AHumanMadeObject) te [senden](type%3ADeclarativeAcquisition) aan den [resid:t](type%3APerson&personId%3Ae1881ca2-a3c0-476d-8dd3-79a81123cc8a) van [cherobon](type%3APlace&placeId%3AGLOB_593), die aan sijn [maij](type%3APerson)=t [J=](type%3ATimeSpan)o een [paard](_hit_term=paard&type%3ADimension)"
+            ]
+          }
+        },
+        {
+          "_index": "annotated-documents.2026.11.05",
+          "_id": "NL-HaNA_1.04.02_10942_0715-0728",
+          "_score": 50.56051,
+          "_source": {
+            "identifier": "NL-HaNA_1.04.02_10942_0715-0728",
+            "name": "NL-HaNA_1.04.02_10942_0715-0728",
+            "title": "[Unknown document, Cape of Good Hope, 6 May 1743]",
+            "settlement": "Goede Hoop",
+            "scanCount": 14,
+            "archiveDescription": "NL-HaNA 1.04.02 • Deel II Kamer Zeeland • Deel II/G INGEKOMEN STUKKEN VAN DE KANTOREN IN INDIE BIJ DE HEREN XVII EN DE KAMER ZEELAND • Deel II/G.7 Stukken van de gouverneur en raden van Kaap de Goede Hoop • 10474, 10917-10991 Kopie-criminele rollen van de Raad van Justitie van Kaap de Goede Hoop • 10942 1743. Met processtukken 1743",
+            "startDate": "1743-05-06",
+            "endDate": "1743-05-06"
+          },
+          "highlight": {
+            "annotatedText": [
+              "agtermiddags de klokke omtrent vier uuren hij Comp: met zijn [vaders](type%3APerson) [knegt](type%3APerson) gen„t [Theodous Teeling](type%3APerson) te [paart](_hit_term=paart)",
+              "[gelaste](type%3ACorrespondenceEvent) aan dien [Iongen](type%3APerson) dat hij voor 't [paard](_hit_term=paard) zoude [uijt](type%3APhysicalLocativeStatus) [Lopen](type%3AVoyage) gelijk dien [Iongen](type%3APerson) sulx ook deede als",
+              "niet meer off hij vervolgens niet wederom voor 't [paard](_hit_term=paard) [lopen](type%3AVoyage) en is op de te [paard](_hit_term=paard) is [geklommen](type%3APhysicalLocativeStatus), en"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

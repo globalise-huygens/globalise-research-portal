@@ -1,0 +1,794 @@
+{
+  "@context": [
+    "https://iiif.io/api/presentation/3/context.json",
+    "https://id.globalise.nl/hdl:20.500.14722/contexts/globalise.json"
+  ],
+  "id": "https://id.globalise.nl/hdl:20.500.14722/inventory:1100",
+  "type": "CuratedHolding",
+  "_label": "Inventory 1100",
+  "classified_as": [
+    {
+      "id": "http://vocab.getty.edu/aat/300027046",
+      "type": "Type",
+      "_label": "File unit"
+    }
+  ],
+  "identified_by": [
+    {
+      "type": "Identifier",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300312355",
+          "type": "Type",
+          "_label": "Accession number"
+        }
+      ],
+      "content": "1100"
+    },
+    {
+      "type": "Identifier",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300445023",
+          "type": "Type",
+          "_label": "Entry number"
+        }
+      ],
+      "content": "b4c12b08-165c-4f1a-8524-df1b5fb730a2"
+    }
+  ],
+  "title": [
+    {
+      "type": "Title",
+      "content": "1631 RR. Tweede boek 1631"
+    }
+  ],
+  "produced_by": {
+    "type": "Production",
+    "took_place_at": [
+      {
+        "type": "Place",
+        "_label": "Ambon",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB_129_HUM_1",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Ambon"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Batavia",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_894_HUM_1",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Batavia"
+          },
+          {
+            "type": "Name",
+            "content": "Batavia ressort"
+          },
+          {
+            "type": "Name",
+            "content": "Batavia, Hoge Raad van Justitie"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Coromandel",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB_40",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Coromandel"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Surat",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB_437",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Surat"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Perzië",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB_661",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Perzië"
+          },
+          {
+            "type": "Name",
+            "content": "Perzïe"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Banda",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB3_190_HUM_1",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Banda"
+          }
+        ]
+      },
+      {
+        "type": "Place",
+        "_label": "Ternate",
+        "id": "https://id.globalise.nl/hdl:20.500.14722/place:GLOB2_900_HUM_3",
+        "identified_by": [
+          {
+            "type": "Name",
+            "content": "Ternate"
+          }
+        ]
+      }
+    ],
+    "timespan": {
+      "type": "TimeSpan",
+      "begin_of_the_begin": "1631-01-01T00:00:00",
+      "end_of_the_end": "1631-12-31T23:59:59"
+    }
+  },
+  "member_of": [
+    {
+      "type": "Set",
+      "_label": "1056-3986 - Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam",
+      "member_of": {
+        "type": "Set",
+        "_label": "Deel-I-E.5.a - Overgekomen brieven en papieren uit Indië aan de Heren XVII en de kamer Amsterdam",
+        "member_of": {
+          "type": "Set",
+          "_label": "Deel-I-E.5 - Overgekomen brieven en papieren",
+          "member_of": {
+            "type": "Set",
+            "_label": "Deel-I-E - INGEKOMEN STUKKEN UIT INDIË",
+            "member_of": {
+              "type": "Set",
+              "_label": "Deel-I - Heren Zeventien en kamer Amsterdam",
+              "member_of": {
+                "type": "Set",
+                "_label": "1.04.02 - Inventaris van het archief van de Verenigde Oost-Indische Compagnie (VOC), 1602-1795 (1811)"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "part": [
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0003-0006",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Register of papers, Amboina (Ambon), 20 April 1630]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0009-0010",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Register of papers, 9 April 1629]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0013-0015",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Pieter Nuijts aen den gouverneur generaal en raden van India in dato 13 Januarij 1631."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0017-0020",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie van missiven tot 't claddeboeck van den heer Pieter Nuijts anno 1627."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0021-0022",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Extract uijt eene missive van den predicant Gregorius Candidius uijt Taijouan naer Batavia geschreven in dato 14 September 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0025-0026",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Gregorius Candidius aen den gouverneur generaal in dato 27 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0029-0060",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Interrogatorien anno 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0061-0068",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Poincten waerop gehoort Pieter Nuijts door den fiscaal Bontius in Batavia in dato 17 Meij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0071-0073",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Pieter Nuijts aen den gouverneur generaal in dato 9 Augustus 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0075-0078",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Cort verhael van Ambrosio Velora, Portugees capiteijn anno 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0079-0098",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Remonstrantie van den fiscael Antonio van den Heuvel aen den gouverneur generaal Jacques Specx wegen 't gepasseerde tusschen hem, Vlack en Nuijts."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0099-0106",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Antonio van Diemen aen den gouverneur generaal Jacques Specx in dato 15 October 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0107-0110",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Verhael van 't gepaseerde in de bocht van Patanij 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0113-0128",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Carel Lievensoen ende Balthasar Wintgis uijt het jacht den Salm liggende voor de stadt Mallacca naer Batavia in dato 16 Julij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0129-0136",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Attestatie voor seigneur Tombergen [betreft Timor]."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0137-0143",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Attestatie en factura's anno 1630 [betreft Timor]."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0145-0145",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0147-0158",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Marten IJsbrandts uijt Paliacatte aen den gouverneur generaal in dato 2 October 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0159-0162",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutie genomen in het schip de Beets ter reede voor Masulipatnam in dato 12 September 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0163-0173",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven van Marten IJsbrandts uijt Paliacatte aen de heer gouverneur generaal in datis 31 December 1629, 25 Januarij en 2 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0174-0182",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Barent Pieterssen uijt Masulipatnam aen de gouverneur generaal Jan Pietersz. Coen in dato 26 December 1629 en twee copie missiven aen seigneur Barent Pieterssen, d'eene uijt Golconda."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0183-0185",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Roelant Crappe aen den gouverneur Marten IJsbrants ende d'antwoorde in dato 2 November 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0187-0202",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Annotatie van 't gepasseerde bij den coninck deeser plaetsen Carnatica int versoecken van sijn caul, 1629 en 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0203-0299",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven, resolutien ende Bengaels journael gehouden bij Hendrick de Witt in 't jacht den David van 25 Julij 1629 tot 9 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0301-0309",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Marten IJsbrandts uijt Paliacatte aen den gouverneur generaal Jacques Specx in dato 4 December 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0311-0311",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Marten IJbrandts uijt Paliacatte aen den gouverneur generaal Jacques Specx in dato 5 December 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0315-0325",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Barent Pietersen ende Jacob de Wit uijt Masulipatnam aen den gouverneur generaal Jacques Specx in dato 25 November 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0327-0329",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Marten IJsbrandts uijt Paliacatte aen den gouverneur generaal Jacques Specx in dato 26 December 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0331-0334",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Suratte aen den gouverneur generaal Jan Pietersz. Coen in dato 20 Julij 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0335-0337",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Jan van Hasell uijt Suratte aen gouverneur generaal Jan Pietersz. Coen in dato 4 Augustus 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0339-0341",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Willem de Milde uijt Taijs aen d'Ed. Jan van Hasell in dato 8 Augustus 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0343-0370",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven van Jan van Hasell aen diverse persoonen en twee copie missiven van Antonio del Court aen den gouverneur generaal Jan Pietersz. Coen in datis 26 October en 31 December 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0371-0372",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Factura van comptanten ende coopmanschappen geladen inde scheepen Tholen, Brouwershaven, Buren, Bommel, Weesp ende Beverwijck gaande naar Persia."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0373-0374",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Raadtsplegingh gehouden ende veraccordeert in 't schip de Charles ter reede voor Sualij den 21 December 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0375-0465",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven van Jan van Hasell aen diverse persoonen, waeronder copie missiven van Hendrick Arentsz. Vapour respectivelijk aen Jan van Hasell en den gouverneur generaal Jan Pietersz. Coen in datis 27 November 1629 en 24 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0469-0487",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutien van 16 October 1628 tot 24 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0489-0536",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Memorie gehouden bij forme van journael van 8 October 1629 tot 25 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0541-0547",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Register der papieren."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0541-0548",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Anthonio del Court uijt Gamron aen den gouverneur generaal Jan Pietersz. Coen in dato 7 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0549-0549",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Anthonio del Court uijt Gamron aen Huiberto Vissnich in dato 6 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0551-0553",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Anthonio del Court aen d'Ed. Jan van Hasell [tot Suratte] in dato 6 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0554-0555",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Reeckeninghe met 't comptoir generael Battavia."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0557-0559",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie instructie voor den oppercoopman Bartholomeus Connoij ende Adriaen Smit, ondercoopman, gaende naer Spahan in dato 1 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0559-0560",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Extract-missive van den coopman Jan Verhoeven aen Huiberto Vissnich in dato 6 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0565-0577",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutien in Gamron genomen van 23 Februarij tot 6 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0579-0582",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie protest tegen de raedt van de schepen Tholen, Brouwershaven, Bueren, Bommel, Wesep ende Beverwijck voorgenomen in dato 27 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0583-0583",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Transport van 't gene van d'ambassadeur Jan Smidt ontfangen is in Gamron."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0585-0585",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Inventaris van 't gene in Comps. loge in Gamron bevonden is in dato 16 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0588-0589",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Balance van de rekeninge van Huiberto Visnich anno 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0591-0594",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Antworde door Huiberto Vissnich in presentie van den raedt gegeven op de vraegen van ieder rekeninge in gemelte Visnich overgegevene grootboeck staende."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0595-0596",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Posten uijt Visnich's memoriael anno 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0599-0600",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Factura van de goederen aen Mollainbeijck gelevert anno 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0601-0602",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Attestatie van d'heer ambassadeur Jan Smidt ende Joost Lampe in dato 25 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0603-0606",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Jan Milaise uijt Gamron aen gouverneur generaal Jan Pietersz. Coen in dato 5 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0607-0610",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Wouter de Leeuw uijt Gamron aen gouverneur generaal Jan Pietersz. Coen in dato 5 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0611-0612",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven [aen onbekend] in de camer van Vissnich gevonden op zijn vertreck uijt Gamron in dato 4 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0613-0614",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Inventaris van de pampieren door seigneur Vissnich overgelevert in dato 25 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0617-0620",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Informatie van seigneur Vissnich voor den commandeur Del Court in dato 28 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0624-0625",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Calculatie ende bewijs nopende de dienst van seigneur Vissnich."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0627-0631",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missiven van Vissnich uijt Spahan aen den commandeur, overhoofden ende den raet van de Nederlantsche vlote arriverende ter reede van Gamron in datis 14 en 21 December 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0634-0634",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Letter]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0635-0639",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Originele remonstrantie door Huiberto Vissnich den raet in Gamron overgegeven in dato 23 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0641-0665",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Relaes van den ambassadeur Jan Smidt."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0671-0671",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Daily journal]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0673-0704",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Journael bij den ambassadeur Jan Smidt geduerende de reijse van Persia gehouden van 26 Julij 1628 tot 14 Junij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0715-0717",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0719-0721",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document, 2 August 1629]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0723-0727",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0729-0731",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0733-0735",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0740-0741",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0743-0747",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0747-0749",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Verscheijde reeckeningen, 1629 en 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0751-0757",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Oncostboeck in Spahan gedaen anno 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0761-0764",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Remonstratie van Isacq Diert, assistent."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0765-0769",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Protest aen den heer ambassadeur Jan Smit door Huberto Vissnich."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0770-0807",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Reeckeninge van den ambassadeur Jan Smidt van 1628 tot 1629."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0817-0850",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Originele missive van Philips Lucas aen den gouverneur generaal Jacques Specx in dato 1 Junij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0853-0860",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Instructie voor den oppercoopman Patacca ende den fiscael Joan Ottens in dato 3 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0861-0864",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Translaet uijt de missive door Capteijn Laout aen Quimelha Lohoe gesonden, ontfangen 9 Maert 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0865-0868",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Translaet uijt de missive door Capteijn Laout Quitchil Alij aen den gouverneur."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0869-0884",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt het Casteel_Amboina aen den heer Anthonio van Diemen in dato 1 Junij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0885-0889",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutien in datis 28 April en 18 Meij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0893-0922",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Philips Lucas aen den gouverneur generaal Jacques Specx in dato 6 September 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0925-0929",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Amboina aen d'Ed. Anthonio van Diemen in dato 5 September 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0931-0950",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Amboina aen d'Ed. Gijsbrecht van Lodensteijn in dato 6 Junij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0951-0953",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Notitie van de coopmanschappen, comptanten, vivres, amonitie van oorloghe et cetera uijt Batavia geeijst, in dato 1 September 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0955-0963",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Rolle der soldaten ende officieren, guarnisoen houdende in 't Casteel_Amboijna ende omliggende quartieren."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0967-0968",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie kerckenlijcke resolutien in dato 1 September 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0971-0975",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Kerckelijcke papieren."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0983-0984",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_0987-1011",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Twee copie missiven uijt Casteel Nassau op Banda aen den gouverneur generaal Specx in datis 2 en 3 Meij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1017-1019",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Neira naer gouverneur Philips Luijcassz. te Amboina in dato 20 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1021-1050",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutien van 8 Meij 1629 tot 19 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1051-1106",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie daghregister van 1 Meij 1629 tot 30 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1109-1112",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Banda aen den gouverneur generaal Jacques Specx in dato 10 Junij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1117-1130",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Crijn van Raemburch op Banda aen den gouverneur generaal Jacques Specx in dato 28 Augustus 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1131-1140",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Originele missive van Crijn van Raemburch op Banda aen bewinthebberen in dato 31 Augustus 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1143-1143",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document, 9 April 1630]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1145-1172",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive uijt Maleijen aen den gouverneur generaal Jacques Specx in dato 9 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1177-1177",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Letter]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1179-1181",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van Cornelis de Meijer uijt Gnofficquia aen gouverneur Lodensteijn in dato 7 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1183-1184",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive van den coninck van Ternaten uijt Maleijen aen den gouverneur generaal Jacques Specx in dato 7 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1187-1189",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Drie translaet missiven tusschen den gouverneur van Gammalamme ende den coninck van Ternaten gewisselt in dato 5, 16 Februarij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1191-1193",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Twee verclaringen van d'onbequameheijt van 't schip Orangie in dato 13 Martij 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1197-1197",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "[Unknown document, 12 April 1630]"
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1199-1201",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Factura in dato 12 April 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1203-1239",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie missive aen den gouverneur generaal in dato 26 Augustus 1630; copie missive van den coninck van Ternate aen den gouverneur generaal in dato 24 Augustus 1630; translaet missive, accoord, monsterrollen, specificatie van geschut, lijste van naer Batavia vertreckende personen, et cetera."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1243-1278",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie resolutien van 21 September 1629 tot 10 Augustus 1630."
+    },
+    {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/document:NL-HaNA_1.04.02_1100_1279-1322",
+      "type": "PhysicalHumanMadeThing",
+      "_label": "Copie sententien van 4 Meij 1629 tot 1 Augustus 1630."
+    }
+  ],
+  "subject_of": [
+    {
+      "type": "LinguisticObject",
+      "_label": "Web page content for Inventory 1100 at the National Archives",
+      "digitally_carried_by": [
+        {
+          "type": "DigitalObject",
+          "_label": "Inventory 1100 at the National Archives",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300264578",
+              "type": "Type",
+              "_label": "Web Page"
+            }
+          ],
+          "access_point": {
+            "id": "http://hdl.handle.net/10648/4c9bcfa8-a953-4712-969b-5279d48c49ab",
+            "type": "DigitalObject"
+          }
+        }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "_label": "IIIF Manifest content for Inventory 1100",
+      "digitally_carried_by": [
+        {
+          "type": "DigitalObject",
+          "access_point": [
+            {
+              "id": "https://id.globalise.nl/hdl:20.500.14722/inventory:1100.manifest",
+              "type": [
+                "DigitalObject",
+                "Manifest"
+              ],
+              "_label": "IIIF Manifest for Inventory 1100"
+            }
+          ],
+          "conforms_to": [
+            {
+              "id": "http://iiif.io/api/presentation/",
+              "type": "InformationObject"
+            }
+          ],
+          "format": "application/ld+json;profile='http://iiif.io/api/presentation/3/context.json'"
+        }
+      ]
+    }
+  ],
+  "carries": {
+    "type": "LinguisticObject",
+    "_label": "Textual content of the inventory",
+    "digitally_carried_by": {
+      "id": "https://id.globalise.nl/hdl:20.500.14722/inventory:1100.txt",
+      "type": "DigitalObject",
+      "_label": "Plain text of Inventory 1100",
+      "classified_as": {
+        "id": "http://vocab.getty.edu/aat/300460247",
+        "type": "Type",
+        "_label": "Plain text"
+      },
+      "format": "text/plain"
+    },
+    "referred_to_by": [
+      {
+        "id": "https://id.globalise.nl/hdl:20.500.14722/inventory:1100.annotations",
+        "type": "Set",
+        "_label": "Annotations for Inventory 1100"
+      }
+    ]
+  }
+}

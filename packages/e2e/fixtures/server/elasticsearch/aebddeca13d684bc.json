@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/documents/_search",
+    "body": "{\"size\":0,\"aggs\":{\"items\":{\"terms\":{\"field\":\"documentTypeIdPaths.tree\",\"size\":10000,\"order\":{\"_count\":\"desc\"}}}},\"query\":{\"bool\":{\"must\":{\"match\":{\"annotatedText\":{\"query\":\"paard\"}}}}}}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 0,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 6527,
+        "relation": "eq"
+      },
+      "max_score": null,
+      "hits": []
+    },
+    "aggregations": {
+      "items": {
+        "doc_count_error_upper_bound": 0,
+        "sum_other_doc_count": 0,
+        "buckets": []
+      }
+    }
+  }
+}

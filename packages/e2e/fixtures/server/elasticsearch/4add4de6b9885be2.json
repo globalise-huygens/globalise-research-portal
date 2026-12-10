@@ -1,0 +1,55 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "/documents/_search",
+    "body": "{\"size\":0,\"aggs\":{\"items\":{\"terms\":{\"field\":\"documentTypeIdPaths.tree\",\"size\":10000,\"order\":{\"_count\":\"desc\"}}}},\"query\":{\"bool\":{\"must\":{\"bool\":{\"should\":[{\"match\":{\"annotatedText\":{\"query\":\"paard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"Paard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paard'\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paard-\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paarde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paarden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paardn\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paards\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paardt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paart\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerd\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerdt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"paerts\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pard\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"parde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"part\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerd\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerds\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peerdt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"peirt\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"perde\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"perden\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pert\"}}},{\"match_phrase\":{\"annotatedText\":{\"query\":\"pèèrd\"}}}],\"minimum_should_match\":1}}}}}"
+  },
+  "status": 200,
+  "contentType": "application/vnd.elasticsearch+json;compatible-with=9",
+  "body": {
+    "took": 0,
+    "timed_out": false,
+    "_shards": {
+      "total": 3,
+      "successful": 3,
+      "skipped": 0,
+      "failed": 0
+    },
+    "hits": {
+      "total": {
+        "value": 10000,
+        "relation": "gte"
+      },
+      "max_score": null,
+      "hits": []
+    },
+    "aggregations": {
+      "items": {
+        "doc_count_error_upper_bound": 0,
+        "sum_other_doc_count": 0,
+        "buckets": [
+          {
+            "key": "a2d39dbb-9ab0-4569-a684-6d240ae5d7d6",
+            "doc_count": 5
+          },
+          {
+            "key": "a2d39dbb-9ab0-4569-a684-6d240ae5d7d6|c75b2dbc-966d-4cfa-9d55-ff86609b65c3",
+            "doc_count": 5
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6",
+            "doc_count": 2
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6|6707772d-3d09-47fd-9977-bcbc7eadf905",
+            "doc_count": 2
+          },
+          {
+            "key": "542477c8-8701-4aca-a8e4-a74bbf4838b6|6707772d-3d09-47fd-9977-bcbc7eadf905|dd75b00e-81b5-4681-9e39-a93caf787b54",
+            "doc_count": 2
+          }
+        ]
+      }
+    }
+  }
+}
