@@ -54,10 +54,10 @@ function getRecordedStatements(record: LinkedArtNode): string[] {
 
 /** Plain display labels for model predicates; identifiers stay unchanged. */
 export function readablePlaceRelationship(value: StatusValue): StatusValue {
-  if (typeof value !== 'object' || value === null || !value.id) {
+  if (typeof value !== 'object' || !value?.id) {
     return value;
   }
-  const predicate = value.id.split(/[\/#:]/).pop();
+  const predicate = value.id.split(/[/#:]/).pop();
   const labels: Record<string, string> = {
     P121_overlaps_with: 'Overlaps with',
     P89_falls_within: 'Within',

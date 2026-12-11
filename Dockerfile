@@ -16,8 +16,8 @@ COPY . .
 
 RUN pnpm install --frozen-lockfile
 
-# Only build the app:
-RUN pnpm build:app
+# Test, typecheck, lint and build the app:
+RUN pnpm build
 
 # Build content, checked out as submodule by CI:
 RUN pnpm content:build --force

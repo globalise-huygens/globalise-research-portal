@@ -1,6 +1,6 @@
 import { useSelectedCanvas } from '@globalise/common/document';
 import { isCentered } from '@globalise/common';
-import { RefObject, useEffect } from 'react';
+import { RefObject, useEffect, useEffectEvent } from 'react';
 
 export function useScrollToTranscription(
   scrollRef: RefObject<HTMLDivElement | null>,
@@ -9,6 +9,7 @@ export function useScrollToTranscription(
   selectedIndex: number,
 ) {
   const { selectedCanvasSource } = useSelectedCanvas();
+  const isTranscriptionSource = useEffectEvent(() => selectedCanvasSource === 'transcription');
 
   useEffect(() => {
     const scrollContainer = scrollRef.current;
@@ -17,7 +18,7 @@ export function useScrollToTranscription(
     if (!scrollContainer || !canvasList || !containerWidth || selectedIndex === -1) {
       return;
     }
-    if (selectedCanvasSource === 'transcription') {
+    if (isTranscriptionSource()) {
       return;
     }
 
