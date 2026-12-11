@@ -1,7 +1,6 @@
 import { FloatingToolbar, IconClose, ToolButton } from '@globalise/design';
 import type { ReactNode } from 'react';
 import { ManifestEntityHighlightMenu } from '../layout/ManifestEntityHighlightMenu';
-import { ManifestEventsToggle } from '../layout/ManifestEventsToggle';
 import { ManifestLayoutElementsToggle } from '../layout/ManifestLayoutElementsToggle';
 import { useReadingLayout } from './ReadingLayout';
 
@@ -29,7 +28,6 @@ export function ManifestReadingToolbar({
       {showClassifiedHighlightControls && (
         <>
           <ManifestEntityHighlightMenu />
-          <ManifestEventsToggle />
         </>
       )}
       <ManifestLayoutElementsToggle />
