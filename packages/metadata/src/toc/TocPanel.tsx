@@ -64,9 +64,9 @@ export function TocPanel() {
         </ToolButton>
       </div>
       <div className="list" ref={tocListRef}>
-        {documents.map((entry) => (
+        {documents.map((entry, index) => (
           <TocDocument
-            key={entry.id}
+            key={index}
             document={entry}
             isCurrent={entry.id === selectedDocumentId}
             listRef={tocListRef}
