@@ -1,11 +1,11 @@
 import { Annotation, Id, isBlock, isClassified, isWord } from '../annotation';
 import { DocumentState, setState, useDocumentStore } from './DocumentStore';
-import { Selection } from './Selection';
-import { CanvasState } from './ManifestViewerSlice';
+import { ClickedSelection, Selection } from './Selection';
+import { CanvasSource, CanvasState } from './ManifestViewerSlice';
 
 export type SelectionSlice = {
   hovered: Selection | null;
-  clicked: Selection | null;
+  clicked: ClickedSelection | null;
 };
 
 export function setHovered(id: Id | null): void {
@@ -16,10 +16,11 @@ export function setHovered(id: Id | null): void {
   setState((s) => ({ hovered: createSelection(s, id) }));
 }
 
-export function toggleClicked(id: Id) {
-  setState((s) => ({
-    clicked: s.clicked?.id === id ? null : createSelection(s, id),
-  }));
+export function toggleClicked(id: Id, source: CanvasSource) {
+  setState((s) => {
+    const selection = s.clicked?.id === id ? null : createSelection(s, id);
+    return { clicked: selection && { ...selection, source } };
+  });
 }
 
 function createSelection(state: DocumentState, id: Id | null): Selection | null {
