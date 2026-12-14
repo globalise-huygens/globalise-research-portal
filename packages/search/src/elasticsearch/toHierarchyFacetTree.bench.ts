@@ -1,5 +1,5 @@
 import { describe, test } from 'vitest';
-import { toHierarchyFacetTree } from './hierarchyFacetItems.server';
+import { toHierarchyFacetTree } from './toHierarchyFacetTree';
 
 const archiveLikeBuckets = Array.from({ length: 3000 }, (_, i) => ({
   key: `deel|series|inventory${i % 1500}|scan${i}`,
