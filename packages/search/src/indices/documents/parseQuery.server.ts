@@ -1,5 +1,7 @@
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslIntervalsContainer, QueryDslQueryContainer } from '@elastic/elasticsearch/api/types';
+import { orThrow } from '@globalise/common';
+import { matchUri } from '@globalise/common/uri';
 import { isAnnotationToken, toAnnotationType } from './annotationTypeFields';
 
 export default function parseQuery(query: TreeQuery, queryExpansions?: Record<string, string[]>, field = 'annotatedText'): QueryDslQueryContainer {
@@ -87,15 +89,16 @@ export default function parseQuery(query: TreeQuery, queryExpansions?: Record<st
           },
         },
       };
-    case 'entity':
+    case 'entity': {
+      const annotatedTextPath = matchUri('internal', query.id)?.path
+        ?? orThrow(`Not an internal entity uri: ${query.id}`);
       return {
-        match: {
-          annotatedText: {
-            query: query.label,
-          },
+        term: {
+          annotatedText: annotatedTextPath,
         },
       };
-      // A 'field' is used when the user searches from something like 'placeId:GLOB_574', 'person:adriaan' or 'title:missive'
+    }
+    // A 'field' is used when the user searches from something like 'placeId:GLOB_574', 'person:adriaan' or 'title:missive'
     case 'field':
       // This runs when a user searches for something like 'placeId:GLOB_574'. It only returns documents containing that placeId.
       if (isAnnotationToken(query.field)) {
