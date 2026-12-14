@@ -90,14 +90,14 @@ export function SegmentedText(
           (event.key === 'Enter' || event.key === ' ')
         ) {
           event.preventDefault();
-          toggleClicked(hoverId);
+          toggleClicked(hoverId, 'transcription');
         }
       }
 
       function handleClick(event: MouseEvent<HTMLSpanElement>) {
         if (hoverId && hoverId !== blockId) {
           event.stopPropagation();
-          toggleClicked(hoverId);
+          toggleClicked(hoverId, 'transcription');
         }
       }
 

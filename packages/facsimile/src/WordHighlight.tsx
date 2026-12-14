@@ -26,7 +26,7 @@ export const WordHighlight = memo(function WordHighlight(
   const id = targetId ?? wordId;
   const isClassifiedTrigger = targetId !== undefined;
   const handlePointerDown = usePointerDown({
-    onClick: () => toggleClicked(id),
+    onClick: () => toggleClicked(id, 'facsimile'),
   });
 
   function handleHover(hovering: boolean, event: MouseEvent) {
@@ -75,7 +75,7 @@ export const WordHighlight = memo(function WordHighlight(
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          toggleClicked(id);
+          toggleClicked(id, 'facsimile');
         }
       }}
     />

@@ -87,7 +87,7 @@ export function DiplomaticView(props: DiplomaticViewProps) {
       showBlocks,
       showScanMargin,
       onHover: setHovered,
-      onClick: toggleClicked,
+      onClick: (id) => toggleClicked(id, 'transcription'),
     });
     view.setSelected(...selected);
     view.setActiveHits(...activeHits);

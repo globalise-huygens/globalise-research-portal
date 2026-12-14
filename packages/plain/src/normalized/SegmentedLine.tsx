@@ -4,6 +4,7 @@ import { Annotation, ClassifiedCategory, Id } from '@globalise/common/annotation
 import {
   setHovered,
   useActiveHitAnnotationsInLineByLine,
+  useDocumentStore,
   useIsClickedInLineByLine,
   useSelectedAnnotationsInLineByLine,
 } from '@globalise/common/document';
@@ -35,7 +36,8 @@ export const SegmentedLine = memo(function SegmentedLine(
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (isClicked && ref.current) {
+    const isClickedElsewhere = useDocumentStore.getState().clicked?.source !== 'transcription';
+    if (isClicked && isClickedElsewhere && ref.current) {
       ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [isClicked]);
