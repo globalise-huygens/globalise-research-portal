@@ -11,7 +11,7 @@ const documents: SearchIndex<ElasticDocument, DocumentSearchResult> = {
   icon: 'document',
   // esIndex: 'documents',
   // TODO: once documents index is updated, remove line:
-  esIndex: 'annotated-documents.2026.12.09',
+  esIndex: 'annotated-documents.2026.12.10',
   compile: (query, queryExpansions) => parseQuery(query, queryExpansions),
   hierarchyFacets: hierarchyFacets,
   rangeFacets: rangeFacets,
