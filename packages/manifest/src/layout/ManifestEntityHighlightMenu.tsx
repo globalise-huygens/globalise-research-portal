@@ -2,6 +2,8 @@ import { getHighlightKeys } from './getHighlightKeys';
 import {
   cidocEntityClassificationIds,
   eventCategory,
+  getEventBodies,
+  getEventClassCategory,
   getEntityPresentationFamilyByClassificationId,
   getEntityClassificationDefinition,
   getEntityClassificationUri,
@@ -13,6 +15,7 @@ import {
 } from '@globalise/common/annotation';
 import {
   setHighlightCategories,
+  useSelectedCanvas,
   useHighlightCategories,
 } from '@globalise/common/document';
 import {
@@ -112,28 +115,52 @@ const entityCategories: EntityHighlightCategory[] =
 
 export function ManifestEntityHighlightMenu() {
   const selectedCategories = useHighlightCategories();
+  const { annotations } = useSelectedCanvas();
   const [isOpen, setIsOpen] = React.useState(false);
+  const pageEventClassLabels = React.useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const annotation of Object.values(annotations ?? {})) {
+      for (const body of getEventBodies(annotation)) {
+        labels.set(
+          getEventClassCategory(body.classified_as.id),
+          body.classified_as._label,
+        );
+      }
+    }
+    return labels;
+  }, [annotations]);
   const eventQuery = useQuery({
     queryKey: ['event-highlight-categories'],
     queryFn: ({ signal }) => loadEventHighlightCategories(signal),
-    // Download the event classes when the menu opens, not on every viewer page load
+    // Load the categories when the menu opens, not on every viewer page load.
     enabled: isOpen,
     staleTime: Infinity,
     retry: false,
   });
-  const eventCategories = eventQuery.data ?? [];
-  const hasEventClasses = eventCategories.length > 0;
+  const eventCategories = React.useMemo(
+    () => (eventQuery.data ?? []).map((category) => ({
+      ...category,
+      subcategories: category.subcategories?.flatMap((subcategory) => {
+        const key = subcategory.highlightKey ?? subcategory.id;
+        const label = pageEventClassLabels.get(key);
+        return label === undefined ? [] : [{ ...subcategory, label }];
+      }),
+    })),
+    [eventQuery.data, pageEventClassLabels],
+  );
+  const hasEventCategories = eventCategories.length > 0;
   const categories: EntityHighlightCategory[] = [
     { id: 'entities', label: 'Entities', subcategories: entityCategories },
     {
       id: eventCategory,
       label: 'Events',
-      subcategories: hasEventClasses ? eventCategories : undefined,
+      subcategories: hasEventCategories ? eventCategories : undefined,
     },
   ];
   const eventKeys = eventCategories.flatMap(getHighlightKeys);
+  const hasPageEventClasses = eventKeys.length > 0;
   const selectedKeys = new Set<string>(selectedCategories);
-  if (hasEventClasses) {
+  if (hasPageEventClasses) {
     selectedKeys.delete(eventCategory);
   }
   if (selectedCategories.has(eventCategory)) {
@@ -143,7 +170,7 @@ export function ManifestEntityHighlightMenu() {
   function handleSelectedKeysChange(update: React.SetStateAction<Set<string>>) {
     const updated = typeof update === 'function'
       ? update(new Set(selectedKeys)) : new Set(update);
-    const allEventsSelected = hasEventClasses
+    const allEventsSelected = hasPageEventClasses
       && eventKeys.every((key) => updated.has(key));
     if (allEventsSelected) {
       updated.add(eventCategory);
@@ -154,10 +181,10 @@ export function ManifestEntityHighlightMenu() {
 
   let status: React.ReactNode;
   if (eventQuery.isPending) {
-    status = <p role="status">Loading event classes…</p>;
+    status = <p role="status">Loading event categories…</p>;
   } else if (eventQuery.isError) {
     status = <p role="status">
-      Event classes unavailable. Events can still be toggled together.
+      Event categories unavailable. Events can still be toggled together.
     </p>;
   }
 

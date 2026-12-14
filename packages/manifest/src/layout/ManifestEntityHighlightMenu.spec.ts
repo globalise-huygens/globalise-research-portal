@@ -1,29 +1,34 @@
 import { getHighlightKeys } from './getHighlightKeys';
-import {
-  eventVocabulary,
-  loadEventHighlightCategories,
-} from './eventHighlightCategories';
+import { loadEventHighlightCategories } from './eventHighlightCategories';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Annotation } from '@globalise/common/annotation';
 import {
   cidocEntityClassificationIds,
   eventCategory,
   getEventClassCategory,
 } from '@globalise/common/annotation';
 import {
+  emptyAnnotationIndex,
   setHighlightCategories,
   useHighlightCategories,
+  useSelectedCanvas,
 } from '@globalise/common/document';
 import { thesaurusBase } from '@globalise/common/uri';
 import { EntityHighlightMenu } from './EntityHighlightMenu';
 import { ManifestEntityHighlightMenu } from './ManifestEntityHighlightMenu';
 
-vi.mock('@globalise/common/document', () => ({
-  setHighlightCategories: vi.fn(),
-  useHighlightCategories: vi.fn(),
-}));
+vi.mock('@globalise/common/document', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@globalise/common/document')>();
+  return {
+    ...actual,
+    setHighlightCategories: vi.fn(),
+    useHighlightCategories: vi.fn(),
+    useSelectedCanvas: vi.fn(),
+  };
+});
 
 vi.mock('./EntityHighlightMenu', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./EntityHighlightMenu')>();
@@ -33,6 +38,7 @@ vi.mock('./EntityHighlightMenu', async (importOriginal) => {
 describe('ManifestEntityHighlightMenu', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setCanvasEvents([]);
   });
 
   it('includes independent entity and event selections', () => {
@@ -70,21 +76,54 @@ describe('ManifestEntityHighlightMenu', () => {
   });
 
   it('turns the all-events selection into independent class selections', () => {
-    const giving = 'event-class:https://w3id.org/globalise/ontology/events/Giving';
-    const taking = 'event-class:https://w3id.org/globalise/ontology/events/Taking';
+    const givingUri = 'https://w3id.org/globalise/ontology/events/Giving';
+    const takingUri = 'https://w3id.org/globalise/ontology/events/Taking';
+    const missingUri = 'https://w3id.org/globalise/ontology/events/AbsentFromPage';
+    const giving = getEventClassCategory(givingUri);
+    const taking = getEventClassCategory(takingUri);
+    setCanvasEvents([givingUri, takingUri]);
     const client = new QueryClient();
     client.setQueryData(['event-highlight-categories'], [
-      { id: giving, label: 'Giving' }, { id: taking, label: 'Taking' },
+      {
+        id: `${thesaurusBase}movement`,
+        label: 'Movement',
+        subcategories: [
+          { id: giving, highlightKey: giving, label: 'Giving' },
+          { id: taking, highlightKey: taking, label: 'Taking' },
+          {
+            id: getEventClassCategory(missingUri),
+            highlightKey: getEventClassCategory(missingUri),
+            label: 'Absent From Page',
+          },
+        ],
+      },
     ]);
     vi.mocked(useHighlightCategories).mockReturnValue(new Set([eventCategory]));
     renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ManifestEntityHighlightMenu)));
     const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
+    const movement = props?.categories[1].subcategories?.[0];
+    expect(movement?.subcategories?.map(({ label }) => label))
+      .toEqual(['Page event 1', 'Page event 2']);
     expect(props?.selectedKeys).toEqual(new Set([giving, taking]));
     props?.onSelectedKeysChange((current) => {
       current.delete(taking);
       return current;
     });
     expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set([giving]));
+  });
+
+  it('does not select all events when the current page has no event classes', () => {
+    const client = new QueryClient();
+    client.setQueryData(['event-highlight-categories'], [
+      { id: `${thesaurusBase}category`, label: 'Category', subcategories: [] },
+    ]);
+    vi.mocked(useHighlightCategories).mockReturnValue(new Set(['ner:per_name']));
+    renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ManifestEntityHighlightMenu)));
+    const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
+
+    props?.onSelectedKeysChange(new Set());
+
+    expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set());
   });
 
   it('connects each NER classification to its concept and distinguishes location-form subjects', () => {
@@ -126,116 +165,98 @@ describe('ManifestEntityHighlightMenu', () => {
   });
 });
 
-describe('event class hierarchy', () => {
+function setCanvasEvents(eventClassUris: string[]) {
+  const annotations: Record<string, Annotation> = {};
+  eventClassUris.forEach((uri, index) => {
+    annotations[`annotation:${index}`] = {
+      id: `annotation:${index}`,
+      type: 'Annotation',
+      body: [{
+        id: `events#event:${index}`,
+        type: 'SpeechAct',
+        _label: 'Event',
+        classified_as: {
+          id: uri,
+          type: 'Type',
+          _label: `Page event ${index + 1}`,
+        },
+      }],
+      target: [],
+    };
+  });
+  vi.mocked(useSelectedCanvas).mockReturnValue({
+    isInit: true,
+    id: 'canvas',
+    selectedCanvasSource: 'external',
+    annotations,
+    indexes: emptyAnnotationIndex,
+    partOf: null,
+    isLoading: false,
+    isReady: true,
+    error: null,
+  });
+}
+
+describe('event thesaurus categories', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  function mockVocabulary(nodes: object[], concepts: object[] = []) {
-    vi.stubGlobal('fetch', vi.fn((url: string) => {
-      let data: object = { '@graph': nodes };
-      if (url !== eventVocabulary) {
-        data = { narrower: concepts };
-        const concept = concepts.find((item) =>
-          `${(item as { id: string }).id}.json` === url);
-        if (concept) {
-          data = concept;
-        }
-      }
+  function mockEventCategories(
+    concepts: (Record<string, unknown> & { id: string })[],
+  ) {
+    const rootUri = `${thesaurusBase}cea4641a-0186-429a-8350-c8d1e101a142`;
+    const rootUrl = `${rootUri}.json`;
+    const conceptsByUrl = new Map(concepts.map((concept) =>
+      [`${concept.id}.json`, concept]));
+    const fetchMock = vi.fn((url: string) => {
+      const data = url === rootUrl
+        ? { narrower: concepts.map(({ id }) => ({ id })) }
+        : conceptsByUrl.get(url);
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve(data),
       });
-    }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
   }
 
-  it('selects broad classes with their descendants without duplicate rows', async () => {
-    mockVocabulary([
-      { '@id': `${eventVocabulary}Action`, '@type': 'owl:Class',
-        'rdfs:label': 'Action', 'rdfs:comment': 'An action definition.' },
-      { '@id': `${eventVocabulary}Giving`, '@type': 'owl:Class',
-        'rdfs:label': 'Giving',
-        'rdfs:subClassOf': { '@id': `${eventVocabulary}Action` } },
-      { '@id': 'https://example.org/Other', '@type': 'owl:Class' },
-    ]);
+  it('uses the seven thesaurus categories and their narrow matches without fetching the ontology', async () => {
+    const classificationUris = Array.from({ length: 7 }, (_, index) =>
+      `https://w3id.org/globalise/ontology/events/Class${index + 1}`);
+    const concepts = classificationUris.map((classificationUri, index) => ({
+      id: `${thesaurusBase}event-category-${index + 1}`,
+      type: 'Concept',
+      prefLabel: [{ '@language': 'en', '@value': `Category ${index + 1}` }],
+      definition: index === 0
+        ? [{ '@language': 'en', '@value': 'A category definition.' }]
+        : undefined,
+      narrowMatch: [index === 0
+        ? { id: classificationUri, _label: 'Class One' }
+        : classificationUri],
+    }));
+    const fetchMock = mockEventCategories(concepts);
     const categories = await loadEventHighlightCategories();
-    expect(categories).toHaveLength(1);
-    expect(categories[0].label).toBe('Action');
+    expect(categories).toHaveLength(7);
+    expect(categories.map(({ label }) => label))
+      .toEqual(classificationUris.map((_, index) => `Category ${index + 1}`));
+    expect(categories[0].id).toBe(`${thesaurusBase}event-category-1`);
+    expect(categories[0].subcategories?.map(({ id, label }) => ({ id, label })))
+      .toEqual([{
+        id: getEventClassCategory(classificationUris[0]),
+        label: 'Class One',
+      }]);
     expect(categories[0].previewCard).toMatchObject({
       type: 'event',
-      title: 'Action',
-      properties: [{ label: 'Definition', value: 'An action definition.' }],
+      title: 'Category 1',
+      properties: [{ label: 'Definition', value: 'A category definition.' }],
     });
-    expect(categories[0].previewCard?.openFullCardHref)
-      .toBe('/content/event-ontology#Action');
-    expect(categories[0].subcategories?.[0].previewCard?.openFullCardHref)
-      .toBe('/content/event-ontology#Giving');
-    expect(categories[0].previewCard?.openFullCardExternal).not.toBe(true);
-    expect(categories[0].subcategories?.map(({ id }) => id)).toEqual([
-      getEventClassCategory(`${eventVocabulary}Giving`),
-    ]);
-    expect(getHighlightKeys(categories[0])).toEqual([
-      getEventClassCategory(`${eventVocabulary}Action`),
-      getEventClassCategory(`${eventVocabulary}Giving`),
-    ]);
-  });
-
-  it('flattens the generic Event root while retaining other roots', async () => {
-    mockVocabulary([
-      { '@id': `${eventVocabulary}Event`, '@type': 'owl:Class',
-        'rdfs:label': 'Event' },
-      { '@id': `${eventVocabulary}Giving`, '@type': 'owl:Class',
-        'rdfs:label': 'Giving',
-        'rdfs:subClassOf': { '@id': `${eventVocabulary}Event` } },
-      { '@id': `${eventVocabulary}Mention`, '@type': 'owl:Class',
-        'rdfs:label': 'Mention' },
-    ]);
-    const categories = await loadEventHighlightCategories();
-    expect(categories.map(({ label }) => label)).toEqual(['Giving', 'Mention']);
-    expect(categories.every(({ icon, family }) => icon && family === 'event'))
-      .toBe(true);
-  });
-
-  it('groups mapped classes by their published thesaurus categories', async () => {
-    const movementUri = `${thesaurusBase}1259f09e-5379-4629-beb1-0cc94fb413de`;
-    const translocation = `${eventVocabulary}Translocation`;
-    const arriving = `${eventVocabulary}Arriving`;
-    mockVocabulary([
-      { '@id': translocation, '@type': 'owl:Class',
-        'rdfs:label': 'Translocation' },
-      { '@id': arriving, '@type': 'owl:Class', 'rdfs:label': 'Arriving',
-        'rdfs:subClassOf': { '@id': translocation } },
-      { '@id': `${eventVocabulary}Mention`, '@type': 'owl:Class',
-        'rdfs:label': 'Mention' },
-    ], [{
-      id: movementUri, type: 'Concept',
-      prefLabel: [{ '@language': 'en', '@value': 'Movement & transport' }],
-      definition: [{ '@language': 'en', '@value': 'Recorded definition.' }],
-      narrowMatch: [translocation, arriving],
-    }]);
-    const categories = await loadEventHighlightCategories();
-    const movement = categories[0];
-    expect(movement.id).toBe(movementUri);
-    expect(movement.label).toBe('Movement & transport');
-    expect(movement.previewCard?.openFullCardHref)
-      .toBe('/hdl:20.500.14722/thesaurus:1259f09e-5379-4629-beb1-0cc94fb413de');
-    expect(movement.subcategories?.map(({ label }) => label))
-      .toEqual(['Translocation']);
-    expect(getHighlightKeys(movement)).toEqual([
-      getEventClassCategory(translocation), getEventClassCategory(arriving),
-    ]);
-    expect(categories[1].label).toBe('Mention');
-  });
-
-  it('retains mapped class IDs even when ontology metadata is missing', async () => {
-    const uri = `${eventVocabulary}HavingInternalState+`;
-    mockVocabulary([], [{
-      id: `${thesaurusBase}category`, type: 'Concept',
-      prefLabel: [{ '@language': 'en', '@value': 'Recorded category' }],
-      narrowMatch: [uri],
-    }]);
-    const categories = await loadEventHighlightCategories();
     expect(getHighlightKeys(categories[0]))
-      .toEqual([getEventClassCategory(uri)]);
-    expect(categories[0].subcategories?.[0].previewCard?.properties)
-      .toEqual([]);
+      .toEqual([getEventClassCategory(classificationUris[0])]);
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock.mock.calls.map(([url]) => url))
+      .toEqual([
+        `${thesaurusBase}cea4641a-0186-429a-8350-c8d1e101a142.json`,
+        ...concepts.map(({ id }) => `${id}.json`),
+      ]);
   });
 });
