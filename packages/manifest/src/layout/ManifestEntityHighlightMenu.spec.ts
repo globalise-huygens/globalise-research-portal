@@ -75,12 +75,13 @@ describe('ManifestEntityHighlightMenu', () => {
     );
   });
 
-  it('turns the all-events selection into independent class selections', () => {
+  it('hides classes absent from the page, but keeps them selected', () => {
     const givingUri = 'https://w3id.org/globalise/ontology/events/Giving';
     const takingUri = 'https://w3id.org/globalise/ontology/events/Taking';
     const missingUri = 'https://w3id.org/globalise/ontology/events/AbsentFromPage';
     const giving = getEventClassCategory(givingUri);
     const taking = getEventClassCategory(takingUri);
+    const missing = getEventClassCategory(missingUri);
     setCanvasEvents([givingUri, takingUri]);
     const client = new QueryClient();
     client.setQueryData(['event-highlight-categories'], [
@@ -90,11 +91,7 @@ describe('ManifestEntityHighlightMenu', () => {
         subcategories: [
           { id: giving, highlightKey: giving, label: 'Giving' },
           { id: taking, highlightKey: taking, label: 'Taking' },
-          {
-            id: getEventClassCategory(missingUri),
-            highlightKey: getEventClassCategory(missingUri),
-            label: 'Absent From Page',
-          },
+          { id: missing, highlightKey: missing, label: 'Absent From Page' },
         ],
       },
     ]);
@@ -102,14 +99,16 @@ describe('ManifestEntityHighlightMenu', () => {
     renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ManifestEntityHighlightMenu)));
     const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
     const movement = props?.categories[1].subcategories?.[0];
-    expect(movement?.subcategories?.map(({ label }) => label))
+    const visible = movement?.subcategories?.filter(({ isHidden }) => !isHidden);
+    expect(visible?.map(({ label }) => label))
       .toEqual(['Page event 1', 'Page event 2']);
-    expect(props?.selectedKeys).toEqual(new Set([giving, taking]));
+    expect(props?.selectedKeys).toEqual(new Set([giving, taking, missing]));
     props?.onSelectedKeysChange((current) => {
       current.delete(taking);
       return current;
     });
-    expect(setHighlightCategories).toHaveBeenLastCalledWith(new Set([giving]));
+    expect(setHighlightCategories)
+      .toHaveBeenLastCalledWith(new Set([giving, missing]));
   });
 
   it('does not select all events when the current page has no event classes', () => {

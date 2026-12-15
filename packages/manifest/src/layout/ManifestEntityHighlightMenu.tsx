@@ -140,10 +140,12 @@ export function ManifestEntityHighlightMenu() {
   const eventCategories = React.useMemo(
     () => (eventQuery.data ?? []).map((category) => ({
       ...category,
-      subcategories: category.subcategories?.flatMap((subcategory) => {
+      subcategories: category.subcategories?.map((subcategory) => {
         const key = subcategory.highlightKey ?? subcategory.id;
         const label = pageEventClassLabels.get(key);
-        return label === undefined ? [] : [{ ...subcategory, label }];
+        return label === undefined
+          ? { ...subcategory, isHidden: true }
+          : { ...subcategory, label };
       }),
     })),
     [eventQuery.data, pageEventClassLabels],
@@ -158,9 +160,9 @@ export function ManifestEntityHighlightMenu() {
     },
   ];
   const eventKeys = eventCategories.flatMap(getHighlightKeys);
-  const hasPageEventClasses = eventKeys.length > 0;
+  const hasEventClasses = eventKeys.length > 0;
   const selectedKeys = new Set<string>(selectedCategories);
-  if (hasPageEventClasses) {
+  if (hasEventClasses) {
     selectedKeys.delete(eventCategory);
   }
   if (selectedCategories.has(eventCategory)) {
@@ -170,7 +172,7 @@ export function ManifestEntityHighlightMenu() {
   function handleSelectedKeysChange(update: React.SetStateAction<Set<string>>) {
     const updated = typeof update === 'function'
       ? update(new Set(selectedKeys)) : new Set(update);
-    const allEventsSelected = hasPageEventClasses
+    const allEventsSelected = hasEventClasses
       && eventKeys.every((key) => updated.has(key));
     if (allEventsSelected) {
       updated.add(eventCategory);
