@@ -31,6 +31,16 @@ describe('isHighlighted', () => {
     expect(isHighlighted(person, new Set())).toBe(false);
   });
 
+  it('selects one event class without enabling other events or entities', () => {
+    const categories = new Set<ClassifiedCategory>(['event-class:https://w3id.org/globalise/ontology/events/Giving']);
+    const other = createAnnotation<ClassifiedBody>({
+      classified_as: { id: 'https://w3id.org/globalise/ontology/events/Enslaving' },
+    });
+    expect(isHighlighted(event, categories)).toBe(true);
+    expect(isHighlighted(other, categories)).toBe(false);
+    expect(isHighlighted(person, categories)).toBe(false);
+  });
+
   it('never highlights annotations that are not classified', () => {
     expect(isHighlighted(word, new Set([eventCategory]))).toBe(false);
   });

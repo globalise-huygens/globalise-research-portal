@@ -28,16 +28,6 @@ export function setHighlightCategories(categories: Set<ClassifiedCategory>) {
   setState({ highlightCategories: new Set(categories) });
 }
 
-export function toggleHighlightCategory(category: ClassifiedCategory) {
-  setState(({ highlightCategories }) => {
-    const next = new Set(highlightCategories);
-    if (!next.delete(category)) {
-      next.add(category);
-    }
-    return { highlightCategories: next };
-  });
-}
-
 export function useHighlightCategories() {
   return useDocumentStore((s) => s.highlightCategories);
 }

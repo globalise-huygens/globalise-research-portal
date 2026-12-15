@@ -55,6 +55,7 @@ These icons are [Material Symbols](https://fonts.google.com/icons) by Google, li
 - `IconEntityDocument`
 - `IconEntityOrganisation`
 - `IconEntityShip`
+- `IconEvents` (Material Symbols Sharp: timeline)
 - `IconExpandSection`
 - `IconExternalLink`
 - `IconFitWidth`

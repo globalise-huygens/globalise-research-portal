@@ -7,6 +7,7 @@ export { loadObjectCard, useCard } from './CardSlice.ts';
 export {
   ConceptCard,
   getConceptLabel,
+  matchUri,
   isSkosConcept,
   SchemeList,
   type SkosConcept,

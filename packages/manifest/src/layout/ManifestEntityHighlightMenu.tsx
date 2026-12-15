@@ -1,15 +1,21 @@
+import { getHighlightKeys } from './getHighlightKeys';
 import {
   cidocEntityClassificationIds,
+  eventCategory,
+  getEventBodies,
+  getEventClassCategory,
   getEntityPresentationFamilyByClassificationId,
   getEntityClassificationDefinition,
   getEntityClassificationUri,
   getEntityCategoryConceptUri,
   isCidocEntityClassificationId,
+  isEventClassCategory,
   type CidocEntityClassificationId,
   type ClassifiedCategory,
 } from '@globalise/common/annotation';
 import {
   setHighlightCategories,
+  useSelectedCanvas,
   useHighlightCategories,
 } from '@globalise/common/document';
 import {
@@ -22,6 +28,8 @@ import {
 } from './EntityHighlightMenu';
 import type { EntityCategoryPreviewData } from '@globalise/object-card';
 import * as React from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { loadEventHighlightCategories } from './eventHighlightCategories';
 import { TOP_BAR_BUTTON } from './buttonClasses';
 
 const iconClassName = 'toolbar-icon';
@@ -80,6 +88,10 @@ const entityCategories: EntityHighlightCategory[] =
   entityCategoryConfigs.map((category) => {
     const subcategories = category.subcategories?.map((subcategory) => ({
       ...subcategory,
+      icon: <EntityIcon
+        type={getEntityClassificationDefinition(subcategory.id).presentationType}
+        className={iconClassName}
+      />,
       family: getEntityPresentationFamilyByClassificationId(subcategory.id),
       preview: {
         uri: getEntityClassificationUri(subcategory.id),
@@ -103,42 +115,97 @@ const entityCategories: EntityHighlightCategory[] =
 
 export function ManifestEntityHighlightMenu() {
   const selectedCategories = useHighlightCategories();
-  const selectedKeys = React.useMemo(
-    () => new Set<string>(
-      [...selectedCategories].filter(isCidocEntityClassificationId),
-    ),
-    [selectedCategories],
-  );
-
-  const handleSelectedKeysChange = React.useCallback(
-    (update: React.SetStateAction<Set<string>>) => {
-      const updated = typeof update === 'function'
-        ? update(new Set(selectedKeys))
-        : update;
-      const next = new Set<ClassifiedCategory>(
-        [...selectedCategories].filter((category) => !isCidocEntityClassificationId(category)),
-      );
-
-      for (const key of updated) {
-        if (isCidocEntityClassificationId(key)) {
-          next.add(key);
-        }
+  const { annotations } = useSelectedCanvas();
+  const [isOpen, setIsOpen] = React.useState(false);
+  const pageEventClassLabels = React.useMemo(() => {
+    const labels = new Map<string, string>();
+    for (const annotation of Object.values(annotations ?? {})) {
+      for (const body of getEventBodies(annotation)) {
+        labels.set(
+          getEventClassCategory(body.classified_as.id),
+          body.classified_as._label,
+        );
       }
-
-      setHighlightCategories(next);
-    },
-    [selectedCategories, selectedKeys],
+    }
+    return labels;
+  }, [annotations]);
+  const eventQuery = useQuery({
+    queryKey: ['event-highlight-categories'],
+    queryFn: ({ signal }) => loadEventHighlightCategories(signal),
+    // Load the categories when the menu opens, not on every viewer page load.
+    enabled: isOpen,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const eventCategories = React.useMemo(
+    () => (eventQuery.data ?? []).map((category) => {
+      const subcategories = category.subcategories?.map((subcategory) => {
+        const key = subcategory.highlightKey ?? subcategory.id;
+        const label = pageEventClassLabels.get(key);
+        return label === undefined
+          ? { ...subcategory, isHidden: true }
+          : { ...subcategory, label };
+      });
+      return {
+        ...category,
+        subcategories,
+        isHidden: subcategories?.every(({ isHidden }) => isHidden),
+      };
+    }),
+    [eventQuery.data, pageEventClassLabels],
   );
+  const hasEventCategories = eventCategories.length > 0;
+  const categories: EntityHighlightCategory[] = [
+    { id: 'entities', label: 'Entities', subcategories: entityCategories },
+    {
+      id: eventCategory,
+      label: 'Events',
+      subcategories: hasEventCategories ? eventCategories : undefined,
+    },
+  ];
+  const eventKeys = eventCategories.flatMap(getHighlightKeys);
+  const hasEventClasses = eventKeys.length > 0;
+  const selectedKeys = new Set<string>(selectedCategories);
+  if (hasEventClasses) {
+    selectedKeys.delete(eventCategory);
+  }
+  if (selectedCategories.has(eventCategory)) {
+    eventKeys.forEach((key) => selectedKeys.add(key));
+  }
+
+  function handleSelectedKeysChange(update: React.SetStateAction<Set<string>>) {
+    const updated = typeof update === 'function'
+      ? update(new Set(selectedKeys)) : new Set(update);
+    const allEventsSelected = hasEventClasses
+      && eventKeys.every((key) => updated.has(key));
+    if (allEventsSelected) {
+      updated.add(eventCategory);
+    }
+    const next = [...updated].filter(isHighlightKey);
+    setHighlightCategories(new Set(next));
+  }
+
+  let status: React.ReactNode;
+  if (eventQuery.isPending) {
+    status = <p role="status">Loading event categories…</p>;
+  } else if (eventQuery.isError) {
+    status = <p role="status">
+      Event categories unavailable. Events can still be toggled together.
+    </p>;
+  }
 
   return (
     <EntityHighlightMenu
-      categories={entityCategories}
+      categories={categories}
       selectedKeys={selectedKeys}
       onSelectedKeysChange={handleSelectedKeysChange}
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
       triggerIcon={<IconEntities className={iconClassName} />}
       triggerClassName={TOP_BAR_BUTTON}
-      triggerLabel="Entity highlights"
+      triggerLabel="Annotation highlighting"
       allLabel="Show all"
+      status={status}
     />
   );
 }
@@ -164,4 +231,10 @@ function getCategoryPreview(
     uri: getEntityCategoryConceptUri(firstSubcategory.id),
     classificationIds: subcategories.map(({ id }) => id),
   };
+}
+
+function isHighlightKey(key: string): key is ClassifiedCategory {
+  return isCidocEntityClassificationId(key)
+    || key === eventCategory
+    || isEventClassCategory(key);
 }
