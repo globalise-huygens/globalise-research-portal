@@ -1,4 +1,4 @@
-import React, { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { default as SF } from './SearchField';
 import type SearchFieldConfig from './SearchFieldConfig';
 

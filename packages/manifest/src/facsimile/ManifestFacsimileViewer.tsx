@@ -1,6 +1,5 @@
 import { LazyCollectionViewer } from './LazyCollectionViewer.tsx';
 import { CanvasOverlays } from './CanvasOverlays.tsx';
-import React from 'react';
 import type { CanvasId } from '@globalise/common/document';
 
 type Props = {
