@@ -221,6 +221,7 @@ export default class SearchField<E extends object = object> {
           padding: '0.2em',
           borderRadius: '0.2em',
           fontSize: '0.9em',
+          whiteSpace: 'nowrap',
           backgroundColor: 'var(--cm-entity-color)',
           color: 'color-mix(in srgb, var(--cm-entity-color) 10%, black 90%);',
           ...config?.entity?.style,
