@@ -138,16 +138,20 @@ export function ManifestEntityHighlightMenu() {
     retry: false,
   });
   const eventCategories = React.useMemo(
-    () => (eventQuery.data ?? []).map((category) => ({
-      ...category,
-      subcategories: category.subcategories?.map((subcategory) => {
+    () => (eventQuery.data ?? []).map((category) => {
+      const subcategories = category.subcategories?.map((subcategory) => {
         const key = subcategory.highlightKey ?? subcategory.id;
         const label = pageEventClassLabels.get(key);
         return label === undefined
           ? { ...subcategory, isHidden: true }
           : { ...subcategory, label };
-      }),
-    })),
+      });
+      return {
+        ...category,
+        subcategories,
+        isHidden: subcategories?.every(({ isHidden }) => isHidden),
+      };
+    }),
     [eventQuery.data, pageEventClassLabels],
   );
   const hasEventCategories = eventCategories.length > 0;

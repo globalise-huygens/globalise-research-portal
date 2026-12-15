@@ -111,6 +111,20 @@ describe('ManifestEntityHighlightMenu', () => {
       .toHaveBeenLastCalledWith(new Set([giving, missing]));
   });
 
+  it('hides categories without classes on the page', () => {
+    const foo = getEventClassCategory('foo');
+    const client = new QueryClient();
+    client.setQueryData(['event-highlight-categories'], [
+      { id: 'bar', label: 'Bar', subcategories: [{ id: foo, label: 'Foo' }] },
+    ]);
+    vi.mocked(useHighlightCategories).mockReturnValue(new Set());
+    const menu = createElement(ManifestEntityHighlightMenu);
+    renderToStaticMarkup(createElement(QueryClientProvider, { client }, menu));
+    const props = vi.mocked(EntityHighlightMenu).mock.lastCall?.[0];
+    const bar = props?.categories[1].subcategories?.[0];
+    expect(bar?.isHidden).toBe(true);
+  });
+
   it('does not select all events when the current page has no event classes', () => {
     const client = new QueryClient();
     client.setQueryData(['event-highlight-categories'], [
