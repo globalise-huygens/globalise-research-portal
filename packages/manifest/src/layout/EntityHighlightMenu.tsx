@@ -28,6 +28,7 @@ export type EntityHighlightCategory = {
   preview?: EntityCategoryPreviewData;
   previewCard?: EntityPreviewCardData;
   subcategories?: EntityHighlightCategory[];
+  isHidden?: boolean;
 };
 
 export type EntityHighlightMenuProps = {
@@ -143,7 +144,7 @@ function EntityHighlightMenu({
   function renderCategories(
     categories: EntityHighlightCategory[],
   ): React.ReactNode {
-    return categories.map((category) => {
+    return categories.filter((category) => !category.isHidden).map((category) => {
       const highlightKeys = getHighlightKeys(category);
       const selectedCount = highlightKeys.filter((key) =>
         selectedKeys.has(key),
@@ -153,9 +154,9 @@ function EntityHighlightMenu({
       const isIndeterminate =
         selectedCount > 0 && selectedCount < highlightKeys.length;
       const isExpanded = expandedGroups.has(category.id);
-      const hasPreview = Boolean(category.preview || category.previewCard);
-      const hasSubcategories =
-        category.subcategories && category.subcategories.length > 0;
+      const hasPreview = Boolean(category.preview ?? category.previewCard);
+      const hasSubcategories = category.subcategories
+        ?.some((subcategory) => !subcategory.isHidden);
       const label = (
         <>
           {category.icon && (
