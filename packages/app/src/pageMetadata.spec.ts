@@ -6,7 +6,7 @@ describe('content page metadata', () => {
     expect(contentPageMetadata({ page: { meta: {
       title: 'Working with the archives', summary: 'A guide to the sources.', type: 'guide',
     } } })).toEqual({
-      title: 'Working with the archives - Globalise',
+      title: 'Working with the archives · Globalise',
       description: 'A guide to the sources.',
       type: 'website',
     });

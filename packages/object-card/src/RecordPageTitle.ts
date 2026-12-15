@@ -33,7 +33,7 @@ const typeLabels: Record<LinkedArtEntityType, string | undefined> = {
   voyage: 'Voyage',
   conversion: 'Conversion',
   occurrence: 'Occurrence',
-  concept: 'Concept',
+  concept: 'Thesaurus',
   conceptscheme: 'Concept',
   collection: 'Concept',
   unknown: undefined,

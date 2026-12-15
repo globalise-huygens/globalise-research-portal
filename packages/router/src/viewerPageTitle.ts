@@ -10,16 +10,16 @@ export function getViewerPageTitle(
   document?: string,
 ): string {
   const inventory = `Inventory ${viewer.inventory}`;
-  const pages = toPagesLabel(viewer);
-  return toPageTitle(inventory, document, pages, 'Archive viewer');
+  const scans = toScansLabel(viewer);
+  return toPageTitle(document, scans, inventory);
 }
 
-function toPagesLabel(viewer: ViewerRef): string | undefined {
+function toScansLabel(viewer: ViewerRef): string | undefined {
   if (isDocumentRef(viewer)) {
-    return `page ${viewer.page}-${viewer.endPage}`;
+    return `Scan ${viewer.page}-${viewer.endPage}`;
   }
   if (isPageRef(viewer)) {
-    return `page ${viewer.page}`;
+    return `Scan ${viewer.page}`;
   }
   return undefined;
 }
