@@ -1,6 +1,6 @@
 export const landingPageContent = {
   metadata: {
-    title: 'Discover the VOC archives · Globalise',
+    title: 'Discover the VOC archives - Globalise',
     description: 'Explore the VOC archives with Globalise. Built for researchers, educators and curious audiences worldwide.',
   },
   hero: {

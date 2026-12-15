@@ -10,3 +10,4 @@ export type { ManifestViewerProps } from './ManifestViewer';
 export * from './layout';
 export { ManifestLoader } from './ManifestLoader';
 export { manifestQueryOptions } from './manifestQueryOptions';
+export { ViewerPageTitle } from './ViewerPageTitle';
