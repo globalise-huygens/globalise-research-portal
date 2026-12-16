@@ -1,7 +1,17 @@
 import { z } from 'zod';
 import { createServerFn } from '@tanstack/react-start';
-import { validateFacets, GlobaliseSearchStateSchema } from './elastic.server';
+import type { AggregationsFiltersBucket } from '@elastic/elasticsearch/lib/api/types';
+import elastic from './client.server';
+import {
+  validateFacets,
+  getSearchQuery,
+  createPeriodFilter,
+  GlobaliseSearchStateSchema,
+  type Period,
+} from './elastic.server';
 import { indexKeys, indices } from '../indices';
+
+type PeriodCounts = { periods: { buckets: AggregationsFiltersBucket[] } };
 
 export type Term = {
   start: number;
@@ -19,20 +29,41 @@ const RangeFacetItemsRequestSchema = GlobaliseSearchStateSchema.extend({
   }
 });
 
+const periods = binPeriods({ start: 1600, end: 1824, size: 25 });
+
 const rangeFacetItems = createServerFn({ method: 'POST' })
   .validator(RangeFacetItemsRequestSchema)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  .handler(({ data }) => {
-    // TODO: Replace with ElasticSearch query and response
-    const terms: Term[] = [
-      { start: 1600, end: 1649, count: 200 },
-      { start: 1650, end: 1699, count: 300 },
-      { start: 1700, end: 1749, count: 900 },
-      { start: 1750, end: 1799, count: 1000 },
-      { start: 1800, end: 1849, count: 800 },
-      { start: 1850, end: 1899, count: 500 },
-    ];
-    return terms;
+  .handler(async ({ data }): Promise<Term[]> => {
+    const index = indices[data.index];
+    const facet = index.rangeFacets[data.key];
+    const query = getSearchQuery(
+      index,
+      data.query,
+      { selected: data.facets },
+      data.queryExpansions,
+    );
+    const filters = periods.map((period) => createPeriodFilter(facet, period));
+    const result = await elastic.search<unknown, PeriodCounts>({
+      index: index.esIndex,
+      size: 0,
+      aggs: { periods: { filters: { filters } } },
+      query: query ?? undefined,
+    });
+
+    const { buckets } = result.aggregations!.periods;
+    return periods.map((period, at) => ({
+      ...period,
+      count: buckets[at].doc_count,
+    }));
   });
+
+function binPeriods({ start, end, size }: Period & { size: number }) {
+  const count = Math.ceil((end - start + 1) / size);
+  return Array.from({ length: count }, (_, at) => {
+    const periodStart = start + at * size;
+    const periodEnd = Math.min(periodStart + size - 1, end);
+    return { start: periodStart, end: periodEnd };
+  });
+}
 
 export default rangeFacetItems;

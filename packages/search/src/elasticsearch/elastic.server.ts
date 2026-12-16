@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { TreeQuery } from '@knaw-huc/searchfield';
 import type { QueryDslQueryContainer } from '@elastic/elasticsearch/lib/api/types';
-import type { SearchIndexQuery } from '../indices/indexTypes';
+import type { RangeFacet, SearchIndexQuery } from '../indices/indexTypes';
 import { type IndexKey, indices } from '../indices';
 
 const TreeQuerySchema = z.looseObject({}) as unknown as z.ZodType<TreeQuery>;
@@ -54,21 +54,11 @@ export function getSearchQuery(
       [index.hierarchyFacets[key].tree]: value,
     },
   })) : [];
-  // TODO: Add ElasticSearch filtering for ranges: https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-range-query
-  // const rangeFilters = selectedRanges ? Object.entries(selectedRanges).flatMap(([key, value]) => [{
-  //   range: {
-  //     [rangeFacets[key].start]: {
-  //       gte: Number(value[0].split(':')[0]),
-  //     },
-  //   },
-  // }, {
-  //   range: {
-  //     [rangeFacets[key].end]: {
-  //       lte: Number(value[0].split(':')[1]),
-  //     },
-  //   },
-  // }]) : [];
-  const rangeFilters: object[] = [];
+  const ranges = Object.entries(selectedRanges ?? {});
+  const rangeFilters = ranges.map(([key, [value]]) => {
+    const [start, end] = value.split(':').map(Number);
+    return createPeriodFilter(index.rangeFacets[key], { start, end });
+  });
   const documentFilters = documentName ? [{ term: { name: documentName } }] : [];
   const filters = [...hierarchyFilters, ...rangeFilters, ...documentFilters];
 
@@ -76,6 +66,21 @@ export function getSearchQuery(
     bool: {
       must: esQuery,
       filter: filters.length > 0 ? filters : undefined,
+    },
+  };
+}
+
+export type Period = { start: number; end: number; };
+
+export function createPeriodFilter(facet: RangeFacet, period: Period) {
+  const yearAfterEnd = String(period.end + 1);
+  const startYear = String(period.start);
+  return {
+    bool: {
+      filter: [
+        { range: { [facet.start]: { lt: yearAfterEnd, format: 'yyyy' } } },
+        { range: { [facet.end]: { gte: startYear, format: 'yyyy' } } },
+      ],
     },
   };
 }
