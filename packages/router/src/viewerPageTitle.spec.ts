@@ -4,21 +4,21 @@ import { getViewerPageTitle } from './viewerPageTitle';
 describe('viewer page title', () => {
   it('names the inventory', () => {
     expect(getViewerPageTitle({ inventory: '1' }))
-      .toBe('Inventory 1 - Archive viewer - Globalise');
+      .toBe('Inventory 1 · Globalise');
   });
 
-  it('names the page', () => {
+  it('puts the scan before the inventory', () => {
     expect(getViewerPageTitle({ inventory: '1', page: '2' }))
-      .toBe('Inventory 1 - page 2 - Archive viewer - Globalise');
+      .toBe('Scan 2 · Inventory 1 · Globalise');
   });
 
-  it('names the pages of a document', () => {
+  it('names the scans of a document', () => {
     expect(getViewerPageTitle({ inventory: '1', page: '2', endPage: '3' }))
-      .toBe('Inventory 1 - page 2-3 - Archive viewer - Globalise');
+      .toBe('Scan 2-3 · Inventory 1 · Globalise');
   });
 
-  it('puts the document between inventory and page when known', () => {
+  it('puts the document before the scan and inventory when known', () => {
     expect(getViewerPageTitle({ inventory: '1', page: '2' }, 'foo'))
-      .toBe('Inventory 1 - foo - page 2 - Archive viewer - Globalise');
+      .toBe('foo · Scan 2 · Inventory 1 · Globalise');
   });
 });
