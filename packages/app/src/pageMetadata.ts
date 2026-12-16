@@ -1,40 +1,45 @@
 import { handle } from '@globalise/common/uri';
-import type { PageMetadata, RouterSetup } from '@globalise/router';
+import { getRecordPageTitle } from '@globalise/object-card';
+import {
+  getViewerPageTitle,
+  type PageMetadata,
+  type RouterSetup,
+} from '@globalise/router';
 
 export const pageMetadata: RouterSetup['pageMetadata'] = {
   '/search': {
-    title: 'Search the VOC archives · Globalise',
+    title: 'Search the VOC archives - Globalise',
     description: 'Search the VOC archives for words, people, places and ships with Globalise.',
   },
   '/catalog/': {
-    title: 'Catalogue · Globalise',
+    title: 'Catalogue - Globalise',
     description: 'Browse the Globalise catalogue to explore people, places and other entities connected to the VOC archives.',
   },
   '/thesaurus': {
-    title: 'Thesaurus · Globalise',
+    title: 'Thesaurus - Globalise',
     description: 'Explore the concepts and vocabularies used to describe the VOC archives in Globalise.',
   },
   '/map': {
-    title: 'Map · Globalise',
+    title: 'Map - Globalise',
     description: 'Explore places on the Globalise map.',
   },
   '/content/': {
-    title: 'Learn and explore · Globalise',
+    title: 'Learn and explore - Globalise',
     description: 'Explore Globalise research guides, project information and resources for working with the VOC archives.',
   },
   '/content/blog': {
-    title: 'Blog · Globalise',
+    title: 'Blog - Globalise',
     description: 'Read news, research stories and project updates from Globalise.',
   },
   '/content/$slug': contentPageMetadata,
-  [`/${handle}/inventory:{$}`]: {
-    title: 'Archive viewer · Globalise',
+  [`/${handle}/inventory:{$}`]: (_, { viewer }) => ({
+    title: getViewerPageTitle(viewer),
     description: 'Read digitised VOC archive scans and transcriptions with Globalise.',
-  },
-  [`/${handle}/$`]: {
-    title: 'Explore the archives · Globalise',
+  }),
+  [`/${handle}/$`]: (title, { uri }) => ({
+    title: typeof title === 'string' ? title : getRecordPageTitle(uri),
     description: 'Explore people, places and other entities connected to the VOC archives in Globalise.',
-  },
+  }),
 };
 
 export function contentPageMetadata(loaderData: unknown): PageMetadata {
@@ -51,7 +56,7 @@ export function contentPageMetadata(loaderData: unknown): PageMetadata {
     return fallback;
   }
   return {
-    title: `${meta.title} · Globalise`,
+    title: `${meta.title} - Globalise`,
     description: 'summary' in meta && typeof meta.summary === 'string' ? meta.summary : undefined,
     type: 'type' in meta && meta.type === 'archived-post' ? 'article' : 'website',
     ...('hero' in meta ? heroImage(meta.hero, meta.title) : {}),

@@ -6,6 +6,7 @@ import {
   createRouter,
   type ErrorRouteComponent,
   type NotFoundRouteComponent,
+  type RouteById,
   type RouteComponent,
   type RouteIds,
 } from '@tanstack/react-router';
@@ -35,8 +36,20 @@ export type RouterSetup = {
   fallbacks: FallbackComponents;
   homeMetadata?: PageMetadata;
   shareImage?: PageMetadata['image'];
-  pageMetadata?: Partial<Record<RouteId, PageMetadata | ((loaderData: unknown) => PageMetadata)>>;
+  pageMetadata?: { [Id in RouteId]?: RouteMetadata<Id> };
 };
+
+type RouteMetadata<Id extends RouteId> =
+  | PageMetadata
+  | ToPageMetadata<Id>;
+
+type ToPageMetadata<Id extends RouteId> = (
+  loaderData: unknown,
+  params: RouteParams<Id>,
+) => PageMetadata;
+
+type RouteParams<Id extends RouteId> =
+  RouteById<AppRouter['routeTree'], Id>['types']['allParams'];
 
 type FallbackComponents = {
   notFound: NotFoundRouteComponent;
@@ -80,7 +93,10 @@ function createRouteHead({ routeHead, metadata, stylesheets, shareImage, router 
   }
   return async (context) => {
     const existing = await routeHead?.(context);
-    const page = typeof metadata === 'function' ? metadata(context.loaderData) : metadata;
+    const { loaderData, params } = context;
+    const page = typeof metadata === 'function'
+      ? metadata(loaderData, params)
+      : metadata;
     return {
       ...existing,
       ...(page && pageMetadataHead({ ...page, image: page.image ?? shareImage }, router.origin)),

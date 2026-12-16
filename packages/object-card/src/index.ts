@@ -4,6 +4,7 @@ export { type LoadState, type UriLoadState } from './LoadState.ts';
 export { loadingRecordLabel, ObjectCardView } from './ObjectCardView.tsx';
 export { type CardType, type CardState } from './CardState.ts';
 export { loadObjectCard, useCard } from './CardSlice.ts';
+export { getRecordPageTitle } from './RecordPageTitle.ts';
 export {
   ConceptCard,
   getConceptLabel,

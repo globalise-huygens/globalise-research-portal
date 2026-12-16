@@ -2,7 +2,6 @@ import './EntityCard.css';
 import {
   findByPath,
   getEntityIdentifiers,
-  getEntityTitle,
   getJsonUrl,
   getLinkedArtEntityType,
 } from '@globalise/common';
@@ -20,8 +19,8 @@ import { CardOpenAction } from '../CardOpenAction.tsx';
 import {
   ConversionCardBody,
   ConversionOverview,
-  getConversionTitle,
 } from './conversion/ConversionCardBody.tsx';
+import { getEntityCardTitle } from './EntityCardTitle.ts';
 import { useEntity } from './EntitySlice.ts';
 import { EntitySummary } from './EntitySummary.tsx';
 import { EntityTypeBadge } from './EntityTypeBadge.tsx';
@@ -29,25 +28,19 @@ import { EventSection } from './EventSection.tsx';
 import { eventKeys, relationKeys, statusKeys } from './LabeledKey.ts';
 import { NodeList } from './NodeList.tsx';
 import {
-  getOccurrenceTitle,
   OccurrenceCardBody,
   OccurrenceOverview,
 } from './occurrence/OccurrenceCardBody.tsx';
 import {
-  getPersonTitle,
   PersonCardBody,
   PersonOverview,
 } from './PersonCardBody.tsx';
 import { PlaceCardBody } from './place/PlaceCardBody.tsx';
-import { getPlaceTitle } from './place/PlaceModel.ts';
 import { PolityCardBody } from './polity/PolityCardBody.tsx';
-import { getPolityTitle } from './polity/PolityModel.ts';
 import { OrganisationCardBody } from './organisation/OrganisationCardBody.tsx';
 import { OrganisationOverview } from './organisation/OrganisationOverview.tsx';
-import { getOrganisationTitle } from './organisation/OrganisationModel.ts';
 import { PlaceOverview } from './place/PlaceOverview.tsx';
 import { ShipCardBody } from './ship/ShipCardBody.tsx';
-import { getShipTitle } from './ship/ShipModel.ts';
 import { ShipOverview } from './ship/ShipOverview.tsx';
 import { SourceList } from './SourceList.tsx';
 import { StatusSection } from './StatusSection.tsx';
@@ -63,29 +56,22 @@ export function EntityCard({ focused }: { focused?: string }) {
   const sources = findByPath(entity, ['referred_to_by']);
   const entityType = getLinkedArtEntityType(uri);
   let body;
-  let title = getEntityTitle(entity);
   if (entityType === 'person') {
     body = <PersonCardBody entity={entity} />;
-    title = getPersonTitle(entity);
   } else if (entityType === 'ship') {
     body = <ShipCardBody entity={entity} focused={focused} />;
-    title = getShipTitle(entity);
   } else if (entityType === 'place') {
     body = <PlaceCardBody entity={entity} />;
-    title = getPlaceTitle(entity);
   } else if (entityType === 'occurrence') {
     body = <OccurrenceCardBody entity={entity} />;
-    title = getOccurrenceTitle(entity);
   } else if (entityType === 'conversion') {
     body = <ConversionCardBody entity={entity} />;
-    title = getConversionTitle(entity);
   } else if (entityType === 'organization') {
     body = <OrganisationCardBody entity={entity} />;
-    title = getOrganisationTitle(entity);
   } else if (entityType === 'polity') {
     body = <PolityCardBody entity={entity} focused={focused} />;
-    title = getPolityTitle(entity);
   }
+  const title = getEntityCardTitle(uri, entity);
   const cardType = entityType === 'organization' ? 'organisation' : entityType;
   const cardClass = body ? `entity-card ${cardType}-card` : 'entity-card';
   const showIdentifiers = !body && identifiers.length > 0;
