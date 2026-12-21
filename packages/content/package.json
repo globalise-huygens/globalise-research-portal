@@ -34,7 +34,7 @@
     "@globalise/router": "workspace:*",
     "@types/hast": "^3.0.4",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/unist": "^3.0.3",
     "hast-util-to-html": "^9.0.7",
     "typescript": "^6.0.3",

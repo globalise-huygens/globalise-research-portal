@@ -20,13 +20,13 @@
     "@globalise/metadata": "workspace:*",
     "@globalise/object-card": "workspace:*",
     "@globalise/router": "workspace:*",
-    "@iiif/helpers": "^4.0.5",
+    "@iiif/helpers": "^4.0.6",
     "@iiif/parser": "^4.0.7",
     "@knaw-huc/osd-iiif-viewer": "^0.7.1",
     "openseadragon": "^6.1.1",
     "react-aria": "^3.54.0",
     "react-split-pane": "^3.3.0",
-    "@tanstack/react-query": "^5.108.6"
+    "@tanstack/react-query": "^5.108.7"
   },
   "devDependencies": {
     "@tanstack/router-plugin": "^1.170.1"
