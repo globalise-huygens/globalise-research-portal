@@ -15,9 +15,9 @@
     "@globalise/common": "workspace:*",
     "@globalise/design": "workspace:*",
     "@globalise/router": "workspace:*",
-    "@tanstack/react-query": "^5.108.6",
+    "@tanstack/react-query": "^5.108.7",
     "markdown-it": "^15.0.3",
     "react-aria-components": "^1.23.0",
-    "react-virtuoso": "^4.18.24"
+    "react-virtuoso": "^4.18.26"
   }
 }

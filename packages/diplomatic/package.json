@@ -27,7 +27,7 @@
     "@types/d3-polygon": "^3.0.2",
     "@types/d3-selection": "^3.0.14",
     "@types/d3-shape": "^3.2.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3",
