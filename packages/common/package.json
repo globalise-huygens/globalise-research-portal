@@ -15,12 +15,12 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@iiif/helpers": "^4.0.5",
+    "@iiif/helpers": "^4.0.6",
     "@iiif/parser": "^4.0.7",
     "@knaw-huc/osd-iiif-viewer": "^0.7.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
