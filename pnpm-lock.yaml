@@ -726,8 +726,8 @@ importers:
         specifier: ^3.1.0
         version: 3.1.0
       versor:
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^1.0.1
+        version: 1.0.1
     devDependencies:
       '@types/d3':
         specifier: ^7.4.3
@@ -3795,8 +3795,8 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  versor@0.2.0:
-    resolution: {integrity: sha512-2UJ32VNh+lMUP9RlLoneEdrnupW3eIM9TGdTuaa+HSUqKACt9Vvw+xoGFGdd0YsUnGidTNyuxdhQRhJVpDAvqw==}
+  versor@1.0.1:
+    resolution: {integrity: sha512-IVAXG6UV15vVKtqU4w7u1KbEioeV329X7fxVuQ0wprh782Ag1jBMBGxSvoAQ4RbjlWTvZ83NQ27FOdSIPFIdiw==}
     engines: {node: '>=12'}
 
   vfile-location@5.0.3:
@@ -7288,7 +7288,7 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  versor@0.2.0: {}
+  versor@1.0.1: {}
 
   vfile-location@5.0.3:
     dependencies:

@@ -10,7 +10,7 @@
     "@globalise/design": "workspace:*",
     "d3": "^7.9.2",
     "topojson-client": "^3.1.0",
-    "versor": "^0.2.0"
+    "versor": "^1.0.1"
   },
   "peerDependencies": {
     "react": ">=18",
